@@ -4,21 +4,29 @@ import (
     "database/sql"
     "net/http"
     "strconv"
-    "log"
+    // "log"
     "encoding/json"
     "time"
 )
 
 func GetMessages(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+    w.Header().Set("Content-Type", "application/json")
+    
     userID, err := strconv.Atoi(r.URL.Query().Get("userId"))
     if err != nil {
-        http.Error(w, "Invalid user ID", http.StatusBadRequest)
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Invalid user ID",
+        })
         return
     }
 
     session, err := GetSession(r, db)
     if err != nil {
-        http.Error(w, "Unauthorized", http.StatusUnauthorized)
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Unauthorized",
+        })
         return
     }
 
@@ -32,7 +40,10 @@ func GetMessages(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     err = db.QueryRow("SELECT COUNT(*) FROM messages WHERE (sender_id = ? AND receiver_id = ?) OR (sender_id = ? AND receiver_id = ?)", 
         session.UserID, userID, userID, session.UserID).Scan(&totalCount)
     if err != nil {
-        http.Error(w, err.Error(), http.StatusInternalServerError)
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": err.Error(),
+        })
         return
     }
 
@@ -43,15 +54,18 @@ func GetMessages(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     }
 
     rows, err := db.Query(`
-    SELECT sender_id, receiver_id, content, created_at, sender_name
-    FROM messages
-    WHERE (sender_id = ? AND receiver_id = ?) OR (sender_id = ? AND receiver_id = ?)
-    ORDER BY created_at ASC
-    LIMIT ? OFFSET ?
-`, session.UserID, userID, userID, session.UserID, limit, offset)
+        SELECT sender_id, receiver_id, content, created_at, sender_name
+        FROM messages
+        WHERE (sender_id = ? AND receiver_id = ?) OR (sender_id = ? AND receiver_id = ?)
+        ORDER BY created_at ASC
+        LIMIT ? OFFSET ?
+    `, session.UserID, userID, userID, session.UserID, limit, offset)
 
     if err != nil {
-        http.Error(w, err.Error(), http.StatusInternalServerError)
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": err.Error(),
+        })
         return
     }
     defer rows.Close()
@@ -61,7 +75,10 @@ func GetMessages(w http.ResponseWriter, r *http.Request, db *sql.DB) {
         var msg Message
         var createdAt time.Time
         if err := rows.Scan(&msg.SenderID, &msg.ReceiverID, &msg.Content, &createdAt, &msg.SenderName); err != nil {
-            http.Error(w, err.Error(), http.StatusInternalServerError)
+            json.NewEncoder(w).Encode(map[string]interface{}{
+                "success": false,
+                "error": err.Error(),
+            })
             return
         }
         msg.CreatedAt = createdAt
@@ -69,8 +86,11 @@ func GetMessages(w http.ResponseWriter, r *http.Request, db *sql.DB) {
         messages = append(messages, msg)
     }
 
-    w.Header().Set("Content-Type", "application/json")
-    json.NewEncoder(w).Encode(messages)
+    json.NewEncoder(w).Encode(map[string]interface{}{
+        "success": true,
+        "messages": messages,
+        "totalCount": totalCount,
+    })
 }
 
 func GetUserNickname(db *sql.DB, userID int) string {
@@ -83,38 +103,41 @@ func GetUserNickname(db *sql.DB, userID int) string {
 }
 
 func GetChatArea(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+    w.Header().Set("Content-Type", "application/json")
+    
     users, err := GetAllUsersStatus(db)
     if err != nil {
-        log.Printf("Error getting users: %v", err)
-        http.Error(w, "Failed to get users", http.StatusInternalServerError)
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Failed to get users",
+        })
         return
     }
 
     session, err := GetSession(r, db)
     if err != nil {
-        http.Error(w, "Unauthorized", http.StatusUnauthorized)
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Unauthorized",
+        })
         return
     }
 
     recentChats, err := GetRecentChats(db, session.UserID)
     if err != nil {
-        log.Printf("Error getting recent chats: %v", err)
-        http.Error(w, "Failed to get recent chats", http.StatusInternalServerError)
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Failed to get recent chats",
+        })
         return
     }
 
-    response := struct {
-        Users       []User       `json:"users"`
-        RecentChats []RecentChat `json:"recentChats"`
-    }{
-        Users:       users,
-        RecentChats: recentChats,
-    }
-
-    w.Header().Set("Content-Type", "application/json")
-    json.NewEncoder(w).Encode(response)
+    json.NewEncoder(w).Encode(map[string]interface{}{
+        "success": true,
+        "users": users,
+        "recentChats": recentChats,
+    })
 }
-
 
 func GetRecentChats(db *sql.DB, currentUserID int) ([]RecentChat, error) {
     query := `
@@ -153,5 +176,3 @@ func GetRecentChats(db *sql.DB, currentUserID int) ([]RecentChat, error) {
 
     return recentChats, nil
 }
-
-

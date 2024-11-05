@@ -81,4 +81,3 @@ func GetCategoriesByPostID(postID int, db *sql.DB) ([]Category, error) {
 
     return categories, nil
 }
-

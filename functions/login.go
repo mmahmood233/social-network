@@ -4,83 +4,118 @@ import (
 	"database/sql"
 	"net/http"
 	"log"
-	// "fmt"
+	"encoding/json"
 	"time"
-
 	"golang.org/x/crypto/bcrypt"
 )
 
 func HandleLogin(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+	w.Header().Set("Content-Type", "application/json")
+
 	if r.Method != http.MethodPost {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error": "Method not allowed",
+		})
 		return
 	}
 
-	username := r.FormValue("username")
-	password := r.FormValue("password")
+	var credentials struct {
+		Username string `json:"username"`
+		Password string `json:"password"`
+	}
 
-	user, err := ValByEmailOrUsername(db, username)
+	if err := json.NewDecoder(r.Body).Decode(&credentials); err != nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error": "Invalid request format",
+		})
+		return
+	}
+
+	user, err := ValByEmailOrUsername(db, credentials.Username)
 	if err != nil {
 		log.Printf("Error validating user: %v", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error": "Invalid credentials",
+		})
 		return
 	}
 
 	if user == nil {
-		http.Error(w, "Invalid username or password", http.StatusUnauthorized)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error": "Invalid username or password",
+		})
 		return
 	}
 
-	err = bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(password))
+	err = bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(credentials.Password))
 	if err != nil {
-		http.Error(w, "Invalid username or password", http.StatusUnauthorized)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error": "Invalid username or password",
+		})
 		return
 	}
 
-	// Create a new session
 	sessionID := CreateSession(w, user.UserID, db)
 	if sessionID == "" {
 		log.Printf("Error creating session for user: %d", user.UserID)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error": "Error creating session",
+		})
 		return
 	}
 
-	// Broadcast user status as online
-    broadcastUserStatus(db, user.UserID, "online")
+	broadcastUserStatus(db, user.UserID, "online")
 
-
-	w.WriteHeader(http.StatusOK)
-	// fmt.Fprintf(w, "Login successful")
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+		"user": map[string]interface{}{
+			"id": user.UserID,
+			"username": user.NickName,
+			"email": user.Email,
+		},
+		"sessionId": sessionID,
+	})
 }
 
 func Logout(w http.ResponseWriter, r *http.Request, db *sql.DB) {
-    session, err := GetSession(r, db)
-    if err != nil {
-        log.Printf("Error getting session: %v", err)
-        http.Redirect(w, r, "/login", http.StatusSeeOther)
-        return
-    }
+	w.Header().Set("Content-Type", "application/json")
 
-    err = RemoveSession(db, session.SessionID)
-    if err != nil {
-        log.Printf("Error removing session: %v", err)
-    }
+	session, err := GetSession(r, db)
+	if err != nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error": "Session not found",
+		})
+		return
+	}
 
-    // Clear the session cookie
-    http.SetCookie(w, &http.Cookie{
-        Name:     "session_id",
-        Value:    "",
-        Path:     "/",
-        HttpOnly: true,
-        MaxAge:   -1,
-    })
+	err = RemoveSession(db, session.SessionID)
+	if err != nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error": "Error removing session",
+		})
+		return
+	}
 
-    // Send a success response before redirecting
-    w.WriteHeader(http.StatusOK)
-    w.Write([]byte("Logout successful"))
+	http.SetCookie(w, &http.Cookie{
+		Name:     "session_id",
+		Value:    "",
+		Path:     "/",
+		HttpOnly: true,
+		MaxAge:   -1,
+	})
 
-    // Then redirect
-    http.Redirect(w, r, "/login", http.StatusSeeOther)
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+		"message": "Logged out successfully",
+	})
 }
 
 func IsLoggedIn(r *http.Request, db *sql.DB) bool {
@@ -88,7 +123,6 @@ func IsLoggedIn(r *http.Request, db *sql.DB) bool {
 	if err != nil {
 		return false
 	}
-
 	return session != nil && session.ExpiresAt.After(time.Now())
 }
 
@@ -101,5 +135,3 @@ func GetUserByID(db *sql.DB, userID int) (*User, error) {
 	}
 	return user, nil
 }
-
-

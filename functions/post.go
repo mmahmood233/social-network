@@ -6,52 +6,72 @@ import (
     "time"
     "log"
     "database/sql"
-    // "encoding/json"
-    "fmt"
+    "encoding/json"
+    // "fmt"
 )
 
 func CreatePost(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+    w.Header().Set("Content-Type", "application/json")
+    
     if r.Method != http.MethodPost {
-        http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Method not allowed",
+        })
         return
     }
 
     sessionObj, err := GetSession(r, db)
     if err != nil {
-        http.Error(w, "Unauthorized", http.StatusUnauthorized)
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Unauthorized",
+        })
         return
     }
 
-    postContent := strings.TrimSpace(r.FormValue("postCont"))
-    categories := r.Form["catCont"]
-    if len(categories) == 0 {
-        categories = []string{"General"} // Set default category
+    var postData struct {
+        Content    string   `json:"postCont"`
+        Categories []string `json:"catCont"`
     }
 
+    if err := json.NewDecoder(r.Body).Decode(&postData); err != nil {
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Invalid request format",
+        })
+        return
+    }
+
+    postContent := strings.TrimSpace(postData.Content)
+    categories := postData.Categories
+    if len(categories) == 0 {
+        categories = []string{"General"}
+    }
 
     if postContent == "" {
-        http.Error(w, "No post content", http.StatusBadRequest)
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "No post content",
+        })
         return
     }
 
-    // Create a new Post struct
     post := &Post{
         UserID:      sessionObj.UserID,
         PostContent: postContent,
         CreatedAt:   time.Now(),
     }
 
-    // Insert the post into the database
     lastInsertID, err := InsertPost(post, db)
     if err != nil {
-        log.Printf("Error inserting post: %v", err)
-        http.Error(w, "Error creating post", http.StatusInternalServerError)
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Error creating post",
+        })
         return
     }
 
-    log.Printf("New post created - ID: %d, Content: %s, Categories: %v", lastInsertID, postContent, categories)
-
-    // Insert category for the post
     for _, category := range categories {
         postCategory := &PostCategory{
             PostID:     int(lastInsertID),
@@ -64,14 +84,10 @@ func CreatePost(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     }
     
     user, err := GetUserByID(db, post.UserID)
-if err != nil {
-    log.Printf("Error getting user info: %v", err)
-    http.Error(w, "Error creating post", http.StatusInternalServerError)
-    return
-}
+    if err != nil {
+        log.Printf("Error getting user info: %v", err)
+    }
 
-
-    // After successfully creating a post
     newPostMessage := Message{
         Type: "new_post",
         Content: map[string]interface{}{
@@ -88,11 +104,13 @@ if err != nil {
         },
     }
     
-BroadcastToAll(newPostMessage)
+    BroadcastToAll(newPostMessage)
 
-
-    w.WriteHeader(http.StatusCreated)
-    w.Write([]byte("Post created successfully"))
+    json.NewEncoder(w).Encode(map[string]interface{}{
+        "success": true,
+        "postId": lastInsertID,
+        "message": "Post created successfully",
+    })
 }
 
 func InsertPost(post *Post, db *sql.DB) (int64, error) {
@@ -110,7 +128,9 @@ func InsertPost(post *Post, db *sql.DB) (int64, error) {
     return result.LastInsertId()
 }
 
-func GetPosts(db *sql.DB) (string, error) {
+func GetPosts(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+    w.Header().Set("Content-Type", "application/json")
+
     query := `
         SELECT p.post_id, p.user_id, p.post_content, p.post_created_at, u.nickname,
                (SELECT COUNT(*) FROM post_likes WHERE post_id = p.post_id) as like_count,
@@ -122,31 +142,30 @@ func GetPosts(db *sql.DB) (string, error) {
 
     rows, err := db.Query(query)
     if err != nil {
-        return "", err
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Error fetching posts",
+        })
+        return
     }
     defer rows.Close()
 
-    var postsHTML strings.Builder
+    var posts []map[string]interface{}
 
     for rows.Next() {
         var p Post
         var u User
         var createdAtStr string
         if err := rows.Scan(&p.PostID, &p.UserID, &p.PostContent, &createdAtStr, &u.NickName, &p.LikeCount, &p.DislikeCount); err != nil {
-            return "", err
+            continue
         }
-        createdAt, err := time.Parse(time.RFC3339, createdAtStr)
-        if err != nil {
-            return "", err
-        }
+
+        createdAt, _ := time.Parse(time.RFC3339, createdAtStr)
         p.CreatedAt = createdAt
 
         categories, err := GetCategoriesByPostID(p.PostID, db)
         if err != nil {
-            return "", err
-        }
-        if len(categories) == 0 {
-            categories = append(categories, Category{CatName: "None"})
+            categories = []Category{{CatName: "None"}}
         }
 
         categoryNames := make([]string, len(categories))
@@ -154,52 +173,20 @@ func GetPosts(db *sql.DB) (string, error) {
             categoryNames[i] = cat.CatName
         }
 
-        comments, err := GetCommentsByPostID(p.PostID, db)
-        if err != nil {
-            return "", err
-        }
-
-        // Format the date consistently
-        formattedDate := p.CreatedAt.Format("02-01-2006, 15:04:05")
-
-        postsHTML.WriteString(fmt.Sprintf(`
-        <div class="post" data-id="%d">
-            <h3>Created By: %s</h3>
-            <p>Post Content: %s</p>
-            <small>Categories: %s</small>
-            <br>
-            <small>Created at: %s</small>
-            <button class="like-post" data-post-id="%d">Like (%d)</button>
-            <button class="dislike-post" data-post-id="%d">Dislike (%d)</button>
-            <div class="comments">
-        `, p.PostID, u.NickName, p.PostContent, strings.Join(categoryNames, ", "), formattedDate, p.PostID, p.LikeCount, p.PostID, p.DislikeCount))
-    
-    for _, comment := range comments {
-        postsHTML.WriteString(fmt.Sprintf(`
-            <div class="comment" data-id="%d">
-                <h4>Commented By %s</h4>
-                <p>Comment Content: %s</p>
-                <small> Created at: %s</small>
-                <button class="like-comment" data-comment-id="%d">Like (%d)</button>
-                <button class="dislike-comment" data-comment-id="%d">Dislike (%d)</button>
-            </div>
-        `, comment.CommentID, comment.UserNickname, comment.CommentContent, comment.CreatedAt.Format("2006-01-02 15:04:05"), comment.CommentID, comment.LikeCount, comment.CommentID, comment.DislikeCount))
-    }
-    
-
-        postsHTML.WriteString(`
-                </div>
-                <form class="comment-form">
-                    <input type="text" name="comment" placeholder="Add a comment" required id="commentContent" maxlength="10000">
-                    <button type="submit">Comment</button>
-                </form>
-            </div>
-        `)
+        posts = append(posts, map[string]interface{}{
+            "postId": p.PostID,
+            "userId": p.UserID,
+            "content": p.PostContent,
+            "createdAt": p.CreatedAt,
+            "username": u.NickName,
+            "categories": categoryNames,
+            "likeCount": p.LikeCount,
+            "dislikeCount": p.DislikeCount,
+        })
     }
 
-    if err := rows.Err(); err != nil {
-        return "", err
-    }
-
-    return postsHTML.String(), nil
+    json.NewEncoder(w).Encode(map[string]interface{}{
+        "success": true,
+        "posts": posts,
+    })
 }

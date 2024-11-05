@@ -4,139 +4,133 @@ import (
 	"time"
 	"github.com/gorilla/websocket"
 	"sync"
-
 )
 
 type User struct {
-	UserID    int
-	NickName  string
-	Age       int
-	Gender    string
-	FirstName string
-	LastName  string
-	Email     string
-	Password  string
-	Status    string 
-    LastMessageTimestamp string `json:"lastMessageTimestamp"`
+	UserID              int       `json:"userId"`
+	NickName            string    `json:"nickName"`
+	Age                 int       `json:"age"`
+	Gender              string    `json:"gender"`
+	FirstName           string    `json:"firstName"`
+	LastName            string    `json:"lastName"`
+	Email               string    `json:"email"`
+	Password            string    `json:"password"`
+	Status              string    `json:"status"`
+	LastMessageTimestamp string    `json:"lastMessageTimestamp"`
 }
 
 type Post struct {
-	PostID       int
-	UserID       int
-	PostContent  string
-	CreatedAt    time.Time
-	LikeCount    int
-	DislikeCount int
+	PostID       int       `json:"postId"`
+	UserID       int       `json:"userId"`
+	PostContent  string    `json:"postContent"`
+	CreatedAt    time.Time `json:"createdAt"`
+	LikeCount    int       `json:"likeCount"`
+	DislikeCount int       `json:"dislikeCount"`
 }
 
 type PostLike struct {
-	PostLikeID int
-	UserID     int
-	PostID     int
-	IsLike     bool
+	PostLikeID int  `json:"postLikeId"`
+	UserID     int  `json:"userId"`
+	PostID     int  `json:"postId"`
+	IsLike     bool `json:"isLike"`
 }
 
 type PostDislike struct {
-	PostDislikeID int
-	UserID        int
-	PostID        int
-	IsDislike     bool
+	PostDislikeID int  `json:"postDislikeId"`
+	UserID        int  `json:"userId"`
+	PostID        int  `json:"postId"`
+	IsDislike     bool `json:"isDislike"`
 }
 
 type Comment struct {
-	CommentID      int
-	PostID         int
-	UserID         int
-	CommentContent string
-	CreatedAt      time.Time
-	Username       string
-	LikeCount      int
-	DislikeCount   int
+	CommentID      int       `json:"commentId"`
+	PostID         int       `json:"postId"`
+	UserID         int       `json:"userId"`
+	CommentContent string    `json:"commentContent"`
+	CreatedAt      time.Time `json:"createdAt"`
+	Username       string    `json:"username"`
+	LikeCount      int       `json:"likeCount"`
+	DislikeCount   int       `json:"dislikeCount"`
 }
 
 type CommentLike struct {
-	CommentLikeID int
-	UserID        int
-	CommentID     int
-	IsLike        bool
+	CommentLikeID int  `json:"commentLikeId"`
+	UserID        int  `json:"userId"`
+	CommentID     int  `json:"commentId"`
+	IsLike        bool `json:"isLike"`
 }
 
 type CommentDislike struct {
-	CommentDislikeID int
-	UserID           int
-	CommentID        int
-	IsDislike        bool
+	CommentDislikeID int  `json:"commentDislikeId"`
+	UserID           int  `json:"userId"`
+	CommentID        int  `json:"commentId"`
+	IsDislike        bool `json:"isDislike"`
 }
 
 type Category struct {
-	CatID   int
-	CatName string
-	PostID  int
+	CatID   int    `json:"catId"`
+	CatName string `json:"catName"`
+	PostID  int    `json:"postId"`
 }
 
 type Session struct {
-	SessionID string
-	UserID    int
-	ExpiresAt time.Time
+	SessionID string    `json:"sessionId"`
+	UserID    int       `json:"userId"`
+	ExpiresAt time.Time `json:"expiresAt"`
 }
 
 type Error struct {
-	Err    int
-	ErrStr string
+	Err    int    `json:"err"`
+	ErrStr string `json:"errStr"`
 }
 
 type PostCategory struct {
-	PostID     int
-	CategoryID int
+	PostID     int `json:"postId"`
+	CategoryID int `json:"categoryId"`
 }
-
 
 type Message struct {
-    ID         int       `json:"id"`
-    Type       string    `json:"type"`
-    SenderID   int       `json:"senderId"`
-    ReceiverID int       `json:"receiverId"`
-    Content    interface{}    `json:"content"`
-    CreatedAt  time.Time `json:"createdAt"`
-	SenderName string    `json:"senderName"`
-    Timestamp  string    `json:"timestamp"`
+	ID         int         `json:"id"`
+	Type       string      `json:"type"`
+	SenderID   int         `json:"senderId"`
+	ReceiverID int         `json:"receiverId"`
+	Content    interface{} `json:"content"`
+	CreatedAt  time.Time   `json:"createdAt"`
+	SenderName string      `json:"senderName"`
+	Timestamp  string      `json:"timestamp"`
 }
-
-
 
 type Notification struct {
-    ID        int       `json:"id"`
-    UserID    int       `json:"userId"`
-    SenderID  int       `json:"senderId"`
-    Message   string    `json:"message"`
-	Sender    string    `json:"sender"`  // Add this line
-    CreatedAt time.Time `json:"createdAt"`
-    Read      bool      `json:"read"`
+	ID        int       `json:"id"`
+	UserID    int       `json:"userId"`
+	SenderID  int       `json:"senderId"`
+	Message   string    `json:"message"`
+	Sender    string    `json:"sender"`
+	CreatedAt time.Time `json:"createdAt"`
+	Read      bool      `json:"read"`
 }
 
-
 type Client struct {
-    Conn     *websocket.Conn
-    UserID   int
-    ChatID   int
-    mu       sync.Mutex
+	Conn   *websocket.Conn `json:"conn"`
+	UserID int            `json:"userId"`
+	ChatID int            `json:"chatId"`
+	mu     sync.Mutex     `json:"-"` // Using - to exclude from JSON
 }
 
 type Conversation struct {
-    UserID1   int
-    UserID2   int
-    Messages  []Message
+	UserID1  int       `json:"userId1"`
+	UserID2  int       `json:"userId2"`
+	Messages []Message `json:"messages"`
 }
 
 type WebSocketMessage struct {
-    Type    string      `json:"type"`
-    Content interface{} `json:"content"`
+	Type    string      `json:"type"`
+	Content interface{} `json:"content"`
 }
 
 type RecentChat struct {
-    UserID      int    `json:"userId"`
-    UserName    string `json:"userName"`
-    LastMessage string `json:"lastMessage"`
+	UserID      int    `json:"userId"`
+	UserName    string `json:"userName"`
+	LastMessage string `json:"lastMessage"`
 	UnreadCount int    `json:"unreadCount"`
 }
-

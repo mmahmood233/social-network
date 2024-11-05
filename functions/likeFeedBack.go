@@ -10,9 +10,9 @@ type Feedback struct {
 	FeedbackType string `json:"forum"`
 }
 
-// var db *sql.DB
-
 func FeedbackHandler(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+	w.Header().Set("Content-Type", "application/json")
+
 	if r.Method == http.MethodPost {
 		var feedback struct {
 			Type   string `json:"type"`
@@ -22,10 +22,14 @@ func FeedbackHandler(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		}
 		err := json.NewDecoder(r.Body).Decode(&feedback)
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+			json.NewEncoder(w).Encode(map[string]interface{}{
+				"success": false,
+				"error":   "Invalid request format",
+			})
 			return
 		}
 
+		var result error
 		switch feedback.Type {
 		case "like":
 			if feedback.IsPost {
@@ -34,22 +38,14 @@ func FeedbackHandler(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 					PostID: feedback.ID,
 					IsLike: true,
 				}
-				err = InsertPostLike(db, postLike)
-				if err != nil {
-					http.Error(w, err.Error(), http.StatusInternalServerError)
-					return
-				}
+				result = InsertPostLike(db, postLike)
 			} else {
 				commentLike := &CommentLike{
 					UserID:    feedback.UserID,
 					CommentID: feedback.ID,
 					IsLike:    true,
 				}
-				err = InsertCommentLike(db, commentLike)
-				if err != nil {
-					http.Error(w, err.Error(), http.StatusInternalServerError)
-					return
-				}
+				result = InsertCommentLike(db, commentLike)
 			}
 		case "dislike":
 			if feedback.IsPost {
@@ -58,28 +54,33 @@ func FeedbackHandler(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 					PostID:    feedback.ID,
 					IsDislike: true,
 				}
-				err = InsertPostDislike(db, postdisLike)
-				if err != nil {
-					http.Error(w, err.Error(), http.StatusInternalServerError)
-					return
-				}
+				result = InsertPostDislike(db, postdisLike)
 			} else {
 				commentDisLike := &CommentDislike{
 					UserID:    feedback.UserID,
 					CommentID: feedback.ID,
 					IsDislike: true,
 				}
-			
-				err = InsertCommentDislike(db, commentDisLike)
-				if err != nil {
-					http.Error(w, err.Error(), http.StatusInternalServerError)
-					return
-				
+				result = InsertCommentDislike(db, commentDisLike)
 			}
-		}	
-	}
+		}
 
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]string{"status": "success"})
-	} 
+		if result != nil {
+			json.NewEncoder(w).Encode(map[string]interface{}{
+				"success": false,
+				"error":   result.Error(),
+			})
+			return
+		}
+
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": true,
+			"message": "Feedback processed successfully",
+		})
+	} else {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Method not allowed",
+		})
+	}
 }

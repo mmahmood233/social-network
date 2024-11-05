@@ -1,17 +1,19 @@
 package forum
 
 import (
-	"html/template"
+	"encoding/json"
 	"net/http"
 )
 
 func HandleError(w http.ResponseWriter, data *Error) {
-	tmpl, err := template.ParseFiles("temp/error.html")
-	if err != nil {
-		// Render a generic error page if template parsing fails
-		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-		return
+	w.Header().Set("Content-Type", "application/json")
+
+	response := map[string]interface{}{
+		"success": false,
+		"error": data.ErrStr,
+		"code": data.Err,
 	}
+
 	if data.Err == 400 {
 		w.WriteHeader(http.StatusBadRequest)
 	} else if data.Err == 404 {
@@ -19,5 +21,6 @@ func HandleError(w http.ResponseWriter, data *Error) {
 	} else if data.Err == 500 {
 		w.WriteHeader(http.StatusInternalServerError)
 	}
-	err = tmpl.Execute(w, data)
+
+	json.NewEncoder(w).Encode(response)
 }

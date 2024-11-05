@@ -6,35 +6,49 @@ import (
     "strings"
     "time"
     "log"
-    "html"
+    // "html"
     "database/sql"
     "fmt"
+    "encoding/json"
 )
 
 func CreateComment(w http.ResponseWriter, r *http.Request, db *sql.DB) error {
+    w.Header().Set("Content-Type", "application/json")
+    
     if r.Method != http.MethodPost {
-        http.Error(w, "Invalid request method", http.StatusMethodNotAllowed)
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Invalid request method",
+        })
         return fmt.Errorf("Invalid request method")
     }
 
     session, err := GetSession(r, db)
     if err != nil {
-        http.Error(w, "Unauthorized", http.StatusUnauthorized)
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Unauthorized",
+        })
         return fmt.Errorf("Unauthorized: %v", err)
     }
 
     userID := session.UserID
-
     comContent := strings.TrimSpace(r.FormValue("commentCont"))
     if comContent == "" {
-        http.Error(w, "Comment content cannot be empty", http.StatusBadRequest)
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Comment content cannot be empty",
+        })
         return fmt.Errorf("Comment content cannot be empty")
     }
 
     postID := r.URL.Query().Get("postID")
     postIDInt, err := strconv.Atoi(postID)
     if err != nil {
-        http.Error(w, "Invalid post ID", http.StatusBadRequest)
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Invalid post ID",
+        })
         return fmt.Errorf("Invalid post ID: %v", err)
     }
 
@@ -55,11 +69,13 @@ func CreateComment(w http.ResponseWriter, r *http.Request, db *sql.DB) error {
 
     commentID, err := InsertComment(comment, db)
     if err != nil {
-        http.Error(w, "Error creating comment", http.StatusInternalServerError)
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Error creating comment",
+        })
         return err
     }
 
-    // After successfully adding a comment
     newCommentMessage := Message{
         Type: "new_comment",
         Content: map[string]interface{}{
@@ -77,13 +93,14 @@ func CreateComment(w http.ResponseWriter, r *http.Request, db *sql.DB) error {
     }
     BroadcastToAll(newCommentMessage)
 
-    w.Header().Set("Content-Type", "application/json")
-    w.WriteHeader(http.StatusCreated)
-    w.Write([]byte(`{"message": "Comment added successfully"}`))   
-     return nil
+    json.NewEncoder(w).Encode(map[string]interface{}{
+        "success": true,
+        "message": "Comment added successfully",
+        "commentId": commentID,
+    })
+    return nil
 }
 
-// InsertComment inserts a new comment into the database
 func InsertComment(comment *Comment, db *sql.DB) (int64, error) {
     stmt, err := db.Prepare("INSERT INTO comments (user_id, post_id, comment_content, comment_created_at) VALUES (?, ?, ?, ?)")
     if err != nil {
@@ -98,10 +115,9 @@ func InsertComment(comment *Comment, db *sql.DB) (int64, error) {
     return result.LastInsertId()
 }
 
-
 func GetCommentsByPostID(postID int, db *sql.DB) ([]struct {
     Comment
-    UserNickname string
+    UserNickname string `json:"userNickname"`
 }, error) {
     query := `
         SELECT c.comment_id, c.user_id, c.comment_content, c.comment_created_at, u.nickname,
@@ -119,7 +135,7 @@ func GetCommentsByPostID(postID int, db *sql.DB) ([]struct {
 
     var comments []struct {
         Comment
-        UserNickname string
+        UserNickname string `json:"userNickname"`
     }
 
     for rows.Next() {
@@ -137,44 +153,36 @@ func GetCommentsByPostID(postID int, db *sql.DB) ([]struct {
 
         comments = append(comments, struct {
             Comment
-            UserNickname string
+            UserNickname string `json:"userNickname"`
         }{c, userNickname})
-    }
-
-    if err := rows.Err(); err != nil {
-        return nil, err
     }
 
     return comments, nil
 }
 
 func GetComments(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+    w.Header().Set("Content-Type", "application/json")
+    
     postID, err := strconv.Atoi(r.URL.Query().Get("postID"))
     if err != nil {
-        http.Error(w, "Invalid post ID", http.StatusBadRequest)
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Invalid post ID",
+        })
         return
     }
 
     comments, err := GetCommentsByPostID(postID, db)
     if err != nil {
-        http.Error(w, "Error fetching comments", http.StatusInternalServerError)
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Error fetching comments",
+        })
         return
     }
 
-    var commentsHTML strings.Builder
-    for _, comment := range comments {
-        formattedDate := comment.CreatedAt.Format("02-01-2006 15:04:05")
-        commentsHTML.WriteString(fmt.Sprintf(`
-            <div class="comment" data-id="%d">
-                <h4>Commented By %s</h4>
-                <pre class="comment-content"> Comment Content: %s</pre><br>
-                <small>Created at: %s</small>
-                <button class="like-comment" data-comment-id="%d">Like (%d)</button>
-                <button class="dislike-comment" data-comment-id="%d">Dislike (%d)</button>
-            </div>
-        `, comment.CommentID, html.EscapeString(comment.UserNickname), html.EscapeString(comment.CommentContent), formattedDate, comment.CommentID, comment.LikeCount, comment.CommentID, comment.DislikeCount))
-    }
-
-    w.Header().Set("Content-Type", "text/html")
-    w.Write([]byte(commentsHTML.String()))
+    json.NewEncoder(w).Encode(map[string]interface{}{
+        "success": true,
+        "comments": comments,
+    })
 }

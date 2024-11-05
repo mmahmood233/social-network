@@ -25,11 +25,9 @@ func GetSessionID() string {
 }
 
 func CreateSession(w http.ResponseWriter, userID int, db *sql.DB) string {
-	// Delete any existing sessions for this user
 	err := DeleteExistingSessionsForUser(userID, db)
 	if err != nil {
 		log.Printf("Error deleting existing sessions: %v", err)
-		// You may want to handle this error more gracefully
 	}
 
 	sessionID := GetSessionID()
@@ -47,15 +45,16 @@ func CreateSession(w http.ResponseWriter, userID int, db *sql.DB) string {
 		Path:     "/",
 		HttpOnly: true,
 		Expires:  expiresAt,
+		SameSite: http.SameSiteStrictMode,
+		Secure:   true,
 	}
 
 	http.SetCookie(w, &cookie)
 
-	// Insert the new session data into the database
-	_, err = db.Exec("INSERT INTO sessions (session_id, user_id, expires_at) VALUES (?, ?, ?)", sessionID, userID, sessionObj.ExpiresAt)
+	_, err = db.Exec("INSERT INTO sessions (session_id, user_id, expires_at) VALUES (?, ?, ?)", 
+		sessionID, userID, sessionObj.ExpiresAt)
 	if err != nil {
 		log.Printf("Error inserting session data: %v", err)
-		// You may want to handle this error more gracefully
 	}
 
 	return sessionID
@@ -73,7 +72,6 @@ func GetSession(r *http.Request, db *sql.DB) (*Session, error) {
 	}
 	sessionID := cookie.Value
 
-	// Query the database for the session data
 	var userID int
 	var expiresAt time.Time
 	err = db.QueryRow("SELECT user_id, expires_at FROM sessions WHERE session_id = ?", sessionID).Scan(&userID, &expiresAt)
@@ -84,66 +82,69 @@ func GetSession(r *http.Request, db *sql.DB) (*Session, error) {
 		return nil, err
 	}
 
-	sessionObj := &Session{
+	if expiresAt.Before(time.Now()) {
+		RemoveSession(db, sessionID)
+		return nil, errors.New("session expired")
+	}
+
+	return &Session{
 		SessionID: sessionID,
 		UserID:    userID,
 		ExpiresAt: expiresAt,
-	}
-
-	return sessionObj, nil
+	}, nil
 }
 
 func RemoveSession(db *sql.DB, sessionID string) error {
-	log.Printf("Attempting to remove session from database: %s", sessionID)
+	log.Printf("Removing session: %s", sessionID)
 
-	// Prepare the SQL query
 	stmt, err := db.Prepare("DELETE FROM sessions WHERE session_id = ?")
 	if err != nil {
-		log.Printf("Error preparing delete statement: %v", err)
 		return err
 	}
 	defer stmt.Close()
 
-	// Execute the query
-	res, err := stmt.Exec(sessionID)
+	result, err := stmt.Exec(sessionID)
 	if err != nil {
-		log.Printf("Error executing delete statement: %v", err)
 		return err
 	}
 
-	// Check how many rows were affected
-	rowsAffected, err := res.RowsAffected()
-	if err != nil {
-		log.Printf("Error fetching rows affected: %v", err)
-		return err
-	}
+	rowsAffected, _ := result.RowsAffected()
+	log.Printf("Session removal affected %d rows", rowsAffected)
 
-	if rowsAffected == 0 {
-		log.Printf("No rows affected, session ID may not exist: %s", sessionID)
-	} else {
-		log.Printf("Rows affected: %d", rowsAffected)
-	}
-
-	// Remove from in-memory storage as well
 	delete(sessionData, sessionID)
-
 	return nil
 }
 
-
 func CheckSession(w http.ResponseWriter, r *http.Request, db *sql.DB) {
-    session, err := GetSession(r, db)
-    if err != nil {
-        w.Header().Set("Content-Type", "application/json")
-        json.NewEncoder(w).Encode(map[string]interface{}{
-            "loggedIn": false,
-        })
-        return
-    }
+	w.Header().Set("Content-Type", "application/json")
+	
+	session, err := GetSession(r, db)
+	if err != nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"loggedIn": false,
+			"error": err.Error(),
+		})
+		return
+	}
 
-    w.Header().Set("Content-Type", "application/json")
-    json.NewEncoder(w).Encode(map[string]interface{}{
-        "loggedIn": true,
-        "userId":   session.UserID,
-    })
+	user, err := GetUserByID(db, session.UserID)
+	if err != nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"loggedIn": false,
+			"error": "User not found",
+		})
+		return
+	}
+
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+		"loggedIn": true,
+		"user": map[string]interface{}{
+			"id": user.UserID,
+			"username": user.NickName,
+			"email": user.Email,
+		},
+	})
 }

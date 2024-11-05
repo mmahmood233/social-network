@@ -4,10 +4,10 @@ import (
 	"database/sql"
 	"errors"
 	"log"
+	// "encoding/json"
 )
 
 func InsertUser(db *sql.DB, user *User) error {
-	// Check if the user already exists
 	existingUser, err := ValByEmailOrUsername(db, user.Email)
 	if err != nil {
 		log.Printf("Error checking existing user by email: %v", err)
@@ -49,7 +49,6 @@ func InsertUser(db *sql.DB, user *User) error {
 	}
 
 	user.UserID = int(userID)
-
 	log.Printf("New user registered with ID: %d", user.UserID)
 
 	return nil
@@ -58,13 +57,49 @@ func InsertUser(db *sql.DB, user *User) error {
 func ValByEmailOrUsername(db *sql.DB, input string) (*User, error) {
 	user := &User{}
 	query := `SELECT user_id, nickname, age, gender, firstname, lastname, email, password1 FROM users WHERE email = ? OR nickname = ?`
-	err := db.QueryRow(query, input, input).Scan(&user.UserID, &user.NickName, &user.Age, &user.Gender, &user.FirstName, &user.LastName, &user.Email, &user.Password)
+	err := db.QueryRow(query, input, input).Scan(
+		&user.UserID, 
+		&user.NickName, 
+		&user.Age, 
+		&user.Gender, 
+		&user.FirstName, 
+		&user.LastName, 
+		&user.Email, 
+		&user.Password,
+	)
 	if err != nil {
 		if err == sql.ErrNoRows {
-			return nil, nil // no user found
+			return nil, nil
 		}
 		log.Printf("Error querying user: %v", err)
 		return nil, err
 	}
 	return user, nil
+}
+
+func GetUserProfile(db *sql.DB, userID int) (map[string]interface{}, error) {
+	user := &User{}
+	query := `SELECT user_id, nickname, age, gender, firstname, lastname, email FROM users WHERE user_id = ?`
+	err := db.QueryRow(query, userID).Scan(
+		&user.UserID,
+		&user.NickName,
+		&user.Age,
+		&user.Gender,
+		&user.FirstName,
+		&user.LastName,
+		&user.Email,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return map[string]interface{}{
+		"id": user.UserID,
+		"username": user.NickName,
+		"age": user.Age,
+		"gender": user.Gender,
+		"firstName": user.FirstName,
+		"lastName": user.LastName,
+		"email": user.Email,
+	}, nil
 }

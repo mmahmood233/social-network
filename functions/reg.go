@@ -4,115 +4,154 @@ import (
 	"database/sql"
 	"net/http"
 	"strings"
-	"log"
-	// "fmt"
+	// "log"
 	"strconv"
 	"golang.org/x/crypto/bcrypt"
+	"encoding/json"
 )
 
 func HandleReg(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+	w.Header().Set("Content-Type", "application/json")
+
 	if r.Method != http.MethodPost {
-		log.Printf("Invalid method: %s", r.Method)
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error": "Method not allowed",
+		})
 		return
 	}
 
-	nickname := strings.TrimSpace(r.FormValue("nickname"))
-	age := strings.TrimSpace(r.FormValue("age"))
-	gender := strings.TrimSpace(r.FormValue("gender"))
-	firstname := strings.TrimSpace(r.FormValue("firstname"))
-	lastname := strings.TrimSpace(r.FormValue("lastname"))
-	email := strings.TrimSpace(r.FormValue("email"))
-	password := r.FormValue("password")
+	var userData struct {
+		Nickname  string `json:"nickname"`
+		Age      string `json:"age"`
+		Gender   string `json:"gender"`
+		Firstname string `json:"firstname"`
+		Lastname  string `json:"lastname"`
+		Email    string `json:"email"`
+		Password string `json:"password"`
+	}
 
-	log.Printf("Received registration request: nickname=%s, age=%s, gender=%s, firstname=%s, lastname=%s, email=%s", 
-		nickname, age, gender, firstname, lastname, email)
-
-	if nickname == "" || age == "" || gender == "" || firstname == "" || lastname == "" || email == "" || password == "" {
-		log.Printf("Missing required fields")
-		http.Error(w, "All fields are required", http.StatusBadRequest)
+	if err := json.NewDecoder(r.Body).Decode(&userData); err != nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error": "Invalid request format",
+		})
 		return
 	}
 
-	if strings.Contains(password, " ") {
-		log.Printf("No spaces in password")
-		http.Error(w, "No spaces in password", http.StatusBadRequest)
+	// Trim all input fields
+	userData.Nickname = strings.TrimSpace(userData.Nickname)
+	userData.Age = strings.TrimSpace(userData.Age)
+	userData.Gender = strings.TrimSpace(userData.Gender)
+	userData.Firstname = strings.TrimSpace(userData.Firstname)
+	userData.Lastname = strings.TrimSpace(userData.Lastname)
+	userData.Email = strings.TrimSpace(userData.Email)
+
+	// Validate required fields
+	if userData.Nickname == "" || userData.Age == "" || userData.Gender == "" || 
+	   userData.Firstname == "" || userData.Lastname == "" || userData.Email == "" || userData.Password == "" {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error": "All fields are required",
+		})
 		return
 	}
 
-	if len(password) < 8 {
-		log.Printf("Password must be at least 8 characters long")
-		http.Error(w, "Password must be at least 8 characters long", http.StatusBadRequest)
+	// Password validation
+	if strings.Contains(userData.Password, " ") {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error": "Password cannot contain spaces",
+		})
 		return
 	}
 
-	if !strings.Contains(email, "@") || !strings.Contains(email, ".") {
-		log.Printf("Invalid email format: %s", email)
-		http.Error(w, "Invalid email format", http.StatusBadRequest)
+	if len(userData.Password) < 8 {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error": "Password must be at least 8 characters long",
+		})
 		return
 	}
 
-	ageStr := strings.TrimSpace(r.FormValue("age"))
-	ageInt, err := strconv.Atoi(ageStr)
+	// Email validation
+	if !strings.Contains(userData.Email, "@") || !strings.Contains(userData.Email, ".") {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error": "Invalid email format",
+		})
+		return
+	}
+
+	// Age validation
+	ageInt, err := strconv.Atoi(userData.Age)
 	if err != nil || ageInt < 18 || ageInt > 70 {
-		log.Printf("Invalid age: %s", ageStr)
-		http.Error(w, "Age must be between 18 and 70", http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error": "Age must be between 18 and 70",
+		})
 		return
 	}
 
-	if !isAlphabetic(firstname) || !isAlphabetic(lastname) {
-		log.Printf("Invalid first name or last name: %s, %s", firstname, lastname)
-		http.Error(w, "First name and last name must contain only letters", http.StatusBadRequest)
+	// Name validation
+	if !isAlphabetic(userData.Firstname) || !isAlphabetic(userData.Lastname) {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error": "First name and last name must contain only letters",
+		})
 		return
 	}
 
-	if err := Ascii(nickname); err != nil {
-		log.Printf("Invalid nickname: %s", nickname)
-		http.Error(w, "Nickname must contain only ASCII characters", http.StatusBadRequest)
+	if err := Ascii(userData.Nickname); err != nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error": "Nickname must contain only ASCII characters",
+		})
 		return
 	}
 	
-	// Hash the password
-	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(userData.Password), bcrypt.DefaultCost)
 	if err != nil {
-		log.Printf("Error hashing password: %v", err)
-		http.Error(w, "An error occurred during registration", http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error": "Error processing registration",
+		})
 		return
 	}
 
 	user := &User{
-		NickName:  nickname,
+		NickName:  userData.Nickname,
 		Age:       ageInt,
-		Gender:    gender,
-		FirstName: firstname,
-		LastName:  lastname,
-		Email:     email,
+		Gender:    userData.Gender,
+		FirstName: userData.Firstname,
+		LastName:  userData.Lastname,
+		Email:     userData.Email,
 		Password:  string(hashedPassword),
 	}
 
 	err = InsertUser(db, user)
 	if err != nil {
-		log.Printf("Error inserting user: %v", err)
 		if strings.Contains(err.Error(), "UNIQUE constraint failed: users.email") {
-			http.Error(w, "This email is already taken!", http.StatusConflict)
+			json.NewEncoder(w).Encode(map[string]interface{}{
+				"success": false,
+				"error": "Email already taken",
+			})
 		} else if strings.Contains(err.Error(), "UNIQUE constraint failed: users.nickname") {
-			http.Error(w, "This username is already taken!", http.StatusConflict)
+			json.NewEncoder(w).Encode(map[string]interface{}{
+				"success": false,
+				"error": "Username already taken",
+			})
 		} else {
-			http.Error(w, "An error occurred during registration", http.StatusInternalServerError)
+			json.NewEncoder(w).Encode(map[string]interface{}{
+				"success": false,
+				"error": "Error processing registration",
+			})
 		}
 		return
 	}
 
-	log.Printf("User registered successfully: %s", nickname)
-
-	// // Create a session for the new user
-	// sessionID := CreateSession(w, user.UserID, db)
-	// if sessionID == "" {
-	// 	log.Printf("Error creating session for new user: %d", user.UserID)
-	// 	http.Error(w, "An error occurred during registration", http.StatusInternalServerError)
-	// 	return
-	// }
-
-	w.WriteHeader(http.StatusOK)
-	// fmt.Fprintf(w, "Registration successful. Please log in")
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+		"message": "Registration successful",
+	})
 }
