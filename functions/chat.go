@@ -1,0 +1,155 @@
+package forum
+
+import (
+    "database/sql"
+    "encoding/json"
+    "fmt"
+    "net/http"
+    "strings"
+    "time"
+)
+
+func GetChatAreaHTML(db *sql.DB, r *http.Request) (string, error) {
+    users, err := GetAllUsersStatus(db)
+    if err != nil {
+    return "", err
+     }
+    var chatHTML strings.Builder
+    chatHTML.WriteString(`<div class="chat-area"><h3>Users</h3><ul>`)
+    for _, user := range users {
+    status := "offline"
+    if HasActiveSession(db, user.UserID) {
+    status = "online"
+     }
+     chatHTML.WriteString(fmt.Sprintf(`<li data-user-id="%d">%s - <span class="%s">%s</span></li>`, user.UserID, user.NickName, status, status))
+     }
+    chatHTML.WriteString(`</ul></div>`)
+     return chatHTML.String(), nil
+}
+
+func HasActiveSession(db *sql.DB, userID int) bool {
+    var count int
+    err := db.QueryRow("SELECT COUNT(*) FROM sessions WHERE user_id = ? AND expires_at > ?", userID, time.Now()).Scan(&count)
+    if err != nil {
+     return false
+    }
+     return count > 0
+}
+
+func GetAllUsersStatus(db *sql.DB) ([]User, error) {
+    query := `
+        SELECT u.user_id, u.nickname, 
+               COALESCE(MAX(m.created_at), '') as last_message_timestamp
+        FROM users u
+        LEFT JOIN (
+            SELECT sender_id as user_id, created_at
+            FROM messages
+            UNION ALL
+            SELECT receiver_id as user_id, created_at
+            FROM messages
+        ) m ON u.user_id = m.user_id
+        GROUP BY u.user_id, u.nickname
+        ORDER BY last_message_timestamp DESC NULLS LAST, u.nickname
+    `
+    rows, err := db.Query(query)
+    if err != nil {
+        return nil, err
+    }
+    defer rows.Close()
+
+    var users []User
+    for rows.Next() {
+        var u User
+        var lastMessageTimestamp sql.NullString
+        if err := rows.Scan(&u.UserID, &u.NickName, &lastMessageTimestamp); err != nil {
+            return nil, err
+        }
+        u.Status = "offline" // Set default status
+        if HasActiveSession(db, u.UserID) {
+            u.Status = "online"
+        }
+        u.LastMessageTimestamp = lastMessageTimestamp.String
+        users = append(users, u)
+    }
+    return users, nil
+}
+
+
+func GetMessageHistory(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+    userID1 := r.URL.Query().Get("userId1")
+    userID2 := r.URL.Query().Get("userId2")
+     rows, err := db.Query(`
+     SELECT id, sender_id, receiver_id, content, created_at, sender_name
+    FROM messages
+    WHERE (sender_id = ? AND receiver_id = ?) OR (sender_id = ? AND receiver_id = ?)
+     ORDER BY created_at ASC
+     `, userID1, userID2, userID2, userID1)
+     if err != nil {
+    http.Error(w, err.Error(), http.StatusInternalServerError)
+     return
+     }
+     defer rows.Close()
+     var messages []Message
+     for rows.Next() {
+     var msg Message
+     err := rows.Scan(&msg.ID, &msg.SenderID, &msg.ReceiverID, &msg.Content, &msg.CreatedAt, &msg.SenderName)
+     if err != nil {
+     http.Error(w, err.Error(), http.StatusInternalServerError)
+    return
+     }
+     msg.Timestamp = msg.CreatedAt.Format(time.RFC3339)
+     messages = append(messages, msg)
+     }
+     json.NewEncoder(w).Encode(messages)
+}
+
+func CreateNotification(db *sql.DB, receiverID, senderID int, senderName, message string) error {
+    _, err := db.Exec(`
+     INSERT INTO notifications (user_id, sender_id, sender, message)
+    VALUES (?, ?, ?, ?)
+     `, receiverID, senderID, senderName, message)
+     return err
+}
+
+func MarkNotificationAsRead(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+     if r.Method != http.MethodPost {
+         http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+         return
+     }
+ 
+     notificationID := r.URL.Query().Get("id")
+     _, err := db.Exec("DELETE FROM notifications WHERE id = ?", notificationID)
+     if err != nil {
+         http.Error(w, err.Error(), http.StatusInternalServerError)
+         return
+     }
+ 
+     w.WriteHeader(http.StatusOK)
+ }
+ 
+func GetNotifications(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+     userID := r.URL.Query().Get("userId")
+      rows, err := db.Query(`
+    SELECT n.id, n.sender_id, u.nickname, n.message, n.created_at, n.read
+    FROM notifications n
+     JOIN users u ON n.sender_id = u.user_id
+     WHERE n.user_id = ?
+     ORDER BY n.created_at DESC
+     `, userID)
+     if err != nil {
+     http.Error(w, err.Error(), http.StatusInternalServerError)
+     return
+     }
+     defer rows.Close()
+    var notifications []Notification
+    for rows.Next() {
+     var n Notification
+     err := rows.Scan(&n.ID, &n.SenderID, &n.Sender, &n.Message, &n.CreatedAt, &n.Read)
+    if err != nil {
+    http.Error(w, err.Error(), http.StatusInternalServerError)
+     return
+     }
+     notifications = append(notifications, n)
+     }
+     json.NewEncoder(w).Encode(notifications)
+}
