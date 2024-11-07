@@ -4,10 +4,15 @@ import (
 	"database/sql"
 	"errors"
 	"log"
-	// "encoding/json"
+	"fmt" // Add fmt for detailed logging
 )
 
+// InsertUser inserts a new user into the database
 func InsertUser(db *sql.DB, user *User) error {
+	// Log input for debugging
+	log.Printf("Attempting to insert user: %+v", user)
+
+	// Check if email or username already exists
 	existingUser, err := ValByEmailOrUsername(db, user.Email)
 	if err != nil {
 		log.Printf("Error checking existing user by email: %v", err)
@@ -28,24 +33,27 @@ func InsertUser(db *sql.DB, user *User) error {
 		return errors.New("user with this username already exists")
 	}
 
-	insertUserSQL := `INSERT INTO users(nickname, age, gender, firstname, lastname, email, password1) VALUES (?, ?, ?, ?, ?, ?, ?)`
+	// Prepare SQL statement for user insertion
+	insertUserSQL := `INSERT INTO users (nickname, age, gender, firstname, lastname, email, password) VALUES (?, ?, ?, ?, ?, ?, ?)`
 	statement, err := db.Prepare(insertUserSQL)
 	if err != nil {
 		log.Printf("Error preparing SQL statement: %v", err)
-		return err
+		return fmt.Errorf("error preparing SQL statement: %w", err)
 	}
 	defer statement.Close()
 
+	// Execute SQL statement and log potential errors
 	result, err := statement.Exec(user.NickName, user.Age, user.Gender, user.FirstName, user.LastName, user.Email, user.Password)
 	if err != nil {
 		log.Printf("Error executing SQL statement: %v", err)
-		return err
+		return fmt.Errorf("error executing SQL statement: %w", err)
 	}
 
+	// Log the result of the insert operation
 	userID, err := result.LastInsertId()
 	if err != nil {
 		log.Printf("Error getting last insert ID: %v", err)
-		return err
+		return fmt.Errorf("error getting last insert ID: %w", err)
 	}
 
 	user.UserID = int(userID)
@@ -56,24 +64,26 @@ func InsertUser(db *sql.DB, user *User) error {
 
 func ValByEmailOrUsername(db *sql.DB, input string) (*User, error) {
 	user := &User{}
-	query := `SELECT user_id, nickname, age, gender, firstname, lastname, email, password1 FROM users WHERE email = ? OR nickname = ?`
+	query := `SELECT user_id, nickname, email, password FROM users WHERE email = ? OR nickname = ?`
+
+	log.Printf("Attempting to find user by email or username: %s", input) // Log input for debugging
+
 	err := db.QueryRow(query, input, input).Scan(
-		&user.UserID, 
-		&user.NickName, 
-		&user.Age, 
-		&user.Gender, 
-		&user.FirstName, 
-		&user.LastName, 
-		&user.Email, 
+		&user.UserID,
+		&user.NickName,
+		&user.Email,
 		&user.Password,
 	)
 	if err != nil {
 		if err == sql.ErrNoRows {
-			return nil, nil
+			log.Printf("No user found with email or username: %s", input)
+			return nil, nil // Return nil if no user was found
 		}
-		log.Printf("Error querying user: %v", err)
+		log.Printf("Error querying user by email or username: %v", err)
 		return nil, err
 	}
+
+	log.Printf("User found: %+v", user) // Log retrieved user data
 	return user, nil
 }
 

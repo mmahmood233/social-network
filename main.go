@@ -35,8 +35,8 @@ func main() {
 
     // Serve static files
     http.Handle("/main.css", http.FileServer(http.Dir("temp")))
-    http.HandleFunc("/regToLog.js", ServeJavaScript)
-    http.HandleFunc("/main.js", ServeJavaScript)
+    // http.HandleFunc("/regToLog.js", ServeJavaScript)
+    // http.HandleFunc("/main.js", ServeJavaScript)
 
     // Main page handler
     http.HandleFunc("/", ServeMainPage)
@@ -140,7 +140,7 @@ func main() {
 }
 
 func ServeMainPage(w http.ResponseWriter, r *http.Request) {
-    http.ServeFile(w, r, "temp/main.html")
+    http.ServeFile(w, r, "frontend/public/index.html")
 }
 
 func ServeJavaScript(w http.ResponseWriter, r *http.Request) {
@@ -149,15 +149,17 @@ func ServeJavaScript(w http.ResponseWriter, r *http.Request) {
 
 func corsHandler(handler http.HandlerFunc) http.HandlerFunc {
     return func(w http.ResponseWriter, r *http.Request) {
-        w.Header().Set("Access-Control-Allow-Origin", "*")
+        w.Header().Set("Access-Control-Allow-Origin", "http://localhost:3000")
         w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
         w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
-        
+        w.Header().Set("Access-Control-Allow-Credentials", "true")
+
         if r.Method == "OPTIONS" {
             w.WriteHeader(http.StatusOK)
             return
         }
-        
         handler(w, r)
     }
 }
+
+

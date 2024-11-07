@@ -2,82 +2,106 @@ package forum
 
 import (
 	"database/sql"
+	"encoding/json"
 	"net/http"
 	"log"
-	"encoding/json"
-	"time"
 	"golang.org/x/crypto/bcrypt"
+	"time"
 )
 
+// HandleLogin processes user login
 func HandleLogin(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Access-Control-Allow-Origin", "http://localhost:3000")
+	w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS")
+	w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+	w.Header().Set("Access-Control-Allow-Credentials", "true")
 
+	// Handle preflight OPTIONS request
+	if r.Method == "OPTIONS" {
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+
+	// Only allow POST requests
 	if r.Method != http.MethodPost {
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
-			"error": "Method not allowed",
+			"error":   "Method not allowed",
 		})
 		return
 	}
 
+	// Parse JSON body
 	var credentials struct {
-		Username string `json:"username"`
+		Username string `json:"username"` // Can be username or email
 		Password string `json:"password"`
 	}
 
 	if err := json.NewDecoder(r.Body).Decode(&credentials); err != nil {
+		log.Printf("Error decoding JSON: %v", err)
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
-			"error": "Invalid request format",
+			"error":   "Invalid request format",
 		})
 		return
 	}
 
+	// Lookup user by email or username
 	user, err := ValByEmailOrUsername(db, credentials.Username)
 	if err != nil {
-		log.Printf("Error validating user: %v", err)
+		log.Printf("Error retrieving user: %v", err)
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
-			"error": "Invalid credentials",
+			"error":   "Invalid credentials",
 		})
 		return
 	}
-
+	
+	// Check if user was found
 	if user == nil {
+		log.Printf("User not found for: %s", credentials.Username)
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
-			"error": "Invalid username or password",
+			"error":   "Invalid username or password",
 		})
 		return
 	}
+	
+	log.Printf("User retrieved: %+v", user) // Log to confirm user retrieval
 
+	// Compare passwords
 	err = bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(credentials.Password))
 	if err != nil {
+		log.Printf("Password mismatch for user ID: %d", user.UserID)
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
-			"error": "Invalid username or password",
+			"error":   "Invalid username or password",
 		})
 		return
 	}
 
+	// Successful login: Create session and set cookie
 	sessionID := CreateSession(w, user.UserID, db)
 	if sessionID == "" {
-		log.Printf("Error creating session for user: %d", user.UserID)
+		log.Printf("Error creating session for user ID: %d", user.UserID)
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
-			"error": "Error creating session",
+			"error":   "Error creating session",
 		})
 		return
 	}
 
+	// Optionally broadcast user status
 	broadcastUserStatus(db, user.UserID, "online")
 
+	// Return success response
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
 		"user": map[string]interface{}{
-			"id": user.UserID,
+			"id":       user.UserID,
 			"username": user.NickName,
-			"email": user.Email,
+			"email":    user.Email,
 		},
 		"sessionId": sessionID,
 	})

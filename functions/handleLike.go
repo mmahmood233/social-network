@@ -3,108 +3,107 @@ package forum
 import (
     "log"
     "net/http"
-    "strconv"
+    // "strconv"
     "encoding/json"
     "database/sql"
 )
 
+// HandleLikePost toggles a like on a post for the logged-in user
 func HandleLikePost(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     w.Header().Set("Content-Type", "application/json")
-    
+
+    // Verify user session
     session, err := GetSession(r, db)
     if err != nil {
         json.NewEncoder(w).Encode(map[string]interface{}{
             "success": false,
-            "error": err.Error(),
+            "error":   "Unauthorized",
         })
         return
     }
 
-    postID, err := strconv.Atoi(r.FormValue("postID"))
-    if err != nil {
+    // Parse postID from JSON body
+    var requestData struct {
+        PostID int `json:"postID"`
+    }
+
+    if err := json.NewDecoder(r.Body).Decode(&requestData); err != nil {
         json.NewEncoder(w).Encode(map[string]interface{}{
             "success": false,
-            "error": "Invalid post ID",
+            "error":   "Invalid request format",
         })
         return
     }
 
-    user, err := GetUserByID(db, session.UserID)
-    if err != nil {
-        log.Printf("Error getting user info: %v", err)
-    } else {
-        log.Printf("User %s (ID: %d) liked post %d", user.NickName, session.UserID, postID)
+    postID := requestData.PostID
+    if postID <= 0 {
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error":   "Invalid post ID",
+        })
+        return
     }
 
+    log.Printf("User %d is attempting to like post %d", session.UserID, postID)
+
+    // Remove any existing dislike for this post by the user
     _, err = db.Exec("DELETE FROM post_dislikes WHERE user_id = ? AND post_id = ?", session.UserID, postID)
     if err != nil {
         json.NewEncoder(w).Encode(map[string]interface{}{
             "success": false,
-            "error": err.Error(),
+            "error":   "Error removing dislike",
         })
         return
     }
 
-    var exists bool
-    err = db.QueryRow("SELECT EXISTS(SELECT 1 FROM post_likes WHERE user_id = ? AND post_id = ?)", session.UserID, postID).Scan(&exists)
+    // Toggle the like status
+    postLike := &PostLike{
+        UserID: session.UserID,
+        PostID: postID,
+        IsLike: true,
+    }
+    err = InsertPostLike(db, postLike)
     if err != nil {
         json.NewEncoder(w).Encode(map[string]interface{}{
             "success": false,
-            "error": err.Error(),
+            "error":   "Error processing like",
         })
         return
     }
 
-    if exists {
-        _, err = db.Exec("DELETE FROM post_likes WHERE user_id = ? AND post_id = ?", session.UserID, postID)
-    } else {
-        postLike := &PostLike{
-            UserID: session.UserID,
-            PostID: postID,
-            IsLike: true,
-        }
-        err = InsertPostLike(db, postLike)
-    }
-
-    if err != nil {
-        json.NewEncoder(w).Encode(map[string]interface{}{
-            "success": false,
-            "error": err.Error(),
-        })
-        return
-    }
-
+    // Count the updated like and dislike totals for the post
     var likeCount, dislikeCount int
     err = db.QueryRow("SELECT COUNT(*) FROM post_likes WHERE post_id = ?", postID).Scan(&likeCount)
     if err != nil {
         json.NewEncoder(w).Encode(map[string]interface{}{
             "success": false,
-            "error": err.Error(),
+            "error":   "Error counting likes",
         })
         return
     }
-    
+
     err = db.QueryRow("SELECT COUNT(*) FROM post_dislikes WHERE post_id = ?", postID).Scan(&dislikeCount)
     if err != nil {
         json.NewEncoder(w).Encode(map[string]interface{}{
             "success": false,
-            "error": err.Error(),
+            "error":   "Error counting dislikes",
         })
         return
     }
 
-    response := map[string]interface{}{
-        "success": true,
-        "likeCount": likeCount,
+    // Send a success response with like and dislike counts
+    json.NewEncoder(w).Encode(map[string]interface{}{
+        "success":     true,
+        "likeCount":   likeCount,
         "dislikeCount": dislikeCount,
-    }
-    json.NewEncoder(w).Encode(response)
+    })
 
+    // Broadcast the updated like/dislike count
     newLikeMessage := Message{
         Type: "post_like_update",
         Content: map[string]interface{}{
-            "postID": postID,
-            "likeCount": likeCount,
+            "postID":      postID,
+            "likeCount":   likeCount,
             "dislikeCount": dislikeCount,
         },
     }
@@ -113,101 +112,99 @@ func HandleLikePost(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
 func HandleLikeComment(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     w.Header().Set("Content-Type", "application/json")
-    
+
+    // Verify user session
     session, err := GetSession(r, db)
     if err != nil {
         json.NewEncoder(w).Encode(map[string]interface{}{
             "success": false,
-            "error": err.Error(),
+            "error":   "Unauthorized",
         })
         return
     }
 
-    commentID, err := strconv.Atoi(r.FormValue("commentID"))
-    if err != nil {
+    // Parse commentID from JSON body
+    var requestData struct {
+        CommentID int `json:"commentID"`
+    }
+
+    if err := json.NewDecoder(r.Body).Decode(&requestData); err != nil {
         json.NewEncoder(w).Encode(map[string]interface{}{
             "success": false,
-            "error": "Invalid comment ID",
+            "error":   "Invalid request format",
         })
         return
     }
 
-    user, err := GetUserByID(db, session.UserID)
-    if err != nil {
-        log.Printf("Error getting user info: %v", err)
-    } else {
-        log.Printf("User %s (ID: %d) liked comment %d", user.NickName, session.UserID, commentID)
+    commentID := requestData.CommentID
+    if commentID <= 0 {
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error":   "Invalid comment ID",
+        })
+        return
     }
 
+    log.Printf("User %d is attempting to like comment %d", session.UserID, commentID)
+
+    // Remove any existing dislike for this comment by the user
     _, err = db.Exec("DELETE FROM comment_dislikes WHERE user_id = ? AND comment_id = ?", session.UserID, commentID)
     if err != nil {
         json.NewEncoder(w).Encode(map[string]interface{}{
             "success": false,
-            "error": err.Error(),
+            "error":   "Error removing dislike",
         })
         return
     }
 
-    var exists bool
-    err = db.QueryRow("SELECT EXISTS(SELECT 1 FROM comment_likes WHERE user_id = ? AND comment_id = ?)", session.UserID, commentID).Scan(&exists)
+    // Toggle the like status
+    commentLike := &CommentLike{
+        UserID:   session.UserID,
+        CommentID: commentID,
+        IsLike:   true,
+    }
+    err = InsertCommentLike(db, commentLike)
     if err != nil {
         json.NewEncoder(w).Encode(map[string]interface{}{
             "success": false,
-            "error": err.Error(),
+            "error":   "Error processing like",
         })
         return
     }
 
-    if exists {
-        _, err = db.Exec("DELETE FROM comment_likes WHERE user_id = ? AND comment_id = ?", session.UserID, commentID)
-    } else {
-        commentLike := &CommentLike{
-            UserID: session.UserID,
-            CommentID: commentID,
-            IsLike: true,
-        }
-        err = InsertCommentLike(db, commentLike)
-    }
-
-    if err != nil {
-        json.NewEncoder(w).Encode(map[string]interface{}{
-            "success": false,
-            "error": err.Error(),
-        })
-        return
-    }
-
+    // Count the updated like and dislike totals for the comment
     var likeCount, dislikeCount int
     err = db.QueryRow("SELECT COUNT(*) FROM comment_likes WHERE comment_id = ?", commentID).Scan(&likeCount)
     if err != nil {
         json.NewEncoder(w).Encode(map[string]interface{}{
             "success": false,
-            "error": err.Error(),
+            "error":   "Error counting likes",
         })
         return
     }
-    
+
     err = db.QueryRow("SELECT COUNT(*) FROM comment_dislikes WHERE comment_id = ?", commentID).Scan(&dislikeCount)
     if err != nil {
         json.NewEncoder(w).Encode(map[string]interface{}{
             "success": false,
-            "error": err.Error(),
+            "error":   "Error counting dislikes",
         })
         return
     }
 
-    response := map[string]interface{}{
-        "success": true,
-        "likeCount": likeCount,
+    // Send a success response with like and dislike counts
+    json.NewEncoder(w).Encode(map[string]interface{}{
+        "success":     true,
+        "likeCount":   likeCount,
         "dislikeCount": dislikeCount,
-    }
-    json.NewEncoder(w).Encode(response)
+    })
 
+    // Broadcast the updated like/dislike count
     newCommentLikeMessage := Message{
         Type: "comment_like_update",
         Content: map[string]interface{}{
-            "commentID": commentID,
-            "likeCount": likeCount,
+            "commentID":   commentID,
+            "likeCount":   likeCount,
             "dislikeCount": dislikeCount,
         },
     }

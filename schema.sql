@@ -3,12 +3,12 @@
 CREATE TABLE IF NOT EXISTS users (
     user_id INTEGER PRIMARY KEY AUTOINCREMENT,
     nickname TEXT NOT NULL UNIQUE,
-    age TEXT NOT NULL,
+    age INTEGER NOT NULL,
     gender TEXT NOT NULL,
     firstname TEXT NOT NULL,
     lastname TEXT NOT NULL,
     email TEXT NOT NULL UNIQUE,
-    password1 TEXT NOT NULL
+    password TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS posts (

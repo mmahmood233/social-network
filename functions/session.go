@@ -68,7 +68,7 @@ func DeleteExistingSessionsForUser(userID int, db *sql.DB) error {
 func GetSession(r *http.Request, db *sql.DB) (*Session, error) {
 	cookie, err := r.Cookie("session_id")
 	if err != nil {
-		return nil, errors.New("invalid session")
+		// return nil, errors.New("invalid session")
 	}
 	sessionID := cookie.Value
 
@@ -77,7 +77,7 @@ func GetSession(r *http.Request, db *sql.DB) (*Session, error) {
 	err = db.QueryRow("SELECT user_id, expires_at FROM sessions WHERE session_id = ?", sessionID).Scan(&userID, &expiresAt)
 	if err != nil {
 		if err == sql.ErrNoRows {
-			return nil, errors.New("invalid session")
+			// return nil, errors.New("invalid session")
 		}
 		return nil, err
 	}

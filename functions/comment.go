@@ -32,8 +32,20 @@ func CreateComment(w http.ResponseWriter, r *http.Request, db *sql.DB) error {
         return fmt.Errorf("Unauthorized: %v", err)
     }
 
-    userID := session.UserID
-    comContent := strings.TrimSpace(r.FormValue("commentCont"))
+    var commentData struct {
+        CommentContent string `json:"commentCont"`
+        PostID         int    `json:"postID"`
+    }
+
+    if err := json.NewDecoder(r.Body).Decode(&commentData); err != nil {
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Invalid request format",
+        })
+        return fmt.Errorf("Invalid request format: %v", err)
+    }
+
+    comContent := strings.TrimSpace(commentData.CommentContent)
     if comContent == "" {
         json.NewEncoder(w).Encode(map[string]interface{}{
             "success": false,
@@ -42,26 +54,15 @@ func CreateComment(w http.ResponseWriter, r *http.Request, db *sql.DB) error {
         return fmt.Errorf("Comment content cannot be empty")
     }
 
-    postID := r.URL.Query().Get("postID")
-    postIDInt, err := strconv.Atoi(postID)
-    if err != nil {
-        json.NewEncoder(w).Encode(map[string]interface{}{
-            "success": false,
-            "error": "Invalid post ID",
-        })
-        return fmt.Errorf("Invalid post ID: %v", err)
-    }
-
+    userID := session.UserID
     user, err := GetUserByID(db, userID)
     if err != nil {
         log.Printf("Error getting user info: %v", err)
-    } else {
-        log.Printf("New comment added - User: %s (ID: %d), Post ID: %d, Content: %s", user.NickName, userID, postIDInt, comContent)
     }
 
     comment := &Comment{
         UserID:         userID,
-        PostID:         postIDInt,
+        PostID:         commentData.PostID,
         CommentContent: comContent,
         CreatedAt:      time.Now(),
         Username:       user.NickName,
