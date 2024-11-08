@@ -125,4 +125,3 @@ CREATE TABLE IF NOT EXISTS user_last_messages (
     FOREIGN KEY (user_id) REFERENCES users(user_id),
     FOREIGN KEY (other_user_id) REFERENCES users(user_id)
 );
-

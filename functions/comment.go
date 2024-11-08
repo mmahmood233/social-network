@@ -97,7 +97,16 @@ func CreateComment(w http.ResponseWriter, r *http.Request, db *sql.DB) error {
     json.NewEncoder(w).Encode(map[string]interface{}{
         "success": true,
         "message": "Comment added successfully",
-        "commentId": commentID,
+        "comment": map[string]interface{}{
+            "commentId": commentID,
+            "postId": comment.PostID,
+            "userId": comment.UserID,
+            "content": comment.CommentContent,
+            "createdAt": comment.CreatedAt,
+            "username": comment.Username,
+            "likeCount": 0,
+            "dislikeCount": 0,
+        },
     })
     return nil
 }
@@ -116,10 +125,7 @@ func InsertComment(comment *Comment, db *sql.DB) (int64, error) {
     return result.LastInsertId()
 }
 
-func GetCommentsByPostID(postID int, db *sql.DB) ([]struct {
-    Comment
-    UserNickname string `json:"userNickname"`
-}, error) {
+func GetCommentsByPostID(postID int, db *sql.DB) ([]map[string]interface{}, error) {
     query := `
         SELECT c.comment_id, c.user_id, c.comment_content, c.comment_created_at, u.nickname,
                (SELECT COUNT(*) FROM comment_likes WHERE comment_id = c.comment_id) as like_count,
@@ -134,28 +140,32 @@ func GetCommentsByPostID(postID int, db *sql.DB) ([]struct {
     }
     defer rows.Close()
 
-    var comments []struct {
-        Comment
-        UserNickname string `json:"userNickname"`
-    }
+    var comments []map[string]interface{}
 
     for rows.Next() {
-        var c Comment
-        var userNickname string
+        var commentID, userID, likeCount, dislikeCount int
+        var commentContent, userNickname string
         var createdAtStr string
-        if err := rows.Scan(&c.CommentID, &c.UserID, &c.CommentContent, &createdAtStr, &userNickname, &c.LikeCount, &c.DislikeCount); err != nil {
+
+        if err := rows.Scan(&commentID, &userID, &commentContent, &createdAtStr, &userNickname, &likeCount, &dislikeCount); err != nil {
             return nil, err
         }
+        
         createdAt, err := time.Parse(time.RFC3339, createdAtStr)
         if err != nil {
             return nil, err
         }
-        c.CreatedAt = createdAt
 
-        comments = append(comments, struct {
-            Comment
-            UserNickname string `json:"userNickname"`
-        }{c, userNickname})
+        // Structure each comment as a map for JSON output
+        comments = append(comments, map[string]interface{}{
+            "commentId":      commentID,
+            "userId":         userID,
+            "username":       userNickname,
+            "commentContent": commentContent, // Use 'commentContent' to match frontend expectations
+            "createdAt":      createdAt,
+            "likeCount":      likeCount,
+            "dislikeCount":   dislikeCount,
+        })
     }
 
     return comments, nil

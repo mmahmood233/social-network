@@ -6,3 +6,7 @@ const api = axios.create({
 });
 
 export default api;
+
+export const getPosts = async () => {
+    return await api.get('/posts', { withCredentials: true });
+};
