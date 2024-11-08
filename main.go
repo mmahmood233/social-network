@@ -35,104 +35,118 @@ func main() {
 
     // Serve static files
     http.Handle("/main.css", http.FileServer(http.Dir("temp")))
-    // http.HandleFunc("/regToLog.js", ServeJavaScript)
-    // http.HandleFunc("/main.js", ServeJavaScript)
 
     // Main page handler
     http.HandleFunc("/", ServeMainPage)
 
     // API Routes
-    http.HandleFunc("/api/register", corsHandler(func(w http.ResponseWriter, r *http.Request) {
+    http.HandleFunc("/api/register", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
         forum.HandleReg(w, r, database)
-    }))
+    })))
     
-    http.HandleFunc("/api/login", corsHandler(func(w http.ResponseWriter, r *http.Request) {
+    http.HandleFunc("/api/login", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
         forum.HandleLogin(w, r, database)
-    }))
+    })))
     
-    http.HandleFunc("/api/logout", corsHandler(func(w http.ResponseWriter, r *http.Request) {
+    http.HandleFunc("/api/logout", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
         forum.Logout(w, r, database)
-    }))
+    })))
     
-    http.HandleFunc("/api/posts", corsHandler(func(w http.ResponseWriter, r *http.Request) {
+    http.HandleFunc("/api/posts", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
         forum.GetPosts(w, r, database)
-    }))
+    })))
     
-    http.HandleFunc("/api/posts/create", corsHandler(func(w http.ResponseWriter, r *http.Request) {
+    http.HandleFunc("/api/posts/create", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
         forum.CreatePost(w, r, database)
-    }))
+    })))
     
-    http.HandleFunc("/api/comments", corsHandler(func(w http.ResponseWriter, r *http.Request) {
+    http.HandleFunc("/api/comments", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
         forum.GetComments(w, r, database)
-    }))
+    })))
     
-    http.HandleFunc("/api/comments/create", corsHandler(func(w http.ResponseWriter, r *http.Request) {
+    http.HandleFunc("/api/comments/create", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
         err := forum.CreateComment(w, r, database)
         if err != nil {
             log.Printf("Error creating comment: %v", err)
         }
-    }))
+    })))
     
-    http.HandleFunc("/api/feedback", corsHandler(func(w http.ResponseWriter, r *http.Request) {
+    http.HandleFunc("/api/feedback", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
         forum.FeedbackHandler(w, r, database)
-    }))
+    })))
     
-    http.HandleFunc("/api/posts/like", corsHandler(func(w http.ResponseWriter, r *http.Request) {
+    http.HandleFunc("/api/posts/like", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
         forum.HandleLikePost(w, r, database)
-    }))
+    })))
     
-    http.HandleFunc("/api/posts/dislike", corsHandler(func(w http.ResponseWriter, r *http.Request) {
+    http.HandleFunc("/api/posts/dislike", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
         forum.HandleDislikePost(w, r, database)
-    }))
+    })))
     
-    http.HandleFunc("/api/comments/like", corsHandler(func(w http.ResponseWriter, r *http.Request) {
+    http.HandleFunc("/api/comments/like", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
         forum.HandleLikeComment(w, r, database)
-    }))
+    })))
     
-    http.HandleFunc("/api/comments/dislike", corsHandler(func(w http.ResponseWriter, r *http.Request) {
+    http.HandleFunc("/api/comments/dislike", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
         forum.HandleDislikeComment(w, r, database)
-    }))
+    })))
     
     http.HandleFunc("/ws", func(w http.ResponseWriter, r *http.Request) {
         forum.HandleWebSocket(w, r, database)
     })
     
-    http.HandleFunc("/api/messages", corsHandler(func(w http.ResponseWriter, r *http.Request) {
+    http.HandleFunc("/api/messages", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
         forum.GetMessages(w, r, database)
-    }))
+    })))
     
-    http.HandleFunc("/api/chat", corsHandler(func(w http.ResponseWriter, r *http.Request) {
+    http.HandleFunc("/api/chat", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
         forum.GetChatArea(w, r, database)
-    }))
+    })))
     
-    http.HandleFunc("/api/notifications", corsHandler(func(w http.ResponseWriter, r *http.Request) {
+    http.HandleFunc("/api/notifications", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
         forum.GetNotifications(w, r, database)
-    }))
+    })))
     
-    http.HandleFunc("/api/notifications/read", corsHandler(func(w http.ResponseWriter, r *http.Request) {
+    http.HandleFunc("/api/notifications/read", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
         forum.MarkNotificationAsRead(w, r, database)
-    }))
+    })))
     
-    http.HandleFunc("/api/session", corsHandler(func(w http.ResponseWriter, r *http.Request) {
+    http.HandleFunc("/api/session", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
         forum.CheckSession(w, r, database)
-    }))
+    })))
     
-    http.HandleFunc("/api/user", corsHandler(func(w http.ResponseWriter, r *http.Request) {
+    http.HandleFunc("/api/user", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
         session, err := forum.GetSession(r, database)
         if err != nil {
             http.Error(w, "Unauthorized", http.StatusUnauthorized)
             return
         }
         json.NewEncoder(w).Encode(map[string]int{"userId": session.UserID})
-    }))
+    })))
     
-    http.HandleFunc("/api/user/online", corsHandler(func(w http.ResponseWriter, r *http.Request) {
+    http.HandleFunc("/api/user/online", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
         forum.SetUserOnline(w, r, database)
-    }))
+    })))
 
-    http.HandleFunc("/api/messages/send", corsHandler(func(w http.ResponseWriter, r *http.Request) {
+    http.HandleFunc("/api/messages/send", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
         forum.HandleSendMessage(w, r, database)
-    }))
+    })))
+
+    // New user list endpoint
+    http.HandleFunc("/api/userlist", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+        users, err := forum.GetAllUsersStatus(database)
+        if err != nil {
+            json.NewEncoder(w).Encode(map[string]interface{}{
+                "success": false,
+                "error": "Failed to fetch user list",
+            })
+            return
+        }
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": true,
+            "users":   users,
+        })
+    })))
 
     port := ":8800"
     log.Printf("Starting server on %s", port)
@@ -145,10 +159,6 @@ func main() {
 
 func ServeMainPage(w http.ResponseWriter, r *http.Request) {
     http.ServeFile(w, r, "frontend/public/index.html")
-}
-
-func ServeJavaScript(w http.ResponseWriter, r *http.Request) {
-    http.ServeFile(w, r, "temp/"+r.URL.Path[1:])
 }
 
 func corsHandler(handler http.HandlerFunc) http.HandlerFunc {
@@ -166,4 +176,9 @@ func corsHandler(handler http.HandlerFunc) http.HandlerFunc {
     }
 }
 
-
+func logRequest(handler http.HandlerFunc) http.HandlerFunc {
+    return func(w http.ResponseWriter, r *http.Request) {
+        log.Printf("Received %s request for %s", r.Method, r.URL.Path)
+        handler(w, r)
+    }
+}

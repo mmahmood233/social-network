@@ -1,5 +1,5 @@
 // src/services/LikeDislikeHandler.ts
-import api from './api';
+import api from '../api';
 
 export const likePost = async (postId: number): Promise<{ likeCount: number; dislikeCount: number } | null> => {
     try {

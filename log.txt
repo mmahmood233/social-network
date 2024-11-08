@@ -220,3 +220,177 @@ created by net/http.(*Server).Serve in goroutine 1
 2024/11/08 19:21:37 User 1 is attempting to like comment 1
 2024/11/08 19:21:37 User 1 is attempting to like comment 1
 2024/11/08 19:21:41 User 1 is attempting to dislike comment 1
+2024/11/08 19:29:24 Starting server on :8800
+2024/11/08 19:31:18 Received GET request for /api/posts
+2024/11/08 19:31:18 Received GET request for /api/posts
+2024/11/08 19:31:31 Received GET request for /api/posts
+2024/11/08 19:31:31 Received GET request for /api/posts
+2024/11/08 19:32:24 Received GET request for /api/posts
+2024/11/08 19:32:24 Received GET request for /api/posts
+2024/11/08 19:33:01 Received GET request for /api/posts
+2024/11/08 19:33:01 Received GET request for /api/posts
+2024/11/08 19:33:02 Received GET request for /api/posts
+2024/11/08 19:33:02 Received GET request for /api/posts
+2024/11/08 19:33:02 Received GET request for /api/posts
+2024/11/08 19:33:02 Received GET request for /api/posts
+2024/11/08 19:33:03 Received GET request for /api/posts
+2024/11/08 19:33:03 Received GET request for /api/posts
+2024/11/08 19:33:03 Received GET request for /api/posts
+2024/11/08 19:33:03 Received GET request for /api/posts
+2024/11/08 19:33:03 Received GET request for /api/posts
+2024/11/08 19:33:03 Received GET request for /api/posts
+2024/11/08 19:33:30 Received OPTIONS request for /api/logout
+2024/11/08 19:33:30 Received POST request for /api/logout
+2024/11/08 19:33:30 Removing session: JDJhJDEwJDhRREhSajFnVkU1UU1VUDFWRFg0aS56Qy9GTmQzeDdaZUhPN2l4UnJVelgzTTlRRzRSTml1
+2024/11/08 19:33:30 Session removal affected 1 rows
+2024/11/08 19:33:34 Received OPTIONS request for /api/login
+2024/11/08 19:33:34 Received POST request for /api/login
+2024/11/08 19:33:34 Attempting to find user by email or username: xx
+2024/11/08 19:33:34 User found: &{UserID:1 NickName:xx Age:0 Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$3XH5C.4B0JOH8ehXvnGZ3ushDrwZEOfgizUYfHzVubH7/rspPyY1G Status: LastMessageTimestamp:}
+2024/11/08 19:33:34 User retrieved: &{UserID:1 NickName:xx Age:0 Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$3XH5C.4B0JOH8ehXvnGZ3ushDrwZEOfgizUYfHzVubH7/rspPyY1G Status: LastMessageTimestamp:}
+2024/11/08 19:33:34 Received GET request for /api/posts
+2024/11/08 19:33:34 Received GET request for /api/posts
+2024/11/08 19:33:48 Starting server on :8800
+2024/11/08 19:33:52 Received GET request for /api/posts
+2024/11/08 19:33:52 Received GET request for /api/posts
+2024/11/08 19:34:16 Received OPTIONS request for /api/register
+2024/11/08 19:34:16 Received POST request for /api/register
+2024/11/08 19:34:16 Attempting to insert user: &{UserID:0 NickName:xx Age:22 Gender:male FirstName:xx LastName:xx Email:xx@xx.xx Password:$2a$10$HdDx3c.Mf4cJT2FCLqE35eiKf4/r5XxfCj24tUIuWebf0/gr3z3uS Status: LastMessageTimestamp:}
+2024/11/08 19:34:16 Attempting to find user by email or username: xx@xx.xx
+2024/11/08 19:34:16 No user found with email or username: xx@xx.xx
+2024/11/08 19:34:16 Attempting to find user by email or username: xx
+2024/11/08 19:34:16 No user found with email or username: xx
+2024/11/08 19:34:16 New user registered with ID: 1
+2024/11/08 19:34:21 Received OPTIONS request for /api/login
+2024/11/08 19:34:21 Received POST request for /api/login
+2024/11/08 19:34:21 Attempting to find user by email or username: xx
+2024/11/08 19:34:21 User found: &{UserID:1 NickName:xx Age:0 Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$HdDx3c.Mf4cJT2FCLqE35eiKf4/r5XxfCj24tUIuWebf0/gr3z3uS Status: LastMessageTimestamp:}
+2024/11/08 19:34:21 User retrieved: &{UserID:1 NickName:xx Age:0 Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$HdDx3c.Mf4cJT2FCLqE35eiKf4/r5XxfCj24tUIuWebf0/gr3z3uS Status: LastMessageTimestamp:}
+2024/11/08 19:34:21 Received GET request for /api/posts
+2024/11/08 19:34:21 Received GET request for /api/posts
+2024/11/08 19:34:26 Received OPTIONS request for /api/posts/create
+2024/11/08 19:34:26 Received POST request for /api/posts/create
+2024/11/08 19:34:26 Received GET request for /api/posts
+2024/11/08 19:34:26 Received GET request for /api/posts
+2024/11/08 19:37:00 Received GET request for /api/userlist
+2024/11/08 19:37:00 Received GET request for /api/posts
+2024/11/08 19:37:00 Received GET request for /api/userlist
+2024/11/08 19:37:00 Received GET request for /api/userlist
+2024/11/08 19:37:00 Received GET request for /api/posts
+2024/11/08 19:37:00 Received GET request for /api/userlist
+2024/11/08 19:37:03 Received GET request for /api/userlist
+2024/11/08 19:37:03 Received GET request for /api/posts
+2024/11/08 19:37:03 Received GET request for /api/posts
+2024/11/08 19:37:03 Received GET request for /api/userlist
+2024/11/08 19:37:06 Received GET request for /api/comments
+2024/11/08 19:37:08 Received GET request for /api/comments
+2024/11/08 19:37:15 Received GET request for /api/comments
+2024/11/08 19:37:19 Received GET request for /api/posts
+2024/11/08 19:37:19 Received GET request for /api/posts
+2024/11/08 19:38:55 Received GET request for /api/posts
+2024/11/08 19:38:55 Received GET request for /api/userlist
+2024/11/08 19:38:55 Received GET request for /api/posts
+2024/11/08 19:38:55 Received GET request for /api/userlist
+2024/11/08 19:38:55 Received GET request for /api/userlist
+2024/11/08 19:38:55 Received GET request for /api/userlist
+2024/11/08 19:39:23 Received GET request for /api/userlist
+2024/11/08 19:39:23 Received GET request for /api/posts
+2024/11/08 19:39:23 Received GET request for /api/userlist
+2024/11/08 19:39:23 Received GET request for /api/posts
+2024/11/08 19:39:46 Received GET request for /api/userlist
+2024/11/08 19:39:46 Received GET request for /api/userlist
+2024/11/08 19:39:46 Received GET request for /api/posts
+2024/11/08 19:39:46 Received GET request for /api/posts
+2024/11/08 19:39:50 Received GET request for /api/userlist
+2024/11/08 19:39:50 Received GET request for /api/posts
+2024/11/08 19:39:50 Received GET request for /api/posts
+2024/11/08 19:39:50 Received GET request for /api/userlist
+2024/11/08 19:40:15 Received OPTIONS request for /api/register
+2024/11/08 19:40:15 Received POST request for /api/register
+2024/11/08 19:40:15 Attempting to insert user: &{UserID:0 NickName:qq Age:22 Gender:male FirstName:qq LastName:qq Email:qq@qq.qq Password:$2a$10$beBbG6yJlomLW9hhppbHouRo58QHtOLm/8UBGEAUe6G/6Xu3yWXrS Status: LastMessageTimestamp:}
+2024/11/08 19:40:15 Attempting to find user by email or username: qq@qq.qq
+2024/11/08 19:40:15 No user found with email or username: qq@qq.qq
+2024/11/08 19:40:15 Attempting to find user by email or username: qq
+2024/11/08 19:40:15 No user found with email or username: qq
+2024/11/08 19:40:15 New user registered with ID: 2
+2024/11/08 19:40:20 Received OPTIONS request for /api/login
+2024/11/08 19:40:20 Received POST request for /api/login
+2024/11/08 19:40:20 Attempting to find user by email or username: qq
+2024/11/08 19:40:20 User found: &{UserID:2 NickName:qq Age:0 Gender: FirstName: LastName: Email:qq@qq.qq Password:$2a$10$beBbG6yJlomLW9hhppbHouRo58QHtOLm/8UBGEAUe6G/6Xu3yWXrS Status: LastMessageTimestamp:}
+2024/11/08 19:40:20 User retrieved: &{UserID:2 NickName:qq Age:0 Gender: FirstName: LastName: Email:qq@qq.qq Password:$2a$10$beBbG6yJlomLW9hhppbHouRo58QHtOLm/8UBGEAUe6G/6Xu3yWXrS Status: LastMessageTimestamp:}
+2024/11/08 19:40:21 Received GET request for /api/userlist
+2024/11/08 19:40:21 Received GET request for /api/posts
+2024/11/08 19:40:21 Received GET request for /api/userlist
+2024/11/08 19:40:21 Received GET request for /api/posts
+2024/11/08 19:40:25 Received GET request for /api/userlist
+2024/11/08 19:40:25 Received GET request for /api/posts
+2024/11/08 19:40:25 Received GET request for /api/userlist
+2024/11/08 19:40:25 Received GET request for /api/posts
+2024/11/08 19:41:26 Received GET request for /api/userlist
+2024/11/08 19:41:26 Received GET request for /api/userlist
+2024/11/08 19:41:26 Received GET request for /api/userlist
+2024/11/08 19:41:32 Received GET request for /api/userlist
+2024/11/08 19:41:32 Received GET request for /api/userlist
+2024/11/08 19:41:32 Received GET request for /api/userlist
+2024/11/08 19:41:34 Received GET request for /api/userlist
+2024/11/08 19:41:34 Received GET request for /api/userlist
+2024/11/08 19:41:34 Received GET request for /api/userlist
+2024/11/08 19:41:37 Received GET request for /api/userlist
+2024/11/08 19:41:37 Received GET request for /api/userlist
+2024/11/08 19:41:37 Received GET request for /api/userlist
+2024/11/08 19:41:38 Received GET request for /api/userlist
+2024/11/08 19:41:38 Received GET request for /api/userlist
+2024/11/08 19:41:38 Received GET request for /api/userlist
+2024/11/08 19:41:43 Received GET request for /api/userlist
+2024/11/08 19:41:43 Received GET request for /api/posts
+2024/11/08 19:41:43 Received GET request for /api/posts
+2024/11/08 19:41:43 Received GET request for /api/userlist
+2024/11/08 19:41:47 Received GET request for /api/userlist
+2024/11/08 19:41:47 Received GET request for /api/posts
+2024/11/08 19:41:47 Received GET request for /api/posts
+2024/11/08 19:41:47 Received GET request for /api/userlist
+2024/11/08 19:42:27 Received GET request for /api/userlist
+2024/11/08 19:42:27 Received GET request for /api/userlist
+2024/11/08 19:42:27 Received GET request for /api/userlist
+2024/11/08 19:42:29 Received GET request for /api/userlist
+2024/11/08 19:42:29 Received GET request for /api/userlist
+2024/11/08 19:42:29 Received GET request for /api/userlist
+2024/11/08 19:42:31 Received GET request for /api/userlist
+2024/11/08 19:42:31 Received GET request for /api/userlist
+2024/11/08 19:42:31 Received GET request for /api/userlist
+2024/11/08 19:42:38 Received GET request for /api/userlist
+2024/11/08 19:42:38 Received GET request for /api/posts
+2024/11/08 19:42:38 Received GET request for /api/posts
+2024/11/08 19:42:38 Received GET request for /api/userlist
+2024/11/08 19:42:39 Received GET request for /api/userlist
+2024/11/08 19:42:39 Received GET request for /api/posts
+2024/11/08 19:42:39 Received GET request for /api/posts
+2024/11/08 19:42:39 Received GET request for /api/userlist
+2024/11/08 19:42:39 Received GET request for /api/userlist
+2024/11/08 19:42:39 Received GET request for /api/posts
+2024/11/08 19:42:39 Received GET request for /api/userlist
+2024/11/08 19:42:39 Received GET request for /api/posts
+2024/11/08 19:44:13 Received GET request for /api/userlist
+2024/11/08 19:44:13 Received GET request for /api/userlist
+2024/11/08 19:44:13 Received GET request for /api/userlist
+2024/11/08 19:45:00 Received GET request for /api/userlist
+2024/11/08 19:45:00 Received GET request for /api/posts
+2024/11/08 19:45:00 Received GET request for /api/posts
+2024/11/08 19:45:00 Received GET request for /api/userlist
+2024/11/08 19:45:25 Received OPTIONS request for /api/register
+2024/11/08 19:45:25 Received POST request for /api/register
+2024/11/08 19:45:25 Attempting to insert user: &{UserID:0 NickName:aa Age:33 Gender:gg FirstName:aa LastName:aa Email:aa@aa.aa Password:$2a$10$CbAgRAmwj/33DsUH1BlAg.0YPohb2xm830091LFyM7qvG/fbGKlu. Status: LastMessageTimestamp:}
+2024/11/08 19:45:25 Attempting to find user by email or username: aa@aa.aa
+2024/11/08 19:45:25 No user found with email or username: aa@aa.aa
+2024/11/08 19:45:25 Attempting to find user by email or username: aa
+2024/11/08 19:45:25 No user found with email or username: aa
+2024/11/08 19:45:25 New user registered with ID: 3
+2024/11/08 19:45:33 Received OPTIONS request for /api/login
+2024/11/08 19:45:33 Received POST request for /api/login
+2024/11/08 19:45:33 Attempting to find user by email or username: aa
+2024/11/08 19:45:33 User found: &{UserID:3 NickName:aa Age:0 Gender: FirstName: LastName: Email:aa@aa.aa Password:$2a$10$CbAgRAmwj/33DsUH1BlAg.0YPohb2xm830091LFyM7qvG/fbGKlu. Status: LastMessageTimestamp:}
+2024/11/08 19:45:33 User retrieved: &{UserID:3 NickName:aa Age:0 Gender: FirstName: LastName: Email:aa@aa.aa Password:$2a$10$CbAgRAmwj/33DsUH1BlAg.0YPohb2xm830091LFyM7qvG/fbGKlu. Status: LastMessageTimestamp:}
+2024/11/08 19:45:33 Received GET request for /api/userlist
+2024/11/08 19:45:33 Received GET request for /api/posts
+2024/11/08 19:45:33 Received GET request for /api/posts
+2024/11/08 19:45:33 Received GET request for /api/userlist

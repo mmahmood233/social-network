@@ -21,3 +21,13 @@ export interface Post {
     dislikeCount: number;
     comments?: Comment[]; // Optional comments array
 }
+
+export interface User {
+    userId: number;
+    nickName: string;
+    age?: number;
+    gender?: string;
+    firstName?: string;
+    status: string; // online or offline status
+    lastMessageTimestamp?: string;
+}

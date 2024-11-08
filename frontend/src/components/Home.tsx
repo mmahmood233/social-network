@@ -3,8 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { Post } from '../types';
 import CommentList from './Comments/CommentList';
+import UserList from './UserList'; // Import UserList
 import loadComments from '../services/comments/loadComments';
 import addComment from '../services/comments/addComment';
+import { likePost, dislikePost } from '../services/posts/LikeDislikePostHandler';
 import { likeComment, dislikeComment } from '../services/comments/LikeDislikeCommentHandler';
 
 const Home: React.FC = () => {
@@ -57,6 +59,32 @@ const Home: React.FC = () => {
         }
     };
 
+    const handleLikePost = async (postId: number) => {
+        const response = await likePost(postId);
+        if (response) {
+            setPosts(prevPosts =>
+                prevPosts.map(post =>
+                    post.postId === postId
+                        ? { ...post, likeCount: response.likeCount, dislikeCount: response.dislikeCount }
+                        : post
+                )
+            );
+        }
+    };
+
+    const handleDislikePost = async (postId: number) => {
+        const response = await dislikePost(postId);
+        if (response) {
+            setPosts(prevPosts =>
+                prevPosts.map(post =>
+                    post.postId === postId
+                        ? { ...post, likeCount: response.likeCount, dislikeCount: response.dislikeCount }
+                        : post
+                )
+            );
+        }
+    };
+
     const handleLikeComment = async (postId: number, commentId: number) => {
         const response = await likeComment(commentId);
         if (response) {
@@ -104,6 +132,9 @@ const Home: React.FC = () => {
             <button onClick={handleLogout} style={{ marginLeft: '10px' }}>Logout</button>
             {error && <p style={{ color: 'red' }}>{error}</p>}
             
+            {/* Render the UserList component */}
+            <UserList />
+
             <div className="posts">
                 {posts.length > 0 ? (
                     posts.map(post => (
@@ -113,6 +144,10 @@ const Home: React.FC = () => {
                             <p>Categories: {post.categories.join(', ')}</p>
                             <p>Likes: {post.likeCount} | Dislikes: {post.dislikeCount}</p>
                             <p>Posted on: {new Date(post.createdAt).toLocaleString()}</p>
+
+                            {/* Like and Dislike buttons for Post */}
+                            <button onClick={() => handleLikePost(post.postId)}>Like</button>
+                            <button onClick={() => handleDislikePost(post.postId)}>Dislike</button>
 
                             <button onClick={() => toggleComments(post.postId)}>
                                 {post.comments !== undefined ? 'Hide Comments' : 'Show Comments'}
