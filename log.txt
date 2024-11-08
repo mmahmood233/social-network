@@ -160,3 +160,14 @@ created by net/http.(*Server).Serve in goroutine 1
 2024/11/08 04:29:40 Attempting to find user by email or username: dd
 2024/11/08 04:29:40 User found: &{UserID:3 NickName:dd Age:0 Gender: FirstName: LastName: Email:dd@dd.dd Password:$2a$10$uKW8dXUUjODIAnlQPQxU8uzdSK2NvvhuzktsX9tiG9eCX.kK7Eetu Status: LastMessageTimestamp:}
 2024/11/08 04:29:40 User retrieved: &{UserID:3 NickName:dd Age:0 Gender: FirstName: LastName: Email:dd@dd.dd Password:$2a$10$uKW8dXUUjODIAnlQPQxU8uzdSK2NvvhuzktsX9tiG9eCX.kK7Eetu Status: LastMessageTimestamp:}
+2024/11/08 04:31:03 Starting server on :8800
+2024/11/08 04:33:07 Attempting to find user by email or username: dd
+2024/11/08 04:33:07 User found: &{UserID:3 NickName:dd Age:0 Gender: FirstName: LastName: Email:dd@dd.dd Password:$2a$10$uKW8dXUUjODIAnlQPQxU8uzdSK2NvvhuzktsX9tiG9eCX.kK7Eetu Status: LastMessageTimestamp:}
+2024/11/08 04:33:07 User retrieved: &{UserID:3 NickName:dd Age:0 Gender: FirstName: LastName: Email:dd@dd.dd Password:$2a$10$uKW8dXUUjODIAnlQPQxU8uzdSK2NvvhuzktsX9tiG9eCX.kK7Eetu Status: LastMessageTimestamp:}
+2024/11/08 04:33:15 Removing session: JDJhJDEwJDBWNFhiTFo2LnFTN28xNkc5NDJDdE92YkY3L0xWTlo0QU93aUM1NURxQ1RNVy9qeXU1aVJD
+2024/11/08 04:33:15 Session removal affected 1 rows
+2024/11/08 04:33:41 Attempting to find user by email or username: dd
+2024/11/08 04:33:41 User found: &{UserID:3 NickName:dd Age:0 Gender: FirstName: LastName: Email:dd@dd.dd Password:$2a$10$uKW8dXUUjODIAnlQPQxU8uzdSK2NvvhuzktsX9tiG9eCX.kK7Eetu Status: LastMessageTimestamp:}
+2024/11/08 04:33:41 User retrieved: &{UserID:3 NickName:dd Age:0 Gender: FirstName: LastName: Email:dd@dd.dd Password:$2a$10$uKW8dXUUjODIAnlQPQxU8uzdSK2NvvhuzktsX9tiG9eCX.kK7Eetu Status: LastMessageTimestamp:}
+2024/11/08 04:33:53 Removing session: JDJhJDEwJDJkeDJTcHF1aGx3V1A1OWJFelFnSk9BNEQ3UzROc3ZQSU5qR3l3OVo5amJtR2RCYm1IaWNp
+2024/11/08 04:33:53 Session removal affected 1 rows
