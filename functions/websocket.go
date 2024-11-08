@@ -39,10 +39,12 @@ func HandleWebSocket(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
     session, err := GetSession(r, db)
     if err != nil {
-        log.Printf("Session validation error: %v", err)
+        log.Printf("Session validation error in WebSocket: %v", err)
         conn.Close()
         return
     }
+
+    log.Printf("WebSocket session validated for user: %d", session.UserID)
 
     client := &Client{
         Conn: conn, 

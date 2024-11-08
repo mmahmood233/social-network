@@ -108,38 +108,42 @@ func HandleLogin(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 }
 
 func Logout(w http.ResponseWriter, r *http.Request, db *sql.DB) {
-	w.Header().Set("Content-Type", "application/json")
+    w.Header().Set("Content-Type", "application/json")
 
-	session, err := GetSession(r, db)
-	if err != nil {
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"success": false,
-			"error": "Session not found",
-		})
-		return
-	}
+    session, err := GetSession(r, db)
+    if err != nil {
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error":   "Session not found",
+        })
+        return
+    }
 
-	err = RemoveSession(db, session.SessionID)
-	if err != nil {
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"success": false,
-			"error": "Error removing session",
-		})
-		return
-	}
+    // Broadcast the user going offline before removing the session
+    broadcastUserStatus(db, session.UserID, "offline")
 
-	http.SetCookie(w, &http.Cookie{
-		Name:     "session_id",
-		Value:    "",
-		Path:     "/",
-		HttpOnly: true,
-		MaxAge:   -1,
-	})
+    err = RemoveSession(db, session.SessionID)
+    if err != nil {
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error":   "Error removing session",
+        })
+        return
+    }
 
-	json.NewEncoder(w).Encode(map[string]interface{}{
-		"success": true,
-		"message": "Logged out successfully",
-	})
+    // Clear the session cookie
+    http.SetCookie(w, &http.Cookie{
+        Name:     "session_id",
+        Value:    "",
+        Path:     "/",
+        HttpOnly: true,
+        MaxAge:   -1,
+    })
+
+    json.NewEncoder(w).Encode(map[string]interface{}{
+        "success": true,
+        "message": "Logged out successfully",
+    })
 }
 
 func IsLoggedIn(r *http.Request, db *sql.DB) bool {

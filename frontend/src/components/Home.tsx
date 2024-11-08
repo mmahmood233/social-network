@@ -39,7 +39,7 @@ const Home: React.FC = () => {
         try {
             const response = await api.post('/logout', {}, { withCredentials: true });
             if (response.data.success) {
-                navigate('/login');
+                navigate('/login'); // Redirect to login after successful logout
             } else {
                 console.error('Logout failed');
             }

@@ -8,11 +8,49 @@ const UserList: React.FC = () => {
     useEffect(() => {
         const getUsers = async () => {
             const usersData = await fetchUserList();
-            console.log("Fetched users:", usersData); // Log the fetched user data
+            console.log("Initial fetched users:", usersData); // Log initial data
             setUsers(usersData);
         };
 
         getUsers();
+
+        // WebSocket setup
+        const ws = new WebSocket("ws://localhost:8800/ws");
+
+        ws.onopen = () => {
+            console.log("WebSocket connection opened");
+        };
+
+        ws.onmessage = (event) => {
+            console.log("Message received:", event.data);
+            const message = JSON.parse(event.data);
+
+            if (message.type === "user_status") {
+                console.log("Updating user status:", message);
+
+                // Update user status in the state
+                setUsers((prevUsers) => {
+                    const updatedUsers = prevUsers.map((user) => 
+                        user.userId === message.senderId
+                            ? { ...user, status: message.content }
+                            : user
+                    );
+                    return updatedUsers;
+                });
+            }
+        };
+
+        ws.onerror = (error) => {
+            console.error("WebSocket error:", error);
+        };
+
+        ws.onclose = () => {
+            console.log("WebSocket connection closed");
+        };
+
+        return () => {
+            ws.close();
+        };
     }, []);
 
     return (

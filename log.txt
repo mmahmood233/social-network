@@ -1,396 +1,89 @@
-2024/11/07 16:59:24 Starting server on :8800
-2024/11/07 16:59:25 http: panic serving [::1]:54578: runtime error: invalid memory address or nil pointer dereference
-goroutine 37 [running]:
-net/http.(*conn).serve.func1()
-	/usr/local/go/src/net/http/server.go:1947 +0xb0
-panic({0x1011993a0?, 0x1013b0db0?})
-	/usr/local/go/src/runtime/panic.go:785 +0x124
-forum/functions.GetSession(0x1013b84e0?, 0x140001aac30)
-	/Users/mohammed/Desktop/Reboot/social-network/functions/session.go:73 +0x44
-forum/functions.HandleWebSocket({0x1011f5018?, 0x140001dc0e0?}, 0x140001ac280, 0x140001aac30)
-	/Users/mohammed/Desktop/Reboot/social-network/functions/websocket.go:40 +0xec
-main.main.func13({0x1011f5018?, 0x140001dc0e0?}, 0x1400020db28?)
-	/Users/mohammed/Desktop/Reboot/social-network/main.go:97 +0x2c
-net/http.HandlerFunc.ServeHTTP(0x1013ed498?, {0x1011f5018?, 0x140001dc0e0?}, 0x100f5b424?)
-	/usr/local/go/src/net/http/server.go:2220 +0x38
-net/http.(*ServeMux).ServeHTTP(0x0?, {0x1011f5018, 0x140001dc0e0}, 0x140001ac280)
-	/usr/local/go/src/net/http/server.go:2747 +0x1b4
-net/http.serverHandler.ServeHTTP({0x140001a9560?}, {0x1011f5018?, 0x140001dc0e0?}, 0x6?)
-	/usr/local/go/src/net/http/server.go:3210 +0xbc
-net/http.(*conn).serve(0x140001ea090, {0x1011f5608, 0x140001a9470})
-	/usr/local/go/src/net/http/server.go:2092 +0x4fc
-created by net/http.(*Server).Serve in goroutine 1
-	/usr/local/go/src/net/http/server.go:3360 +0x3dc
-2024/11/07 16:59:28 User 1 is attempting to like post 1
-2024/11/07 16:59:32 User 1 is attempting to like post 1
-2024/11/07 16:59:34 User 1 is attempting to like post 1
-2024/11/07 17:01:17 Starting server on :8800
-2024/11/07 17:01:19 http: panic serving [::1]:55062: runtime error: invalid memory address or nil pointer dereference
-goroutine 5 [running]:
-net/http.(*conn).serve.func1()
-	/usr/local/go/src/net/http/server.go:1947 +0xb0
-panic({0x104745420?, 0x10495cdb0?})
-	/usr/local/go/src/runtime/panic.go:785 +0x124
-forum/functions.GetSession(0x104964500?, 0x14000096c30)
-	/Users/mohammed/Desktop/Reboot/social-network/functions/session.go:73 +0x44
-forum/functions.HandleWebSocket({0x1047a1118?, 0x140000b80e0?}, 0x14000098280, 0x14000096c30)
-	/Users/mohammed/Desktop/Reboot/social-network/functions/websocket.go:40 +0xec
-main.main.func13({0x1047a1118?, 0x140000b80e0?}, 0x140000e9b28?)
-	/Users/mohammed/Desktop/Reboot/social-network/main.go:97 +0x2c
-net/http.HandlerFunc.ServeHTTP(0x1049994b8?, {0x1047a1118?, 0x140000b80e0?}, 0x1045076f4?)
-	/usr/local/go/src/net/http/server.go:2220 +0x38
-net/http.(*ServeMux).ServeHTTP(0x0?, {0x1047a1118, 0x140000b80e0}, 0x14000098280)
-	/usr/local/go/src/net/http/server.go:2747 +0x1b4
-net/http.serverHandler.ServeHTTP({0x14000095560?}, {0x1047a1118?, 0x140000b80e0?}, 0x6?)
-	/usr/local/go/src/net/http/server.go:3210 +0xbc
-net/http.(*conn).serve(0x140000c4090, {0x1047a1708, 0x14000095470})
-	/usr/local/go/src/net/http/server.go:2092 +0x4fc
-created by net/http.(*Server).Serve in goroutine 1
-	/usr/local/go/src/net/http/server.go:3360 +0x3dc
-2024/11/07 17:01:19 User 1 is attempting to like comment 1
-2024/11/07 17:01:22 User 1 is attempting to like comment 1
-2024/11/07 17:01:23 User 1 is attempting to like comment 1
-2024/11/07 17:01:23 User 1 is attempting to like comment 1
-2024/11/07 17:03:38 Starting server on :8800
-2024/11/07 17:03:39 http: panic serving [::1]:55686: runtime error: invalid memory address or nil pointer dereference
-goroutine 37 [running]:
-net/http.(*conn).serve.func1()
-	/usr/local/go/src/net/http/server.go:1947 +0xb0
-panic({0x102a2d0e0?, 0x102c44d40?})
-	/usr/local/go/src/runtime/panic.go:785 +0x124
-forum/functions.GetSession(0x102c4c320?, 0x140001a2d00)
-	/Users/mohammed/Desktop/Reboot/social-network/functions/session.go:73 +0x44
-forum/functions.HandleWebSocket({0x102a886d8?, 0x140001d40e0?}, 0x140001a4280, 0x140001a2d00)
-	/Users/mohammed/Desktop/Reboot/social-network/functions/websocket.go:40 +0xec
-main.main.func13({0x102a886d8?, 0x140001d40e0?}, 0x14000207b28?)
-	/Users/mohammed/Desktop/Reboot/social-network/main.go:97 +0x2c
-net/http.HandlerFunc.ServeHTTP(0x102c812d8?, {0x102a886d8?, 0x140001d40e0?}, 0x1027f0bb4?)
-	/usr/local/go/src/net/http/server.go:2220 +0x38
-net/http.(*ServeMux).ServeHTTP(0x0?, {0x102a886d8, 0x140001d40e0}, 0x140001a4280)
-	/usr/local/go/src/net/http/server.go:2747 +0x1b4
-net/http.serverHandler.ServeHTTP({0x140001a1560?}, {0x102a886d8?, 0x140001d40e0?}, 0x6?)
-	/usr/local/go/src/net/http/server.go:3210 +0xbc
-net/http.(*conn).serve(0x140001e2090, {0x102a88cc8, 0x140001a1470})
-	/usr/local/go/src/net/http/server.go:2092 +0x4fc
-created by net/http.(*Server).Serve in goroutine 1
-	/usr/local/go/src/net/http/server.go:3360 +0x3dc
-2024/11/07 17:03:42 User 1 is attempting to dislike comment 1
-2024/11/07 17:03:49 User 1 is attempting to like comment 1
-2024/11/07 17:04:06 User 1 is attempting to like comment 1
-2024/11/07 17:04:08 User 1 is attempting to like comment 1
-2024/11/07 17:04:16 User 1 is attempting to dislike comment 1
-2024/11/07 17:04:17 User 1 is attempting to dislike comment 1
-2024/11/07 17:04:18 User 1 is attempting to dislike comment 1
-2024/11/07 17:04:19 User 1 is attempting to dislike comment 1
-2024/11/07 17:04:19 User 1 is attempting to dislike comment 1
-2024/11/07 17:04:23 User 1 is attempting to like comment 1
-2024/11/07 17:04:30 User 1 is attempting to like comment 1
-2024/11/07 17:04:34 User 1 is attempting to dislike comment 1
-2024/11/07 17:04:55 User 1 is attempting to dislike post 1
-2024/11/07 17:04:57 User 1 is attempting to dislike post 1
-2024/11/07 17:05:00 User 1 is attempting to like post 1
-2024/11/07 17:05:02 User 1 is attempting to like post 1
-2024/11/07 17:24:00 Starting server on :8800
-2024/11/07 17:24:01 http: panic serving [::1]:60572: runtime error: invalid memory address or nil pointer dereference
-goroutine 37 [running]:
-net/http.(*conn).serve.func1()
-	/usr/local/go/src/net/http/server.go:1947 +0xb0
-panic({0x1030650e0?, 0x10327cd40?})
-	/usr/local/go/src/runtime/panic.go:785 +0x124
-forum/functions.GetSession(0x103284320?, 0x140001aaea0)
-	/Users/mohammed/Desktop/Reboot/social-network/functions/session.go:73 +0x44
-forum/functions.HandleWebSocket({0x1030c06d8?, 0x140001dc0e0?}, 0x140001ac280, 0x140001aaea0)
-	/Users/mohammed/Desktop/Reboot/social-network/functions/websocket.go:40 +0xec
-main.main.func13({0x1030c06d8?, 0x140001dc0e0?}, 0x1400020db28?)
-	/Users/mohammed/Desktop/Reboot/social-network/main.go:97 +0x2c
-net/http.HandlerFunc.ServeHTTP(0x1032b92d8?, {0x1030c06d8?, 0x140001dc0e0?}, 0x102e28b94?)
-	/usr/local/go/src/net/http/server.go:2220 +0x38
-net/http.(*ServeMux).ServeHTTP(0x0?, {0x1030c06d8, 0x140001dc0e0}, 0x140001ac280)
-	/usr/local/go/src/net/http/server.go:2747 +0x1b4
-net/http.serverHandler.ServeHTTP({0x140001a9560?}, {0x1030c06d8?, 0x140001dc0e0?}, 0x6?)
-	/usr/local/go/src/net/http/server.go:3210 +0xbc
-net/http.(*conn).serve(0x140001ea090, {0x1030c0cc8, 0x140001a9470})
-	/usr/local/go/src/net/http/server.go:2092 +0x4fc
-created by net/http.(*Server).Serve in goroutine 1
-	/usr/local/go/src/net/http/server.go:3360 +0x3dc
-2024/11/07 17:24:21 Attempting to insert user: &{UserID:0 NickName:xx Age:21 Gender:male FirstName:xx LastName:xx Email:xx@xx.xx Password:$2a$10$4DU1yWtxDx1cXntHacO39u0s94fo/0SYgwNOvr7iLt3n1LTE3fAGW Status: LastMessageTimestamp:}
-2024/11/07 17:24:21 Attempting to find user by email or username: xx@xx.xx
-2024/11/07 17:24:21 No user found with email or username: xx@xx.xx
-2024/11/07 17:24:21 Attempting to find user by email or username: xx
-2024/11/07 17:24:21 No user found with email or username: xx
-2024/11/07 17:24:21 New user registered with ID: 2
-2024/11/07 17:27:40 Attempting to insert user: &{UserID:0 NickName:xx Age:21 Gender:male FirstName:xx LastName:xx Email:xx@xx.xx Password:$2a$10$rdTWER9xDgxb49y78qSMcuyf/PXTBEWXkLj0kZMZfQ5X5ZKGzL8By Status: LastMessageTimestamp:}
-2024/11/07 17:27:40 Attempting to find user by email or username: xx@xx.xx
-2024/11/07 17:27:40 User found: &{UserID:2 NickName:xx Age:0 Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$4DU1yWtxDx1cXntHacO39u0s94fo/0SYgwNOvr7iLt3n1LTE3fAGW Status: LastMessageTimestamp:}
-2024/11/07 17:27:40 User with email xx@xx.xx already exists
-2024/11/07 17:27:40 Error inserting user: user with this email already exists
-2024/11/07 17:45:43 Starting server on :8800
-2024/11/07 17:45:45 http: panic serving [::1]:49693: runtime error: invalid memory address or nil pointer dereference
-goroutine 37 [running]:
-net/http.(*conn).serve.func1()
-	/usr/local/go/src/net/http/server.go:1947 +0xb0
-panic({0x1006f10e0?, 0x100908d40?})
-	/usr/local/go/src/runtime/panic.go:785 +0x124
-forum/functions.GetSession(0x100910320?, 0x140001a2c30)
-	/Users/mohammed/Desktop/Reboot/social-network/functions/session.go:73 +0x44
-forum/functions.HandleWebSocket({0x10074c6d8?, 0x140001d40e0?}, 0x140001a4280, 0x140001a2c30)
-	/Users/mohammed/Desktop/Reboot/social-network/functions/websocket.go:40 +0xec
-main.main.func13({0x10074c6d8?, 0x140001d40e0?}, 0x14000207b28?)
-	/Users/mohammed/Desktop/Reboot/social-network/main.go:97 +0x2c
-net/http.HandlerFunc.ServeHTTP(0x1009452d8?, {0x10074c6d8?, 0x140001d40e0?}, 0x1004b4bb4?)
-	/usr/local/go/src/net/http/server.go:2220 +0x38
-net/http.(*ServeMux).ServeHTTP(0x0?, {0x10074c6d8, 0x140001d40e0}, 0x140001a4280)
-	/usr/local/go/src/net/http/server.go:2747 +0x1b4
-net/http.serverHandler.ServeHTTP({0x140001a1560?}, {0x10074c6d8?, 0x140001d40e0?}, 0x6?)
-	/usr/local/go/src/net/http/server.go:3210 +0xbc
-net/http.(*conn).serve(0x140001e2090, {0x10074ccc8, 0x140001a1470})
-	/usr/local/go/src/net/http/server.go:2092 +0x4fc
-created by net/http.(*Server).Serve in goroutine 1
-	/usr/local/go/src/net/http/server.go:3360 +0x3dc
-2024/11/07 19:45:35 Starting server on :8800
-2024/11/08 04:06:53 Starting server on :8800
-2024/11/08 04:11:20 Starting server on :8800
-2024/11/08 04:23:19 Starting server on :8800
-2024/11/08 04:25:37 Attempting to insert user: &{UserID:0 NickName:dd Age:22 Gender:male FirstName:dd LastName:dd Email:dd@dd.dd Password:$2a$10$uKW8dXUUjODIAnlQPQxU8uzdSK2NvvhuzktsX9tiG9eCX.kK7Eetu Status: LastMessageTimestamp:}
-2024/11/08 04:25:37 Attempting to find user by email or username: dd@dd.dd
-2024/11/08 04:25:37 No user found with email or username: dd@dd.dd
-2024/11/08 04:25:37 Attempting to find user by email or username: dd
-2024/11/08 04:25:37 No user found with email or username: dd
-2024/11/08 04:25:37 New user registered with ID: 3
-2024/11/08 04:29:40 Attempting to find user by email or username: dd
-2024/11/08 04:29:40 User found: &{UserID:3 NickName:dd Age:0 Gender: FirstName: LastName: Email:dd@dd.dd Password:$2a$10$uKW8dXUUjODIAnlQPQxU8uzdSK2NvvhuzktsX9tiG9eCX.kK7Eetu Status: LastMessageTimestamp:}
-2024/11/08 04:29:40 User retrieved: &{UserID:3 NickName:dd Age:0 Gender: FirstName: LastName: Email:dd@dd.dd Password:$2a$10$uKW8dXUUjODIAnlQPQxU8uzdSK2NvvhuzktsX9tiG9eCX.kK7Eetu Status: LastMessageTimestamp:}
-2024/11/08 04:31:03 Starting server on :8800
-2024/11/08 04:33:07 Attempting to find user by email or username: dd
-2024/11/08 04:33:07 User found: &{UserID:3 NickName:dd Age:0 Gender: FirstName: LastName: Email:dd@dd.dd Password:$2a$10$uKW8dXUUjODIAnlQPQxU8uzdSK2NvvhuzktsX9tiG9eCX.kK7Eetu Status: LastMessageTimestamp:}
-2024/11/08 04:33:07 User retrieved: &{UserID:3 NickName:dd Age:0 Gender: FirstName: LastName: Email:dd@dd.dd Password:$2a$10$uKW8dXUUjODIAnlQPQxU8uzdSK2NvvhuzktsX9tiG9eCX.kK7Eetu Status: LastMessageTimestamp:}
-2024/11/08 04:33:15 Removing session: JDJhJDEwJDBWNFhiTFo2LnFTN28xNkc5NDJDdE92YkY3L0xWTlo0QU93aUM1NURxQ1RNVy9qeXU1aVJD
-2024/11/08 04:33:15 Session removal affected 1 rows
-2024/11/08 04:33:41 Attempting to find user by email or username: dd
-2024/11/08 04:33:41 User found: &{UserID:3 NickName:dd Age:0 Gender: FirstName: LastName: Email:dd@dd.dd Password:$2a$10$uKW8dXUUjODIAnlQPQxU8uzdSK2NvvhuzktsX9tiG9eCX.kK7Eetu Status: LastMessageTimestamp:}
-2024/11/08 04:33:41 User retrieved: &{UserID:3 NickName:dd Age:0 Gender: FirstName: LastName: Email:dd@dd.dd Password:$2a$10$uKW8dXUUjODIAnlQPQxU8uzdSK2NvvhuzktsX9tiG9eCX.kK7Eetu Status: LastMessageTimestamp:}
-2024/11/08 04:33:53 Removing session: JDJhJDEwJDJkeDJTcHF1aGx3V1A1OWJFelFnSk9BNEQ3UzROc3ZQSU5qR3l3OVo5amJtR2RCYm1IaWNp
-2024/11/08 04:33:53 Session removal affected 1 rows
-2024/11/08 04:34:45 Starting server on :8800
-2024/11/08 04:36:25 Attempting to find user by email or username: dd
-2024/11/08 04:36:25 User found: &{UserID:3 NickName:dd Age:0 Gender: FirstName: LastName: Email:dd@dd.dd Password:$2a$10$uKW8dXUUjODIAnlQPQxU8uzdSK2NvvhuzktsX9tiG9eCX.kK7Eetu Status: LastMessageTimestamp:}
-2024/11/08 04:36:25 User retrieved: &{UserID:3 NickName:dd Age:0 Gender: FirstName: LastName: Email:dd@dd.dd Password:$2a$10$uKW8dXUUjODIAnlQPQxU8uzdSK2NvvhuzktsX9tiG9eCX.kK7Eetu Status: LastMessageTimestamp:}
-2024/11/08 04:49:19 Starting server on :8800
-2024/11/08 04:56:50 Starting server on :8800
-2024/11/08 04:57:32 Attempting to insert user: &{UserID:0 NickName:xx Age:33 Gender:male FirstName:xx LastName:xx Email:xx@xx.xx Password:$2a$10$3XH5C.4B0JOH8ehXvnGZ3ushDrwZEOfgizUYfHzVubH7/rspPyY1G Status: LastMessageTimestamp:}
-2024/11/08 04:57:32 Attempting to find user by email or username: xx@xx.xx
-2024/11/08 04:57:32 No user found with email or username: xx@xx.xx
-2024/11/08 04:57:32 Attempting to find user by email or username: xx
-2024/11/08 04:57:32 No user found with email or username: xx
-2024/11/08 04:57:32 New user registered with ID: 1
-2024/11/08 04:57:40 Attempting to find user by email or username: xx
-2024/11/08 04:57:40 User found: &{UserID:1 NickName:xx Age:0 Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$3XH5C.4B0JOH8ehXvnGZ3ushDrwZEOfgizUYfHzVubH7/rspPyY1G Status: LastMessageTimestamp:}
-2024/11/08 04:57:40 User retrieved: &{UserID:1 NickName:xx Age:0 Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$3XH5C.4B0JOH8ehXvnGZ3ushDrwZEOfgizUYfHzVubH7/rspPyY1G Status: LastMessageTimestamp:}
-2024/11/08 05:00:08 Error creating comment: Unauthorized: sql: no rows in result set
-2024/11/08 05:00:17 Attempting to find user by email or username: 
-2024/11/08 05:00:17 No user found with email or username: 
-2024/11/08 05:00:17 User not found for: 
-2024/11/08 05:00:33 Error decoding JSON: json: cannot unmarshal number into Go struct field .password of type string
-2024/11/08 05:00:40 Error decoding JSON: json: cannot unmarshal number into Go struct field .password of type string
-2024/11/08 05:01:04 Attempting to find user by email or username: 
-2024/11/08 05:01:04 No user found with email or username: 
-2024/11/08 05:01:04 User not found for: 
-2024/11/08 05:01:30 Attempting to find user by email or username: 
-2024/11/08 05:01:30 No user found with email or username: 
-2024/11/08 05:01:30 User not found for: 
-2024/11/08 05:01:54 Attempting to find user by email or username: 
-2024/11/08 05:01:54 No user found with email or username: 
-2024/11/08 05:01:54 User not found for: 
-2024/11/08 05:12:00 Starting server on :8800
-2024/11/08 05:14:04 Starting server on :8800
-2024/11/08 19:04:01 Starting server on :8800
-2024/11/08 19:12:40 User 1 is attempting to like post 2
-2024/11/08 19:12:40 User 1 is attempting to like post 2
-2024/11/08 19:12:41 User 1 is attempting to dislike post 2
-2024/11/08 19:12:42 User 1 is attempting to dislike post 2
-2024/11/08 19:12:42 User 1 is attempting to dislike post 2
-2024/11/08 19:12:42 User 1 is attempting to dislike post 2
-2024/11/08 19:12:43 User 1 is attempting to like post 2
-2024/11/08 19:12:43 User 1 is attempting to like post 2
-2024/11/08 19:21:34 User 1 is attempting to like comment 1
-2024/11/08 19:21:35 User 1 is attempting to like comment 1
-2024/11/08 19:21:36 User 1 is attempting to dislike comment 1
-2024/11/08 19:21:36 User 1 is attempting to dislike comment 1
-2024/11/08 19:21:37 User 1 is attempting to like comment 1
-2024/11/08 19:21:37 User 1 is attempting to like comment 1
-2024/11/08 19:21:37 User 1 is attempting to like comment 1
-2024/11/08 19:21:41 User 1 is attempting to dislike comment 1
-2024/11/08 19:29:24 Starting server on :8800
-2024/11/08 19:31:18 Received GET request for /api/posts
-2024/11/08 19:31:18 Received GET request for /api/posts
-2024/11/08 19:31:31 Received GET request for /api/posts
-2024/11/08 19:31:31 Received GET request for /api/posts
-2024/11/08 19:32:24 Received GET request for /api/posts
-2024/11/08 19:32:24 Received GET request for /api/posts
-2024/11/08 19:33:01 Received GET request for /api/posts
-2024/11/08 19:33:01 Received GET request for /api/posts
-2024/11/08 19:33:02 Received GET request for /api/posts
-2024/11/08 19:33:02 Received GET request for /api/posts
-2024/11/08 19:33:02 Received GET request for /api/posts
-2024/11/08 19:33:02 Received GET request for /api/posts
-2024/11/08 19:33:03 Received GET request for /api/posts
-2024/11/08 19:33:03 Received GET request for /api/posts
-2024/11/08 19:33:03 Received GET request for /api/posts
-2024/11/08 19:33:03 Received GET request for /api/posts
-2024/11/08 19:33:03 Received GET request for /api/posts
-2024/11/08 19:33:03 Received GET request for /api/posts
-2024/11/08 19:33:30 Received OPTIONS request for /api/logout
-2024/11/08 19:33:30 Received POST request for /api/logout
-2024/11/08 19:33:30 Removing session: JDJhJDEwJDhRREhSajFnVkU1UU1VUDFWRFg0aS56Qy9GTmQzeDdaZUhPN2l4UnJVelgzTTlRRzRSTml1
-2024/11/08 19:33:30 Session removal affected 1 rows
-2024/11/08 19:33:34 Received OPTIONS request for /api/login
-2024/11/08 19:33:34 Received POST request for /api/login
-2024/11/08 19:33:34 Attempting to find user by email or username: xx
-2024/11/08 19:33:34 User found: &{UserID:1 NickName:xx Age:0 Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$3XH5C.4B0JOH8ehXvnGZ3ushDrwZEOfgizUYfHzVubH7/rspPyY1G Status: LastMessageTimestamp:}
-2024/11/08 19:33:34 User retrieved: &{UserID:1 NickName:xx Age:0 Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$3XH5C.4B0JOH8ehXvnGZ3ushDrwZEOfgizUYfHzVubH7/rspPyY1G Status: LastMessageTimestamp:}
-2024/11/08 19:33:34 Received GET request for /api/posts
-2024/11/08 19:33:34 Received GET request for /api/posts
-2024/11/08 19:33:48 Starting server on :8800
-2024/11/08 19:33:52 Received GET request for /api/posts
-2024/11/08 19:33:52 Received GET request for /api/posts
-2024/11/08 19:34:16 Received OPTIONS request for /api/register
-2024/11/08 19:34:16 Received POST request for /api/register
-2024/11/08 19:34:16 Attempting to insert user: &{UserID:0 NickName:xx Age:22 Gender:male FirstName:xx LastName:xx Email:xx@xx.xx Password:$2a$10$HdDx3c.Mf4cJT2FCLqE35eiKf4/r5XxfCj24tUIuWebf0/gr3z3uS Status: LastMessageTimestamp:}
-2024/11/08 19:34:16 Attempting to find user by email or username: xx@xx.xx
-2024/11/08 19:34:16 No user found with email or username: xx@xx.xx
-2024/11/08 19:34:16 Attempting to find user by email or username: xx
-2024/11/08 19:34:16 No user found with email or username: xx
-2024/11/08 19:34:16 New user registered with ID: 1
-2024/11/08 19:34:21 Received OPTIONS request for /api/login
-2024/11/08 19:34:21 Received POST request for /api/login
-2024/11/08 19:34:21 Attempting to find user by email or username: xx
-2024/11/08 19:34:21 User found: &{UserID:1 NickName:xx Age:0 Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$HdDx3c.Mf4cJT2FCLqE35eiKf4/r5XxfCj24tUIuWebf0/gr3z3uS Status: LastMessageTimestamp:}
-2024/11/08 19:34:21 User retrieved: &{UserID:1 NickName:xx Age:0 Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$HdDx3c.Mf4cJT2FCLqE35eiKf4/r5XxfCj24tUIuWebf0/gr3z3uS Status: LastMessageTimestamp:}
-2024/11/08 19:34:21 Received GET request for /api/posts
-2024/11/08 19:34:21 Received GET request for /api/posts
-2024/11/08 19:34:26 Received OPTIONS request for /api/posts/create
-2024/11/08 19:34:26 Received POST request for /api/posts/create
-2024/11/08 19:34:26 Received GET request for /api/posts
-2024/11/08 19:34:26 Received GET request for /api/posts
-2024/11/08 19:37:00 Received GET request for /api/userlist
-2024/11/08 19:37:00 Received GET request for /api/posts
-2024/11/08 19:37:00 Received GET request for /api/userlist
-2024/11/08 19:37:00 Received GET request for /api/userlist
-2024/11/08 19:37:00 Received GET request for /api/posts
-2024/11/08 19:37:00 Received GET request for /api/userlist
-2024/11/08 19:37:03 Received GET request for /api/userlist
-2024/11/08 19:37:03 Received GET request for /api/posts
-2024/11/08 19:37:03 Received GET request for /api/posts
-2024/11/08 19:37:03 Received GET request for /api/userlist
-2024/11/08 19:37:06 Received GET request for /api/comments
-2024/11/08 19:37:08 Received GET request for /api/comments
-2024/11/08 19:37:15 Received GET request for /api/comments
-2024/11/08 19:37:19 Received GET request for /api/posts
-2024/11/08 19:37:19 Received GET request for /api/posts
-2024/11/08 19:38:55 Received GET request for /api/posts
-2024/11/08 19:38:55 Received GET request for /api/userlist
-2024/11/08 19:38:55 Received GET request for /api/posts
-2024/11/08 19:38:55 Received GET request for /api/userlist
-2024/11/08 19:38:55 Received GET request for /api/userlist
-2024/11/08 19:38:55 Received GET request for /api/userlist
-2024/11/08 19:39:23 Received GET request for /api/userlist
-2024/11/08 19:39:23 Received GET request for /api/posts
-2024/11/08 19:39:23 Received GET request for /api/userlist
-2024/11/08 19:39:23 Received GET request for /api/posts
-2024/11/08 19:39:46 Received GET request for /api/userlist
-2024/11/08 19:39:46 Received GET request for /api/userlist
-2024/11/08 19:39:46 Received GET request for /api/posts
-2024/11/08 19:39:46 Received GET request for /api/posts
-2024/11/08 19:39:50 Received GET request for /api/userlist
-2024/11/08 19:39:50 Received GET request for /api/posts
-2024/11/08 19:39:50 Received GET request for /api/posts
-2024/11/08 19:39:50 Received GET request for /api/userlist
-2024/11/08 19:40:15 Received OPTIONS request for /api/register
-2024/11/08 19:40:15 Received POST request for /api/register
-2024/11/08 19:40:15 Attempting to insert user: &{UserID:0 NickName:qq Age:22 Gender:male FirstName:qq LastName:qq Email:qq@qq.qq Password:$2a$10$beBbG6yJlomLW9hhppbHouRo58QHtOLm/8UBGEAUe6G/6Xu3yWXrS Status: LastMessageTimestamp:}
-2024/11/08 19:40:15 Attempting to find user by email or username: qq@qq.qq
-2024/11/08 19:40:15 No user found with email or username: qq@qq.qq
-2024/11/08 19:40:15 Attempting to find user by email or username: qq
-2024/11/08 19:40:15 No user found with email or username: qq
-2024/11/08 19:40:15 New user registered with ID: 2
-2024/11/08 19:40:20 Received OPTIONS request for /api/login
-2024/11/08 19:40:20 Received POST request for /api/login
-2024/11/08 19:40:20 Attempting to find user by email or username: qq
-2024/11/08 19:40:20 User found: &{UserID:2 NickName:qq Age:0 Gender: FirstName: LastName: Email:qq@qq.qq Password:$2a$10$beBbG6yJlomLW9hhppbHouRo58QHtOLm/8UBGEAUe6G/6Xu3yWXrS Status: LastMessageTimestamp:}
-2024/11/08 19:40:20 User retrieved: &{UserID:2 NickName:qq Age:0 Gender: FirstName: LastName: Email:qq@qq.qq Password:$2a$10$beBbG6yJlomLW9hhppbHouRo58QHtOLm/8UBGEAUe6G/6Xu3yWXrS Status: LastMessageTimestamp:}
-2024/11/08 19:40:21 Received GET request for /api/userlist
-2024/11/08 19:40:21 Received GET request for /api/posts
-2024/11/08 19:40:21 Received GET request for /api/userlist
-2024/11/08 19:40:21 Received GET request for /api/posts
-2024/11/08 19:40:25 Received GET request for /api/userlist
-2024/11/08 19:40:25 Received GET request for /api/posts
-2024/11/08 19:40:25 Received GET request for /api/userlist
-2024/11/08 19:40:25 Received GET request for /api/posts
-2024/11/08 19:41:26 Received GET request for /api/userlist
-2024/11/08 19:41:26 Received GET request for /api/userlist
-2024/11/08 19:41:26 Received GET request for /api/userlist
-2024/11/08 19:41:32 Received GET request for /api/userlist
-2024/11/08 19:41:32 Received GET request for /api/userlist
-2024/11/08 19:41:32 Received GET request for /api/userlist
-2024/11/08 19:41:34 Received GET request for /api/userlist
-2024/11/08 19:41:34 Received GET request for /api/userlist
-2024/11/08 19:41:34 Received GET request for /api/userlist
-2024/11/08 19:41:37 Received GET request for /api/userlist
-2024/11/08 19:41:37 Received GET request for /api/userlist
-2024/11/08 19:41:37 Received GET request for /api/userlist
-2024/11/08 19:41:38 Received GET request for /api/userlist
-2024/11/08 19:41:38 Received GET request for /api/userlist
-2024/11/08 19:41:38 Received GET request for /api/userlist
-2024/11/08 19:41:43 Received GET request for /api/userlist
-2024/11/08 19:41:43 Received GET request for /api/posts
-2024/11/08 19:41:43 Received GET request for /api/posts
-2024/11/08 19:41:43 Received GET request for /api/userlist
-2024/11/08 19:41:47 Received GET request for /api/userlist
-2024/11/08 19:41:47 Received GET request for /api/posts
-2024/11/08 19:41:47 Received GET request for /api/posts
-2024/11/08 19:41:47 Received GET request for /api/userlist
-2024/11/08 19:42:27 Received GET request for /api/userlist
-2024/11/08 19:42:27 Received GET request for /api/userlist
-2024/11/08 19:42:27 Received GET request for /api/userlist
-2024/11/08 19:42:29 Received GET request for /api/userlist
-2024/11/08 19:42:29 Received GET request for /api/userlist
-2024/11/08 19:42:29 Received GET request for /api/userlist
-2024/11/08 19:42:31 Received GET request for /api/userlist
-2024/11/08 19:42:31 Received GET request for /api/userlist
-2024/11/08 19:42:31 Received GET request for /api/userlist
-2024/11/08 19:42:38 Received GET request for /api/userlist
-2024/11/08 19:42:38 Received GET request for /api/posts
-2024/11/08 19:42:38 Received GET request for /api/posts
-2024/11/08 19:42:38 Received GET request for /api/userlist
-2024/11/08 19:42:39 Received GET request for /api/userlist
-2024/11/08 19:42:39 Received GET request for /api/posts
-2024/11/08 19:42:39 Received GET request for /api/posts
-2024/11/08 19:42:39 Received GET request for /api/userlist
-2024/11/08 19:42:39 Received GET request for /api/userlist
-2024/11/08 19:42:39 Received GET request for /api/posts
-2024/11/08 19:42:39 Received GET request for /api/userlist
-2024/11/08 19:42:39 Received GET request for /api/posts
-2024/11/08 19:44:13 Received GET request for /api/userlist
-2024/11/08 19:44:13 Received GET request for /api/userlist
-2024/11/08 19:44:13 Received GET request for /api/userlist
-2024/11/08 19:45:00 Received GET request for /api/userlist
-2024/11/08 19:45:00 Received GET request for /api/posts
-2024/11/08 19:45:00 Received GET request for /api/posts
-2024/11/08 19:45:00 Received GET request for /api/userlist
-2024/11/08 19:45:25 Received OPTIONS request for /api/register
-2024/11/08 19:45:25 Received POST request for /api/register
-2024/11/08 19:45:25 Attempting to insert user: &{UserID:0 NickName:aa Age:33 Gender:gg FirstName:aa LastName:aa Email:aa@aa.aa Password:$2a$10$CbAgRAmwj/33DsUH1BlAg.0YPohb2xm830091LFyM7qvG/fbGKlu. Status: LastMessageTimestamp:}
-2024/11/08 19:45:25 Attempting to find user by email or username: aa@aa.aa
-2024/11/08 19:45:25 No user found with email or username: aa@aa.aa
-2024/11/08 19:45:25 Attempting to find user by email or username: aa
-2024/11/08 19:45:25 No user found with email or username: aa
-2024/11/08 19:45:25 New user registered with ID: 3
-2024/11/08 19:45:33 Received OPTIONS request for /api/login
-2024/11/08 19:45:33 Received POST request for /api/login
-2024/11/08 19:45:33 Attempting to find user by email or username: aa
-2024/11/08 19:45:33 User found: &{UserID:3 NickName:aa Age:0 Gender: FirstName: LastName: Email:aa@aa.aa Password:$2a$10$CbAgRAmwj/33DsUH1BlAg.0YPohb2xm830091LFyM7qvG/fbGKlu. Status: LastMessageTimestamp:}
-2024/11/08 19:45:33 User retrieved: &{UserID:3 NickName:aa Age:0 Gender: FirstName: LastName: Email:aa@aa.aa Password:$2a$10$CbAgRAmwj/33DsUH1BlAg.0YPohb2xm830091LFyM7qvG/fbGKlu. Status: LastMessageTimestamp:}
-2024/11/08 19:45:33 Received GET request for /api/userlist
-2024/11/08 19:45:33 Received GET request for /api/posts
-2024/11/08 19:45:33 Received GET request for /api/posts
-2024/11/08 19:45:33 Received GET request for /api/userlist
+2024/11/08 20:37:42 Starting server on :8800
+2024/11/08 20:38:01 Received OPTIONS request for /api/register
+2024/11/08 20:38:01 Received POST request for /api/register
+2024/11/08 20:38:01 Attempting to insert user: &{UserID:0 NickName:aa Age:33 Gender:aa FirstName:aa LastName:aa Email:aa@aa.aa Password:$2a$10$AoGlB8UrDFX5m2s6BjyWfeT8kNxf.ROpooaoSjyR6sfIqTmrAbQWi Status: LastMessageTimestamp:}
+2024/11/08 20:38:01 Attempting to find user by email or username: aa@aa.aa
+2024/11/08 20:38:01 No user found with email or username: aa@aa.aa
+2024/11/08 20:38:01 Attempting to find user by email or username: aa
+2024/11/08 20:38:01 No user found with email or username: aa
+2024/11/08 20:38:01 New user registered with ID: 1
+2024/11/08 20:38:05 Received OPTIONS request for /api/login
+2024/11/08 20:38:05 Received POST request for /api/login
+2024/11/08 20:38:05 Attempting to find user by email or username: aa
+2024/11/08 20:38:05 User found: &{UserID:1 NickName:aa Age:0 Gender: FirstName: LastName: Email:aa@aa.aa Password:$2a$10$AoGlB8UrDFX5m2s6BjyWfeT8kNxf.ROpooaoSjyR6sfIqTmrAbQWi Status: LastMessageTimestamp:}
+2024/11/08 20:38:05 User retrieved: &{UserID:1 NickName:aa Age:0 Gender: FirstName: LastName: Email:aa@aa.aa Password:$2a$10$AoGlB8UrDFX5m2s6BjyWfeT8kNxf.ROpooaoSjyR6sfIqTmrAbQWi Status: LastMessageTimestamp:}
+2024/11/08 20:38:05 Received GET request for /api/userlist
+2024/11/08 20:38:05 Received GET request for /api/posts
+2024/11/08 20:38:05 WebSocket session validated for user: 1
+2024/11/08 20:38:05 Received GET request for /api/posts
+2024/11/08 20:38:05 Received GET request for /api/userlist
+2024/11/08 20:38:05 WebSocket session validated for user: 1
+2024/11/08 20:38:26 Received OPTIONS request for /api/register
+2024/11/08 20:38:26 Received POST request for /api/register
+2024/11/08 20:38:26 Attempting to insert user: &{UserID:0 NickName:xx Age:55 Gender:xx FirstName:xx LastName:xx Email:xx@xx.xx Password:$2a$10$B8Jml8zMpFx8hEXZOd8PGusSa08EMzbs9FsPcenV7PJGx21YX4mmG Status: LastMessageTimestamp:}
+2024/11/08 20:38:26 Attempting to find user by email or username: xx@xx.xx
+2024/11/08 20:38:26 No user found with email or username: xx@xx.xx
+2024/11/08 20:38:26 Attempting to find user by email or username: xx
+2024/11/08 20:38:26 No user found with email or username: xx
+2024/11/08 20:38:26 New user registered with ID: 2
+2024/11/08 20:38:30 Received OPTIONS request for /api/login
+2024/11/08 20:38:30 Received POST request for /api/login
+2024/11/08 20:38:30 Attempting to find user by email or username: xx
+2024/11/08 20:38:30 User found: &{UserID:2 NickName:xx Age:0 Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$B8Jml8zMpFx8hEXZOd8PGusSa08EMzbs9FsPcenV7PJGx21YX4mmG Status: LastMessageTimestamp:}
+2024/11/08 20:38:30 User retrieved: &{UserID:2 NickName:xx Age:0 Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$B8Jml8zMpFx8hEXZOd8PGusSa08EMzbs9FsPcenV7PJGx21YX4mmG Status: LastMessageTimestamp:}
+2024/11/08 20:38:30 Received GET request for /api/userlist
+2024/11/08 20:38:30 Received GET request for /api/posts
+2024/11/08 20:38:30 Received GET request for /api/posts
+2024/11/08 20:38:30 WebSocket session validated for user: 2
+2024/11/08 20:38:30 Received GET request for /api/userlist
+2024/11/08 20:38:36 Received GET request for /api/userlist
+2024/11/08 20:38:36 Received GET request for /api/posts
+2024/11/08 20:38:36 WebSocket session validated for user: 1
+2024/11/08 20:38:36 Received GET request for /api/posts
+2024/11/08 20:38:36 Received GET request for /api/userlist
+2024/11/08 20:38:36 WebSocket session validated for user: 1
+2024/11/08 20:38:38 Received OPTIONS request for /api/logout
+2024/11/08 20:38:38 Received POST request for /api/logout
+2024/11/08 20:38:38 Removing session: JDJhJDEwJFE4cGt4TDZZcThzYVRTNXZ0UnhTTmVpbk5tSm92UHQ1MEV4ZkZKeDNZR29nSjlvc1JjMUNX
+2024/11/08 20:38:38 Session removal affected 1 rows
+2024/11/08 20:38:38 WebSocket error: websocket: close 1005 (no status)
+2024/11/08 20:38:45 Received OPTIONS request for /api/login
+2024/11/08 20:38:45 Received POST request for /api/login
+2024/11/08 20:38:45 Attempting to find user by email or username: aa
+2024/11/08 20:38:45 User found: &{UserID:1 NickName:aa Age:0 Gender: FirstName: LastName: Email:aa@aa.aa Password:$2a$10$AoGlB8UrDFX5m2s6BjyWfeT8kNxf.ROpooaoSjyR6sfIqTmrAbQWi Status: LastMessageTimestamp:}
+2024/11/08 20:38:45 User retrieved: &{UserID:1 NickName:aa Age:0 Gender: FirstName: LastName: Email:aa@aa.aa Password:$2a$10$AoGlB8UrDFX5m2s6BjyWfeT8kNxf.ROpooaoSjyR6sfIqTmrAbQWi Status: LastMessageTimestamp:}
+2024/11/08 20:38:45 Received GET request for /api/userlist
+2024/11/08 20:38:45 Received GET request for /api/posts
+2024/11/08 20:38:45 WebSocket session validated for user: 1
+2024/11/08 20:38:45 Received GET request for /api/userlist
+2024/11/08 20:38:45 Received GET request for /api/posts
+2024/11/08 20:39:02 Received OPTIONS request for /api/logout
+2024/11/08 20:39:02 Received POST request for /api/logout
+2024/11/08 20:39:02 Removing session: JDJhJDEwJDFxWWlYS0JSUi85cXpBYVVYSEMwY2VpYXI3bGlVWkZ4UTFYLkdVMkpSck5YTVVpdVlBNDdL
+2024/11/08 20:39:02 Session removal affected 1 rows
+2024/11/08 20:39:02 WebSocket error: websocket: close 1005 (no status)
+2024/11/08 20:39:11 Received OPTIONS request for /api/login
+2024/11/08 20:39:11 Received POST request for /api/login
+2024/11/08 20:39:11 Attempting to find user by email or username: xx
+2024/11/08 20:39:11 User found: &{UserID:2 NickName:xx Age:0 Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$B8Jml8zMpFx8hEXZOd8PGusSa08EMzbs9FsPcenV7PJGx21YX4mmG Status: LastMessageTimestamp:}
+2024/11/08 20:39:11 User retrieved: &{UserID:2 NickName:xx Age:0 Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$B8Jml8zMpFx8hEXZOd8PGusSa08EMzbs9FsPcenV7PJGx21YX4mmG Status: LastMessageTimestamp:}
+2024/11/08 20:39:11 Received GET request for /api/userlist
+2024/11/08 20:39:11 Received GET request for /api/posts
+2024/11/08 20:39:11 WebSocket session validated for user: 2
+2024/11/08 20:39:11 Received GET request for /api/posts
+2024/11/08 20:39:11 Received GET request for /api/userlist
+2024/11/08 20:39:14 Received OPTIONS request for /api/logout
+2024/11/08 20:39:14 Received POST request for /api/logout
+2024/11/08 20:39:14 Removing session: JDJhJDEwJEFrZlpyWERFRTZwRHRoZmUwSDZhYmVnMU40Nk84UTVFNlgwSFRjQmouTHRRdEJtN3pmWU9l
+2024/11/08 20:39:14 Session removal affected 1 rows
+2024/11/08 20:39:14 WebSocket error: websocket: close 1005 (no status)
+2024/11/08 20:39:18 Received OPTIONS request for /api/login
+2024/11/08 20:39:18 Received POST request for /api/login
+2024/11/08 20:39:18 Attempting to find user by email or username: aa
+2024/11/08 20:39:18 User found: &{UserID:1 NickName:aa Age:0 Gender: FirstName: LastName: Email:aa@aa.aa Password:$2a$10$AoGlB8UrDFX5m2s6BjyWfeT8kNxf.ROpooaoSjyR6sfIqTmrAbQWi Status: LastMessageTimestamp:}
+2024/11/08 20:39:18 User retrieved: &{UserID:1 NickName:aa Age:0 Gender: FirstName: LastName: Email:aa@aa.aa Password:$2a$10$AoGlB8UrDFX5m2s6BjyWfeT8kNxf.ROpooaoSjyR6sfIqTmrAbQWi Status: LastMessageTimestamp:}
+2024/11/08 20:39:18 WebSocket session validated for user: 1
+2024/11/08 20:39:18 Received GET request for /api/userlist
+2024/11/08 20:39:18 Received GET request for /api/posts
+2024/11/08 20:39:18 Received GET request for /api/posts
+2024/11/08 20:39:18 Received GET request for /api/userlist

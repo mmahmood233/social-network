@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
+import UserList from '../UserList';
 
 const CreatePost: React.FC = () => {
     const [content, setContent] = useState('');
@@ -32,23 +33,32 @@ const CreatePost: React.FC = () => {
     };
 
     return (
-        <div>
-            <h2>Create a New Post</h2>
-            <form onSubmit={handleSubmit}>
-                <textarea
-                    placeholder="Post content"
-                    value={content}
-                    onChange={(e) => setContent(e.target.value)}
-                    required
-                />
-                <input
-                    type="text"
-                    placeholder="Categories (comma-separated)"
-                    onChange={handleCategoryChange}
-                />
-                <button type="submit">Post</button>
-            </form>
-            {error && <p style={{ color: 'red' }}>{error}</p>}
+        <div className="create-post-page">
+            <UserList />
+            <div className="create-post-form">
+                <h2>Create a New Post</h2>
+                {error && <p style={{ color: 'red' }}>{error}</p>}
+                <form onSubmit={handleSubmit}>
+                    <label>
+                        Content:
+                        <textarea
+                            value={content}
+                            onChange={(e) => setContent(e.target.value)}
+                            required
+                        />
+                    </label>
+                    <label>
+                        Categories (comma-separated):
+                        <input
+                            type="text"
+                            value={categories.join(', ')}
+                            onChange={handleCategoryChange}
+                            placeholder="e.g., News, Technology"
+                        />
+                    </label>
+                    <button type="submit">Create Post</button>
+                </form>
+            </div>
         </div>
     );
 };

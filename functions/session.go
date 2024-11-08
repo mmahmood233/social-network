@@ -46,7 +46,7 @@ func CreateSession(w http.ResponseWriter, userID int, db *sql.DB) string {
 		HttpOnly: true,
 		Expires:  expiresAt,
 		SameSite: http.SameSiteStrictMode,
-		Secure:   true,
+		Secure:   false,
 	}
 
 	http.SetCookie(w, &cookie)
@@ -66,32 +66,45 @@ func DeleteExistingSessionsForUser(userID int, db *sql.DB) error {
 }
 
 func GetSession(r *http.Request, db *sql.DB) (*Session, error) {
-	cookie, err := r.Cookie("session_id")
-	if err != nil {
-		// return nil, errors.New("invalid session")
-	}
-	sessionID := cookie.Value
+    // Attempt to retrieve the session cookie
+    cookie, err := r.Cookie("session_id")
+    if err != nil {
+        if err == http.ErrNoCookie {
+            log.Printf("Session cookie not found")
+            return nil, errors.New("session cookie not found")
+        }
+        log.Printf("Error retrieving session cookie: %v", err)
+        return nil, err
+    }
 
-	var userID int
-	var expiresAt time.Time
-	err = db.QueryRow("SELECT user_id, expires_at FROM sessions WHERE session_id = ?", sessionID).Scan(&userID, &expiresAt)
-	if err != nil {
-		if err == sql.ErrNoRows {
-			// return nil, errors.New("invalid session")
-		}
-		return nil, err
-	}
+    sessionID := cookie.Value
+    var userID int
+    var expiresAt time.Time
 
-	if expiresAt.Before(time.Now()) {
-		RemoveSession(db, sessionID)
-		return nil, errors.New("session expired")
-	}
+    // Query the session data from the database
+    err = db.QueryRow("SELECT user_id, expires_at FROM sessions WHERE session_id = ?", sessionID).Scan(&userID, &expiresAt)
+    if err != nil {
+        if err == sql.ErrNoRows {
+            log.Printf("Session ID %s not found in database", sessionID)
+            return nil, errors.New("invalid session")
+        }
+        log.Printf("Database error retrieving session: %v", err)
+        return nil, err
+    }
 
-	return &Session{
-		SessionID: sessionID,
-		UserID:    userID,
-		ExpiresAt: expiresAt,
-	}, nil
+    // Check if the session is expired
+    if expiresAt.Before(time.Now()) {
+        log.Printf("Session ID %s has expired", sessionID)
+        RemoveSession(db, sessionID) // Remove expired session
+        return nil, errors.New("session expired")
+    }
+
+    // Return the valid session object
+    return &Session{
+        SessionID: sessionID,
+        UserID:    userID,
+        ExpiresAt: expiresAt,
+    }, nil
 }
 
 func RemoveSession(db *sql.DB, sessionID string) error {
