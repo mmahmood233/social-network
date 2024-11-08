@@ -5,6 +5,7 @@ import { Post } from '../types';
 import CommentList from './Comments/CommentList';
 import loadComments from '../services/comments/loadComments';
 import addComment from '../services/comments/addComment';
+import { likeComment, dislikeComment } from '../services/comments/LikeDislikeCommentHandler';
 
 const Home: React.FC = () => {
     const [posts, setPosts] = useState<Post[]>([]);
@@ -16,7 +17,7 @@ const Home: React.FC = () => {
             try {
                 const response = await api.get('/posts', { withCredentials: true });
                 if (response.data.success) {
-                    setPosts(response.data.posts || []); // Ensure it's always an array
+                    setPosts(response.data.posts || []);
                 } else {
                     setError('Failed to load posts.');
                 }
@@ -48,13 +49,51 @@ const Home: React.FC = () => {
     const toggleComments = async (postId: number) => {
         const post = posts.find((p) => p.postId === postId);
         if (post?.comments !== undefined) {
-            // If comments are already loaded, toggle them off
             setPosts((prevPosts) =>
                 prevPosts.map((p) => (p.postId === postId ? { ...p, comments: undefined } : p))
             );
         } else {
-            // If comments are not loaded, fetch them and display the comment form
             await loadComments(postId, posts, setPosts);
+        }
+    };
+
+    const handleLikeComment = async (postId: number, commentId: number) => {
+        const response = await likeComment(commentId);
+        if (response) {
+            setPosts(prevPosts =>
+                prevPosts.map(post =>
+                    post.postId === postId
+                        ? {
+                            ...post,
+                            comments: post.comments?.map(comment =>
+                                comment.commentId === commentId
+                                    ? { ...comment, likeCount: response.likeCount, dislikeCount: response.dislikeCount }
+                                    : comment
+                            ),
+                        }
+                        : post
+                )
+            );
+        }
+    };
+
+    const handleDislikeComment = async (postId: number, commentId: number) => {
+        const response = await dislikeComment(commentId);
+        if (response) {
+            setPosts(prevPosts =>
+                prevPosts.map(post =>
+                    post.postId === postId
+                        ? {
+                            ...post,
+                            comments: post.comments?.map(comment =>
+                                comment.commentId === commentId
+                                    ? { ...comment, likeCount: response.likeCount, dislikeCount: response.dislikeCount }
+                                    : comment
+                            ),
+                        }
+                        : post
+                )
+            );
         }
     };
 
@@ -75,21 +114,21 @@ const Home: React.FC = () => {
                             <p>Likes: {post.likeCount} | Dislikes: {post.dislikeCount}</p>
                             <p>Posted on: {new Date(post.createdAt).toLocaleString()}</p>
 
-                            {/* Show/Hide Comments Button */}
                             <button onClick={() => toggleComments(post.postId)}>
                                 {post.comments !== undefined ? 'Hide Comments' : 'Show Comments'}
                             </button>
 
-                            {/* Comments Section */}
                             {post.comments !== undefined && (
                                 <>
-                                    {/* Display comments if they exist, otherwise show a message */}
                                     {Array.isArray(post.comments) && post.comments.length > 0 ? (
-                                        <CommentList comments={post.comments} />
+                                        <CommentList 
+                                            comments={post.comments} 
+                                            onLike={(commentId) => handleLikeComment(post.postId, commentId)}
+                                            onDislike={(commentId) => handleDislikeComment(post.postId, commentId)}
+                                        />
                                     ) : (
                                         <p>No comments yet.</p>
                                     )}
-                                    {/* Add New Comment Form */}
                                     <form
                                         onSubmit={(e) => {
                                             e.preventDefault();

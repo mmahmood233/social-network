@@ -203,3 +203,20 @@ created by net/http.(*Server).Serve in goroutine 1
 2024/11/08 05:01:54 User not found for: 
 2024/11/08 05:12:00 Starting server on :8800
 2024/11/08 05:14:04 Starting server on :8800
+2024/11/08 19:04:01 Starting server on :8800
+2024/11/08 19:12:40 User 1 is attempting to like post 2
+2024/11/08 19:12:40 User 1 is attempting to like post 2
+2024/11/08 19:12:41 User 1 is attempting to dislike post 2
+2024/11/08 19:12:42 User 1 is attempting to dislike post 2
+2024/11/08 19:12:42 User 1 is attempting to dislike post 2
+2024/11/08 19:12:42 User 1 is attempting to dislike post 2
+2024/11/08 19:12:43 User 1 is attempting to like post 2
+2024/11/08 19:12:43 User 1 is attempting to like post 2
+2024/11/08 19:21:34 User 1 is attempting to like comment 1
+2024/11/08 19:21:35 User 1 is attempting to like comment 1
+2024/11/08 19:21:36 User 1 is attempting to dislike comment 1
+2024/11/08 19:21:36 User 1 is attempting to dislike comment 1
+2024/11/08 19:21:37 User 1 is attempting to like comment 1
+2024/11/08 19:21:37 User 1 is attempting to like comment 1
+2024/11/08 19:21:37 User 1 is attempting to like comment 1
+2024/11/08 19:21:41 User 1 is attempting to dislike comment 1
