@@ -147,3 +147,16 @@ net/http.(*conn).serve(0x140001e2090, {0x10074ccc8, 0x140001a1470})
 	/usr/local/go/src/net/http/server.go:2092 +0x4fc
 created by net/http.(*Server).Serve in goroutine 1
 	/usr/local/go/src/net/http/server.go:3360 +0x3dc
+2024/11/07 19:45:35 Starting server on :8800
+2024/11/08 04:06:53 Starting server on :8800
+2024/11/08 04:11:20 Starting server on :8800
+2024/11/08 04:23:19 Starting server on :8800
+2024/11/08 04:25:37 Attempting to insert user: &{UserID:0 NickName:dd Age:22 Gender:male FirstName:dd LastName:dd Email:dd@dd.dd Password:$2a$10$uKW8dXUUjODIAnlQPQxU8uzdSK2NvvhuzktsX9tiG9eCX.kK7Eetu Status: LastMessageTimestamp:}
+2024/11/08 04:25:37 Attempting to find user by email or username: dd@dd.dd
+2024/11/08 04:25:37 No user found with email or username: dd@dd.dd
+2024/11/08 04:25:37 Attempting to find user by email or username: dd
+2024/11/08 04:25:37 No user found with email or username: dd
+2024/11/08 04:25:37 New user registered with ID: 3
+2024/11/08 04:29:40 Attempting to find user by email or username: dd
+2024/11/08 04:29:40 User found: &{UserID:3 NickName:dd Age:0 Gender: FirstName: LastName: Email:dd@dd.dd Password:$2a$10$uKW8dXUUjODIAnlQPQxU8uzdSK2NvvhuzktsX9tiG9eCX.kK7Eetu Status: LastMessageTimestamp:}
+2024/11/08 04:29:40 User retrieved: &{UserID:3 NickName:dd Age:0 Gender: FirstName: LastName: Email:dd@dd.dd Password:$2a$10$uKW8dXUUjODIAnlQPQxU8uzdSK2NvvhuzktsX9tiG9eCX.kK7Eetu Status: LastMessageTimestamp:}

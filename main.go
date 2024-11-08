@@ -130,6 +130,10 @@ func main() {
         forum.SetUserOnline(w, r, database)
     }))
 
+    http.HandleFunc("/api/messages/send", corsHandler(func(w http.ResponseWriter, r *http.Request) {
+        forum.HandleSendMessage(w, r, database)
+    }))
+
     port := ":8800"
     log.Printf("Starting server on %s", port)
     fmt.Printf("Starting server on %s\n", port)

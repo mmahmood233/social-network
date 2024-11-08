@@ -328,3 +328,43 @@ func SetUserOnline(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     w.WriteHeader(http.StatusOK)
 }
 
+func HandleSendMessage(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+    w.Header().Set("Content-Type", "application/json")
+    
+    var msg Message
+    err := json.NewDecoder(r.Body).Decode(&msg)
+    if err != nil {
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Invalid message format",
+        })
+        return
+    }
+    
+    session, err := GetSession(r, db)
+    if err != nil {
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Unauthorized",
+        })
+        return
+    }
+
+    msg.SenderID = session.UserID
+    msg.CreatedAt = time.Now()
+
+    messageID, err := SaveMessage(db, &msg)
+    if err != nil {
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Failed to send message",
+        })
+        return
+    }
+
+    msg.ID = messageID
+    json.NewEncoder(w).Encode(map[string]interface{}{
+        "success": true,
+        "message": msg,
+    })
+}
