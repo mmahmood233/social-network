@@ -7,6 +7,8 @@ import (
     "net/http"
     "strings"
     "time"
+    "strconv"
+    "log"
 )
 
 func GetChatAreaHTML(db *sql.DB, r *http.Request) (string, error) {
@@ -79,12 +81,20 @@ func GetMessageHistory(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     userID1 := r.URL.Query().Get("userId1")
     userID2 := r.URL.Query().Get("userId2")
 
+    offset, _ := strconv.Atoi(r.URL.Query().Get("offset"))
+    limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
+    if limit == 0 {
+        limit = 10
+    }
+
+    // Improved pagination calculation
     rows, err := db.Query(`
         SELECT id, sender_id, receiver_id, content, created_at, sender_name
         FROM messages
         WHERE (sender_id = ? AND receiver_id = ?) OR (sender_id = ? AND receiver_id = ?)
-        ORDER BY created_at ASC
-    `, userID1, userID2, userID2, userID1)
+        ORDER BY created_at DESC
+        LIMIT ? OFFSET ?
+    `, userID1, userID2, userID2, userID1, limit, offset)
     if err != nil {
         json.NewEncoder(w).Encode(map[string]interface{}{
             "success": false,
@@ -105,9 +115,9 @@ func GetMessageHistory(w http.ResponseWriter, r *http.Request, db *sql.DB) {
             })
             return
         }
-        msg.Timestamp = msg.CreatedAt.Format(time.RFC3339)
         messages = append(messages, msg)
     }
+
     json.NewEncoder(w).Encode(map[string]interface{}{
         "success":  true,
         "messages": messages,
@@ -115,11 +125,27 @@ func GetMessageHistory(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 }
 
 func CreateNotification(db *sql.DB, receiverID, senderID int, senderName, message string) error {
-    _, err := db.Exec(`
-        INSERT INTO notifications (user_id, sender_id, sender, message)
-        VALUES (?, ?, ?, ?)
-    `, receiverID, senderID, senderName, message)
-    return err
+    log.Printf("Creating notification: receiverID=%d, senderID=%d, message='%s'", receiverID, senderID, message)
+
+    stmt := `INSERT INTO notifications (user_id, sender_id, type, message, created_at)
+             VALUES (?, ?, 'message', ?, CURRENT_TIMESTAMP)`
+    
+    log.Println("Executing insert statement for notification")
+    result, err := db.Exec(stmt, receiverID, senderID, message)
+    if err != nil {
+        log.Printf("Insert error: %v", err)
+        return err
+    }
+
+    rowsAffected, err := result.RowsAffected()
+    log.Printf("Rows affected: %d", rowsAffected)
+    if err != nil || rowsAffected == 0 {
+        log.Println("Notification insert failed or no rows affected")
+        return fmt.Errorf("notification insert failed or no rows affected")
+    }
+
+    log.Println("Notification inserted successfully")
+    return nil
 }
 
 func MarkNotificationAsRead(w http.ResponseWriter, r *http.Request, db *sql.DB) {
@@ -159,6 +185,7 @@ func GetNotifications(w http.ResponseWriter, r *http.Request, db *sql.DB) {
         ORDER BY n.created_at DESC
     `, userID)
     if err != nil {
+        log.Printf("Error querying notifications: %v", err)
         json.NewEncoder(w).Encode(map[string]interface{}{
             "success": false,
             "error":   err.Error(),
@@ -172,6 +199,7 @@ func GetNotifications(w http.ResponseWriter, r *http.Request, db *sql.DB) {
         var n Notification
         err := rows.Scan(&n.ID, &n.SenderID, &n.Sender, &n.Message, &n.CreatedAt, &n.Read)
         if err != nil {
+            log.Printf("Error scanning notification row: %v", err)
             json.NewEncoder(w).Encode(map[string]interface{}{
                 "success": false,
                 "error":   err.Error(),
@@ -180,6 +208,10 @@ func GetNotifications(w http.ResponseWriter, r *http.Request, db *sql.DB) {
         }
         notifications = append(notifications, n)
     }
+
+    // Log the notifications for debugging
+    log.Printf("Notifications fetched: %+v", notifications)
+
     json.NewEncoder(w).Encode(map[string]interface{}{
         "success":       true,
         "notifications": notifications,

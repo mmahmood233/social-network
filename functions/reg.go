@@ -7,7 +7,7 @@ import (
 	"log"
 	"net/http"
 	"strings"
-	"time"
+	// "time"
 )
 
 func HandleReg(w http.ResponseWriter, r *http.Request, db *sql.DB) {
@@ -62,14 +62,14 @@ func HandleReg(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	}
 
 	// Parse date of birth
-	dob, err := time.Parse("2006-01-02", userData.DateOfBirth)
-	if err != nil || dob.After(time.Now().AddDate(-18, 0, 0)) {
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"success": false,
-			"error":   "Invalid date of birth (must be at least 18 years old)",
-		})
-		return
-	}
+	// dob, err := time.Parse("2006-01-02", userData.DateOfBirth)
+	// if err != nil || dob.After(time.Now().AddDate(-18, 0, 0)) {
+	// 	json.NewEncoder(w).Encode(map[string]interface{}{
+	// 		"success": false,
+	// 		"error":   "Invalid date of birth (must be at least 18 years old)",
+	// 	})
+	// 	return
+	// }
 
 	// Hash password
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(userData.Password), bcrypt.DefaultCost)

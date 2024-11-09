@@ -143,18 +143,8 @@ func handleChatMessage(db *sql.DB, client *Client, msg *Message) {
     }
     msg.ID = messageID
 
-    _, err = db.Exec("UPDATE users SET last_message_timestamp = ? WHERE user_id = ?", time.Now(), msg.ReceiverID)
-    if err != nil {
-        log.Printf("Error updating last message timestamp: %v", err)
-    }
-
-    content, ok := msg.Content.(string)
-    if !ok {
-        log.Printf("Invalid message content type")
-        return
-    }
-
-    err = CreateNotification(db, msg.ReceiverID, msg.SenderID, senderName, content)
+    log.Printf("Attempting to create notification for message to receiverID %d", msg.ReceiverID)
+    err = CreateNotification(db, msg.ReceiverID, msg.SenderID, senderName, msg.Content.(string))
     if err != nil {
         log.Printf("Error creating notification: %v", err)
     }
@@ -162,6 +152,24 @@ func handleChatMessage(db *sql.DB, client *Client, msg *Message) {
     sendMessageToClients(msg)
     updateChatLog(db, msg.SenderID, msg.ReceiverID)
     updateChatLog(db, msg.ReceiverID, msg.SenderID)
+}
+
+// CanMessage checks if a user can message another user based on privacy settings and follow status
+func CanMessage(db *sql.DB, senderID, receiverID int) bool {
+    var profileVisibility string
+    err := db.QueryRow("SELECT profile_visibility FROM users WHERE user_id = ?", receiverID).Scan(&profileVisibility)
+    if err != nil {
+        log.Printf("Error checking profile visibility: %v", err)
+        return false
+    }
+
+    if profileVisibility == "public" {
+        return true
+    }
+
+    var isFollower bool
+    err = db.QueryRow("SELECT EXISTS(SELECT 1 FROM followers WHERE follower_id = ? AND followed_id = ? AND status = 'accepted')", senderID, receiverID).Scan(&isFollower)
+    return err == nil && isFollower
 }
 
 func handleSubscribe(client *Client, msg *Message) {
@@ -368,5 +376,27 @@ func HandleSendMessage(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     json.NewEncoder(w).Encode(map[string]interface{}{
         "success": true,
         "message": msg,
+    })
+}
+
+func TestCreateNotification(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+    // Sample values for testing
+    receiverID := 1 // Replace with an actual user ID
+    senderID := 2   // Replace with an actual sender ID
+    senderName := "TestUser"
+    message := "Test notification message"
+
+    log.Printf("Testing notification creation for receiverID=%d, senderID=%d", receiverID, senderID)
+
+    err := CreateNotification(db, receiverID, senderID, senderName, message)
+    if err != nil {
+        log.Printf("Test notification creation failed: %v", err)
+        http.Error(w, "Failed to create test notification", http.StatusInternalServerError)
+        return
+    }
+
+    json.NewEncoder(w).Encode(map[string]interface{}{
+        "success": true,
+        "message": "Test notification created successfully",
     })
 }

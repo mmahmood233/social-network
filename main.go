@@ -226,3 +226,18 @@ func logRequest(handler http.HandlerFunc) http.HandlerFunc {
         handler(w, r)
     }
 }
+
+// func main() {
+//     database, err := sql.Open("sqlite3", "./forum.db")
+//     if err != nil {
+//         log.Fatalf("Failed to open database: %v", err)
+//     }
+//     defer database.Close()
+
+//     migrationsDir := filepath.Join("backend", "pkg", "db", "migrations", "sqlite")
+//     if err := db.RunMigrations(database, migrationsDir); err != nil {
+//         log.Fatalf("Failed to run migrations: %v", err)
+//     }
+
+//     log.Println("Application started successfully.")
+// }
