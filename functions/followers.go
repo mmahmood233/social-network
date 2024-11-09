@@ -5,7 +5,14 @@ import (
 	"encoding/json"
 	"net/http"
 	"log"
+    "strconv"
 )
+
+func respondJSON(w http.ResponseWriter, status int, data map[string]interface{}) {
+    w.Header().Set("Content-Type", "application/json")
+    w.WriteHeader(status)
+    json.NewEncoder(w).Encode(data)
+}
 
 func HandleFollowRequest(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     w.Header().Set("Content-Type", "application/json")
@@ -21,23 +28,20 @@ func HandleFollowRequest(w http.ResponseWriter, r *http.Request, db *sql.DB) {
         return
     }
 
-    // Log the decoded follower and followed IDs
     log.Printf("Decoded follow request: FollowerID = %d, FollowedID = %d", data.FollowerID, data.FollowedID)
 
-    // Check if the follower user exists
-    var followerExists int
+    // Check if the follower and followed users exist
+    var followerExists, followedExists int
     err := db.QueryRow("SELECT COUNT(*) FROM users WHERE user_id = ?", data.FollowerID).Scan(&followerExists)
     if err != nil || followerExists == 0 {
-        log.Printf("Follower with ID %d not found or error: %v", data.FollowerID, err)
+        log.Printf("Follower with ID %d not found", data.FollowerID)
         http.Error(w, "Follower not found", http.StatusNotFound)
         return
     }
 
-    // Check if the followed user exists
-    var followedExists int
     err = db.QueryRow("SELECT COUNT(*) FROM users WHERE user_id = ?", data.FollowedID).Scan(&followedExists)
     if err != nil || followedExists == 0 {
-        log.Printf("Followed user with ID %d not found or error: %v", data.FollowedID, err)
+        log.Printf("Followed user with ID %d not found", data.FollowedID)
         http.Error(w, "Followed user not found", http.StatusNotFound)
         return
     }
@@ -51,10 +55,14 @@ func HandleFollowRequest(w http.ResponseWriter, r *http.Request, db *sql.DB) {
         return
     }
 
-    // Set follow status based on profile visibility
-    status := "pending"
+    // Determine follow status based on profile visibility
+    var status string
     if profileVisibility == "public" {
         status = "accepted"
+        log.Printf("Follow request auto-accepted due to public profile visibility for user %d", data.FollowedID)
+    } else {
+        status = "pending"
+        log.Printf("Follow request set to pending due to private profile visibility for user %d", data.FollowedID)
     }
 
     // Insert follow request
@@ -246,5 +254,99 @@ func HandleRejectFollowRequest(w http.ResponseWriter, r *http.Request, db *sql.D
     json.NewEncoder(w).Encode(map[string]interface{}{
         "success": true,
         "message": "Follow request rejected",
+    })
+}
+
+func GetFollowingList(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+    w.Header().Set("Content-Type", "application/json")
+
+    userID := r.URL.Query().Get("userId")
+
+    rows, err := db.Query("SELECT u.user_id, u.nickname FROM users u JOIN followers f ON u.user_id = f.followed_id WHERE f.follower_id = ? AND f.status = 'accepted'", userID)
+    if err != nil {
+        log.Printf("Error retrieving following list for user %s: %v", userID, err)
+        http.Error(w, "Failed to retrieve following list", http.StatusInternalServerError)
+        return
+    }
+    defer rows.Close()
+
+    var following []map[string]interface{}
+    for rows.Next() {
+        var followedID int
+        var nickname string
+        if err := rows.Scan(&followedID, &nickname); err != nil {
+            log.Printf("Error scanning following for user %s: %v", userID, err)
+            continue
+        }
+        following = append(following, map[string]interface{}{
+            "id":       followedID,
+            "nickname": nickname,
+        })
+    }
+
+    if err := rows.Err(); err != nil {
+        log.Printf("Error iterating through following for user %s: %v", userID, err)
+        http.Error(w, "Failed to retrieve following list", http.StatusInternalServerError)
+        return
+    }
+
+    log.Printf("Successfully retrieved following list for user %s", userID)
+    json.NewEncoder(w).Encode(map[string]interface{}{
+        "success":  true,
+        "following": following,
+    })
+}
+
+func GetFollowersList(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+    userIDStr := r.URL.Query().Get("userId")
+    userID, err := strconv.Atoi(userIDStr)
+    if err != nil || userID == 0 {
+        log.Printf("Invalid user ID in followers request: %s", userIDStr)
+        respondJSON(w, http.StatusBadRequest, map[string]interface{}{
+            "success": false, "error": "Invalid user ID",
+        })
+        return
+    }
+
+    // Check profile visibility and retrieve followers based on that
+    var profileVisibility string
+    err = db.QueryRow("SELECT profile_visibility FROM users WHERE user_id = ?", userID).Scan(&profileVisibility)
+    if err != nil {
+        log.Printf("Error checking profile visibility for user %d: %v", userID, err)
+        respondJSON(w, http.StatusNotFound, map[string]interface{}{
+            "success": false, "error": "User not found",
+        })
+        return
+    }
+
+    // Retrieve followers with accepted status only
+    query := "SELECT u.user_id, u.nickname FROM users u JOIN followers f ON u.user_id = f.follower_id WHERE f.followed_id = ? AND f.status = 'accepted'"
+    rows, err := db.Query(query, userID)
+    if err != nil {
+        log.Printf("Error retrieving followers list for user %d: %v", userID, err)
+        respondJSON(w, http.StatusInternalServerError, map[string]interface{}{
+            "success": false, "error": "Failed to retrieve followers",
+        })
+        return
+    }
+    defer rows.Close()
+
+    var followers []map[string]interface{}
+    for rows.Next() {
+        var followerID int
+        var nickname string
+        if err := rows.Scan(&followerID, &nickname); err != nil {
+            log.Printf("Error scanning follower for user %d: %v", userID, err)
+            continue
+        }
+        followers = append(followers, map[string]interface{}{
+            "id":       followerID,
+            "nickname": nickname,
+        })
+    }
+
+    log.Printf("Successfully retrieved followers list for user %d", userID)
+    respondJSON(w, http.StatusOK, map[string]interface{}{
+        "success": true, "followers": followers,
     })
 }

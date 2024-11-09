@@ -168,6 +168,14 @@ func main() {
         forum.HandleRejectFollowRequest(w, r, database)
     })))
 
+    http.HandleFunc("/api/user/followers", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+        forum.GetFollowersList(w, r, database)
+    })))
+    
+    http.HandleFunc("/api/user/following", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+        forum.GetFollowingList(w, r, database)
+    })))
+
     http.HandleFunc("/api/user/profile-visibility", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
         forum.UpdateProfileVisibility(w, r, database)
     })))
