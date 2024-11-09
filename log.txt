@@ -302,3 +302,7 @@
 2024/11/08 23:35:28 Decoded follow request: FollowerID = 1, FollowedID = 2
 2024/11/08 23:35:28 Follow request successfully processed with status: accepted
 2024/11/08 23:35:34 Received POST request for /api/accept-follow-request
+2024/11/09 04:58:29 Starting server on :8800
+2024/11/09 04:58:57 Received POST request for /api/user/profile-visibility
+2024/11/09 05:00:57 Starting server on :8800
+2024/11/09 05:01:00 Received GET request for /api/user/get-profile-visibility
