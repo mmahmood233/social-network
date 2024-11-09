@@ -15,8 +15,11 @@ type User struct {
 	LastName            string    `json:"lastName"`
 	Email               string    `json:"email"`
 	Password            string    `json:"password"`
+	Avatar              string    `json:"avatar"`           
+	AboutMe             string    `json:"aboutMe"`        
 	Status              string    `json:"status"`
 	LastMessageTimestamp string    `json:"lastMessageTimestamp"`
+	ProfileVisibility    string    `json:"profileVisibility"` // public or private
 }
 
 type Post struct {

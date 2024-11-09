@@ -3,11 +3,11 @@ package forum
 import (
 	"database/sql"
 	"encoding/json"
-	"net/http"
-	"strings"
-	"strconv"
 	"golang.org/x/crypto/bcrypt"
 	"log"
+	"net/http"
+	"strconv"
+	"strings"
 )
 
 func HandleReg(w http.ResponseWriter, r *http.Request, db *sql.DB) {
@@ -29,6 +29,8 @@ func HandleReg(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		Lastname  string `json:"lastname"`
 		Email     string `json:"email"`
 		Password  string `json:"password"`
+		Avatar    string `json:"avatar"`    // New optional field
+		AboutMe   string `json:"aboutMe"`   // New optional field
 	}
 
 	// Decode JSON request
@@ -89,6 +91,8 @@ func HandleReg(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		LastName:  userData.Lastname,
 		Email:     userData.Email,
 		Password:  string(hashedPassword),
+		Avatar:    userData.Avatar,    // New field for avatar
+		AboutMe:   userData.AboutMe,   // New field for "About Me"
 	}
 
 	// Insert user into the database

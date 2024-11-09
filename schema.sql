@@ -8,7 +8,10 @@ CREATE TABLE IF NOT EXISTS users (
     firstname TEXT NOT NULL,
     lastname TEXT NOT NULL,
     email TEXT NOT NULL UNIQUE,
-    password TEXT NOT NULL
+    password TEXT NOT NULL,
+    avatar TEXT NOT NULL,
+    about_me TEXT NOT NULL,
+    profile_visibility TEXT DEFAULT 'public'
 );
 
 CREATE TABLE IF NOT EXISTS posts (
@@ -124,4 +127,15 @@ CREATE TABLE IF NOT EXISTS user_last_messages (
     PRIMARY KEY (user_id, other_user_id),
     FOREIGN KEY (user_id) REFERENCES users(user_id),
     FOREIGN KEY (other_user_id) REFERENCES users(user_id)
+);
+
+CREATE TABLE IF NOT EXISTS followers (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    follower_id INTEGER NOT NULL,
+    followed_id INTEGER NOT NULL,
+    status TEXT DEFAULT 'pending',  -- 'accepted', 'pending'
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (follower_id) REFERENCES users(user_id),
+    FOREIGN KEY (followed_id) REFERENCES users(user_id),
+    UNIQUE(follower_id, followed_id)
 );

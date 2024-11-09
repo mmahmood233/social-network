@@ -148,6 +148,22 @@ func main() {
         })
     })))
 
+    http.HandleFunc("/api/follow-request", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+        forum.HandleFollowRequest(w, r, database)
+    })))
+    
+    http.HandleFunc("/api/accept-follow-request", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+        forum.HandleAcceptFollowRequest(w, r, database)
+    })))
+    
+    http.HandleFunc("/api/unfollow", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+        forum.HandleUnfollow(w, r, database)
+    })))
+    
+    http.HandleFunc("/api/follow-status", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+        forum.HandleCheckFollow(w, r, database)
+    })))
+
     port := ":8800"
     log.Printf("Starting server on %s", port)
     fmt.Printf("Starting server on %s\n", port)
