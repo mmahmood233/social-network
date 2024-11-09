@@ -306,3 +306,9 @@
 2024/11/09 04:58:57 Received POST request for /api/user/profile-visibility
 2024/11/09 05:00:57 Starting server on :8800
 2024/11/09 05:01:00 Received GET request for /api/user/get-profile-visibility
+2024/11/09 05:07:06 Starting server on :8800
+2024/11/09 05:07:14 Received POST request for /api/accept-follow-request
+2024/11/09 05:07:19 Received POST request for /api/reject-follow-request
+2024/11/09 05:09:27 Starting server on :8800
+2024/11/09 05:09:31 Received POST request for /api/reject-follow-request
+2024/11/09 05:09:31 No pending follow request found from 1 to 2

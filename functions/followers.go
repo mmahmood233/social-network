@@ -71,28 +71,6 @@ func HandleFollowRequest(w http.ResponseWriter, r *http.Request, db *sql.DB) {
         "status":  status,
     })
 }
-func HandleAcceptFollowRequest(w http.ResponseWriter, r *http.Request, db *sql.DB) {
-    w.Header().Set("Content-Type", "application/json")
-    var data struct {
-        FollowerID int `json:"followerId"`
-        FollowedID int `json:"followedId"`
-    }
-    if err := json.NewDecoder(r.Body).Decode(&data); err != nil {
-        http.Error(w, "Invalid request", http.StatusBadRequest)
-        return
-    }
-
-    _, err := db.Exec("UPDATE followers SET status = 'accepted' WHERE follower_id = ? AND followed_id = ? AND status = 'pending'", data.FollowerID, data.FollowedID)
-    if err != nil {
-        http.Error(w, "Database error", http.StatusInternalServerError)
-        return
-    }
-
-    json.NewEncoder(w).Encode(map[string]interface{}{
-        "success": true,
-        "message": "Follow request accepted",
-    })
-}
 
 func HandleUnfollow(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     w.Header().Set("Content-Type", "application/json")
@@ -200,5 +178,73 @@ func FollowRequestHandler(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     json.NewEncoder(w).Encode(map[string]interface{}{
         "success": true,
         "message": "Follow request sent successfully.",
+    })
+}
+
+// AcceptFollowRequest handles accepting a follow request
+func HandleAcceptFollowRequest(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+    w.Header().Set("Content-Type", "application/json")
+    var data struct {
+        FollowerID int `json:"followerId"`
+        FollowedID int `json:"followedId"`
+    }
+    if err := json.NewDecoder(r.Body).Decode(&data); err != nil {
+        log.Printf("Error decoding accept follow request JSON: %v", err)
+        http.Error(w, "Invalid request format", http.StatusBadRequest)
+        return
+    }
+
+    result, err := db.Exec("UPDATE followers SET status = 'accepted' WHERE follower_id = ? AND followed_id = ? AND status = 'pending'", data.FollowerID, data.FollowedID)
+    if err != nil {
+        log.Printf("Error accepting follow request: %v", err)
+        http.Error(w, "Database error", http.StatusInternalServerError)
+        return
+    }
+
+    rowsAffected, _ := result.RowsAffected()
+    if rowsAffected == 0 {
+        log.Printf("No pending follow request found from %d to %d", data.FollowerID, data.FollowedID)
+        http.Error(w, "No pending follow request found", http.StatusNotFound)
+        return
+    }
+
+    log.Printf("Follow request accepted from %d to %d", data.FollowerID, data.FollowedID)
+    json.NewEncoder(w).Encode(map[string]interface{}{
+        "success": true,
+        "message": "Follow request accepted",
+    })
+}
+
+// RejectFollowRequest handles rejecting a follow request
+func HandleRejectFollowRequest(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+    w.Header().Set("Content-Type", "application/json")
+    var data struct {
+        FollowerID int `json:"followerId"`
+        FollowedID int `json:"followedId"`
+    }
+    if err := json.NewDecoder(r.Body).Decode(&data); err != nil {
+        log.Printf("Error decoding reject follow request JSON: %v", err)
+        http.Error(w, "Invalid request format", http.StatusBadRequest)
+        return
+    }
+
+    result, err := db.Exec("DELETE FROM followers WHERE follower_id = ? AND followed_id = ? AND status = 'pending'", data.FollowerID, data.FollowedID)
+    if err != nil {
+        log.Printf("Error rejecting follow request: %v", err)
+        http.Error(w, "Database error", http.StatusInternalServerError)
+        return
+    }
+
+    rowsAffected, _ := result.RowsAffected()
+    if rowsAffected == 0 {
+        log.Printf("No pending follow request found from %d to %d", data.FollowerID, data.FollowedID)
+        http.Error(w, "No pending follow request found", http.StatusNotFound)
+        return
+    }
+
+    log.Printf("Follow request rejected from %d to %d", data.FollowerID, data.FollowedID)
+    json.NewEncoder(w).Encode(map[string]interface{}{
+        "success": true,
+        "message": "Follow request rejected",
     })
 }

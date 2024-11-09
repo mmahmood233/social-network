@@ -164,6 +164,10 @@ func main() {
         forum.HandleCheckFollow(w, r, database)
     })))
 
+    http.HandleFunc("/api/reject-follow-request", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+        forum.HandleRejectFollowRequest(w, r, database)
+    })))
+
     http.HandleFunc("/api/user/profile-visibility", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
         forum.UpdateProfileVisibility(w, r, database)
     })))
