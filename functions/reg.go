@@ -6,8 +6,8 @@ import (
 	"golang.org/x/crypto/bcrypt"
 	"log"
 	"net/http"
-	"strconv"
 	"strings"
+	"time"
 )
 
 func HandleReg(w http.ResponseWriter, r *http.Request, db *sql.DB) {
@@ -22,15 +22,15 @@ func HandleReg(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	}
 
 	var userData struct {
-		Nickname  string `json:"nickname"`
-		Age       string `json:"age"` // JSON input expects age as a string
-		Gender    string `json:"gender"`
-		Firstname string `json:"firstname"`
-		Lastname  string `json:"lastname"`
-		Email     string `json:"email"`
-		Password  string `json:"password"`
-		Avatar    string `json:"avatar"`    // New optional field
-		AboutMe   string `json:"aboutMe"`   // New optional field
+		Nickname    string `json:"nickname"`
+		DateOfBirth string `json:"date_of_birth"`
+		Gender      string `json:"gender"`
+		Firstname   string `json:"firstname"`
+		Lastname    string `json:"lastname"`
+		Email       string `json:"email"`
+		Password    string `json:"password"`
+		Avatar      string `json:"avatar"`
+		AboutMe     string `json:"about_me"`
 	}
 
 	// Decode JSON request
@@ -45,14 +45,14 @@ func HandleReg(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
 	// Trim input fields
 	userData.Nickname = strings.TrimSpace(userData.Nickname)
-	userData.Age = strings.TrimSpace(userData.Age)
+	userData.DateOfBirth = strings.TrimSpace(userData.DateOfBirth)
 	userData.Gender = strings.TrimSpace(userData.Gender)
 	userData.Firstname = strings.TrimSpace(userData.Firstname)
 	userData.Lastname = strings.TrimSpace(userData.Lastname)
 	userData.Email = strings.TrimSpace(userData.Email)
 
-	// Validate fields
-	if userData.Nickname == "" || userData.Age == "" || userData.Gender == "" ||
+	// Validate required fields
+	if userData.Nickname == "" || userData.DateOfBirth == "" || userData.Gender == "" ||
 		userData.Firstname == "" || userData.Lastname == "" || userData.Email == "" || userData.Password == "" {
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
@@ -61,12 +61,12 @@ func HandleReg(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
-	// Validate and convert age
-	ageInt, err := strconv.Atoi(userData.Age)
-	if err != nil || ageInt < 18 || ageInt > 70 {
+	// Parse date of birth
+	dob, err := time.Parse("2006-01-02", userData.DateOfBirth)
+	if err != nil || dob.After(time.Now().AddDate(-18, 0, 0)) {
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
-			"error":   "Age must be between 18 and 70",
+			"error":   "Invalid date of birth (must be at least 18 years old)",
 		})
 		return
 	}
@@ -84,15 +84,15 @@ func HandleReg(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
 	// Create user instance
 	user := &User{
-		NickName:  userData.Nickname,
-		Age:       ageInt,
-		Gender:    userData.Gender,
-		FirstName: userData.Firstname,
-		LastName:  userData.Lastname,
-		Email:     userData.Email,
-		Password:  string(hashedPassword),
-		Avatar:    userData.Avatar,    // New field for avatar
-		AboutMe:   userData.AboutMe,   // New field for "About Me"
+		NickName:    userData.Nickname,
+		DateOfBirth: userData.DateOfBirth,
+		Gender:      userData.Gender,
+		FirstName:   userData.Firstname,
+		LastName:    userData.Lastname,
+		Email:       userData.Email,
+		Password:    string(hashedPassword),
+		Avatar:      userData.Avatar,
+		AboutMe:     userData.AboutMe,
 	}
 
 	// Insert user into the database

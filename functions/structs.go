@@ -9,7 +9,7 @@ import (
 type User struct {
 	UserID              int       `json:"userId"`
 	NickName            string    `json:"nickName"`
-	Age                 int       `json:"age"`
+	DateOfBirth         string       `json:"date_of_birth"`
 	Gender              string    `json:"gender"`
 	FirstName           string    `json:"firstName"`
 	LastName            string    `json:"lastName"`

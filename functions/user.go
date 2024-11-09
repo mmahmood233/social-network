@@ -12,7 +12,6 @@ import (
 
 // InsertUser inserts a new user into the database
 func InsertUser(db *sql.DB, user *User) error {
-	// Log input for debugging
 	log.Printf("Attempting to insert user: %+v", user)
 
 	// Check if email or username already exists
@@ -37,7 +36,7 @@ func InsertUser(db *sql.DB, user *User) error {
 	}
 
 	// Prepare SQL statement for user insertion
-	insertUserSQL := `INSERT INTO users (nickname, age, gender, firstname, lastname, email, password, avatar, about_me) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+	insertUserSQL := `INSERT INTO users (nickname, date_of_birth, gender, firstname, lastname, email, password, avatar, about_me) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
 	statement, err := db.Prepare(insertUserSQL)
 	if err != nil {
 		log.Printf("Error preparing SQL statement: %v", err)
@@ -45,14 +44,14 @@ func InsertUser(db *sql.DB, user *User) error {
 	}
 	defer statement.Close()
 
-	// Execute SQL statement and log potential errors
-	result, err := statement.Exec(user.NickName, user.Age, user.Gender, user.FirstName, user.LastName, user.Email, user.Password, user.Avatar, user.AboutMe)
+	// Execute SQL statement
+	result, err := statement.Exec(user.NickName, user.DateOfBirth, user.Gender, user.FirstName, user.LastName, user.Email, user.Password, user.Avatar, user.AboutMe)
 	if err != nil {
 		log.Printf("Error executing SQL statement: %v", err)
 		return fmt.Errorf("error executing SQL statement: %w", err)
 	}
 
-	// Log the result of the insert operation
+	// Get the inserted user ID
 	userID, err := result.LastInsertId()
 	if err != nil {
 		log.Printf("Error getting last insert ID: %v", err)
@@ -117,7 +116,7 @@ func GetUserProfile(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     err = db.QueryRow("SELECT user_id, nickname, age, gender, firstname, lastname, email, avatar, about_me, profile_visibility FROM users WHERE user_id = ?", userID).Scan(
         &profile.UserID,
         &profile.NickName,
-        &profile.Age,
+        &profile.DateOfBirth,
         &profile.Gender,
         &profile.FirstName,
         &profile.LastName,
@@ -155,7 +154,7 @@ func GetUserProfile(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     response := map[string]interface{}{
         "userID":      profile.UserID,
         "nickname":    profile.NickName,
-        "age":         profile.Age,
+        "age":         profile.DateOfBirth,
         "gender":      profile.Gender,
         "firstName":   profile.FirstName,
         "lastName":    profile.LastName,

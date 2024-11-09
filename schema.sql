@@ -3,7 +3,7 @@
 CREATE TABLE IF NOT EXISTS users (
     user_id INTEGER PRIMARY KEY AUTOINCREMENT,
     nickname TEXT NOT NULL UNIQUE,
-    age INTEGER NOT NULL,
+    date_of_birth TEXT NOT NULL,
     gender TEXT NOT NULL,
     firstname TEXT NOT NULL,
     lastname TEXT NOT NULL,
