@@ -184,6 +184,10 @@ func main() {
         forum.GetProfileVisibility(w, r, database)
     })))
 
+    http.HandleFunc("/api/follow-notifications", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+        forum.GetFollowNotifications(w, r, database)
+    })))
+
     port := ":8800"
     log.Printf("Starting server on %s", port)
     fmt.Printf("Starting server on %s\n", port)

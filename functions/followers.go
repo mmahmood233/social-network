@@ -57,12 +57,15 @@ func HandleFollowRequest(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
     // Determine follow status based on profile visibility
     var status string
+
     if profileVisibility == "public" {
         status = "accepted"
         log.Printf("Follow request auto-accepted due to public profile visibility for user %d", data.FollowedID)
+        NotifyFollowAccepted(db, data.FollowerID, data.FollowedID)
     } else {
         status = "pending"
         log.Printf("Follow request set to pending due to private profile visibility for user %d", data.FollowedID)
+        NotifyNewFollowRequest(db, data.FollowerID, data.FollowedID)
     }
 
     // Insert follow request
@@ -221,6 +224,7 @@ func HandleAcceptFollowRequest(w http.ResponseWriter, r *http.Request, db *sql.D
         "success": true,
         "message": "Follow request accepted",
     })
+    NotifyFollowAccepted(db, data.FollowerID, data.FollowedID)
 }
 
 // RejectFollowRequest handles rejecting a follow request

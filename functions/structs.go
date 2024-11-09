@@ -107,6 +107,7 @@ type Notification struct {
 	ID        int       `json:"id"`
 	UserID    int       `json:"userId"`
 	SenderID  int       `json:"senderId"`
+	Type      string    `json:"type"`    // "follow_request" or "follow_accept"
 	Message   string    `json:"message"`
 	Sender    string    `json:"sender"`
 	CreatedAt time.Time `json:"createdAt"`
