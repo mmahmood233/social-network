@@ -5,6 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net/http"
+	"encoding/json"
+	"strconv"
 )
 
 // InsertUser inserts a new user into the database
@@ -87,33 +90,81 @@ func ValByEmailOrUsername(db *sql.DB, input string) (*User, error) {
 	return user, nil
 }
 
-func GetUserProfile(db *sql.DB, userID int) (map[string]interface{}, error) {
-	user := &User{}
-	query := `SELECT user_id, nickname, age, gender, firstname, lastname, email, avatar, about_me FROM users WHERE user_id = ?`
-	err := db.QueryRow(query, userID).Scan(
-		&user.UserID,
-		&user.NickName,
-		&user.Age,
-		&user.Gender,
-		&user.FirstName,
-		&user.LastName,
-		&user.Email,
-		&user.Avatar,
-		&user.AboutMe,
-	)
-	if err != nil {
-		return nil, err
-	}
+// GetUserProfile handles requests to retrieve user profile information
+func GetUserProfile(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+    w.Header().Set("Content-Type", "application/json")
 
-	return map[string]interface{}{
-		"id":        user.UserID,
-		"username":  user.NickName,
-		"age":       user.Age,
-		"gender":    user.Gender,
-		"firstName": user.FirstName,
-		"lastName":  user.LastName,
-		"email":     user.Email,
-		"avatar":    user.Avatar,
-		"aboutMe":   user.AboutMe,
-	}, nil
+    // Get the user ID from the query parameters
+    userIDStr := r.URL.Query().Get("userId")
+    requesterIDStr := r.URL.Query().Get("requesterId")
+
+    userID, err := strconv.Atoi(userIDStr)
+    if err != nil {
+        http.Error(w, "Invalid user ID", http.StatusBadRequest)
+        return
+    }
+
+    requesterID, err := strconv.Atoi(requesterIDStr)
+    if err != nil {
+        http.Error(w, "Invalid requester ID", http.StatusBadRequest)
+        return
+    }
+
+    // Fetch user information from the database
+    var profile User
+    var profileVisibility string
+
+    err = db.QueryRow("SELECT user_id, nickname, age, gender, firstname, lastname, email, avatar, about_me, profile_visibility FROM users WHERE user_id = ?", userID).Scan(
+        &profile.UserID,
+        &profile.NickName,
+        &profile.Age,
+        &profile.Gender,
+        &profile.FirstName,
+        &profile.LastName,
+        &profile.Email,
+        &profile.Avatar,
+        &profile.AboutMe,
+        &profileVisibility,
+    )
+    if err != nil {
+        if err == sql.ErrNoRows {
+            http.Error(w, "User not found", http.StatusNotFound)
+            return
+        }
+        log.Printf("Error retrieving user profile: %v", err)
+        http.Error(w, "Error retrieving user profile", http.StatusInternalServerError)
+        return
+    }
+
+    // Check profile visibility
+    if profileVisibility == "private" && requesterID != userID {
+        var isAcceptedFollower bool
+        err = db.QueryRow("SELECT EXISTS(SELECT 1 FROM followers WHERE follower_id = ? AND followed_id = ? AND status = 'accepted')", requesterID, userID).Scan(&isAcceptedFollower)
+        if err != nil {
+            log.Printf("Error checking follower status: %v", err)
+            http.Error(w, "Error checking permissions", http.StatusInternalServerError)
+            return
+        }
+        if !isAcceptedFollower {
+            http.Error(w, "Profile is private", http.StatusForbidden)
+            return
+        }
+    }
+
+    // Prepare and send the JSON response
+    response := map[string]interface{}{
+        "userID":      profile.UserID,
+        "nickname":    profile.NickName,
+        "age":         profile.Age,
+        "gender":      profile.Gender,
+        "firstName":   profile.FirstName,
+        "lastName":    profile.LastName,
+        "email":       profile.Email,
+        "avatar":      profile.Avatar,
+        "aboutMe":     profile.AboutMe,
+    }
+    json.NewEncoder(w).Encode(map[string]interface{}{
+        "success": true,
+        "profile": response,
+    })
 }

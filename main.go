@@ -184,6 +184,10 @@ func main() {
         forum.GetProfileVisibility(w, r, database)
     })))
 
+    http.HandleFunc("/api/user/profile", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+        forum.GetUserProfile(w, r, database)
+    })))
+
     http.HandleFunc("/api/follow-notifications", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
         forum.GetFollowNotifications(w, r, database)
     })))

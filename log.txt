@@ -467,3 +467,58 @@
 2024/11/09 05:41:48 Follow request accepted from 5 to 4
 2024/11/09 05:41:48 Notification created for user 5 from sender 4: Your follow request was accepted
 2024/11/09 05:41:56 Received GET request for /api/notifications
+2024/11/09 05:47:36 Starting server on :8800
+2024/11/09 05:48:28 Received POST request for /api/register
+2024/11/09 05:48:29 Attempting to insert user: &{UserID:0 NickName:testuser Age:25 Gender:male FirstName:John LastName:Doe Email:testuser@example.com Password:$2a$10$1oUJU2It9DyZRxmQWYgq0uVRFh1Le5uZbBlSxggH6qPhbbYM7OxvK Avatar:https://example.com/avatar.jpg AboutMe:Just a test user! Status: LastMessageTimestamp: ProfileVisibility:}
+2024/11/09 05:48:29 Attempting to find user by email or username: testuser@example.com
+2024/11/09 05:48:29 No user found with email or username: testuser@example.com
+2024/11/09 05:48:29 Attempting to find user by email or username: testuser
+2024/11/09 05:48:29 No user found with email or username: testuser
+2024/11/09 05:48:29 New user registered with ID: 1
+2024/11/09 05:48:31 Received POST request for /api/register
+2024/11/09 05:48:31 Attempting to insert user: &{UserID:0 NickName:testuser Age:25 Gender:male FirstName:John LastName:Doe Email:testuser@example.com Password:$2a$10$57xNOOMxBDr4Ec6LVoi2JeUfgbfzkvzA1CI4qlhmS2EDSomo7lNbW Avatar:https://example.com/avatar.jpg AboutMe:Just a test user! Status: LastMessageTimestamp: ProfileVisibility:}
+2024/11/09 05:48:31 Attempting to find user by email or username: testuser@example.com
+2024/11/09 05:48:31 User found: &{UserID:1 NickName:testuser Age:0 Gender: FirstName: LastName: Email:testuser@example.com Password:$2a$10$1oUJU2It9DyZRxmQWYgq0uVRFh1Le5uZbBlSxggH6qPhbbYM7OxvK Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2024/11/09 05:48:31 User with email testuser@example.com already exists
+2024/11/09 05:48:31 Error inserting user: user with this email already exists
+2024/11/09 05:48:35 Received POST request for /api/register
+2024/11/09 05:48:35 Attempting to insert user: &{UserID:0 NickName:testuser1 Age:25 Gender:male FirstName:John LastName:Doe Email:testuser1@example.com Password:$2a$10$/hX83BuUjnJBarNw.i6v3u.ShT/.sVasr3kTqGSoAPVgTalE/QTsG Avatar:https://example.com/avatar.jpg AboutMe:Just a test user! Status: LastMessageTimestamp: ProfileVisibility:}
+2024/11/09 05:48:35 Attempting to find user by email or username: testuser1@example.com
+2024/11/09 05:48:35 No user found with email or username: testuser1@example.com
+2024/11/09 05:48:35 Attempting to find user by email or username: testuser1
+2024/11/09 05:48:35 No user found with email or username: testuser1
+2024/11/09 05:48:35 New user registered with ID: 2
+2024/11/09 05:48:38 Received POST request for /api/register
+2024/11/09 05:48:38 Attempting to insert user: &{UserID:0 NickName:testuser5 Age:25 Gender:male FirstName:John LastName:Doe Email:testuser5@example.com Password:$2a$10$2v/QElXuzLMANyvtbnk/c.v/X.vtYuBxJXdeoPYMCpz9Rbe4f.M.K Avatar:https://example.com/avatar.jpg AboutMe:Just a test user! Status: LastMessageTimestamp: ProfileVisibility:}
+2024/11/09 05:48:38 Attempting to find user by email or username: testuser5@example.com
+2024/11/09 05:48:38 No user found with email or username: testuser5@example.com
+2024/11/09 05:48:38 Attempting to find user by email or username: testuser5
+2024/11/09 05:48:38 No user found with email or username: testuser5
+2024/11/09 05:48:38 New user registered with ID: 3
+2024/11/09 05:48:41 Received GET request for /api/notifications
+2024/11/09 05:49:16 Received POST request for /api/posts/create
+2024/11/09 05:49:16 Session cookie not found
+2024/11/09 05:50:26 Received POST request for /api/login
+2024/11/09 05:50:26 Error decoding JSON: invalid character '}' looking for beginning of value
+2024/11/09 05:50:46 Received POST request for /api/login
+2024/11/09 05:50:46 Error decoding JSON: invalid character ':' after object key:value pair
+2024/11/09 05:50:52 Received POST request for /api/login
+2024/11/09 05:50:52 Attempting to find user by email or username: 
+2024/11/09 05:50:52 No user found with email or username: 
+2024/11/09 05:50:52 User not found for: 
+2024/11/09 05:51:23 Received POST request for /api/login
+2024/11/09 05:51:23 Attempting to find user by email or username: testuser1
+2024/11/09 05:51:23 User found: &{UserID:2 NickName:testuser1 Age:0 Gender: FirstName: LastName: Email:testuser1@example.com Password:$2a$10$/hX83BuUjnJBarNw.i6v3u.ShT/.sVasr3kTqGSoAPVgTalE/QTsG Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2024/11/09 05:51:23 User retrieved: &{UserID:2 NickName:testuser1 Age:0 Gender: FirstName: LastName: Email:testuser1@example.com Password:$2a$10$/hX83BuUjnJBarNw.i6v3u.ShT/.sVasr3kTqGSoAPVgTalE/QTsG Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2024/11/09 05:51:32 Received POST request for /api/posts/create
+2024/11/09 05:53:07 Received GET request for /api/posts
+2024/11/09 05:53:11 Received GET request for /api/posts
+2024/11/09 05:53:13 Received GET request for /api/posts
+2024/11/09 05:53:15 Received GET request for /api/posts
+2024/11/09 05:53:44 Received GET request for /api/posts
+2024/11/09 05:54:28 Received GET request for /api/posts
+2024/11/09 05:54:33 Received GET request for /api/posts
+2024/11/09 05:54:34 Received GET request for /api/posts
+2024/11/09 05:55:15 Received POST request for /api/posts/create
+2024/11/09 05:55:18 Received GET request for /api/posts
+2024/11/09 05:55:24 Received GET request for /api/posts

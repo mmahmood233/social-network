@@ -29,6 +29,7 @@ type Post struct {
 	CreatedAt    time.Time `json:"createdAt"`
 	LikeCount    int       `json:"likeCount"`
 	DislikeCount int       `json:"dislikeCount"`
+	PrivacyLevel string    `json:"privacyLevel"`
 }
 
 type PostLike struct {

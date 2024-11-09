@@ -31,8 +31,9 @@ func CreatePost(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     }
 
     var postData struct {
-        Content    string   `json:"postCont"`
-        Categories []string `json:"catCont"`
+        Content      string   `json:"postCont"`
+        Categories   []string `json:"catCont"`
+        PrivacyLevel string   `json:"privacyLevel"`
     }
 
     if err := json.NewDecoder(r.Body).Decode(&postData); err != nil {
@@ -44,11 +45,6 @@ func CreatePost(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     }
 
     postContent := strings.TrimSpace(postData.Content)
-    categories := postData.Categories
-    if len(categories) == 0 {
-        categories = []string{"General"}
-    }
-
     if postContent == "" {
         json.NewEncoder(w).Encode(map[string]interface{}{
             "success": false,
@@ -57,10 +53,16 @@ func CreatePost(w http.ResponseWriter, r *http.Request, db *sql.DB) {
         return
     }
 
+    // Set default privacy level to public if not provided
+    if postData.PrivacyLevel == "" {
+        postData.PrivacyLevel = "public"
+    }
+
     post := &Post{
-        UserID:      sessionObj.UserID,
-        PostContent: postContent,
-        CreatedAt:   time.Now(),
+        UserID:       sessionObj.UserID,
+        PostContent:  postContent,
+        CreatedAt:    time.Now(),
+        PrivacyLevel: postData.PrivacyLevel,
     }
 
     lastInsertID, err := InsertPost(post, db)
@@ -72,7 +74,8 @@ func CreatePost(w http.ResponseWriter, r *http.Request, db *sql.DB) {
         return
     }
 
-    for _, category := range categories {
+    // Handle categories as before
+    for _, category := range postData.Categories {
         postCategory := &PostCategory{
             PostID:     int(lastInsertID),
             CategoryID: getCategoryID(category, db),
@@ -92,14 +95,15 @@ func CreatePost(w http.ResponseWriter, r *http.Request, db *sql.DB) {
         Type: "new_post",
         Content: map[string]interface{}{
             "post": map[string]interface{}{
-                "PostID":      lastInsertID,
-                "UserID":      post.UserID,
-                "PostContent": post.PostContent,
-                "CreatedAt":   post.CreatedAt,
-                "UserNickname": user.NickName,
-                "Categories":  categories,
-                "LikeCount":   0,
-                "DislikeCount": 0,
+                "PostID":        lastInsertID,
+                "UserID":        post.UserID,
+                "PostContent":   post.PostContent,
+                "CreatedAt":     post.CreatedAt,
+                "UserNickname":  user.NickName,
+                "Categories":    postData.Categories,
+                "LikeCount":     0,
+                "DislikeCount":  0,
+                "PrivacyLevel":  post.PrivacyLevel,
             },
         },
     }
@@ -114,13 +118,13 @@ func CreatePost(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 }
 
 func InsertPost(post *Post, db *sql.DB) (int64, error) {
-    stmt, err := db.Prepare("INSERT INTO posts (user_id, post_content, post_created_at) VALUES (?, ?, ?)")
+    stmt, err := db.Prepare("INSERT INTO posts (user_id, post_content, post_created_at, privacy_level) VALUES (?, ?, ?, ?)")
     if err != nil {
         return 0, err
     }
     defer stmt.Close()
 
-    result, err := stmt.Exec(post.UserID, post.PostContent, post.CreatedAt)
+    result, err := stmt.Exec(post.UserID, post.PostContent, post.CreatedAt, post.PrivacyLevel)
     if err != nil {
         return 0, err
     }
@@ -131,16 +135,24 @@ func InsertPost(post *Post, db *sql.DB) (int64, error) {
 func GetPosts(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     w.Header().Set("Content-Type", "application/json")
 
+    requesterID := r.URL.Query().Get("requesterId") // ID of the user requesting the posts
+
     query := `
-        SELECT p.post_id, p.user_id, p.post_content, p.post_created_at, u.nickname,
+        SELECT p.post_id, p.user_id, p.post_content, p.post_created_at, u.nickname, p.privacy_level,
                (SELECT COUNT(*) FROM post_likes WHERE post_id = p.post_id) as like_count,
                (SELECT COUNT(*) FROM post_dislikes WHERE post_id = p.post_id) as dislike_count
         FROM posts p
         JOIN users u ON p.user_id = u.user_id
+        WHERE 
+            p.privacy_level = 'public' OR
+            (p.privacy_level = 'private' AND EXISTS (
+                SELECT 1 FROM followers WHERE follower_id = ? AND followed_id = p.user_id AND status = 'accepted'
+            )) OR
+            (p.privacy_level = 'almost_private' AND p.user_id = ?)
         ORDER BY p.post_created_at DESC
     `
 
-    rows, err := db.Query(query)
+    rows, err := db.Query(query, requesterID, requesterID)
     if err != nil {
         json.NewEncoder(w).Encode(map[string]interface{}{
             "success": false,
@@ -155,13 +167,10 @@ func GetPosts(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     for rows.Next() {
         var p Post
         var u User
-        var createdAtStr string
-        if err := rows.Scan(&p.PostID, &p.UserID, &p.PostContent, &createdAtStr, &u.NickName, &p.LikeCount, &p.DislikeCount); err != nil {
+        var privacyLevel string
+        if err := rows.Scan(&p.PostID, &p.UserID, &p.PostContent, &p.CreatedAt, &u.NickName, &privacyLevel, &p.LikeCount, &p.DislikeCount); err != nil {
             continue
         }
-
-        createdAt, _ := time.Parse(time.RFC3339, createdAtStr)
-        p.CreatedAt = createdAt
 
         categories, err := GetCategoriesByPostID(p.PostID, db)
         if err != nil {
@@ -182,6 +191,7 @@ func GetPosts(w http.ResponseWriter, r *http.Request, db *sql.DB) {
             "categories": categoryNames,
             "likeCount": p.LikeCount,
             "dislikeCount": p.DislikeCount,
+            "privacyLevel": privacyLevel,
         })
     }
 
