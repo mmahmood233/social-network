@@ -139,3 +139,11 @@ type RecentChat struct {
 	LastMessage string `json:"lastMessage"`
 	UnreadCount int    `json:"unreadCount"`
 }
+
+type Group struct {
+    GroupID     int       `json:"groupId"`
+    Title       string    `json:"title"`
+    Description string    `json:"description"`
+    CreatorID   int       `json:"creatorId"`
+    CreatedAt   time.Time `json:"createdAt"`
+}

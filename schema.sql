@@ -140,3 +140,84 @@ CREATE TABLE IF NOT EXISTS followers (
     FOREIGN KEY (followed_id) REFERENCES users(user_id),
     UNIQUE(follower_id, followed_id)
 );
+
+CREATE TABLE IF NOT EXISTS groups (
+    group_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    description TEXT,
+    creator_id INTEGER NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (creator_id) REFERENCES users(user_id)
+);
+
+CREATE TABLE IF NOT EXISTS group_memberships (
+    membership_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    group_id INTEGER NOT NULL,
+    user_id INTEGER NOT NULL,
+    status TEXT DEFAULT 'invited', -- 'invited', 'accepted', 'requested'
+    FOREIGN KEY (group_id) REFERENCES groups(group_id),
+    FOREIGN KEY (user_id) REFERENCES users(user_id),
+    UNIQUE(group_id, user_id) -- Add unique constraint
+);
+
+CREATE TABLE IF NOT EXISTS group_posts (
+    post_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    group_id INTEGER NOT NULL,
+    user_id INTEGER NOT NULL,
+    content TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (group_id) REFERENCES groups(group_id),
+    FOREIGN KEY (user_id) REFERENCES users(user_id)
+);
+
+CREATE TABLE IF NOT EXISTS group_comments (
+    comment_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    post_id INTEGER NOT NULL,
+    user_id INTEGER NOT NULL,
+    content TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (post_id) REFERENCES group_posts(post_id),
+    FOREIGN KEY (user_id) REFERENCES users(user_id)
+);
+
+CREATE TABLE IF NOT EXISTS group_events (
+    event_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    group_id INTEGER NOT NULL,
+    creator_id INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    description TEXT,
+    event_date TIMESTAMP NOT NULL,
+    FOREIGN KEY (group_id) REFERENCES groups(group_id),
+    FOREIGN KEY (creator_id) REFERENCES users(user_id)
+);
+
+CREATE TABLE IF NOT EXISTS event_rsvps (
+    rsvp_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    event_id INTEGER NOT NULL,
+    user_id INTEGER NOT NULL,
+    response TEXT NOT NULL, -- 'going', 'not going'
+    FOREIGN KEY (event_id) REFERENCES group_events(event_id),
+    FOREIGN KEY (user_id) REFERENCES users(user_id)
+);
+
+CREATE TABLE IF NOT EXISTS group_invitations (
+    invitation_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    group_id INTEGER NOT NULL,
+    inviter_id INTEGER NOT NULL,
+    invitee_id INTEGER NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending', -- e.g., 'pending', 'accepted', 'declined'
+    type TEXT NOT NULL, -- 'invitation' or 'join_request'
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (group_id) REFERENCES groups(group_id),
+    FOREIGN KEY (inviter_id) REFERENCES users(user_id),
+    FOREIGN KEY (invitee_id) REFERENCES users(user_id)
+);
+
+-- CREATE TABLE IF NOT EXISTS group_members (
+--     group_id INTEGER NOT NULL,
+--     user_id INTEGER NOT NULL,
+--     joined_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+--     PRIMARY KEY (group_id, user_id),
+--     FOREIGN KEY (group_id) REFERENCES groups(group_id),
+--     FOREIGN KEY (user_id) REFERENCES users(user_id)
+-- );
