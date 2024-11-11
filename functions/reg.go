@@ -1,124 +1,169 @@
 package forum
 
 import (
-	"database/sql"
-	"encoding/json"
-	"golang.org/x/crypto/bcrypt"
-	"log"
-	"net/http"
-	"strings"
-	// "time"
+    "database/sql"
+    "encoding/json"
+    "fmt"
+    "golang.org/x/crypto/bcrypt"
+    "io"
+    "log"
+	"mime/multipart"
+    "net/http"
+    "os"
+    "strings"
+    "time"
 )
 
 func HandleReg(w http.ResponseWriter, r *http.Request, db *sql.DB) {
-	w.Header().Set("Content-Type", "application/json")
+    w.Header().Set("Content-Type", "application/json")
 
-	if r.Method != http.MethodPost {
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"success": false,
-			"error":   "Method not allowed",
-		})
-		return
-	}
+    if r.Method != http.MethodPost {
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error":   "Method not allowed",
+        })
+        return
+    }
 
-	var userData struct {
-		Nickname    string `json:"nickname"`
-		DateOfBirth string `json:"date_of_birth"`
-		Gender      string `json:"gender"`
-		Firstname   string `json:"firstname"`
-		Lastname    string `json:"lastname"`
-		Email       string `json:"email"`
-		Password    string `json:"password"`
-		Avatar      string `json:"avatar"`
-		AboutMe     string `json:"about_me"`
-	}
+    err := r.ParseMultipartForm(10 << 20) // 10 MB max file size
+    if err != nil {
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error":   "Error parsing form data",
+        })
+        return
+    }
 
-	// Decode JSON request
-	if err := json.NewDecoder(r.Body).Decode(&userData); err != nil {
-		log.Printf("Error decoding JSON: %v", err)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"success": false,
-			"error":   "Invalid request format",
-		})
-		return
-	}
+    var userData struct {
+        Nickname    string `json:"nickname"`
+        DateOfBirth string `json:"date_of_birth"`
+        Firstname   string `json:"firstname"`
+        Lastname    string `json:"lastname"`
+        Email       string `json:"email"`
+        Password    string `json:"password"`
+        AboutMe     string `json:"about_me"`
+    }
 
-	// Trim input fields
-	userData.Nickname = strings.TrimSpace(userData.Nickname)
-	userData.DateOfBirth = strings.TrimSpace(userData.DateOfBirth)
-	userData.Gender = strings.TrimSpace(userData.Gender)
-	userData.Firstname = strings.TrimSpace(userData.Firstname)
-	userData.Lastname = strings.TrimSpace(userData.Lastname)
-	userData.Email = strings.TrimSpace(userData.Email)
+    // Get form values
+    userData.DateOfBirth = r.FormValue("date_of_birth")
+    userData.Firstname = r.FormValue("firstname")
+    userData.Lastname = r.FormValue("lastname")
+    userData.Email = r.FormValue("email")
+    userData.Password = r.FormValue("password")
+    userData.Nickname = r.FormValue("nickname")
+    userData.AboutMe = r.FormValue("about_me")
 
-	// Validate required fields
-	if userData.Nickname == "" || userData.DateOfBirth == "" || userData.Gender == "" ||
-		userData.Firstname == "" || userData.Lastname == "" || userData.Email == "" || userData.Password == "" {
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"success": false,
-			"error":   "All fields are required",
-		})
-		return
-	}
+    // Trim required fields
+    userData.DateOfBirth = strings.TrimSpace(userData.DateOfBirth)
+    userData.Firstname = strings.TrimSpace(userData.Firstname)
+    userData.Lastname = strings.TrimSpace(userData.Lastname)
+    userData.Email = strings.TrimSpace(userData.Email)
 
-	// Parse date of birth
-	// dob, err := time.Parse("2006-01-02", userData.DateOfBirth)
-	// if err != nil || dob.After(time.Now().AddDate(-18, 0, 0)) {
-	// 	json.NewEncoder(w).Encode(map[string]interface{}{
-	// 		"success": false,
-	// 		"error":   "Invalid date of birth (must be at least 18 years old)",
-	// 	})
-	// 	return
-	// }
+    // Validate required fields only
+    if userData.DateOfBirth == "" || userData.Firstname == "" || userData.Lastname == "" || 
+        userData.Email == "" || userData.Password == "" {
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error":   "Required fields cannot be empty",
+        })
+        return
+    }
 
-	// Hash password
-	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(userData.Password), bcrypt.DefaultCost)
-	if err != nil {
-		log.Printf("Error hashing password: %v", err)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"success": false,
-			"error":   "Error processing registration",
-		})
-		return
-	}
-
-	// Create user instance
-	user := &User{
-		NickName:    userData.Nickname,
-		DateOfBirth: userData.DateOfBirth,
-		Gender:      userData.Gender,
-		FirstName:   userData.Firstname,
-		LastName:    userData.Lastname,
-		Email:       userData.Email,
-		Password:    string(hashedPassword),
-		Avatar:      userData.Avatar,
-		AboutMe:     userData.AboutMe,
-	}
-
-	// Insert user into the database
-	if err := InsertUser(db, user); err != nil {
-		log.Printf("Error inserting user: %v", err)
-		if strings.Contains(err.Error(), "UNIQUE constraint failed: users.email") {
+    // Handle avatar file upload
+    var avatarPath string
+	file, handler, err := r.FormFile("avatar")
+	if err == nil {
+		defer file.Close()
+		
+		if !isValidImageFormat(file) {
 			json.NewEncoder(w).Encode(map[string]interface{}{
 				"success": false,
-				"error":   "Email already taken",
+				"error":   "Invalid image format. Please upload JPG, JPEG, PNG, or GIF",
 			})
-		} else if strings.Contains(err.Error(), "UNIQUE constraint failed: users.nickname") {
-			json.NewEncoder(w).Encode(map[string]interface{}{
-				"success": false,
-				"error":   "Username already taken",
-			})
-		} else {
-			json.NewEncoder(w).Encode(map[string]interface{}{
-				"success": false,
-				"error":   "Error processing registration",
-			})
+			return
 		}
-		return
-	}
 
-	json.NewEncoder(w).Encode(map[string]interface{}{
-		"success": true,
-		"message": "Registration successful",
-	})
+        // Ensure uploads directory exists
+        os.MkdirAll("uploads/avatars", 0755)
+        
+        // Create unique filename
+        avatarPath = fmt.Sprintf("uploads/avatars/%d_%s", time.Now().UnixNano(), handler.Filename)
+        
+        // Save the file
+        f, err := os.OpenFile(avatarPath, os.O_WRONLY|os.O_CREATE, 0666)
+        if err == nil {
+            defer f.Close()
+            io.Copy(f, file)
+        }
+    }
+
+    // Hash password
+    hashedPassword, err := bcrypt.GenerateFromPassword([]byte(userData.Password), bcrypt.DefaultCost)
+    if err != nil {
+        log.Printf("Error hashing password: %v", err)
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error":   "Error processing registration",
+        })
+        return
+    }
+
+    // Create user instance
+    user := &User{
+        NickName:    userData.Nickname,
+        DateOfBirth: userData.DateOfBirth,
+        FirstName:   userData.Firstname,
+        LastName:    userData.Lastname,
+        Email:       userData.Email,
+        Password:    string(hashedPassword),
+        Avatar:      avatarPath,
+        AboutMe:     userData.AboutMe,
+    }
+
+    // Insert user into the database
+    if err := InsertUser(db, user); err != nil {
+        log.Printf("Error inserting user: %v", err)
+        if strings.Contains(err.Error(), "UNIQUE constraint failed: users.email") {
+            json.NewEncoder(w).Encode(map[string]interface{}{
+                "success": false,
+                "error":   "Email already taken",
+            })
+        } else {
+            json.NewEncoder(w).Encode(map[string]interface{}{
+                "success": false,
+                "error":   "Error processing registration",
+            })
+        }
+        return
+    }
+
+    json.NewEncoder(w).Encode(map[string]interface{}{
+        "success": true,
+        "message": "Registration successful",
+    })
+}
+
+func isValidImageFormat(file multipart.File) bool {
+    // Read the first 512 bytes to determine the content type
+    buffer := make([]byte, 512)
+    _, err := file.Read(buffer)
+    if err != nil {
+        return false
+    }
+    
+    // Reset the file pointer back to start
+    file.Seek(0, 0)
+    
+    // Get the content type
+    contentType := http.DetectContentType(buffer)
+    
+    // List of allowed image formats
+    validTypes := map[string]bool{
+        "image/jpeg": true,
+        "image/jpg":  true,
+        "image/png":  true,
+        "image/gif":  true,
+    }
+    
+    return validTypes[contentType]
 }

@@ -225,6 +225,23 @@ func main() {
         forum.RejectJoinRequest(w, r, database)
     })))
 
+	http.HandleFunc("/api/groups/posts/create", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.CreateGroupPost(w, r, database)
+	})))
+
+	http.HandleFunc("/api/groups/posts", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.GetGroupPosts(w, r, database)
+	})))
+	
+	http.HandleFunc("/api/groups/comments/create", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.CreateGroupComment(w, r, database)
+	})))
+	
+	http.HandleFunc("/api/groups/comments", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.GetGroupComments(w, r, database)
+	})))
+	
+
 	port := ":8800"
 	log.Printf("Starting server on %s", port)
 	fmt.Printf("Starting server on %s\n", port)

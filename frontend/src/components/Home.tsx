@@ -9,6 +9,7 @@ import addComment from '../services/comments/addComment';
 import { likePost, dislikePost } from '../services/posts/LikeDislikePostHandler';
 import { likeComment, dislikeComment } from '../services/comments/LikeDislikeCommentHandler';
 
+
 const Home: React.FC = () => {
     const [posts, setPosts] = useState<Post[]>([]);
     const [error, setError] = useState('');
@@ -126,64 +127,109 @@ const Home: React.FC = () => {
     };
 
     return (
-        <div>
-            <h1>Home Page</h1>
-            <button onClick={handleCreatePost}>Create Post</button>
-            <button onClick={handleLogout} style={{ marginLeft: '10px' }}>Logout</button>
-            {error && <p style={{ color: 'red' }}>{error}</p>}
-            
-            {/* Render the UserList component */}
-            <UserList />
+        <div className="home-container">
+            <aside className="sidebar-left">
+                <UserList />
+            </aside>
+           
+            <main className="main-content">
+                <div className="header-actions">
+                    <button className="primary-button" onClick={handleCreatePost}>Create Post</button>
+                    <button className="secondary-button" onClick={handleLogout}>Logout</button>
+                </div>
+               
+                {error && <div className="error-message">{error}</div>}
+               
+                <div className="posts-container">
+                    {posts.length > 0 ? (
+                        posts.map(post => (
+                            <div key={post.postId} className="post-card">
+                                <div className="post-header">
+                                    <h3 className="post-author">{post.username}</h3>
+                                    <span className="post-date">{new Date(post.createdAt).toLocaleString()}</span>
+                                </div>
+                               
+                                <div className="post-content">{post.content}</div>
+                               
+                                <div className="post-categories">
+                                    {post.categories.map(category => (
+                                        <span key={category} className="category-tag">{category}</span>
+                                    ))}
+                                </div>
+                               
+                                <div className="post-actions">
+                                    <div className="like-actions">
+                                        <button 
+                                            onClick={() => handleLikePost(post.postId)}
+                                            className={`like-button ${post.isLiked ? 'liked' : ''}`}
+                                        >
+                                            👍 <span className="like-count">{post.likeCount}</span>
+                                        </button>
+                                        <button 
+                                            onClick={() => handleDislikePost(post.postId)}
+                                            className={`dislike-button ${post.isDisliked ? 'disliked' : ''}`}
+                                        >
+                                            👎 <span className="dislike-count">{post.dislikeCount}</span>
+                                        </button>
+                                    </div>
 
-            <div className="posts">
-                {posts.length > 0 ? (
-                    posts.map(post => (
-                        <div key={post.postId} className="post">
-                            <h3>{post.username}</h3>
-                            <p>{post.content}</p>
-                            <p>Categories: {post.categories.join(', ')}</p>
-                            <p>Likes: {post.likeCount} | Dislikes: {post.dislikeCount}</p>
-                            <p>Posted on: {new Date(post.createdAt).toLocaleString()}</p>
-
-                            {/* Like and Dislike buttons for Post */}
-                            <button onClick={() => handleLikePost(post.postId)}>Like</button>
-                            <button onClick={() => handleDislikePost(post.postId)}>Dislike</button>
-
-                            <button onClick={() => toggleComments(post.postId)}>
-                                {post.comments !== undefined ? 'Hide Comments' : 'Show Comments'}
-                            </button>
-
-                            {post.comments !== undefined && (
-                                <>
-                                    {Array.isArray(post.comments) && post.comments.length > 0 ? (
-                                        <CommentList 
-                                            comments={post.comments} 
-                                            onLike={(commentId) => handleLikeComment(post.postId, commentId)}
-                                            onDislike={(commentId) => handleDislikeComment(post.postId, commentId)}
-                                        />
-                                    ) : (
-                                        <p>No comments yet.</p>
-                                    )}
-                                    <form
-                                        onSubmit={(e) => {
-                                            e.preventDefault();
-                                            const form = e.target as HTMLFormElement;
-                                            const input = form.elements.namedItem('newComment') as HTMLInputElement;
-                                            addComment(post.postId, input.value, posts, setPosts);
-                                            input.value = '';
-                                        }}
+                                    <button
+                                        className="comment-toggle"
+                                        onClick={() => toggleComments(post.postId)}
                                     >
-                                        <input type="text" name="newComment" placeholder="Add a comment" required />
-                                        <button type="submit">Comment</button>
-                                    </form>
-                                </>
-                            )}
-                        </div>
-                    ))
-                ) : (
-                    <p>No posts available.</p>
-                )}
-            </div>
+                                        {post.comments !== undefined ? '💬 Hide Comments' : '💬 Show Comments'}
+                                    </button>
+                                </div>
+
+                                {post.comments !== undefined && (
+                                    <div className="comments-section">
+                                        {Array.isArray(post.comments) && post.comments.length > 0 ? (
+                                            <CommentList
+                                                comments={post.comments}
+                                                onLike={(commentId) => handleLikeComment(post.postId, commentId)}
+                                                onDislike={(commentId) => handleDislikeComment(post.postId, commentId)}
+                                            />
+                                        ) : (
+                                            <p className="no-comments">No comments yet.</p>
+                                        )}
+                                       
+                                        <form
+                                            className="comment-form"
+                                            onSubmit={(e) => {
+                                                e.preventDefault();
+                                                const form = e.target as HTMLFormElement;
+                                                const input = form.elements.namedItem('newComment') as HTMLInputElement;
+                                                addComment(post.postId, input.value, posts, setPosts);
+                                                input.value = '';
+                                            }}
+                                        >
+                                            <input
+                                                type="text"
+                                                name="newComment"
+                                                placeholder="Write a comment..."
+                                                className="comment-input"
+                                                required
+                                            />
+                                            <button type="submit" className="comment-submit">
+                                                Send
+                                            </button>
+                                        </form>
+                                    </div>
+                                )}
+                            </div>
+                        ))
+                    ) : (
+                        <div className="no-posts">No posts available.</div>
+                    )}
+                </div>
+            </main>
+           
+            <aside className="sidebar-right">
+                <div className="notifications-panel">
+                    <h3>Notifications</h3>
+                    {/* Notifications content will go here */}
+                </div>
+            </aside>
         </div>
     );
 };

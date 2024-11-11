@@ -4,61 +4,129 @@ import api from '../../services/api';
 import UserList from '../UserList';
 
 const CreatePost: React.FC = () => {
-    const [content, setContent] = useState('');
-    const [categories, setCategories] = useState<string[]>([]);
+    const [postData, setPostData] = useState({
+        postCont: '',
+        catCont: [''],
+        privacyLevel: 'public'
+    });
     const [error, setError] = useState('');
     const navigate = useNavigate();
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         try {
-            const response = await api.post('/posts/create', {
-                postCont: content,
-                catCont: categories.length ? categories : ['General'], // Default to 'General' if empty
-            }, { withCredentials: true });
-
+            const response = await api.post('/posts/create', postData, { withCredentials: true });
             if (response.data.success) {
-                navigate('/home'); // Redirect to home after successful post creation
+                navigate('/home');
             } else {
-                setError(response.data.error || 'Failed to create post.');
+                setError(response.data.error || 'Failed to create post');
             }
         } catch (err) {
-            setError('An error occurred. Please try again.');
+            setError('An error occurred while creating the post');
         }
     };
 
-    const handleCategoryChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const value = e.target.value;
-        setCategories(value.split(',').map(cat => cat.trim()));
+    const addCategory = () => {
+        setPostData(prev => ({
+            ...prev,
+            catCont: [...prev.catCont, '']
+        }));
+    };
+
+    const removeCategory = (index: number) => {
+        setPostData(prev => ({
+            ...prev,
+            catCont: prev.catCont.filter((_, i) => i !== index)
+        }));
+    };
+
+    const updateCategory = (index: number, value: string) => {
+        setPostData(prev => ({
+            ...prev,
+            catCont: prev.catCont.map((cat, i) => i === index ? value : cat)
+        }));
     };
 
     return (
-        <div className="create-post-page">
-            <UserList />
-            <div className="create-post-form">
-                <h2>Create a New Post</h2>
-                {error && <p style={{ color: 'red' }}>{error}</p>}
-                <form onSubmit={handleSubmit}>
-                    <label>
-                        Content:
-                        <textarea
-                            value={content}
-                            onChange={(e) => setContent(e.target.value)}
-                            required
-                        />
-                    </label>
-                    <label>
-                        Categories (comma-separated):
-                        <input
-                            type="text"
-                            value={categories.join(', ')}
-                            onChange={handleCategoryChange}
-                            placeholder="e.g., News, Technology"
-                        />
-                    </label>
-                    <button type="submit">Create Post</button>
-                </form>
-            </div>
+        <div className="home-container">
+            <aside className="sidebar-left">
+                <UserList />
+            </aside>
+
+            <main className="main-content">
+                <div className="create-post-card">
+                    <h2>Create New Post</h2>
+                    <form onSubmit={handleSubmit} className="create-post-form">
+                        <div className="form-group">
+                            <textarea
+                                placeholder="What's on your mind?"
+                                value={postData.postCont}
+                                onChange={(e) => setPostData(prev => ({ ...prev, postCont: e.target.value }))}
+                                required
+                            />
+                        </div>
+
+                        <div className="categories-section">
+                            <label>Categories:</label>
+                            {postData.catCont.map((category, index) => (
+                                <div key={index} className="category-input-group">
+                                    <input
+                                        type="text"
+                                        value={category}
+                                        onChange={(e) => updateCategory(index, e.target.value)}
+                                        placeholder="Enter category"
+                                    />
+                                    {postData.catCont.length > 1 && (
+                                        <button
+                                            type="button"
+                                            className="remove-category"
+                                            onClick={() => removeCategory(index)}
+                                        >
+                                            ×
+                                        </button>
+                                    )}
+                                </div>
+                            ))}
+                            <button
+                                type="button"
+                                className="add-category"
+                                onClick={addCategory}
+                            >
+                                + Add Category
+                            </button>
+                        </div>
+
+                        <div className="privacy-section">
+                            <label>Privacy Level:</label>
+                            <select
+                                value={postData.privacyLevel}
+                                onChange={(e) => setPostData(prev => ({ ...prev, privacyLevel: e.target.value }))}
+                            >
+                                <option value="public">Public</option>
+                                <option value="private">Private</option>
+                                <option value="almost_private">Almost Private</option>
+                            </select>
+                        </div>
+
+                        {error && <div className="error-message">{error}</div>}
+
+                        <div className="form-actions">
+                            <button type="button" className="secondary-button" onClick={() => navigate('/home')}>
+                                Cancel
+                            </button>
+                            <button type="submit" className="primary-button">
+                                Create Post
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </main>
+
+            <aside className="sidebar-right">
+                <div className="notifications-panel">
+                    <h3>Notifications</h3>
+                </div>
+            </aside>
         </div>
     );
 };

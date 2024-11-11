@@ -8,6 +8,8 @@ export interface Comment {
     createdAt: string;
     likeCount: number;
     dislikeCount: number;
+    isLiked?: boolean;
+    isDisliked?: boolean;
 }
 
 export interface Post {
@@ -19,7 +21,9 @@ export interface Post {
     categories: string[];
     likeCount: number;
     dislikeCount: number;
-    comments?: Comment[]; // Optional comments array
+    isLiked?: boolean;
+    isDisliked?: boolean;
+    comments?: Comment[];
 }
 
 export interface User {
