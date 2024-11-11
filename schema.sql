@@ -185,20 +185,23 @@ CREATE TABLE IF NOT EXISTS group_events (
     group_id INTEGER NOT NULL,
     creator_id INTEGER NOT NULL,
     title TEXT NOT NULL,
-    description TEXT,
-    event_date TIMESTAMP NOT NULL,
+    description TEXT NOT NULL,
+    event_date DATETIME NOT NULL,
+    created_at DATETIME NOT NULL,
     FOREIGN KEY (group_id) REFERENCES groups(group_id),
     FOREIGN KEY (creator_id) REFERENCES users(user_id)
 );
 
-CREATE TABLE IF NOT EXISTS event_rsvps (
-    rsvp_id INTEGER PRIMARY KEY AUTOINCREMENT,
+CREATE TABLE IF NOT EXISTS event_responses (
     event_id INTEGER NOT NULL,
     user_id INTEGER NOT NULL,
-    response TEXT NOT NULL, -- 'going', 'not going'
+    response_status TEXT NOT NULL,
+    updated_at DATETIME NOT NULL,
+    PRIMARY KEY (event_id, user_id),
     FOREIGN KEY (event_id) REFERENCES group_events(event_id),
     FOREIGN KEY (user_id) REFERENCES users(user_id)
 );
+
 
 CREATE TABLE IF NOT EXISTS group_invitations (
     invitation_id INTEGER PRIMARY KEY AUTOINCREMENT,

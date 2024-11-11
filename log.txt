@@ -345,3 +345,103 @@
 2024/11/11 20:11:04 Fetched 1 posts for group 1
 2024/11/11 20:11:32 Received GET request for /api/groups/comments
 2024/11/11 20:11:32 Fetched 1 comments for post 1 in group 1
+2024/11/11 20:32:47 Starting server on :8800
+2024/11/11 20:34:34 Received POST request for /api/register
+2024/11/11 20:34:34 Attempting to insert user: &{UserID:0 NickName:xx DateOfBirth:2001-11-11 Gender: FirstName:xx LastName:xx Email:xx@xx.xx Password:$2a$10$hUQRnr574TedcTN/Khn4YelMKmGKqE.7WWd3y.dOyJyx6vvyxnf3q Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2024/11/11 20:34:34 Attempting to find user by email or username: xx@xx.xx
+2024/11/11 20:34:34 No user found with email or username: xx@xx.xx
+2024/11/11 20:34:34 Attempting to find user by email or username: xx
+2024/11/11 20:34:34 No user found with email or username: xx
+2024/11/11 20:34:34 New user registered with ID: 1
+2024/11/11 20:34:56 Received POST request for /api/register
+2024/11/11 20:34:56 Attempting to insert user: &{UserID:0 NickName:aa DateOfBirth:2002-02-22 Gender: FirstName:aa LastName:aa Email:aa@aa.aa Password:$2a$10$1018m1J1v/vBVtA4ADezKeZU95QYcknJj.cDe9mJQ3qrrzykcQPGe Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2024/11/11 20:34:56 Attempting to find user by email or username: aa@aa.aa
+2024/11/11 20:34:56 No user found with email or username: aa@aa.aa
+2024/11/11 20:34:56 Attempting to find user by email or username: aa
+2024/11/11 20:34:56 No user found with email or username: aa
+2024/11/11 20:34:56 New user registered with ID: 2
+2024/11/11 20:35:26 Received POST request for /api/register
+2024/11/11 20:35:26 Attempting to insert user: &{UserID:0 NickName:bb DateOfBirth:2003-03-22 Gender: FirstName:bb LastName:bb Email:bb@bb.bb Password:$2a$10$zpOHkQevNxAAcBp9uAMKUeMtvI/w8lqfoiJkKgDdLGjRmkDtSD76q Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2024/11/11 20:35:26 Attempting to find user by email or username: bb@bb.bb
+2024/11/11 20:35:26 No user found with email or username: bb@bb.bb
+2024/11/11 20:35:26 Attempting to find user by email or username: bb
+2024/11/11 20:35:26 No user found with email or username: bb
+2024/11/11 20:35:26 New user registered with ID: 3
+2024/11/11 20:36:37 Received GET request for /api/login
+2024/11/11 20:36:45 Received GET request for /api/login
+2024/11/11 20:36:57 Received POST request for /api/login
+2024/11/11 20:36:57 Attempting to find user by email or username: xx@xx.xx
+2024/11/11 20:36:57 User found: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$hUQRnr574TedcTN/Khn4YelMKmGKqE.7WWd3y.dOyJyx6vvyxnf3q Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2024/11/11 20:36:57 User retrieved: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$hUQRnr574TedcTN/Khn4YelMKmGKqE.7WWd3y.dOyJyx6vvyxnf3q Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2024/11/11 20:38:16 Received POST request for /api/groups/create
+2024/11/11 20:38:16 Group created with ID 1 by user 1
+2024/11/11 20:38:16 User 1 added as a member to group 1
+2024/11/11 20:39:26 Received POST request for /api/groups/events/create
+2024/11/11 20:39:26 New group event created: ID 1 in group 1 by user 1
+2024/11/11 20:39:49 Received GET request for /api/groups/events
+2024/11/11 20:39:49 Fetched 1 events for group 1
+2024/11/11 20:41:11 Received POST request for /api/groups/events/respond
+2024/11/11 20:41:11 Error saving event response: near "DUPLICATE": syntax error
+2024/11/11 20:41:42 Received POST request for /api/groups/events/respond
+2024/11/11 20:41:42 Error saving event response: near "DUPLICATE": syntax error
+2024/11/11 20:43:35 Received POST request for /api/groups/events/respond
+2024/11/11 20:43:35 Error saving event response: near "DUPLICATE": syntax error
+2024/11/11 20:50:23 Starting server on :8800
+2024/11/11 20:51:28 Received POST request for /api/register
+2024/11/11 20:51:28 Attempting to insert user: &{UserID:0 NickName:xx DateOfBirth:2001-11-11 Gender: FirstName:xx LastName:xx Email:xx@xx.xx Password:$2a$10$aNo/WvsTtAmq.y5Iijx4W.iXG/26D6muZM.ixN16X55XRg9McPjmy Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2024/11/11 20:51:28 Attempting to find user by email or username: xx@xx.xx
+2024/11/11 20:51:28 No user found with email or username: xx@xx.xx
+2024/11/11 20:51:28 Attempting to find user by email or username: xx
+2024/11/11 20:51:28 No user found with email or username: xx
+2024/11/11 20:51:28 New user registered with ID: 1
+2024/11/11 20:51:52 Received POST request for /api/register
+2024/11/11 20:51:52 Attempting to insert user: &{UserID:0 NickName:aa DateOfBirth:2002-11-22 Gender: FirstName:aa LastName:aa Email:aa@aa.aa Password:$2a$10$R9BtfZYuoNzrQGOWByfDP.n6EDUpODIFHlqJi1mKgU/UKst7P24s2 Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2024/11/11 20:51:52 Attempting to find user by email or username: aa@aa.aa
+2024/11/11 20:51:52 No user found with email or username: aa@aa.aa
+2024/11/11 20:51:52 Attempting to find user by email or username: aa
+2024/11/11 20:51:52 No user found with email or username: aa
+2024/11/11 20:51:52 New user registered with ID: 2
+2024/11/11 20:52:18 Received POST request for /api/login
+2024/11/11 20:52:18 Attempting to find user by email or username: xx@xx.xx
+2024/11/11 20:52:18 User found: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$aNo/WvsTtAmq.y5Iijx4W.iXG/26D6muZM.ixN16X55XRg9McPjmy Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2024/11/11 20:52:18 User retrieved: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$aNo/WvsTtAmq.y5Iijx4W.iXG/26D6muZM.ixN16X55XRg9McPjmy Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2024/11/11 20:52:49 Received POST request for /api/groups/events/create
+2024/11/11 20:52:49 User 1 attempted to create event in group 1 without membership
+2024/11/11 20:53:05 Received POST request for /api/groups/create
+2024/11/11 20:53:05 Group created with ID 1 by user 1
+2024/11/11 20:53:05 User 1 added as a member to group 1
+2024/11/11 20:53:10 Received POST request for /api/groups/events/create
+2024/11/11 20:53:10 New group event created: ID 1 in group 1 by user 1
+2024/11/11 20:53:31 Received POST request for /api/groups/events/respond
+2024/11/11 20:53:32 User 1 responded 'going' to event 1
+2024/11/11 20:53:55 Received POST request for /api/login
+2024/11/11 20:53:55 Attempting to find user by email or username: aa@aa.aa
+2024/11/11 20:53:55 User found: &{UserID:2 NickName:aa DateOfBirth: Gender: FirstName: LastName: Email:aa@aa.aa Password:$2a$10$R9BtfZYuoNzrQGOWByfDP.n6EDUpODIFHlqJi1mKgU/UKst7P24s2 Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2024/11/11 20:53:55 User retrieved: &{UserID:2 NickName:aa DateOfBirth: Gender: FirstName: LastName: Email:aa@aa.aa Password:$2a$10$R9BtfZYuoNzrQGOWByfDP.n6EDUpODIFHlqJi1mKgU/UKst7P24s2 Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2024/11/11 20:56:00 Received POST request for /api/groups/request
+2024/11/11 20:56:00 Requesting User ID: 2, Target Group ID: 1
+2024/11/11 20:56:00 Join request successfully submitted for user 2 to group 1
+2024/11/11 20:57:36 Received POST request for /api/groups/request/accept
+2024/11/11 20:57:36 Creator User ID (from session): 2, Accepting Join Request ID: 2 for Group ID: 1
+2024/11/11 20:57:36 User 2 is not the creator of group 1 or error occurred: <nil>
+2024/11/11 20:57:42 Received POST request for /api/groups/request/accept
+2024/11/11 20:57:42 Creator User ID (from session): 2, Accepting Join Request ID: 1 for Group ID: 1
+2024/11/11 20:57:42 User 2 is not the creator of group 1 or error occurred: <nil>
+2024/11/11 20:59:55 Received POST request for /api/login
+2024/11/11 20:59:55 Attempting to find user by email or username: xx@xx.xx
+2024/11/11 20:59:55 User found: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$aNo/WvsTtAmq.y5Iijx4W.iXG/26D6muZM.ixN16X55XRg9McPjmy Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2024/11/11 20:59:55 User retrieved: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$aNo/WvsTtAmq.y5Iijx4W.iXG/26D6muZM.ixN16X55XRg9McPjmy Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2024/11/11 21:00:04 Received POST request for /api/groups/request/accept
+2024/11/11 21:00:04 Creator User ID (from session): 1, Accepting Join Request ID: 1 for Group ID: 1
+2024/11/11 21:00:04 User 1 is already a member of group 1. Skipping addition.
+2024/11/11 21:00:13 Received POST request for /api/groups/request/accept
+2024/11/11 21:00:13 Creator User ID (from session): 1, Accepting Join Request ID: 2 for Group ID: 1
+2024/11/11 21:00:13 Join request accepted for request ID 2 in group 1 by creator 1
+2024/11/11 21:00:33 Received POST request for /api/login
+2024/11/11 21:00:33 Attempting to find user by email or username: aa@aa.aa
+2024/11/11 21:00:33 User found: &{UserID:2 NickName:aa DateOfBirth: Gender: FirstName: LastName: Email:aa@aa.aa Password:$2a$10$R9BtfZYuoNzrQGOWByfDP.n6EDUpODIFHlqJi1mKgU/UKst7P24s2 Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2024/11/11 21:00:33 User retrieved: &{UserID:2 NickName:aa DateOfBirth: Gender: FirstName: LastName: Email:aa@aa.aa Password:$2a$10$R9BtfZYuoNzrQGOWByfDP.n6EDUpODIFHlqJi1mKgU/UKst7P24s2 Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2024/11/11 21:01:08 Received POST request for /api/groups/events/respond
+2024/11/11 21:01:08 User 2 responded 'not_going' to event 1
+2024/11/11 21:01:21 Received GET request for /api/groups/events
+2024/11/11 21:01:21 Fetched 1 events for group 1

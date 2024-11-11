@@ -241,6 +241,18 @@ func main() {
 		forum.GetGroupComments(w, r, database)
 	})))
 	
+	http.HandleFunc("/api/groups/events/create", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.CreateGroupEvent(w, r, database)
+	})))
+	
+	http.HandleFunc("/api/groups/events/respond", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.RespondToEvent(w, r, database)
+	})))
+	
+	http.HandleFunc("/api/groups/events", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.GetGroupEvents(w, r, database)
+	})))
+	
 
 	port := ":8800"
 	log.Printf("Starting server on %s", port)
