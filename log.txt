@@ -518,3 +518,5 @@
 2025/01/08 03:41:29 Attempting to find user by email or username: 
 2025/01/08 03:41:29 No user found with email or username: 
 2025/01/08 03:41:29 User not found for: 
+2025/01/09 00:27:30 Starting server on :8800
+2025/01/12 17:18:22 Starting server on :8800
