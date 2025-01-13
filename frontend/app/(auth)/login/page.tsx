@@ -44,7 +44,7 @@ export default function LoginPage() {
       })
 
       if (response.ok) {
-        router.push('/chat')
+        router.push('/')  // Navigate to home page instead of chat
       } else {
         const data = await response.json()
         setError(data.message || 'Login failed')
