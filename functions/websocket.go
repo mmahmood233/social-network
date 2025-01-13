@@ -129,6 +129,12 @@ func handleChatMessage(db *sql.DB, client *Client, msg *Message) {
         return
     }
 
+    // Check if the user can send messages
+    if !CanMessage(db, msg.SenderID, msg.ReceiverID) {
+        sendErrorMessage(client, "You can only message users who follow you or whom you follow")
+        return
+    }
+
     senderName, err := GetUserName(db, msg.SenderID)
     if err != nil {
         log.Printf("Error fetching sender's name: %v", err)
@@ -143,12 +149,14 @@ func handleChatMessage(db *sql.DB, client *Client, msg *Message) {
     }
     msg.ID = messageID
 
+    // Create notification for the recipient
     log.Printf("Attempting to create notification for message to receiverID %d", msg.ReceiverID)
     err = CreateNotification(db, msg.ReceiverID, msg.SenderID, senderName, msg.Content.(string))
     if err != nil {
         log.Printf("Error creating notification: %v", err)
     }
 
+    // Send the message to connected clients
     sendMessageToClients(msg)
     updateChatLog(db, msg.SenderID, msg.ReceiverID)
     updateChatLog(db, msg.ReceiverID, msg.SenderID)
@@ -156,6 +164,7 @@ func handleChatMessage(db *sql.DB, client *Client, msg *Message) {
 
 // CanMessage checks if a user can message another user based on privacy settings and follow status
 func CanMessage(db *sql.DB, senderID, receiverID int) bool {
+    // Check if receiver has a public profile
     var profileVisibility string
     err := db.QueryRow("SELECT profile_visibility FROM users WHERE user_id = ?", receiverID).Scan(&profileVisibility)
     if err != nil {
@@ -167,9 +176,16 @@ func CanMessage(db *sql.DB, senderID, receiverID int) bool {
         return true
     }
 
-    var isFollower bool
-    err = db.QueryRow("SELECT EXISTS(SELECT 1 FROM followers WHERE follower_id = ? AND followed_id = ? AND status = 'accepted')", senderID, receiverID).Scan(&isFollower)
-    return err == nil && isFollower
+    // Check if sender follows receiver OR receiver follows sender
+    var isConnected bool
+    err = db.QueryRow(`
+        SELECT EXISTS(
+            SELECT 1 FROM followers 
+            WHERE ((follower_id = ? AND followed_id = ?) OR (follower_id = ? AND followed_id = ?))
+            AND status = 'accepted'
+        )`, senderID, receiverID, receiverID, senderID).Scan(&isConnected)
+    
+    return err == nil && isConnected
 }
 
 func handleSubscribe(client *Client, msg *Message) {
