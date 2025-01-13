@@ -36,13 +36,15 @@ export default function LoginPage() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(formData),
+        credentials: 'include',  // Important for cookies
+        body: JSON.stringify({
+          username: formData.email,  // Backend expects username
+          password: formData.password
+        }),
       })
 
       if (response.ok) {
-        const data = await response.json()
-        localStorage.setItem('token', data.token)
-        router.push('/')
+        router.push('/chat')
       } else {
         const data = await response.json()
         setError(data.message || 'Login failed')
