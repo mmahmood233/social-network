@@ -618,3 +618,308 @@
 2025/01/13 00:20:35 Received GET request for /api/messages
 2025/01/13 00:20:36 Received GET request for /api/messages
 2025/01/13 00:20:36 Received GET request for /api/messages
+2025/01/13 19:31:24 Starting server on :8800
+2025/01/13 19:31:35 Received OPTIONS request for /api/login
+2025/01/13 19:31:35 Received POST request for /api/login
+2025/01/13 19:31:35 Attempting to find user by email or username: 
+2025/01/13 19:31:35 No user found with email or username: 
+2025/01/13 19:31:35 User not found for: 
+2025/01/13 19:31:46 Received OPTIONS request for /api/login
+2025/01/13 19:31:46 Received POST request for /api/login
+2025/01/13 19:31:46 Attempting to find user by email or username: xx@xx.xx
+2025/01/13 19:31:46 User found: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$aNo/WvsTtAmq.y5Iijx4W.iXG/26D6muZM.ixN16X55XRg9McPjmy Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/13 19:31:46 User retrieved: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$aNo/WvsTtAmq.y5Iijx4W.iXG/26D6muZM.ixN16X55XRg9McPjmy Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/13 19:31:46 Received GET request for /api/user
+2025/01/13 19:31:46 Received GET request for /api/user
+2025/01/13 19:31:46 Received GET request for /api/userlist
+2025/01/13 19:31:46 Received GET request for /api/userlist
+2025/01/13 19:31:50 Received GET request for /api/messages
+2025/01/13 19:31:51 Received GET request for /api/messages
+2025/01/13 19:31:51 Received GET request for /api/messages
+2025/01/13 19:31:52 Received GET request for /api/messages
+2025/01/13 19:31:54 Received GET request for /api/messages
+2025/01/13 19:31:55 Received GET request for /api/messages
+2025/01/13 19:31:55 Received GET request for /api/messages
+2025/01/13 19:32:00 Received GET request for /api/messages
+2025/01/13 19:32:00 Received GET request for /api/messages
+2025/01/13 19:32:00 Received GET request for /api/messages
+2025/01/13 19:32:01 Received GET request for /api/messages
+2025/01/13 19:32:02 Received GET request for /api/messages
+2025/01/13 19:32:02 Received GET request for /api/messages
+2025/01/13 19:32:03 Received GET request for /api/messages
+2025/01/13 19:32:03 Received GET request for /api/messages
+2025/01/13 19:32:04 Received GET request for /api/messages
+2025/01/13 19:32:05 Received GET request for /api/messages
+2025/01/13 19:32:06 Received GET request for /api/messages
+2025/01/13 19:32:06 Received GET request for /api/messages
+2025/01/13 19:32:08 Received GET request for /api/messages
+2025/01/13 19:32:09 Received GET request for /api/messages
+2025/01/13 19:32:09 Received GET request for /api/messages
+2025/01/13 19:32:10 Received GET request for /api/messages
+2025/01/13 19:32:14 Received GET request for /api/messages
+2025/01/13 19:32:15 Received GET request for /api/messages
+2025/01/13 19:32:18 Received OPTIONS request for /api/messages/send
+2025/01/13 19:32:18 Received POST request for /api/messages/send
+2025/01/13 19:32:18 Received GET request for /api/messages
+2025/01/13 19:32:21 Received POST request for /api/messages/send
+2025/01/13 19:32:21 Received GET request for /api/messages
+2025/01/13 19:32:45 Received GET request for /api/user
+2025/01/13 19:32:45 Received GET request for /api/userlist
+2025/01/13 19:32:46 Received GET request for /api/messages
+2025/01/13 19:32:47 Received GET request for /api/messages
+2025/01/13 19:34:43 Received GET request for /api/user
+2025/01/13 19:34:43 Received GET request for /api/userlist
+2025/01/13 19:34:43 WebSocket session validated for user: 1
+2025/01/13 19:34:59 Received GET request for /api/user
+2025/01/13 19:34:59 Received GET request for /api/userlist
+2025/01/13 19:34:59 WebSocket session validated for user: 1
+2025/01/13 19:35:00 Received GET request for /api/messages
+2025/01/13 19:35:00 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:35:00 WebSocket session validated for user: 1
+2025/01/13 19:35:03 Attempting to create notification for message to receiverID 0
+2025/01/13 19:35:03 Creating notification: receiverID=0, senderID=1, message='aaaa'
+2025/01/13 19:35:03 Executing insert statement for notification
+2025/01/13 19:35:03 Rows affected: 1
+2025/01/13 19:35:03 Notification inserted successfully
+2025/01/13 19:35:03 Error updating chat log: near "DUPLICATE": syntax error
+2025/01/13 19:35:03 Error updating chat log: near "DUPLICATE": syntax error
+2025/01/13 19:41:05 Received GET request for /api/user
+2025/01/13 19:41:05 Received GET request for /api/userlist
+2025/01/13 19:41:05 WebSocket session validated for user: 1
+2025/01/13 19:41:06 Received GET request for /api/messages
+2025/01/13 19:41:06 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:41:06 WebSocket session validated for user: 1
+2025/01/13 19:41:12 Attempting to create notification for message to receiverID 2
+2025/01/13 19:41:12 Creating notification: receiverID=2, senderID=1, message='bbb'
+2025/01/13 19:41:12 Executing insert statement for notification
+2025/01/13 19:41:12 Rows affected: 1
+2025/01/13 19:41:12 Notification inserted successfully
+2025/01/13 19:41:12 Error updating chat log: near "DUPLICATE": syntax error
+2025/01/13 19:41:12 Error updating chat log: near "DUPLICATE": syntax error
+2025/01/13 19:42:27 Received GET request for /api/user
+2025/01/13 19:42:27 Received GET request for /api/userlist
+2025/01/13 19:42:27 WebSocket session validated for user: 1
+2025/01/13 19:42:28 Received GET request for /api/messages
+2025/01/13 19:42:28 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:42:28 WebSocket session validated for user: 1
+2025/01/13 19:42:32 Attempting to create notification for message to receiverID 2
+2025/01/13 19:42:32 Creating notification: receiverID=2, senderID=1, message='ccc'
+2025/01/13 19:42:32 Executing insert statement for notification
+2025/01/13 19:42:32 Rows affected: 1
+2025/01/13 19:42:32 Notification inserted successfully
+2025/01/13 19:42:32 Error updating chat log: near "DUPLICATE": syntax error
+2025/01/13 19:42:32 Error updating chat log: near "DUPLICATE": syntax error
+2025/01/13 19:42:47 Received OPTIONS request for /api/login
+2025/01/13 19:42:47 Received POST request for /api/login
+2025/01/13 19:42:47 Attempting to find user by email or username: aa@aa.aa
+2025/01/13 19:42:47 User found: &{UserID:2 NickName:aa DateOfBirth: Gender: FirstName: LastName: Email:aa@aa.aa Password:$2a$10$R9BtfZYuoNzrQGOWByfDP.n6EDUpODIFHlqJi1mKgU/UKst7P24s2 Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/13 19:42:47 User retrieved: &{UserID:2 NickName:aa DateOfBirth: Gender: FirstName: LastName: Email:aa@aa.aa Password:$2a$10$R9BtfZYuoNzrQGOWByfDP.n6EDUpODIFHlqJi1mKgU/UKst7P24s2 Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/13 19:42:47 Received GET request for /api/user
+2025/01/13 19:42:47 Received GET request for /api/user
+2025/01/13 19:42:47 Received GET request for /api/userlist
+2025/01/13 19:42:47 WebSocket session validated for user: 2
+2025/01/13 19:42:47 Received GET request for /api/userlist
+2025/01/13 19:42:50 Received GET request for /api/messages
+2025/01/13 19:42:50 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:42:50 WebSocket session validated for user: 2
+2025/01/13 19:45:17 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:45:17 Received GET request for /api/messages
+2025/01/13 19:45:17 WebSocket session validated for user: 2
+2025/01/13 19:45:18 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:45:18 Received GET request for /api/messages
+2025/01/13 19:45:18 WebSocket session validated for user: 2
+2025/01/13 19:45:18 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:45:18 Received GET request for /api/messages
+2025/01/13 19:45:18 WebSocket session validated for user: 2
+2025/01/13 19:45:20 Received GET request for /api/user
+2025/01/13 19:45:20 Received GET request for /api/userlist
+2025/01/13 19:45:20 WebSocket session validated for user: 2
+2025/01/13 19:45:20 Received GET request for /api/messages
+2025/01/13 19:45:20 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:45:20 WebSocket session validated for user: 2
+2025/01/13 19:45:22 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:45:22 Received GET request for /api/messages
+2025/01/13 19:45:22 WebSocket session validated for user: 2
+2025/01/13 19:45:23 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:45:23 Received GET request for /api/messages
+2025/01/13 19:45:23 WebSocket session validated for user: 2
+2025/01/13 19:45:31 Received GET request for /api/user
+2025/01/13 19:45:31 Received GET request for /api/userlist
+2025/01/13 19:45:31 WebSocket session validated for user: 1
+2025/01/13 19:45:32 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:45:32 Received GET request for /api/messages
+2025/01/13 19:45:32 WebSocket session validated for user: 1
+2025/01/13 19:45:32 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:45:32 Received GET request for /api/messages
+2025/01/13 19:45:32 WebSocket session validated for user: 1
+2025/01/13 19:45:33 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:45:33 Received GET request for /api/messages
+2025/01/13 19:45:33 WebSocket session validated for user: 1
+2025/01/13 19:45:40 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:45:40 Received GET request for /api/messages
+2025/01/13 19:45:40 WebSocket session validated for user: 2
+2025/01/13 19:45:42 Attempting to create notification for message to receiverID 1
+2025/01/13 19:45:42 Creating notification: receiverID=1, senderID=2, message='hi'
+2025/01/13 19:45:42 Executing insert statement for notification
+2025/01/13 19:45:42 Rows affected: 1
+2025/01/13 19:45:42 Notification inserted successfully
+2025/01/13 19:45:42 Error updating chat log: near "DUPLICATE": syntax error
+2025/01/13 19:45:42 Error updating chat log: near "DUPLICATE": syntax error
+2025/01/13 19:45:47 Received GET request for /api/user
+2025/01/13 19:45:47 Received GET request for /api/userlist
+2025/01/13 19:45:47 WebSocket session validated for user: 1
+2025/01/13 19:45:48 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:45:48 Received GET request for /api/messages
+2025/01/13 19:45:48 WebSocket session validated for user: 1
+2025/01/13 19:45:48 Received GET request for /api/messages
+2025/01/13 19:45:48 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:45:48 WebSocket session validated for user: 1
+2025/01/13 19:45:51 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:45:51 Received GET request for /api/messages
+2025/01/13 19:45:51 WebSocket session validated for user: 2
+2025/01/13 19:45:51 Received GET request for /api/messages
+2025/01/13 19:45:51 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:45:51 WebSocket session validated for user: 2
+2025/01/13 19:45:52 Received GET request for /api/messages
+2025/01/13 19:45:52 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:45:52 Received GET request for /api/messages
+2025/01/13 19:45:52 WebSocket session validated for user: 2
+2025/01/13 19:45:53 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:45:53 Received GET request for /api/messages
+2025/01/13 19:45:53 WebSocket session validated for user: 2
+2025/01/13 19:45:53 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:45:53 Received GET request for /api/messages
+2025/01/13 19:45:53 WebSocket session validated for user: 2
+2025/01/13 19:45:54 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:45:54 Received GET request for /api/messages
+2025/01/13 19:45:54 WebSocket session validated for user: 2
+2025/01/13 19:45:54 Received GET request for /api/messages
+2025/01/13 19:45:54 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:45:54 WebSocket session validated for user: 2
+2025/01/13 19:45:56 Received GET request for /api/user
+2025/01/13 19:45:56 Received GET request for /api/userlist
+2025/01/13 19:45:56 WebSocket session validated for user: 2
+2025/01/13 19:45:56 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:45:56 Received GET request for /api/messages
+2025/01/13 19:45:56 WebSocket session validated for user: 2
+2025/01/13 19:45:57 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:45:57 Received GET request for /api/messages
+2025/01/13 19:45:57 WebSocket session validated for user: 2
+2025/01/13 19:45:57 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:45:57 Received GET request for /api/messages
+2025/01/13 19:45:57 WebSocket session validated for user: 2
+2025/01/13 19:47:05 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:47:05 Received GET request for /api/user
+2025/01/13 19:47:05 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:47:05 Received GET request for /api/userlist
+2025/01/13 19:47:05 WebSocket session validated for user: 1
+2025/01/13 19:47:05 Received GET request for /api/user
+2025/01/13 19:47:05 Received GET request for /api/userlist
+2025/01/13 19:47:05 WebSocket session validated for user: 2
+2025/01/13 19:50:11 Starting server on :8800
+2025/01/13 19:50:20 Received OPTIONS request for /api/login
+2025/01/13 19:50:20 Received POST request for /api/login
+2025/01/13 19:50:20 Attempting to find user by email or username: xx@xx.xx
+2025/01/13 19:50:20 User found: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$aNo/WvsTtAmq.y5Iijx4W.iXG/26D6muZM.ixN16X55XRg9McPjmy Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/13 19:50:20 User retrieved: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$aNo/WvsTtAmq.y5Iijx4W.iXG/26D6muZM.ixN16X55XRg9McPjmy Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/13 19:50:21 Received GET request for /api/user
+2025/01/13 19:50:21 Received GET request for /api/user
+2025/01/13 19:50:21 Received GET request for /api/userlist
+2025/01/13 19:50:21 WebSocket session validated for user: 1
+2025/01/13 19:50:21 Received GET request for /api/userlist
+2025/01/13 19:50:22 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:50:22 Received GET request for /api/messages
+2025/01/13 19:50:22 WebSocket session validated for user: 1
+2025/01/13 19:50:22 Received GET request for /api/messages
+2025/01/13 19:50:23 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:50:23 Received GET request for /api/messages
+2025/01/13 19:50:23 WebSocket session validated for user: 1
+2025/01/13 19:50:23 Received GET request for /api/messages
+2025/01/13 19:50:24 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:50:24 Received GET request for /api/messages
+2025/01/13 19:50:24 WebSocket session validated for user: 1
+2025/01/13 19:50:24 Received GET request for /api/messages
+2025/01/13 19:50:24 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:50:24 Received GET request for /api/messages
+2025/01/13 19:50:24 WebSocket session validated for user: 1
+2025/01/13 19:50:24 Received GET request for /api/messages
+2025/01/13 19:50:25 Received GET request for /api/messages
+2025/01/13 19:50:25 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:50:25 WebSocket session validated for user: 1
+2025/01/13 19:50:25 Received GET request for /api/messages
+2025/01/13 19:50:25 Received GET request for /api/messages
+2025/01/13 19:50:25 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:50:25 WebSocket session validated for user: 1
+2025/01/13 19:50:25 Received GET request for /api/messages
+2025/01/13 19:50:25 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:50:25 Received GET request for /api/messages
+2025/01/13 19:50:25 Received GET request for /api/messages
+2025/01/13 19:50:25 WebSocket session validated for user: 1
+2025/01/13 19:50:26 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:50:26 Received GET request for /api/messages
+2025/01/13 19:50:26 WebSocket session validated for user: 1
+2025/01/13 19:50:26 Received GET request for /api/messages
+2025/01/13 19:50:27 Received GET request for /api/messages
+2025/01/13 19:50:29 Attempting to create notification for message to receiverID 2
+2025/01/13 19:50:29 Creating notification: receiverID=2, senderID=1, message='wow'
+2025/01/13 19:50:29 Executing insert statement for notification
+2025/01/13 19:50:29 Rows affected: 1
+2025/01/13 19:50:29 Notification inserted successfully
+2025/01/13 19:50:29 Error updating chat log: near "DUPLICATE": syntax error
+2025/01/13 19:50:29 Error updating chat log: near "DUPLICATE": syntax error
+2025/01/13 19:50:32 Received GET request for /api/user
+2025/01/13 19:50:32 Received GET request for /api/userlist
+2025/01/13 19:50:32 WebSocket session validated for user: 2
+2025/01/13 19:50:33 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:50:33 Received GET request for /api/messages
+2025/01/13 19:50:33 WebSocket session validated for user: 2
+2025/01/13 19:50:33 Received GET request for /api/messages
+2025/01/13 19:52:12 Received GET request for /api/user
+2025/01/13 19:52:12 Received GET request for /api/userlist
+2025/01/13 19:52:12 WebSocket session validated for user: 1
+2025/01/13 19:52:14 Received GET request for /api/messages
+2025/01/13 19:52:14 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:52:14 Received GET request for /api/messages
+2025/01/13 19:52:14 WebSocket session validated for user: 1
+2025/01/13 19:52:14 Received GET request for /api/messages
+2025/01/13 19:52:14 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:52:14 WebSocket session validated for user: 1
+2025/01/13 19:52:14 Received GET request for /api/messages
+2025/01/13 19:52:15 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:52:15 Received GET request for /api/messages
+2025/01/13 19:52:15 WebSocket session validated for user: 1
+2025/01/13 19:52:15 Received GET request for /api/messages
+2025/01/13 19:52:15 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:52:15 Received GET request for /api/messages
+2025/01/13 19:52:15 WebSocket session validated for user: 1
+2025/01/13 19:52:15 Received GET request for /api/messages
+2025/01/13 19:52:16 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:52:16 Received GET request for /api/messages
+2025/01/13 19:52:16 WebSocket session validated for user: 1
+2025/01/13 19:52:16 Received GET request for /api/messages
+2025/01/13 19:52:16 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:52:16 Received GET request for /api/messages
+2025/01/13 19:52:16 WebSocket session validated for user: 1
+2025/01/13 19:52:16 Received GET request for /api/messages
+2025/01/13 19:52:16 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:52:16 Received GET request for /api/messages
+2025/01/13 19:52:16 WebSocket session validated for user: 1
+2025/01/13 19:52:16 Received GET request for /api/messages
+2025/01/13 19:52:19 Attempting to create notification for message to receiverID 2
+2025/01/13 19:52:19 Creating notification: receiverID=2, senderID=1, message='hi'
+2025/01/13 19:52:19 Executing insert statement for notification
+2025/01/13 19:52:19 Rows affected: 1
+2025/01/13 19:52:19 Notification inserted successfully
+2025/01/13 19:52:19 Error updating chat log: near "DUPLICATE": syntax error
+2025/01/13 19:52:19 Error updating chat log: near "DUPLICATE": syntax error
+2025/01/13 19:52:21 Received GET request for /api/user
+2025/01/13 19:52:21 Received GET request for /api/userlist
+2025/01/13 19:52:21 WebSocket session validated for user: 2
+2025/01/13 19:52:23 Received GET request for /api/messages
+2025/01/13 19:52:23 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:52:23 WebSocket session validated for user: 2
+2025/01/13 19:52:23 Received GET request for /api/messages
+2025/01/13 19:52:23 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 19:52:23 Received GET request for /api/messages
+2025/01/13 19:52:23 WebSocket session validated for user: 2
+2025/01/13 19:52:23 Received GET request for /api/messages

@@ -99,7 +99,7 @@ type Message struct {
 	SenderID   int         `json:"senderId"`
 	ReceiverID int         `json:"receiverId"`
 	Content    interface{} `json:"content"`
-	CreatedAt  time.Time   `json:"createdAt"`
+	CreatedAt  string      `json:"createdAt"`
 	SenderName string      `json:"senderName"`
 	Timestamp  string      `json:"timestamp"`
 }

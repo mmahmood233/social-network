@@ -24,11 +24,11 @@ interface User {
 
 interface Message {
   id: number;
-  sender_id: number;
-  receiver_id: number;
+  senderId: number;
+  receiverId: number;
   content: string;
-  created_at: string;
-  sender_name: string;
+  createdAt: string;
+  senderName: string;
 }
 
 // Chat Page Component
@@ -37,6 +37,7 @@ export default function ChatPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [currentUserId, setCurrentUserId] = useState<number | null>(null);
+  const [socket, setSocket] = useState<WebSocket | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [newMessage, setNewMessage] = useState('');
 
@@ -61,6 +62,46 @@ export default function ChatPage() {
 
     checkAuth();
   }, [router]);
+
+  useEffect(() => {
+    if (currentUserId) {
+      // Initialize WebSocket connection
+      const ws = new WebSocket(process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8800/ws');
+      
+      ws.onopen = () => {
+        console.log('WebSocket Connected');
+      };
+
+      ws.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        console.log('WebSocket message received:', data);
+        if (data.type === 'chat' && selectedUser) {
+          console.log('Chat message received. Current user:', currentUserId, 'Selected user:', selectedUser.userId);
+          if (
+            (data.senderId === currentUserId && data.receiverId === selectedUser.userId) ||
+            (data.senderId === selectedUser.userId && data.receiverId === currentUserId)
+          ) {
+            console.log('Adding message to chat:', data);
+            setMessages(prev => [...prev, data]);
+          }
+        }
+      };
+
+      ws.onerror = (error) => {
+        console.error('WebSocket error:', error);
+      };
+
+      ws.onclose = () => {
+        console.log('WebSocket disconnected');
+      };
+
+      setSocket(ws);
+
+      return () => {
+        ws.close();
+      };
+    }
+  }, [currentUserId, selectedUser]);
 
   const fetchUsers = async () => {
     try {
@@ -88,46 +129,66 @@ export default function ChatPage() {
     if (!currentUserId) return;
     
     try {
+      console.log('Fetching messages between', currentUserId, 'and', otherUserId);
       const response = await axios.get<{messages: Message[]}>(`${BASE_URL}/api/messages`, {
         params: {
-          userId1: currentUserId,
-          userId2: otherUserId
+          userId: otherUserId,
+          limit: 50
         },
         withCredentials: true
       });
 
+      console.log('Fetched messages:', response.data);
       if (response.data.messages) {
-        setMessages(response.data.messages);
+        const formattedMessages = response.data.messages.map(msg => ({
+          id: msg.id,
+          senderId: msg.senderId,
+          receiverId: msg.receiverId,
+          content: msg.content,
+          createdAt: msg.createdAt,
+          senderName: msg.senderName
+        }));
+        console.log('Setting messages for chat between', currentUserId, 'and', otherUserId, ':', formattedMessages);
+        setMessages(formattedMessages);
       }
     } catch (error) {
       console.error('Failed to fetch messages:', error);
     }
   };
 
+  useEffect(() => {
+    if (selectedUser && currentUserId) {
+      setMessages([]); // Clear messages
+      console.log('Selected user changed, fetching messages');
+      fetchMessages(selectedUser.userId);
+    }
+  }, [selectedUser, currentUserId]);
+
   const handleUserSelect = (user: User) => {
+    // Clear messages before loading new ones
+    setMessages([]);
     setSelectedUser(user);
     fetchMessages(user.userId);
   };
 
-  const sendMessage = async () => {
-    if (!selectedUser || !newMessage.trim() || !currentUserId) return;
+  const sendMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedUser || !currentUserId || !newMessage.trim() || !socket) return;
+
+    const messageData = {
+      type: 'chat',
+      senderId: currentUserId,
+      receiverId: selectedUser.userId,
+      content: newMessage.trim(),
+      createdAt: new Date().toISOString(),
+      senderName: 'John Doe', // Add senderName property
+    };
 
     try {
-      await axios.post(`${BASE_URL}/api/messages/send`, {
-        receiver_id: selectedUser.userId,
-        content: newMessage
-      }, {
-        withCredentials: true
-      });
-
-      // Refresh messages
-      fetchMessages(selectedUser.userId);
+      socket.send(JSON.stringify(messageData));
       setNewMessage('');
     } catch (error) {
       console.error('Failed to send message:', error);
-      if (axios.isAxiosError(error) && error.response?.status === 401) {
-        router.push('/login');
-      }
     }
   };
 
@@ -179,19 +240,19 @@ export default function ChatPage() {
                 <div
                   key={message.id}
                   className={`flex ${
-                    message.sender_id === currentUserId ? 'justify-end' : 'justify-start'
+                    message.senderId === currentUserId ? 'justify-end' : 'justify-start'
                   }`}
                 >
                   <div
                     className={`max-w-[70%] p-3 rounded-lg ${
-                      message.sender_id === currentUserId
+                      message.senderId === currentUserId
                         ? 'bg-blue-500 text-white'
                         : 'bg-gray-200'
                     }`}
                   >
                     <p>{message.content}</p>
                     <p className="text-xs mt-1 opacity-70">
-                      {new Date(message.created_at).toLocaleTimeString()}
+                      {new Date(message.createdAt).toLocaleTimeString()}
                     </p>
                   </div>
                 </div>
@@ -205,7 +266,7 @@ export default function ChatPage() {
                   type="text"
                   value={newMessage}
                   onChange={(e) => setNewMessage(e.target.value)}
-                  onKeyPress={(e) => e.key === 'Enter' && sendMessage()}
+                  onKeyPress={(e) => e.key === 'Enter' && sendMessage(e)}
                   placeholder="Type a message..."
                   className="flex-1 p-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500"
                 />
