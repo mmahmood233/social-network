@@ -193,31 +193,61 @@ export default function ChatPage() {
   };
 
   return (
-    <div className="flex h-screen bg-gray-100">
+    <div className="flex h-screen bg-[#111b21]">
       {/* User List Sidebar */}
-      <div className="w-1/4 bg-white border-r border-gray-200 p-4">
-        <h2 className="text-xl font-semibold mb-4">Users</h2>
-        <div className="space-y-2">
+      <div className="w-[30%] bg-[#202c33] border-r border-[#313d45]">
+        {/* Search Bar */}
+        <div className="p-3 bg-[#202c33] border-b border-[#313d45]">
+          <div className="relative">
+            <input
+              type="text"
+              placeholder="Search or start new chat"
+              className="w-full py-1.5 px-4 pl-10 bg-[#2a3942] text-gray-200 rounded-lg focus:outline-none"
+            />
+            <svg
+              className="absolute left-3 top-2 h-5 w-5 text-gray-400"
+              fill="none"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="2"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+        </div>
+
+        {/* Users List */}
+        <div className="overflow-y-auto h-[calc(100vh-64px)]">
           {users.map((user) => (
             user && user.userId ? (
               <div
                 key={`user-${user.userId}`}
                 onClick={() => handleUserSelect(user)}
-                className={`p-3 rounded-lg cursor-pointer hover:bg-gray-100 ${
-                  selectedUser?.userId === user.userId ? 'bg-blue-50' : ''
+                className={`p-3 flex items-center space-x-3 cursor-pointer hover:bg-[#2a3942] transition-colors ${
+                  selectedUser?.userId === user.userId ? 'bg-[#2a3942]' : ''
                 }`}
               >
-                <div className="flex items-center">
-                  <div className="flex-1">
-                    <h3 className="font-medium">{user.nickName}</h3>
-                    <p className="text-sm text-gray-500">
-                      {user.status === 'online' ? (
-                        <span className="text-green-500">● Online</span>
-                      ) : (
-                        <span className="text-gray-400">● Offline</span>
-                      )}
-                    </p>
+                {/* User Avatar */}
+                <div className="relative">
+                  <div className="w-12 h-12 rounded-full bg-[#6b7c85] flex items-center justify-center">
+                    <span className="text-lg text-white">{user.nickName.charAt(0).toUpperCase()}</span>
                   </div>
+                  {user.status === 'online' && (
+                    <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 rounded-full border-2 border-[#202c33]"></div>
+                  )}
+                </div>
+                
+                {/* User Info */}
+                <div className="flex-1 min-w-0">
+                  <div className="flex justify-between items-baseline">
+                    <h3 className="text-white font-medium truncate">{user.nickName}</h3>
+                    <span className="text-xs text-gray-400">12:00</span>
+                  </div>
+                  <p className="text-sm text-gray-400 truncate">
+                    {user.status === 'online' ? 'online' : 'offline'}
+                  </p>
                 </div>
               </div>
             ) : null
@@ -226,16 +256,32 @@ export default function ChatPage() {
       </div>
 
       {/* Chat Area */}
-      <div className="flex-1 flex flex-col">
+      <div className="flex-1 flex flex-col bg-[#0b141a]">
         {selectedUser ? (
           <>
             {/* Chat Header */}
-            <div className="bg-white p-4 border-b border-gray-200">
-              <h2 className="text-xl font-semibold">{selectedUser.nickName}</h2>
+            <div className="bg-[#202c33] p-4 flex items-center space-x-4">
+              <div className="w-10 h-10 rounded-full bg-[#6b7c85] flex items-center justify-center">
+                <span className="text-lg text-white">
+                  {selectedUser.nickName.charAt(0).toUpperCase()}
+                </span>
+              </div>
+              <div className="flex-1">
+                <h2 className="text-white font-medium">{selectedUser.nickName}</h2>
+                <p className="text-sm text-gray-400">
+                  {selectedUser.status === 'online' ? 'online' : 'offline'}
+                </p>
+              </div>
             </div>
 
-            {/* Messages */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+            {/* Messages Area */}
+            <div 
+              className="flex-1 overflow-y-auto p-4 space-y-4"
+              style={{
+                backgroundImage: "url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAABeSURBVDhP7cwhDoBAEETR4f6HxeB2OCQIBAKBQCAQyPeTaZI2mWk7kklezWab/HI455xzX6aUMksp+2HNGONqrT0PaxFxhhB2a23VWk9c/BJjnEMI+wgVkV1E5F5KWR/iG4lGS9ncswAAAABJRU5ErkJggg==')",
+                backgroundRepeat: 'repeat'
+              }}
+            >
               {messages.map((message) => (
                 <div
                   key={message.id}
@@ -246,13 +292,17 @@ export default function ChatPage() {
                   <div
                     className={`max-w-[70%] p-3 rounded-lg ${
                       message.senderId === currentUserId
-                        ? 'bg-blue-500 text-white'
-                        : 'bg-gray-200'
+                        ? 'bg-[#005c4b] text-white rounded-tr-none'
+                        : 'bg-[#202c33] text-white rounded-tl-none'
                     }`}
                   >
-                    <p>{message.content}</p>
-                    <p className="text-xs mt-1 opacity-70">
-                      {new Date(message.createdAt).toLocaleTimeString()}
+                    {/* Sender name for received messages */}
+                    {message.senderId !== currentUserId && (
+                      <p className="text-xs text-[#06cf9c] font-medium mb-1">{message.senderName}</p>
+                    )}
+                    <p className="text-[0.9375rem]">{message.content}</p>
+                    <p className="text-[0.6875rem] text-gray-300 text-right mt-1">
+                      {new Date(message.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                     </p>
                   </div>
                 </div>
@@ -260,28 +310,52 @@ export default function ChatPage() {
             </div>
 
             {/* Message Input */}
-            <div className="bg-white p-4 border-t border-gray-200">
-              <div className="flex space-x-2">
+            <div className="bg-[#202c33] p-4">
+              <div className="flex items-center space-x-4">
+                {/* Emoji Button */}
+                <button className="text-gray-400 hover:text-gray-300">
+                  <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M12 2C6.477 2 2 6.477 2 12c0 5.524 4.477 10 10 10s10-4.476 10-10c0-5.523-4.477-10-10-10zm0 18c-4.411 0-8-3.589-8-8s3.589-8 8-8 8 3.589 8 8-3.589 8-8 8zm-4-9c.552 0 1-.448 1-1s-.448-1-1-1-1 .448-1 1 .448 1 1 1zm8 0c.552 0 1-.448 1-1s-.448-1-1-1-1 .448-1 1 .448 1 1 1zm-4 5c2.208 0 4-1.792 4-4h-8c0 2.208 1.792 4 4 4z" />
+                  </svg>
+                </button>
+
+                {/* Attachment Button */}
+                <button className="text-gray-400 hover:text-gray-300">
+                  <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M21.586 10.461l-10.05 10.075c-1.95 1.949-5.122 1.949-7.071 0s-1.95-5.122 0-7.072l10.628-10.585c1.17-1.17 3.073-1.17 4.243 0 1.169 1.17 1.169 3.072 0 4.242l-8.507 8.464c-.39.39-1.024.39-1.414 0s-.39-1.024 0-1.414l7.093-7.05-1.415-1.414-7.093 7.049c-1.17 1.17-1.17 3.073 0 4.243 1.17 1.169 3.072 1.169 4.244 0l8.507-8.464c1.95-1.95 1.95-5.123 0-7.072-1.95-1.949-5.123-1.949-7.072 0L3.051 13.036c-2.73 2.729-2.73 7.171 0 9.9 2.73 2.729 7.17 2.729 9.9 0l10.05-10.075-1.415-1.414z" />
+                  </svg>
+                </button>
+
+                {/* Input Field */}
                 <input
                   type="text"
                   value={newMessage}
                   onChange={(e) => setNewMessage(e.target.value)}
                   onKeyPress={(e) => e.key === 'Enter' && sendMessage(e)}
-                  placeholder="Type a message..."
-                  className="flex-1 p-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500"
+                  placeholder="Type a message"
+                  className="flex-1 py-2 px-4 bg-[#2a3942] text-white rounded-lg focus:outline-none"
                 />
+
+                {/* Send Button */}
                 <button
                   onClick={sendMessage}
-                  className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 focus:outline-none"
+                  className="text-gray-400 hover:text-gray-300 p-2 rounded-full hover:bg-[#2a3942]"
                 >
-                  Send
+                  <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+                  </svg>
                 </button>
               </div>
             </div>
           </>
         ) : (
-          <div className="flex-1 flex items-center justify-center text-gray-500">
-            Select a user to start chatting
+          <div className="flex-1 flex items-center justify-center text-gray-400">
+            <div className="text-center">
+              <svg className="w-16 h-16 mx-auto mb-4" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 12H6v-2h12v2zm0-3H6V9h12v2zm0-3H6V6h12v2z" />
+              </svg>
+              <p className="text-lg">Select a chat to start messaging</p>
+            </div>
           </div>
         )}
       </div>
