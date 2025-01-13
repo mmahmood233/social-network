@@ -6,7 +6,6 @@ import (
     "strconv"
     // "log"
     "encoding/json"
-    "time"
 )
 
 func GetMessages(w http.ResponseWriter, r *http.Request, db *sql.DB) {
@@ -37,8 +36,10 @@ func GetMessages(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     }
 
     totalCount := 0
-    err = db.QueryRow("SELECT COUNT(*) FROM messages WHERE (sender_id = ? AND receiver_id = ?) OR (sender_id = ? AND receiver_id = ?)", 
-        session.UserID, userID, userID, session.UserID).Scan(&totalCount)
+    err = db.QueryRow(`
+        SELECT COUNT(*) FROM messages 
+        WHERE (sender_id = ? AND receiver_id = ?) OR (sender_id = ? AND receiver_id = ?)
+        `, session.UserID, userID, userID, session.UserID).Scan(&totalCount)
     if err != nil {
         json.NewEncoder(w).Encode(map[string]interface{}{
             "success": false,
@@ -49,18 +50,26 @@ func GetMessages(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
     offset = totalCount - offset - limit
     if offset < 0 {
-        limit += offset
+        limit = limit + offset
         offset = 0
     }
 
     rows, err := db.Query(`
-        SELECT sender_id, receiver_id, content, created_at, sender_name
-        FROM messages
-        WHERE (sender_id = ? AND receiver_id = ?) OR (sender_id = ? AND receiver_id = ?)
-        ORDER BY created_at ASC
+        SELECT 
+            m.id,
+            m.sender_id as senderId,
+            m.receiver_id as receiverId,
+            m.content,
+            m.created_at as createdAt,
+            u.nickname as senderName
+        FROM messages m
+        JOIN users u ON m.sender_id = u.user_id
+        WHERE (m.sender_id = ? AND m.receiver_id = ?) 
+           OR (m.sender_id = ? AND m.receiver_id = ?)
+        ORDER BY m.created_at ASC
         LIMIT ? OFFSET ?
     `, session.UserID, userID, userID, session.UserID, limit, offset)
-
+    
     if err != nil {
         json.NewEncoder(w).Encode(map[string]interface{}{
             "success": false,
@@ -73,16 +82,12 @@ func GetMessages(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     var messages []Message
     for rows.Next() {
         var msg Message
-        var createdAt time.Time
-        if err := rows.Scan(&msg.SenderID, &msg.ReceiverID, &msg.Content, &createdAt, &msg.SenderName); err != nil {
-            json.NewEncoder(w).Encode(map[string]interface{}{
-                "success": false,
-                "error": err.Error(),
-            })
-            return
+        var createdAt string
+        err := rows.Scan(&msg.ID, &msg.SenderID, &msg.ReceiverID, &msg.Content, &createdAt, &msg.SenderName)
+        if err != nil {
+            continue
         }
         msg.CreatedAt = createdAt
-        msg.Timestamp = createdAt.Format(time.RFC3339)
         messages = append(messages, msg)
     }
 

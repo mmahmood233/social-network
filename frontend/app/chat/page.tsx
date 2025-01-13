@@ -1,0 +1,364 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import axios from 'axios';
+import { useRouter } from 'next/navigation';
+
+// Configure axios defaults
+axios.defaults.withCredentials = true;
+axios.defaults.headers.common['Content-Type'] = 'application/json';
+
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8800';
+
+// Types
+interface User {
+  userId: number;
+  nickName: string;
+  status?: string;
+  date_of_birth?: string;
+  gender?: string;
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+}
+
+interface Message {
+  id: number;
+  senderId: number;
+  receiverId: number;
+  content: string;
+  createdAt: string;
+  senderName: string;
+}
+
+// Chat Page Component
+export default function ChatPage() {
+  const router = useRouter();
+  const [users, setUsers] = useState<User[]>([]);
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const [currentUserId, setCurrentUserId] = useState<number | null>(null);
+  const [socket, setSocket] = useState<WebSocket | null>(null);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [newMessage, setNewMessage] = useState('');
+
+  useEffect(() => {
+    const checkAuth = async () => {
+      try {
+        const response = await axios.get<{userId: number}>(`${BASE_URL}/api/user`, {
+          withCredentials: true
+        });
+        
+        if (response.data && response.data.userId) {
+          setCurrentUserId(response.data.userId);
+          fetchUsers();
+        } else {
+          router.push('/login');
+        }
+      } catch (error) {
+        console.error('Auth check failed:', error);
+        router.push('/login');
+      }
+    };
+
+    checkAuth();
+  }, [router]);
+
+  useEffect(() => {
+    if (currentUserId) {
+      // Initialize WebSocket connection
+      const ws = new WebSocket(process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8800/ws');
+      
+      ws.onopen = () => {
+        console.log('WebSocket Connected');
+      };
+
+      ws.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        console.log('WebSocket message received:', data);
+        if (data.type === 'chat' && selectedUser) {
+          console.log('Chat message received. Current user:', currentUserId, 'Selected user:', selectedUser.userId);
+          if (
+            (data.senderId === currentUserId && data.receiverId === selectedUser.userId) ||
+            (data.senderId === selectedUser.userId && data.receiverId === currentUserId)
+          ) {
+            console.log('Adding message to chat:', data);
+            setMessages(prev => [...prev, data]);
+          }
+        }
+      };
+
+      ws.onerror = (error) => {
+        console.error('WebSocket error:', error);
+      };
+
+      ws.onclose = () => {
+        console.log('WebSocket disconnected');
+      };
+
+      setSocket(ws);
+
+      return () => {
+        ws.close();
+      };
+    }
+  }, [currentUserId, selectedUser]);
+
+  const fetchUsers = async () => {
+    try {
+      const response = await axios.get<{success: boolean, users: User[]}>(`${BASE_URL}/api/userlist`, {
+        withCredentials: true
+      });
+      
+      if (response.data.success && Array.isArray(response.data.users)) {
+        const userList = response.data.users;
+        console.log('First user:', userList[0]);
+        const validUsers = userList.filter(user => user && typeof user.userId === 'number');
+        setUsers(validUsers);
+      } else {
+        console.error('Invalid response format:', response.data);
+      }
+    } catch (error) {
+      console.error('Failed to fetch users:', error);
+      if (axios.isAxiosError(error) && error.response?.status === 401) {
+        router.push('/login');
+      }
+    }
+  };
+
+  const fetchMessages = async (otherUserId: number) => {
+    if (!currentUserId) return;
+    
+    try {
+      console.log('Fetching messages between', currentUserId, 'and', otherUserId);
+      const response = await axios.get<{messages: Message[]}>(`${BASE_URL}/api/messages`, {
+        params: {
+          userId: otherUserId,
+          limit: 50
+        },
+        withCredentials: true
+      });
+
+      console.log('Fetched messages:', response.data);
+      if (response.data.messages) {
+        const formattedMessages = response.data.messages.map(msg => ({
+          id: msg.id,
+          senderId: msg.senderId,
+          receiverId: msg.receiverId,
+          content: msg.content,
+          createdAt: msg.createdAt,
+          senderName: msg.senderName
+        }));
+        console.log('Setting messages for chat between', currentUserId, 'and', otherUserId, ':', formattedMessages);
+        setMessages(formattedMessages);
+      }
+    } catch (error) {
+      console.error('Failed to fetch messages:', error);
+    }
+  };
+
+  useEffect(() => {
+    if (selectedUser && currentUserId) {
+      setMessages([]); // Clear messages
+      console.log('Selected user changed, fetching messages');
+      fetchMessages(selectedUser.userId);
+    }
+  }, [selectedUser, currentUserId]);
+
+  const handleUserSelect = (user: User) => {
+    // Clear messages before loading new ones
+    setMessages([]);
+    setSelectedUser(user);
+    fetchMessages(user.userId);
+  };
+
+  const sendMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedUser || !currentUserId || !newMessage.trim() || !socket) return;
+
+    const messageData = {
+      type: 'chat',
+      senderId: currentUserId,
+      receiverId: selectedUser.userId,
+      content: newMessage.trim(),
+      createdAt: new Date().toISOString(),
+      senderName: 'John Doe', // Add senderName property
+    };
+
+    try {
+      socket.send(JSON.stringify(messageData));
+      setNewMessage('');
+    } catch (error) {
+      console.error('Failed to send message:', error);
+    }
+  };
+
+  return (
+    <div className="flex h-screen bg-[#111b21]">
+      {/* User List Sidebar */}
+      <div className="w-[30%] bg-[#202c33] border-r border-[#313d45]">
+        {/* Search Bar */}
+        <div className="p-3 bg-[#202c33] border-b border-[#313d45]">
+          <div className="relative">
+            <input
+              type="text"
+              placeholder="Search or start new chat"
+              className="w-full py-1.5 px-4 pl-10 bg-[#2a3942] text-gray-200 rounded-lg focus:outline-none"
+            />
+            <svg
+              className="absolute left-3 top-2 h-5 w-5 text-gray-400"
+              fill="none"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="2"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+        </div>
+
+        {/* Users List */}
+        <div className="overflow-y-auto h-[calc(100vh-64px)]">
+          {users.map((user) => (
+            user && user.userId ? (
+              <div
+                key={`user-${user.userId}`}
+                onClick={() => handleUserSelect(user)}
+                className={`p-3 flex items-center space-x-3 cursor-pointer hover:bg-[#2a3942] transition-colors ${
+                  selectedUser?.userId === user.userId ? 'bg-[#2a3942]' : ''
+                }`}
+              >
+                {/* User Avatar */}
+                <div className="relative">
+                  <div className="w-12 h-12 rounded-full bg-[#6b7c85] flex items-center justify-center">
+                    <span className="text-lg text-white">{user.nickName.charAt(0).toUpperCase()}</span>
+                  </div>
+                  {user.status === 'online' && (
+                    <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 rounded-full border-2 border-[#202c33]"></div>
+                  )}
+                </div>
+                
+                {/* User Info */}
+                <div className="flex-1 min-w-0">
+                  <div className="flex justify-between items-baseline">
+                    <h3 className="text-white font-medium truncate">{user.nickName}</h3>
+                    <span className="text-xs text-gray-400">12:00</span>
+                  </div>
+                  <p className="text-sm text-gray-400 truncate">
+                    {user.status === 'online' ? 'online' : 'offline'}
+                  </p>
+                </div>
+              </div>
+            ) : null
+          ))}
+        </div>
+      </div>
+
+      {/* Chat Area */}
+      <div className="flex-1 flex flex-col bg-[#0b141a]">
+        {selectedUser ? (
+          <>
+            {/* Chat Header */}
+            <div className="bg-[#202c33] p-4 flex items-center space-x-4">
+              <div className="w-10 h-10 rounded-full bg-[#6b7c85] flex items-center justify-center">
+                <span className="text-lg text-white">
+                  {selectedUser.nickName.charAt(0).toUpperCase()}
+                </span>
+              </div>
+              <div className="flex-1">
+                <h2 className="text-white font-medium">{selectedUser.nickName}</h2>
+                <p className="text-sm text-gray-400">
+                  {selectedUser.status === 'online' ? 'online' : 'offline'}
+                </p>
+              </div>
+            </div>
+
+            {/* Messages Area */}
+            <div 
+              className="flex-1 overflow-y-auto p-4 space-y-4"
+              style={{
+                backgroundImage: "url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAABeSURBVDhP7cwhDoBAEETR4f6HxeB2OCQIBAKBQCAQyPeTaZI2mWk7kklezWab/HI455xzX6aUMksp+2HNGONqrT0PaxFxhhB2a23VWk9c/BJjnEMI+wgVkV1E5F5KWR/iG4lGS9ncswAAAABJRU5ErkJggg==')",
+                backgroundRepeat: 'repeat'
+              }}
+            >
+              {messages.map((message) => (
+                <div
+                  key={message.id}
+                  className={`flex ${
+                    message.senderId === currentUserId ? 'justify-end' : 'justify-start'
+                  }`}
+                >
+                  <div
+                    className={`max-w-[70%] p-3 rounded-lg ${
+                      message.senderId === currentUserId
+                        ? 'bg-[#005c4b] text-white rounded-tr-none'
+                        : 'bg-[#202c33] text-white rounded-tl-none'
+                    }`}
+                  >
+                    {/* Sender name for received messages */}
+                    {message.senderId !== currentUserId && (
+                      <p className="text-xs text-[#06cf9c] font-medium mb-1">{message.senderName}</p>
+                    )}
+                    <p className="text-[0.9375rem]">{message.content}</p>
+                    <p className="text-[0.6875rem] text-gray-300 text-right mt-1">
+                      {new Date(message.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Message Input */}
+            <div className="bg-[#202c33] p-4">
+              <div className="flex items-center space-x-4">
+                {/* Emoji Button */}
+                <button className="text-gray-400 hover:text-gray-300">
+                  <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M12 2C6.477 2 2 6.477 2 12c0 5.524 4.477 10 10 10s10-4.476 10-10c0-5.523-4.477-10-10-10zm0 18c-4.411 0-8-3.589-8-8s3.589-8 8-8 8 3.589 8 8-3.589 8-8 8zm-4-9c.552 0 1-.448 1-1s-.448-1-1-1-1 .448-1 1 .448 1 1 1zm8 0c.552 0 1-.448 1-1s-.448-1-1-1-1 .448-1 1 .448 1 1 1zm-4 5c2.208 0 4-1.792 4-4h-8c0 2.208 1.792 4 4 4z" />
+                  </svg>
+                </button>
+
+                {/* Attachment Button */}
+                <button className="text-gray-400 hover:text-gray-300">
+                  <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M21.586 10.461l-10.05 10.075c-1.95 1.949-5.122 1.949-7.071 0s-1.95-5.122 0-7.072l10.628-10.585c1.17-1.17 3.073-1.17 4.243 0 1.169 1.17 1.169 3.072 0 4.242l-8.507 8.464c-.39.39-1.024.39-1.414 0s-.39-1.024 0-1.414l7.093-7.05-1.415-1.414-7.093 7.049c-1.17 1.17-1.17 3.073 0 4.243 1.17 1.169 3.072 1.169 4.244 0l8.507-8.464c1.95-1.95 1.95-5.123 0-7.072-1.95-1.949-5.123-1.949-7.072 0L3.051 13.036c-2.73 2.729-2.73 7.171 0 9.9 2.73 2.729 7.17 2.729 9.9 0l10.05-10.075-1.415-1.414z" />
+                  </svg>
+                </button>
+
+                {/* Input Field */}
+                <input
+                  type="text"
+                  value={newMessage}
+                  onChange={(e) => setNewMessage(e.target.value)}
+                  onKeyPress={(e) => e.key === 'Enter' && sendMessage(e)}
+                  placeholder="Type a message"
+                  className="flex-1 py-2 px-4 bg-[#2a3942] text-white rounded-lg focus:outline-none"
+                />
+
+                {/* Send Button */}
+                <button
+                  onClick={sendMessage}
+                  className="text-gray-400 hover:text-gray-300 p-2 rounded-full hover:bg-[#2a3942]"
+                >
+                  <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="flex-1 flex items-center justify-center text-gray-400">
+            <div className="text-center">
+              <svg className="w-16 h-16 mx-auto mb-4" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 12H6v-2h12v2zm0-3H6V9h12v2zm0-3H6V6h12v2z" />
+              </svg>
+              <p className="text-lg">Select a chat to start messaging</p>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

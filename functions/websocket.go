@@ -122,7 +122,7 @@ func HandleWebSocket(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
 func handleChatMessage(db *sql.DB, client *Client, msg *Message) {
     msg.SenderID = client.UserID
-    msg.CreatedAt = time.Now()
+    msg.CreatedAt = time.Now().Format(time.RFC3339)
     
     if msg.SenderID == msg.ReceiverID {
         sendErrorMessage(client, "Self-messaging not allowed")
@@ -209,7 +209,7 @@ func sendErrorMessage(client *Client, errorMsg string) {
         SenderID:  0,
         ReceiverID: client.UserID,
         Content:   errorMsg,
-        CreatedAt: time.Now(),
+        CreatedAt: time.Now().Format(time.RFC3339),
     }
     messageJSON, _ := json.Marshal(errorMessage)
     client.Conn.WriteMessage(websocket.TextMessage, messageJSON)
@@ -320,7 +320,7 @@ func updateChatLog(db *sql.DB, userID, otherUserID int) {
         INSERT INTO chat_logs (user_id, other_user_id, last_interaction)
         VALUES (?, ?, ?)
         ON DUPLICATE KEY UPDATE last_interaction = ?
-    `, userID, otherUserID, time.Now(), time.Now())
+    `, userID, otherUserID, time.Now().Format(time.RFC3339), time.Now().Format(time.RFC3339))
     
     if err != nil {
         log.Printf("Error updating chat log: %v", err)
@@ -361,7 +361,7 @@ func HandleSendMessage(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     }
 
     msg.SenderID = session.UserID
-    msg.CreatedAt = time.Now()
+    msg.CreatedAt = time.Now().Format(time.RFC3339)
 
     messageID, err := SaveMessage(db, &msg)
     if err != nil {
