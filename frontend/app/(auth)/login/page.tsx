@@ -57,13 +57,13 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader className="flex flex-col gap-1 items-center">
-          <h1 className="text-2xl font-bold">Welcome Back!</h1>
-          <p className="text-sm text-default-500">Please sign in to continue</p>
+    <div className="flex flex-col items-center justify-center min-h-screen bg-gradient-to-br from-blue-100 to-white p-4">
+      <Card className="w-full max-w-md shadow-lg">
+        <CardHeader className="flex flex-col gap-1 items-center pt-8 pb-4">
+          <h1 className="text-2xl font-bold text-blue-600">Welcome Back!</h1>
+          <p className="text-sm text-gray-500">Please sign in to continue</p>
         </CardHeader>
-        <CardBody>
+        <CardBody className="px-6 py-4">
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <Input
               type="email"
@@ -74,6 +74,13 @@ export default function LoginPage() {
               onChange={handleChange}
               isRequired
               variant="bordered"
+              radius="sm"
+              classNames={{
+                label: "text-gray-600",
+                input: ["bg-transparent"],
+                innerWrapper: "bg-transparent",
+                inputWrapper: ["shadow-sm", "bg-default-100", "hover:bg-default-200", "focus-within:!bg-default-100"],
+              }}
             />
             <Input
               label="Password"
@@ -93,6 +100,13 @@ export default function LoginPage() {
               type={isVisible ? "text" : "password"}
               isRequired
               variant="bordered"
+              radius="sm"
+              classNames={{
+                label: "text-gray-600",
+                input: ["bg-transparent"],
+                innerWrapper: "bg-transparent",
+                inputWrapper: ["shadow-sm", "bg-default-100", "hover:bg-default-200", "focus-within:!bg-default-100"],
+              }}
             />
             {error && (
               <div className="text-red-500 text-sm">{error}</div>
@@ -101,13 +115,15 @@ export default function LoginPage() {
               type="submit"
               color="primary"
               isLoading={isLoading}
-              className="w-full"
+              className="w-full font-semibold bg-blue-600 hover:bg-blue-700"
+              size="lg"
+              radius="sm"
             >
               Sign In
             </Button>
-            <div className="text-center text-sm">
-              Don't have an account?{' '}
-              <Link href="/register" className="text-primary">
+            <div className="flex justify-center items-center gap-2 pt-2">
+              <span className="text-gray-500">Don't have an account?</span>
+              <Link href="/register" className="text-blue-600 font-medium">
                 Sign up
               </Link>
             </div>
