@@ -432,3 +432,284 @@
 2025/01/14 19:32:54 WebSocket error: websocket: close 1005 (no status)
 2025/01/14 19:32:54 Received GET request for /api/messages
 2025/01/14 19:32:54 WebSocket session validated for user: 6
+2025/01/14 19:56:30 Starting server on :8800
+2025/01/14 19:57:09 Starting server on :8800
+2025/01/14 19:57:26 Received OPTIONS request for /api/login
+2025/01/14 19:57:26 Received POST request for /api/login
+2025/01/14 19:57:26 Attempting to find user by email or username: user1@user.user
+2025/01/14 19:57:26 User found: &{UserID:6 NickName:user1 DateOfBirth: Gender: FirstName: LastName: Email:user1@user.user Password:$2a$10$1xy96S3PPIBSYOThtZQ1a.tiNjm/HC7YYiQa8.wqoBiNmaDtr6Ur. Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/14 19:57:26 User retrieved: &{UserID:6 NickName:user1 DateOfBirth: Gender: FirstName: LastName: Email:user1@user.user Password:$2a$10$1xy96S3PPIBSYOThtZQ1a.tiNjm/HC7YYiQa8.wqoBiNmaDtr6Ur. Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/14 19:57:27 Received GET request for /api/user
+2025/01/14 19:57:27 Received GET request for /api/user
+2025/01/14 19:57:27 Received GET request for /api/userlist
+2025/01/14 19:57:27 WebSocket session validated for user: 6
+2025/01/14 19:57:27 Received GET request for /api/userlist
+2025/01/14 19:57:31 Received GET request for /api/messages
+2025/01/14 19:57:31 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 19:57:31 Received GET request for /api/messages
+2025/01/14 19:57:31 WebSocket session validated for user: 6
+2025/01/14 19:57:34 Received GET request for /api/messages
+2025/01/14 19:57:34 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 19:57:34 Received GET request for /api/messages
+2025/01/14 19:57:34 WebSocket session validated for user: 6
+2025/01/14 19:57:36 Received GET request for /api/messages
+2025/01/14 19:57:37 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 19:57:37 Received GET request for /api/messages
+2025/01/14 19:57:37 WebSocket session validated for user: 6
+2025/01/14 19:57:37 Received GET request for /api/messages
+2025/01/14 19:57:37 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 19:57:37 Received GET request for /api/messages
+2025/01/14 19:57:37 WebSocket session validated for user: 6
+2025/01/14 20:47:26 Received GET request for /api/messages
+2025/01/14 20:47:26 Received GET request for /api/messages
+2025/01/14 20:47:26 WebSocket session validated for user: 6
+2025/01/14 20:47:27 Received GET request for /api/messages
+2025/01/14 20:47:27 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:47:27 Received GET request for /api/messages
+2025/01/14 20:47:27 WebSocket session validated for user: 6
+2025/01/14 20:47:27 Received GET request for /api/messages
+2025/01/14 20:47:27 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:47:27 Received GET request for /api/messages
+2025/01/14 20:47:27 WebSocket session validated for user: 6
+2025/01/14 20:47:28 Received GET request for /api/messages
+2025/01/14 20:47:28 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:47:28 Received GET request for /api/messages
+2025/01/14 20:47:28 WebSocket session validated for user: 6
+2025/01/14 20:47:28 Received GET request for /api/messages
+2025/01/14 20:47:28 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:47:28 Received GET request for /api/messages
+2025/01/14 20:47:28 WebSocket session validated for user: 6
+2025/01/14 20:47:29 Received GET request for /api/messages
+2025/01/14 20:47:29 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:47:29 Received GET request for /api/messages
+2025/01/14 20:47:29 WebSocket session validated for user: 6
+2025/01/14 20:47:29 Received GET request for /api/messages
+2025/01/14 20:47:29 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:47:29 Received GET request for /api/messages
+2025/01/14 20:47:29 WebSocket session validated for user: 6
+2025/01/14 20:47:30 Received GET request for /api/messages
+2025/01/14 20:47:30 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:47:30 Received GET request for /api/messages
+2025/01/14 20:47:30 WebSocket session validated for user: 6
+2025/01/14 20:47:31 Received GET request for /api/messages
+2025/01/14 20:47:31 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:47:31 WebSocket session validated for user: 6
+2025/01/14 20:47:31 Received GET request for /api/messages
+2025/01/14 20:47:31 Received GET request for /api/messages
+2025/01/14 20:47:31 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:47:31 Received GET request for /api/messages
+2025/01/14 20:47:31 WebSocket session validated for user: 6
+2025/01/14 20:47:32 Received GET request for /api/messages
+2025/01/14 20:47:32 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:47:32 Received GET request for /api/messages
+2025/01/14 20:47:32 WebSocket session validated for user: 6
+2025/01/14 20:47:32 Received GET request for /api/messages
+2025/01/14 20:47:32 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:47:32 Received GET request for /api/messages
+2025/01/14 20:47:32 WebSocket session validated for user: 6
+2025/01/14 20:47:33 Received GET request for /api/messages
+2025/01/14 20:47:33 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:47:33 Received GET request for /api/messages
+2025/01/14 20:47:33 WebSocket session validated for user: 6
+2025/01/14 20:47:33 Received GET request for /api/messages
+2025/01/14 20:47:33 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:47:33 Received GET request for /api/messages
+2025/01/14 20:47:33 WebSocket session validated for user: 6
+2025/01/14 20:47:34 Received GET request for /api/messages
+2025/01/14 20:47:34 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:47:34 Received GET request for /api/messages
+2025/01/14 20:47:34 WebSocket session validated for user: 6
+2025/01/14 20:47:34 Received GET request for /api/messages
+2025/01/14 20:47:34 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:47:34 Received GET request for /api/messages
+2025/01/14 20:47:34 WebSocket session validated for user: 6
+2025/01/14 20:47:35 Received GET request for /api/messages
+2025/01/14 20:47:35 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:47:35 Received GET request for /api/messages
+2025/01/14 20:47:35 WebSocket session validated for user: 6
+2025/01/14 20:47:35 Received GET request for /api/messages
+2025/01/14 20:47:35 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:47:35 WebSocket session validated for user: 6
+2025/01/14 20:47:35 Received GET request for /api/messages
+2025/01/14 20:47:36 Received GET request for /api/messages
+2025/01/14 20:47:36 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:47:36 Received GET request for /api/messages
+2025/01/14 20:47:36 WebSocket session validated for user: 6
+2025/01/14 20:47:37 Received GET request for /api/messages
+2025/01/14 20:47:37 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:47:37 WebSocket session validated for user: 6
+2025/01/14 20:47:37 Received GET request for /api/messages
+2025/01/14 20:47:39 Received GET request for /api/messages
+2025/01/14 20:47:39 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:47:39 Received GET request for /api/messages
+2025/01/14 20:47:39 WebSocket session validated for user: 6
+2025/01/14 20:47:40 Received GET request for /api/messages
+2025/01/14 20:47:40 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:47:40 Received GET request for /api/messages
+2025/01/14 20:47:40 WebSocket session validated for user: 6
+2025/01/14 20:47:41 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:47:41 Received GET request for /api/messages
+2025/01/14 20:47:41 WebSocket session validated for user: 6
+2025/01/14 20:47:41 Received GET request for /api/messages
+2025/01/14 20:47:41 Received GET request for /api/messages
+2025/01/14 20:47:41 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:47:41 Received GET request for /api/messages
+2025/01/14 20:47:41 WebSocket session validated for user: 6
+2025/01/14 20:48:35 Received GET request for /api/messages
+2025/01/14 20:48:35 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:48:35 Received GET request for /api/messages
+2025/01/14 20:48:35 WebSocket session validated for user: 6
+2025/01/14 20:48:36 Received GET request for /api/messages
+2025/01/14 20:48:36 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:48:36 WebSocket session validated for user: 6
+2025/01/14 20:48:36 Received GET request for /api/messages
+2025/01/14 20:48:37 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:48:37 Received GET request for /api/messages
+2025/01/14 20:48:37 WebSocket session validated for user: 6
+2025/01/14 20:48:37 Received GET request for /api/messages
+2025/01/14 20:48:37 Received GET request for /api/messages
+2025/01/14 20:48:37 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:48:37 Received GET request for /api/messages
+2025/01/14 20:48:37 WebSocket session validated for user: 6
+2025/01/14 20:48:38 Received GET request for /api/messages
+2025/01/14 20:48:38 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:48:38 Received GET request for /api/messages
+2025/01/14 20:48:38 WebSocket session validated for user: 6
+2025/01/14 20:48:38 Received GET request for /api/messages
+2025/01/14 20:48:38 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:48:38 WebSocket session validated for user: 6
+2025/01/14 20:48:38 Received GET request for /api/messages
+2025/01/14 20:48:39 Received GET request for /api/messages
+2025/01/14 20:48:39 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:48:39 Received GET request for /api/messages
+2025/01/14 20:48:39 WebSocket session validated for user: 6
+2025/01/14 20:48:39 Received GET request for /api/messages
+2025/01/14 20:48:39 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:48:39 Received GET request for /api/messages
+2025/01/14 20:48:39 WebSocket session validated for user: 6
+2025/01/14 20:48:40 Received GET request for /api/messages
+2025/01/14 20:48:40 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:48:40 Received GET request for /api/messages
+2025/01/14 20:48:40 WebSocket session validated for user: 6
+2025/01/14 20:48:40 Received GET request for /api/messages
+2025/01/14 20:48:40 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:48:40 Received GET request for /api/messages
+2025/01/14 20:48:40 WebSocket session validated for user: 6
+2025/01/14 20:48:41 Received GET request for /api/messages
+2025/01/14 20:48:41 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:48:41 WebSocket session validated for user: 6
+2025/01/14 20:48:41 Received GET request for /api/messages
+2025/01/14 20:48:41 Received GET request for /api/messages
+2025/01/14 20:48:41 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:48:41 Received GET request for /api/messages
+2025/01/14 20:48:41 WebSocket session validated for user: 6
+2025/01/14 20:48:42 Received GET request for /api/messages
+2025/01/14 20:48:42 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:48:42 Received GET request for /api/messages
+2025/01/14 20:48:42 WebSocket session validated for user: 6
+2025/01/14 20:48:43 Received GET request for /api/messages
+2025/01/14 20:48:43 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:48:43 WebSocket session validated for user: 6
+2025/01/14 20:48:43 Received GET request for /api/messages
+2025/01/14 20:48:43 Received GET request for /api/messages
+2025/01/14 20:48:43 Received GET request for /api/messages
+2025/01/14 20:48:43 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:48:43 WebSocket session validated for user: 6
+2025/01/14 20:48:44 Received GET request for /api/messages
+2025/01/14 20:48:44 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:48:44 Received GET request for /api/messages
+2025/01/14 20:48:44 WebSocket session validated for user: 6
+2025/01/14 20:48:44 Received GET request for /api/messages
+2025/01/14 20:48:44 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:48:44 WebSocket session validated for user: 6
+2025/01/14 20:48:44 Received GET request for /api/messages
+2025/01/14 20:48:45 Received GET request for /api/messages
+2025/01/14 20:48:45 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:48:45 Received GET request for /api/messages
+2025/01/14 20:48:45 WebSocket session validated for user: 6
+2025/01/14 20:48:45 Received GET request for /api/messages
+2025/01/14 20:48:45 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:48:45 Received GET request for /api/messages
+2025/01/14 20:48:45 WebSocket session validated for user: 6
+2025/01/14 20:48:47 Received GET request for /api/messages
+2025/01/14 20:48:47 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:48:47 Received GET request for /api/messages
+2025/01/14 20:48:47 WebSocket session validated for user: 6
+2025/01/14 20:48:48 Received GET request for /api/messages
+2025/01/14 20:48:48 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:48:48 Received GET request for /api/messages
+2025/01/14 20:48:48 WebSocket session validated for user: 6
+2025/01/14 20:48:49 Received GET request for /api/messages
+2025/01/14 20:48:49 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:48:49 Received GET request for /api/messages
+2025/01/14 20:48:49 WebSocket session validated for user: 6
+2025/01/14 20:48:49 Received GET request for /api/messages
+2025/01/14 20:48:49 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:48:49 Received GET request for /api/messages
+2025/01/14 20:48:49 WebSocket session validated for user: 6
+2025/01/14 20:48:50 Received GET request for /api/messages
+2025/01/14 20:48:50 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:48:50 Received GET request for /api/messages
+2025/01/14 20:48:50 WebSocket session validated for user: 6
+2025/01/14 20:48:50 Received GET request for /api/messages
+2025/01/14 20:48:50 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:48:50 Received GET request for /api/messages
+2025/01/14 20:48:50 WebSocket session validated for user: 6
+2025/01/14 20:48:50 Received GET request for /api/messages
+2025/01/14 20:48:50 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:48:50 Received GET request for /api/messages
+2025/01/14 20:48:50 WebSocket session validated for user: 6
+2025/01/14 20:48:51 Received GET request for /api/messages
+2025/01/14 20:48:51 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:48:51 WebSocket session validated for user: 6
+2025/01/14 20:48:51 Received GET request for /api/messages
+2025/01/14 20:48:51 Received GET request for /api/messages
+2025/01/14 20:48:51 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:48:51 WebSocket session validated for user: 6
+2025/01/14 20:48:51 Received GET request for /api/messages
+2025/01/14 20:48:52 Received GET request for /api/messages
+2025/01/14 20:48:52 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:48:52 WebSocket session validated for user: 6
+2025/01/14 20:48:52 Received GET request for /api/messages
+2025/01/14 20:48:52 Received GET request for /api/messages
+2025/01/14 20:48:52 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 20:48:52 Received GET request for /api/messages
+2025/01/14 20:48:52 WebSocket session validated for user: 6
+2025/01/14 21:17:30 Starting server on :8800
+2025/01/14 21:17:53 Received GET request for /api/user
+2025/01/14 21:17:53 Received GET request for /api/user
+2025/01/14 21:17:53 Received GET request for /api/userlist
+2025/01/14 21:17:53 WebSocket session validated for user: 6
+2025/01/14 21:17:53 Received GET request for /api/userlist
+2025/01/14 21:22:14 Starting server on :8800
+2025/01/14 22:22:45 Starting server on :8800
+2025/01/14 22:22:58 Received OPTIONS request for /api/login
+2025/01/14 22:22:58 Received POST request for /api/login
+2025/01/14 22:22:58 Attempting to find user by email or username: xx@xx.xx
+2025/01/14 22:22:58 User found: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$aNo/WvsTtAmq.y5Iijx4W.iXG/26D6muZM.ixN16X55XRg9McPjmy Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/14 22:22:58 User retrieved: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$aNo/WvsTtAmq.y5Iijx4W.iXG/26D6muZM.ixN16X55XRg9McPjmy Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/14 22:23:00 Received GET request for /api/user
+2025/01/14 22:23:00 Received GET request for /api/user
+2025/01/14 22:23:00 Received GET request for /api/userlist
+2025/01/14 22:23:00 WebSocket session validated for user: 1
+2025/01/14 22:23:00 Received GET request for /api/userlist
+2025/01/14 22:23:02 Received GET request for /api/messages
+2025/01/14 22:23:02 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 22:23:02 WebSocket session validated for user: 1
+2025/01/14 22:23:02 Received GET request for /api/messages
+2025/01/14 22:23:04 Received GET request for /api/messages
+2025/01/14 22:23:04 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 22:23:04 Received GET request for /api/messages
+2025/01/14 22:23:04 WebSocket session validated for user: 1
+2025/01/14 22:23:05 Received GET request for /api/messages
+2025/01/14 22:23:05 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 22:23:05 WebSocket session validated for user: 1
+2025/01/14 22:23:05 Received GET request for /api/messages
+2025/01/14 22:23:16 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 22:23:22 Received GET request for /api/user
+2025/01/14 22:23:22 Received GET request for /api/user
+2025/01/14 22:23:22 Received GET request for /api/userlist
+2025/01/14 22:23:22 Received GET request for /api/userlist
+2025/01/14 22:23:22 WebSocket session validated for user: 1
+2025/01/14 22:23:23 WebSocket error: websocket: close 1005 (no status)
+2025/01/14 22:30:35 Starting server on :8800
