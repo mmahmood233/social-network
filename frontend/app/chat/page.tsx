@@ -3,6 +3,8 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useRouter } from 'next/navigation';
+import data from '@emoji-mart/data'
+import Picker from '@emoji-mart/react'
 
 // Configure axios defaults
 axios.defaults.withCredentials = true;
@@ -40,6 +42,12 @@ export default function ChatPage() {
   const [socket, setSocket] = useState<WebSocket | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [newMessage, setNewMessage] = useState('');
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+
+  const onEmojiSelect = (emoji: any) => {
+    setNewMessage(prev => prev + emoji.native);
+    setShowEmojiPicker(false);
+  };
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -310,14 +318,36 @@ export default function ChatPage() {
             </div>
 
             {/* Message Input */}
-            <div className="bg-[#202c33] p-4">
+            <div className="bg-[#202c33] p-4 relative">
               <div className="flex items-center space-x-4">
                 {/* Emoji Button */}
-                <button className="text-gray-400 hover:text-gray-300">
-                  <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M12 2C6.477 2 2 6.477 2 12c0 5.524 4.477 10 10 10s10-4.476 10-10c0-5.523-4.477-10-10-10zm0 18c-4.411 0-8-3.589-8-8s3.589-8 8-8 8 3.589 8 8-3.589 8-8 8zm-4-9c.552 0 1-.448 1-1s-.448-1-1-1-1 .448-1 1 .448 1 1 1zm8 0c.552 0 1-.448 1-1s-.448-1-1-1-1 .448-1 1 .448 1 1 1zm-4 5c2.208 0 4-1.792 4-4h-8c0 2.208 1.792 4 4 4z" />
-                  </svg>
-                </button>
+                <div className="relative">
+                  <button 
+                    className="text-gray-400 hover:text-gray-300"
+                    onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+                  >
+                    <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                      <path d="M12 2C6.477 2 2 6.477 2 12c0 5.524 4.477 10 10 10s10-4.476 10-10c0-5.523-4.477-10-10-10zm0 18c-4.411 0-8-3.589-8-8s3.589-8 8-8 8 3.589 8 8-3.589 8-8 8zm-4-9c.552 0 1-.448 1-1s-.448-1-1-1-1 .448-1 1 .448 1 1 1zm8 0c.552 0 1-.448 1-1s-.448-1-1-1-1 .448-1 1 .448 1 1 1zm-4 5c2.208 0 4-1.792 4-4h-8c0 2.208 1.792 4 4 4z" />
+                    </svg>
+                  </button>
+                  {showEmojiPicker && (
+                    <div className="absolute bottom-12 left-0 z-50">
+                      <div className="relative">
+                        <div 
+                          className="fixed inset-0" 
+                          onClick={() => setShowEmojiPicker(false)}
+                        />
+                        <div className="relative">
+                          <Picker
+                            data={data}
+                            onEmojiSelect={onEmojiSelect}
+                            theme="dark"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
 
                 {/* Attachment Button */}
                 <button className="text-gray-400 hover:text-gray-300">

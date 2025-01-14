@@ -1,972 +1,108 @@
-
-2024/11/11 04:21:52 Starting server on :8800
-2024/11/11 04:22:12 Received POST request for /api/register
-2024/11/11 04:22:12 Attempting to insert user: &{UserID:0 NickName:testuser DateOfBirth:25 Gender:male FirstName:John LastName:Doe Email:testuser@example.com Password:$2a$10$WDqYhNEu1smKtrYMbytthuiOQtLmz/90N9qAY85gHVpUmvcZpojse Avatar:https://example.com/avatar.jpg AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2024/11/11 04:22:12 Attempting to find user by email or username: testuser@example.com
-2024/11/11 04:22:12 No user found with email or username: testuser@example.com
-2024/11/11 04:22:12 Attempting to find user by email or username: testuser
-2024/11/11 04:22:12 No user found with email or username: testuser
-2024/11/11 04:22:12 New user registered with ID: 1
-2024/11/11 04:22:17 Received POST request for /api/register
-2024/11/11 04:22:17 Attempting to insert user: &{UserID:0 NickName:testuser2 DateOfBirth:25 Gender:male FirstName:John LastName:Doe Email:testuser2@example.com Password:$2a$10$B3yNYAqTuLwQEOaW1F.BV.0PilRVZKlTyU/jKfPRuqpy7yhpyAbLe Avatar:https://example.com/avatar.jpg AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2024/11/11 04:22:17 Attempting to find user by email or username: testuser2@example.com
-2024/11/11 04:22:17 No user found with email or username: testuser2@example.com
-2024/11/11 04:22:17 Attempting to find user by email or username: testuser2
-2024/11/11 04:22:17 No user found with email or username: testuser2
-2024/11/11 04:22:17 New user registered with ID: 2
-2024/11/11 04:22:20 Received POST request for /api/register
-2024/11/11 04:22:21 Attempting to insert user: &{UserID:0 NickName:testuser23 DateOfBirth:25 Gender:male FirstName:John LastName:Doe Email:testuser23@example.com Password:$2a$10$QD0BF/QOopdU0lJnWCoMXe1ny6684tSvVlu/564fbV55T5mUrJnsi Avatar:https://example.com/avatar.jpg AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2024/11/11 04:22:21 Attempting to find user by email or username: testuser23@example.com
-2024/11/11 04:22:21 No user found with email or username: testuser23@example.com
-2024/11/11 04:22:21 Attempting to find user by email or username: testuser23
-2024/11/11 04:22:21 No user found with email or username: testuser23
-2024/11/11 04:22:21 New user registered with ID: 3
-2024/11/11 04:22:24 Received POST request for /api/register
-2024/11/11 04:22:24 Attempting to insert user: &{UserID:0 NickName:testuser234 DateOfBirth:25 Gender:male FirstName:John LastName:Doe Email:testuser234@example.com Password:$2a$10$.Q9.ncRLLHTdBAnb84BLLOBkuSQYGrRj8BougZr32Ao6rFmG6wQbO Avatar:https://example.com/avatar.jpg AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2024/11/11 04:22:24 Attempting to find user by email or username: testuser234@example.com
-2024/11/11 04:22:24 No user found with email or username: testuser234@example.com
-2024/11/11 04:22:24 Attempting to find user by email or username: testuser234
-2024/11/11 04:22:24 No user found with email or username: testuser234
-2024/11/11 04:22:24 New user registered with ID: 4
-2024/11/11 04:22:27 Received POST request for /api/register
-2024/11/11 04:22:27 Attempting to insert user: &{UserID:0 NickName:testuser2345 DateOfBirth:25 Gender:male FirstName:John LastName:Doe Email:testuser2345@example.com Password:$2a$10$G0RNbkDpEGfjgFuX0aFwSuCBs8mLZiEQk6WzWAfnpt/CrUduIJELe Avatar:https://example.com/avatar.jpg AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2024/11/11 04:22:27 Attempting to find user by email or username: testuser2345@example.com
-2024/11/11 04:22:27 No user found with email or username: testuser2345@example.com
-2024/11/11 04:22:27 Attempting to find user by email or username: testuser2345
-2024/11/11 04:22:27 No user found with email or username: testuser2345
-2024/11/11 04:22:27 New user registered with ID: 5
-2024/11/11 04:22:31 Received POST request for /api/login
-2024/11/11 04:22:31 Attempting to find user by email or username: testuser
-2024/11/11 04:22:31 User found: &{UserID:1 NickName:testuser DateOfBirth: Gender: FirstName: LastName: Email:testuser@example.com Password:$2a$10$WDqYhNEu1smKtrYMbytthuiOQtLmz/90N9qAY85gHVpUmvcZpojse Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2024/11/11 04:22:31 User retrieved: &{UserID:1 NickName:testuser DateOfBirth: Gender: FirstName: LastName: Email:testuser@example.com Password:$2a$10$WDqYhNEu1smKtrYMbytthuiOQtLmz/90N9qAY85gHVpUmvcZpojse Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2024/11/11 04:22:42 Received POST request for /api/groups/create
-2024/11/11 04:22:42 Group created with ID 1 by user 1
-2024/11/11 04:22:42 User 1 added as a member to group 1
-2024/11/11 04:23:29 Received POST request for /api/groups/invite
-2024/11/11 04:23:29 Attempting to invite user 2 to group 1 by inviter 1
-2024/11/11 04:23:29 Invitation sent successfully from 1 to 2 for group 1
-2024/11/11 04:23:53 Received POST request for /api/groups/invite/accept
-2024/11/11 04:23:53 User 2 attempting to accept invitation to group 1
-2024/11/11 04:23:53 User 2 successfully accepted invitation to join group 1
-2024/11/11 04:24:20 Received POST request for /api/groups/request
-2024/11/11 04:24:20 Requesting User ID: 1, Target Group ID: 1
-2024/11/11 04:24:20 Join request successfully submitted for user 1 to group 1
-2024/11/11 04:24:55 Received POST request for /api/groups/request/accept
-2024/11/11 04:24:55 Creator User ID (from session): 1, Accepting Join Request ID: 2 for Group ID: 1
-2024/11/11 04:24:55 Error adding user to group members: UNIQUE constraint failed: group_memberships.group_id, group_memberships.user_id
-2024/11/11 04:24:59 Received POST request for /api/groups/request/accept
-2024/11/11 04:24:59 Creator User ID (from session): 1, Accepting Join Request ID: 3 for Group ID: 1
-2024/11/11 04:24:59 Join request accepted for request ID 3 in group 1 by creator 1
-2024/11/11 04:32:14 Starting server on :8800
-2024/11/11 04:32:32 Received POST request for /api/groups/invite
-2024/11/11 04:32:32 Attempting to invite user 4 to group 1 by inviter 1
-2024/11/11 04:32:32 Invitation sent successfully from 1 to 4 for group 1
-2024/11/11 04:32:53 Received POST request for /api/groups/invite/reject
-2024/11/11 04:32:53 User 4 rejecting invitation to group 1
-2024/11/11 04:32:53 Invitation to group 1 rejected by user 4
-2024/11/11 04:33:26 Received POST request for /api/groups/request
-2024/11/11 04:33:26 Requesting User ID: 1, Target Group ID: 1
-2024/11/11 04:33:26 Join request successfully submitted for user 1 to group 1
-2024/11/11 04:33:49 Received POST request for /api/groups/request/reject
-2024/11/11 04:33:49 Creator User ID (from session): 1, Rejecting Join Request ID: 4 for Group ID: 1
-2024/11/11 04:33:49 Join request ID 4 rejected for group 1 by creator 1
-2024/11/11 19:36:36 Starting server on :8800
-2024/11/11 19:37:21 Received OPTIONS request for /api/login
-2024/11/11 19:37:21 Received POST request for /api/login
-2024/11/11 19:37:21 Attempting to find user by email or username: xx
-2024/11/11 19:37:21 No user found with email or username: xx
-2024/11/11 19:37:21 User not found for: xx
-2024/11/11 19:37:44 Received POST request for /api/register
-2024/11/11 19:37:44 Attempting to insert user: &{UserID:0 NickName:xx DateOfBirth:1990-11-12 Gender: FirstName:xx LastName:xx Email:xx@xx.xx Password:$2a$10$uZUZbXwD8UP1QEpLfTnpnO3EeJC27NwgJ3XuqKtBl6jnRU2W5JaiK Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2024/11/11 19:37:44 Attempting to find user by email or username: xx@xx.xx
-2024/11/11 19:37:44 No user found with email or username: xx@xx.xx
-2024/11/11 19:37:44 Attempting to find user by email or username: xx
-2024/11/11 19:37:44 No user found with email or username: xx
-2024/11/11 19:37:44 New user registered with ID: 6
-2024/11/11 19:37:52 Received OPTIONS request for /api/login
-2024/11/11 19:37:52 Received POST request for /api/login
-2024/11/11 19:37:52 Attempting to find user by email or username: xx
-2024/11/11 19:37:52 User found: &{UserID:6 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$uZUZbXwD8UP1QEpLfTnpnO3EeJC27NwgJ3XuqKtBl6jnRU2W5JaiK Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2024/11/11 19:37:52 User retrieved: &{UserID:6 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$uZUZbXwD8UP1QEpLfTnpnO3EeJC27NwgJ3XuqKtBl6jnRU2W5JaiK Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2024/11/11 19:37:52 WebSocket session validated for user: 6
-2024/11/11 19:37:52 Received GET request for /api/userlist
-2024/11/11 19:37:52 Received GET request for /api/posts
-2024/11/11 19:37:52 Received GET request for /api/posts
-2024/11/11 19:37:52 Received GET request for /api/userlist
-2024/11/11 19:37:52 WebSocket session validated for user: 6
-2024/11/11 19:38:11 WebSocket error: websocket: close 1005 (no status)
-2024/11/11 19:38:13 Received GET request for /api/userlist
-2024/11/11 19:38:13 WebSocket session validated for user: 6
-2024/11/11 19:38:13 Received GET request for /api/posts
-2024/11/11 19:38:13 Received GET request for /api/posts
-2024/11/11 19:38:13 WebSocket session validated for user: 6
-2024/11/11 19:38:13 Received GET request for /api/userlist
-2024/11/11 19:38:14 WebSocket error: websocket: close 1005 (no status)
-2024/11/11 19:38:14 Received GET request for /api/userlist
-2024/11/11 19:38:14 WebSocket session validated for user: 6
-2024/11/11 19:38:14 Received GET request for /api/userlist
-2024/11/11 19:38:14 WebSocket session validated for user: 6
-2024/11/11 19:38:32 Received OPTIONS request for /api/posts/create
-2024/11/11 19:38:32 Received POST request for /api/posts/create
-2024/11/11 19:38:32 WebSocket error: websocket: close 1005 (no status)
-2024/11/11 19:38:32 Received GET request for /api/userlist
-2024/11/11 19:38:32 WebSocket session validated for user: 6
-2024/11/11 19:38:32 Received GET request for /api/posts
-2024/11/11 19:38:32 Received GET request for /api/userlist
-2024/11/11 19:38:32 Received GET request for /api/posts
-2024/11/11 19:38:32 WebSocket session validated for user: 6
-2024/11/11 19:38:36 Received OPTIONS request for /api/posts/like
-2024/11/11 19:38:36 Received POST request for /api/posts/like
-2024/11/11 19:38:36 User 6 is attempting to like post 1
-2024/11/11 19:38:36 Received OPTIONS request for /api/posts/dislike
-2024/11/11 19:38:36 Received POST request for /api/posts/dislike
-2024/11/11 19:38:36 User 6 is attempting to dislike post 1
-2024/11/11 19:38:37 Received POST request for /api/posts/like
-2024/11/11 19:38:37 User 6 is attempting to like post 1
-2024/11/11 19:38:37 Received POST request for /api/posts/dislike
-2024/11/11 19:38:37 User 6 is attempting to dislike post 1
-2024/11/11 19:38:38 Received GET request for /api/comments
-2024/11/11 19:38:43 Received OPTIONS request for /api/comments/create
-2024/11/11 19:38:43 Received POST request for /api/comments/create
-2024/11/11 19:38:43 Received GET request for /api/comments
-2024/11/11 19:38:45 Received POST request for /api/comments/create
-2024/11/11 19:38:47 Received GET request for /api/comments
-2024/11/11 19:38:50 Received OPTIONS request for /api/comments/create
-2024/11/11 19:38:50 Received POST request for /api/comments/create
-2024/11/11 19:38:51 Received GET request for /api/comments
-2024/11/11 19:38:54 Received OPTIONS request for /api/comments/dislike
-2024/11/11 19:38:54 Received POST request for /api/comments/dislike
-2024/11/11 19:38:54 User 6 is attempting to dislike comment 3
-2024/11/11 19:38:55 Received POST request for /api/comments/dislike
-2024/11/11 19:38:55 User 6 is attempting to dislike comment 2
-2024/11/11 19:38:56 Received OPTIONS request for /api/comments/like
-2024/11/11 19:38:56 Received POST request for /api/comments/like
-2024/11/11 19:38:56 User 6 is attempting to like comment 3
-2024/11/11 19:38:57 Received POST request for /api/comments/like
-2024/11/11 19:38:57 User 6 is attempting to like comment 2
-2024/11/11 19:38:58 Received POST request for /api/comments/dislike
-2024/11/11 19:38:58 User 6 is attempting to dislike comment 1
-2024/11/11 19:39:04 Received OPTIONS request for /api/logout
-2024/11/11 19:39:04 Received POST request for /api/logout
-2024/11/11 19:39:04 Removing session: JDJhJDEwJDc5TEpBY1ZLTDBkT2RKWVZOY280WHViYkUyNTM5b0Flai45Q01zdzVsNUNHWFFCZWZyaTBh
-2024/11/11 19:39:04 Session removal affected 1 rows
-2024/11/11 19:39:04 WebSocket error: websocket: close 1005 (no status)
-2024/11/11 19:39:48 Received OPTIONS request for /api/login
-2024/11/11 19:39:48 Received POST request for /api/login
-2024/11/11 19:39:48 Attempting to find user by email or username: xx
-2024/11/11 19:39:48 User found: &{UserID:6 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$uZUZbXwD8UP1QEpLfTnpnO3EeJC27NwgJ3XuqKtBl6jnRU2W5JaiK Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2024/11/11 19:39:48 User retrieved: &{UserID:6 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$uZUZbXwD8UP1QEpLfTnpnO3EeJC27NwgJ3XuqKtBl6jnRU2W5JaiK Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2024/11/11 19:39:48 Received GET request for /api/userlist
-2024/11/11 19:39:48 Received GET request for /api/posts
-2024/11/11 19:39:48 Received GET request for /api/userlist
-2024/11/11 19:39:48 Received GET request for /api/posts
-2024/11/11 19:39:48 WebSocket session validated for user: 6
-2024/11/11 19:40:00 WebSocket error: websocket: close 1005 (no status)
-2024/11/11 19:40:01 Received GET request for /api/userlist
-2024/11/11 19:40:01 WebSocket session validated for user: 6
-2024/11/11 19:40:01 Received GET request for /api/posts
-2024/11/11 19:40:01 Received GET request for /api/userlist
-2024/11/11 19:40:01 Received GET request for /api/posts
-2024/11/11 19:40:01 WebSocket session validated for user: 6
-2024/11/11 19:41:33 WebSocket error: websocket: close 1005 (no status)
-2024/11/11 19:41:33 Received GET request for /api/userlist
-2024/11/11 19:41:33 WebSocket session validated for user: 6
-2024/11/11 19:41:33 Received GET request for /api/posts
-2024/11/11 19:41:33 WebSocket session validated for user: 6
-2024/11/11 19:41:33 Received GET request for /api/userlist
-2024/11/11 19:41:33 Received GET request for /api/posts
-2024/11/11 19:41:51 WebSocket error: websocket: close 1005 (no status)
-2024/11/11 19:41:51 Received GET request for /api/userlist
-2024/11/11 19:41:51 WebSocket session validated for user: 6
-2024/11/11 19:41:51 Received GET request for /api/userlist
-2024/11/11 19:41:51 Received GET request for /api/posts
-2024/11/11 19:41:51 Received GET request for /api/posts
-2024/11/11 19:41:51 WebSocket session validated for user: 6
-2024/11/11 19:41:54 WebSocket error: websocket: close 1005 (no status)
-2024/11/11 19:41:55 Received GET request for /api/userlist
-2024/11/11 19:41:55 Received GET request for /api/posts
-2024/11/11 19:41:55 WebSocket session validated for user: 6
-2024/11/11 19:41:55 Received GET request for /api/userlist
-2024/11/11 19:41:55 Received GET request for /api/posts
-2024/11/11 19:41:55 WebSocket session validated for user: 6
-2024/11/11 19:41:56 WebSocket error: websocket: close 1005 (no status)
-2024/11/11 19:41:59 Received GET request for /api/userlist
-2024/11/11 19:41:59 WebSocket session validated for user: 6
-2024/11/11 19:41:59 Received GET request for /api/posts
-2024/11/11 19:41:59 Received GET request for /api/userlist
-2024/11/11 19:41:59 WebSocket session validated for user: 6
-2024/11/11 19:41:59 Received GET request for /api/posts
-2024/11/11 19:42:00 WebSocket error: websocket: close 1005 (no status)
-2024/11/11 19:42:01 Received GET request for /api/userlist
-2024/11/11 19:42:01 WebSocket session validated for user: 6
-2024/11/11 19:42:01 Received GET request for /api/posts
-2024/11/11 19:42:01 Received GET request for /api/userlist
-2024/11/11 19:42:01 Received GET request for /api/posts
-2024/11/11 19:42:01 WebSocket session validated for user: 6
-2024/11/11 19:42:04 WebSocket error: websocket: close 1005 (no status)
-2024/11/11 19:42:05 Received GET request for /api/userlist
-2024/11/11 19:42:05 Received GET request for /api/posts
-2024/11/11 19:42:05 WebSocket session validated for user: 6
-2024/11/11 19:42:05 Received GET request for /api/userlist
-2024/11/11 19:42:05 Received GET request for /api/posts
-2024/11/11 19:42:05 WebSocket session validated for user: 6
-2024/11/11 19:42:20 WebSocket error: websocket: close 1005 (no status)
-2024/11/11 19:42:23 Received GET request for /api/userlist
-2024/11/11 19:42:23 WebSocket session validated for user: 6
-2024/11/11 19:42:23 Received GET request for /api/posts
-2024/11/11 19:42:23 Received GET request for /api/userlist
-2024/11/11 19:42:23 Received GET request for /api/posts
-2024/11/11 19:42:23 WebSocket session validated for user: 6
-2024/11/11 19:42:45 Received OPTIONS request for /api/logout
-2024/11/11 19:42:45 Received POST request for /api/logout
-2024/11/11 19:42:45 Removing session: JDJhJDEwJE42TWxkWDVwUTRoR3ROL3RLTjZhVS5uZmREcXMzdzBmaU8wdVY3TGcyQ3piWVNqdmd0Llp1
-2024/11/11 19:42:45 Session removal affected 1 rows
-2024/11/11 19:42:45 WebSocket error: websocket: close 1005 (no status)
-2024/11/11 19:43:36 Starting server on :8800
-2024/11/11 19:50:59 Received POST request for /api/register
-2024/11/11 19:50:59 Attempting to insert user: &{UserID:0 NickName:xx DateOfBirth:2001-11-01 Gender: FirstName:xx LastName:xx Email:xx@xx.xx Password:$2a$10$R9XgwUs8KYup6xSkmNTrJejktz54QHRXH47BpyMxLcp58B5Jve2kq Avatar: AboutMe:suiiiiiiii Status: LastMessageTimestamp: ProfileVisibility:}
-2024/11/11 19:50:59 Attempting to find user by email or username: xx@xx.xx
-2024/11/11 19:50:59 No user found with email or username: xx@xx.xx
-2024/11/11 19:50:59 Attempting to find user by email or username: xx
-2024/11/11 19:50:59 No user found with email or username: xx
-2024/11/11 19:50:59 New user registered with ID: 1
-2024/11/11 19:51:06 Received OPTIONS request for /api/login
-2024/11/11 19:51:06 Received POST request for /api/login
-2024/11/11 19:51:06 Attempting to find user by email or username: xx
-2024/11/11 19:51:06 User found: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$R9XgwUs8KYup6xSkmNTrJejktz54QHRXH47BpyMxLcp58B5Jve2kq Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2024/11/11 19:51:06 User retrieved: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$R9XgwUs8KYup6xSkmNTrJejktz54QHRXH47BpyMxLcp58B5Jve2kq Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2024/11/11 19:51:06 Password mismatch for user ID: 1
-2024/11/11 19:51:13 Received OPTIONS request for /api/login
-2024/11/11 19:51:13 Received POST request for /api/login
-2024/11/11 19:51:13 Attempting to find user by email or username: xx
-2024/11/11 19:51:13 User found: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$R9XgwUs8KYup6xSkmNTrJejktz54QHRXH47BpyMxLcp58B5Jve2kq Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2024/11/11 19:51:13 User retrieved: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$R9XgwUs8KYup6xSkmNTrJejktz54QHRXH47BpyMxLcp58B5Jve2kq Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2024/11/11 19:51:13 WebSocket session validated for user: 1
-2024/11/11 19:51:13 Received GET request for /api/posts
-2024/11/11 19:51:13 Received GET request for /api/userlist
-2024/11/11 19:51:13 Received GET request for /api/posts
-2024/11/11 19:51:13 Received GET request for /api/userlist
-2024/11/11 19:51:13 WebSocket session validated for user: 1
-2024/11/11 19:51:20 Received GET request for /api/userlist
-2024/11/11 19:51:20 Received GET request for /api/posts
-2024/11/11 19:51:20 Received GET request for /api/userlist
-2024/11/11 19:51:20 Received GET request for /api/posts
-2024/11/11 19:51:20 WebSocket session validated for user: 1
-2024/11/11 19:51:30 Session ID JDJhJDEwJDZYUU5qeloyc0NaZnJ0WlMyNGlEck9QMGhrbWxMNFVlUUc4VnpvUjdrWW11Slo0bVRkYnFL not found in database
-2024/11/11 19:51:30 Session validation error in WebSocket: invalid session
-2024/11/11 19:51:30 Received GET request for /api/userlist
-2024/11/11 19:51:30 Received GET request for /api/posts
-2024/11/11 19:51:30 Received GET request for /api/posts
-2024/11/11 19:51:30 Received GET request for /api/userlist
-2024/11/11 19:51:30 Session ID JDJhJDEwJDZYUU5qeloyc0NaZnJ0WlMyNGlEck9QMGhrbWxMNFVlUUc4VnpvUjdrWW11Slo0bVRkYnFL not found in database
-2024/11/11 19:51:30 Session validation error in WebSocket: invalid session
-2024/11/11 19:51:58 Received POST request for /api/register
-2024/11/11 19:51:58 Attempting to insert user: &{UserID:0 NickName:bb DateOfBirth:2002-02-22 Gender: FirstName:bb LastName:bb Email:elmajdyghassan00@gmail.com Password:$2a$10$ca/NxpcRhHOUvRkQCc1y..pG5pRHh1TwG5YbHQV2WZjhRTBefQ7ZW Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2024/11/11 19:51:58 Attempting to find user by email or username: elmajdyghassan00@gmail.com
-2024/11/11 19:51:58 No user found with email or username: elmajdyghassan00@gmail.com
-2024/11/11 19:51:58 Attempting to find user by email or username: bb
-2024/11/11 19:51:58 No user found with email or username: bb
-2024/11/11 19:51:58 New user registered with ID: 2
-2024/11/11 19:52:18 Received OPTIONS request for /api/login
-2024/11/11 19:52:18 Received POST request for /api/login
-2024/11/11 19:52:18 Attempting to find user by email or username: bb
-2024/11/11 19:52:18 User found: &{UserID:2 NickName:bb DateOfBirth: Gender: FirstName: LastName: Email:elmajdyghassan00@gmail.com Password:$2a$10$ca/NxpcRhHOUvRkQCc1y..pG5pRHh1TwG5YbHQV2WZjhRTBefQ7ZW Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2024/11/11 19:52:18 User retrieved: &{UserID:2 NickName:bb DateOfBirth: Gender: FirstName: LastName: Email:elmajdyghassan00@gmail.com Password:$2a$10$ca/NxpcRhHOUvRkQCc1y..pG5pRHh1TwG5YbHQV2WZjhRTBefQ7ZW Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2024/11/11 19:52:18 Received GET request for /api/userlist
-2024/11/11 19:52:18 Received GET request for /api/posts
-2024/11/11 19:52:18 Received GET request for /api/userlist
-2024/11/11 19:52:18 WebSocket session validated for user: 2
-2024/11/11 19:52:18 Received GET request for /api/posts
-2024/11/11 19:52:18 WebSocket session validated for user: 2
-2024/11/11 19:52:47 Received GET request for /api/userlist
-2024/11/11 19:52:47 WebSocket session validated for user: 1
-2024/11/11 19:52:47 Received GET request for /api/posts
-2024/11/11 19:52:47 WebSocket session validated for user: 1
-2024/11/11 19:52:47 Received GET request for /api/posts
-2024/11/11 19:52:47 Received GET request for /api/userlist
-2024/11/11 19:54:03 Received GET request for /api/userlist
-2024/11/11 19:54:03 Received GET request for /api/posts
-2024/11/11 19:54:03 Received GET request for /api/posts
-2024/11/11 19:54:03 Received GET request for /api/userlist
-2024/11/11 19:54:03 WebSocket session validated for user: 2
-2024/11/11 19:54:06 Received GET request for /api/userlist
-2024/11/11 19:54:06 WebSocket session validated for user: 1
-2024/11/11 19:54:06 Received GET request for /api/posts
-2024/11/11 19:54:06 Received GET request for /api/posts
-2024/11/11 19:54:06 Received GET request for /api/userlist
-2024/11/11 19:54:06 WebSocket session validated for user: 1
-2024/11/11 19:54:07 WebSocket session validated for user: 2
-2024/11/11 19:54:07 Received GET request for /api/userlist
-2024/11/11 19:54:07 Received GET request for /api/posts
-2024/11/11 19:54:07 Received GET request for /api/userlist
-2024/11/11 19:54:07 WebSocket session validated for user: 2
-2024/11/11 19:54:07 Received GET request for /api/posts
-2024/11/11 19:54:11 Received OPTIONS request for /api/logout
-2024/11/11 19:54:11 Received POST request for /api/logout
-2024/11/11 19:54:11 Removing session: JDJhJDEwJFZXRzJhQzJEM1d0SGtDZFNoWExKaC5OWHl5ZTFweHpSenhTeE43ZlBnNzVTR0ZMWElveTlP
-2024/11/11 19:54:11 Session removal affected 1 rows
-2024/11/11 19:54:11 WebSocket error: websocket: close 1005 (no status)
-2024/11/11 19:54:44 Starting server on :8800
-2024/11/11 19:56:30 Received POST request for /api/register
-2024/11/11 19:56:30 Attempting to insert user: &{UserID:0 NickName:xx DateOfBirth:2001-11-11 Gender: FirstName:xx LastName:xx Email:xx@xx.xx Password:$2a$10$znPejaej.ZBOzVq9KG9kBu8535SBjrX9oqNd0NIiFhr3jwlmKJqKe Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2024/11/11 19:56:30 Attempting to find user by email or username: xx@xx.xx
-2024/11/11 19:56:30 No user found with email or username: xx@xx.xx
-2024/11/11 19:56:30 Attempting to find user by email or username: xx
-2024/11/11 19:56:30 No user found with email or username: xx
-2024/11/11 19:56:30 New user registered with ID: 1
-2024/11/11 19:56:53 Received POST request for /api/register
-2024/11/11 19:56:53 Attempting to insert user: &{UserID:0 NickName:aa DateOfBirth:2002-02-22 Gender: FirstName:aa LastName:aa Email:aa@aa.aa Password:$2a$10$76IOENHIX0iI4As0uDIpxO5IwwjmgqQC6l.lyiBwMJNqV9nNYKZZ6 Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2024/11/11 19:56:53 Attempting to find user by email or username: aa@aa.aa
-2024/11/11 19:56:53 No user found with email or username: aa@aa.aa
-2024/11/11 19:56:53 Attempting to find user by email or username: aa
-2024/11/11 19:56:53 No user found with email or username: aa
-2024/11/11 19:56:53 New user registered with ID: 2
-2024/11/11 19:57:20 Received POST request for /api/register
-2024/11/11 19:57:20 Attempting to insert user: &{UserID:0 NickName:bb DateOfBirth:2011-11-11 Gender: FirstName:bb LastName:bb Email:bb@bb.bb Password:$2a$10$35QCwmy0cloqNjRVHXiNe.ylmwl6K1h0JNm07lnyS1NUR0AJuQIve Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2024/11/11 19:57:20 Attempting to find user by email or username: bb@bb.bb
-2024/11/11 19:57:20 No user found with email or username: bb@bb.bb
-2024/11/11 19:57:20 Attempting to find user by email or username: bb
-2024/11/11 19:57:20 No user found with email or username: bb
-2024/11/11 19:57:20 New user registered with ID: 3
-2024/11/11 20:01:34 Received POST request for /api/login
-2024/11/11 20:01:34 Attempting to find user by email or username: xx@xx.xx
-2024/11/11 20:01:34 User found: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$znPejaej.ZBOzVq9KG9kBu8535SBjrX9oqNd0NIiFhr3jwlmKJqKe Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2024/11/11 20:01:34 User retrieved: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$znPejaej.ZBOzVq9KG9kBu8535SBjrX9oqNd0NIiFhr3jwlmKJqKe Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2024/11/11 20:03:33 Received POST request for /api/groups/create
-2024/11/11 20:03:33 Group created with ID 1 by user 1
-2024/11/11 20:03:33 User 1 added as a member to group 1
-2024/11/11 20:06:19 Received POST request for /api/groups/posts/create
-2024/11/11 20:06:19 Error decoding group post data: json: cannot unmarshal string into Go struct field .groupId of type int
-2024/11/11 20:08:05 Received POST request for /api/groups/posts/create
-2024/11/11 20:08:05 New group post created: ID 1 in group 1 by user 1
-2024/11/11 20:09:58 Received POST request for /api/groups/comments/create
-2024/11/11 20:09:58 New group comment created: ID 1 on post 1 by user 1
-2024/11/11 20:11:04 Received GET request for /api/groups/posts
-2024/11/11 20:11:04 Fetched 1 posts for group 1
-2024/11/11 20:11:32 Received GET request for /api/groups/comments
-2024/11/11 20:11:32 Fetched 1 comments for post 1 in group 1
-2024/11/11 20:32:47 Starting server on :8800
-2024/11/11 20:34:34 Received POST request for /api/register
-2024/11/11 20:34:34 Attempting to insert user: &{UserID:0 NickName:xx DateOfBirth:2001-11-11 Gender: FirstName:xx LastName:xx Email:xx@xx.xx Password:$2a$10$hUQRnr574TedcTN/Khn4YelMKmGKqE.7WWd3y.dOyJyx6vvyxnf3q Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2024/11/11 20:34:34 Attempting to find user by email or username: xx@xx.xx
-2024/11/11 20:34:34 No user found with email or username: xx@xx.xx
-2024/11/11 20:34:34 Attempting to find user by email or username: xx
-2024/11/11 20:34:34 No user found with email or username: xx
-2024/11/11 20:34:34 New user registered with ID: 1
-2024/11/11 20:34:56 Received POST request for /api/register
-2024/11/11 20:34:56 Attempting to insert user: &{UserID:0 NickName:aa DateOfBirth:2002-02-22 Gender: FirstName:aa LastName:aa Email:aa@aa.aa Password:$2a$10$1018m1J1v/vBVtA4ADezKeZU95QYcknJj.cDe9mJQ3qrrzykcQPGe Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2024/11/11 20:34:56 Attempting to find user by email or username: aa@aa.aa
-2024/11/11 20:34:56 No user found with email or username: aa@aa.aa
-2024/11/11 20:34:56 Attempting to find user by email or username: aa
-2024/11/11 20:34:56 No user found with email or username: aa
-2024/11/11 20:34:56 New user registered with ID: 2
-2024/11/11 20:35:26 Received POST request for /api/register
-2024/11/11 20:35:26 Attempting to insert user: &{UserID:0 NickName:bb DateOfBirth:2003-03-22 Gender: FirstName:bb LastName:bb Email:bb@bb.bb Password:$2a$10$zpOHkQevNxAAcBp9uAMKUeMtvI/w8lqfoiJkKgDdLGjRmkDtSD76q Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2024/11/11 20:35:26 Attempting to find user by email or username: bb@bb.bb
-2024/11/11 20:35:26 No user found with email or username: bb@bb.bb
-2024/11/11 20:35:26 Attempting to find user by email or username: bb
-2024/11/11 20:35:26 No user found with email or username: bb
-2024/11/11 20:35:26 New user registered with ID: 3
-2024/11/11 20:36:37 Received GET request for /api/login
-2024/11/11 20:36:45 Received GET request for /api/login
-2024/11/11 20:36:57 Received POST request for /api/login
-2024/11/11 20:36:57 Attempting to find user by email or username: xx@xx.xx
-2024/11/11 20:36:57 User found: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$hUQRnr574TedcTN/Khn4YelMKmGKqE.7WWd3y.dOyJyx6vvyxnf3q Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2024/11/11 20:36:57 User retrieved: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$hUQRnr574TedcTN/Khn4YelMKmGKqE.7WWd3y.dOyJyx6vvyxnf3q Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2024/11/11 20:38:16 Received POST request for /api/groups/create
-2024/11/11 20:38:16 Group created with ID 1 by user 1
-2024/11/11 20:38:16 User 1 added as a member to group 1
-2024/11/11 20:39:26 Received POST request for /api/groups/events/create
-2024/11/11 20:39:26 New group event created: ID 1 in group 1 by user 1
-2024/11/11 20:39:49 Received GET request for /api/groups/events
-2024/11/11 20:39:49 Fetched 1 events for group 1
-2024/11/11 20:41:11 Received POST request for /api/groups/events/respond
-2024/11/11 20:41:11 Error saving event response: near "DUPLICATE": syntax error
-2024/11/11 20:41:42 Received POST request for /api/groups/events/respond
-2024/11/11 20:41:42 Error saving event response: near "DUPLICATE": syntax error
-2024/11/11 20:43:35 Received POST request for /api/groups/events/respond
-2024/11/11 20:43:35 Error saving event response: near "DUPLICATE": syntax error
-2024/11/11 20:50:23 Starting server on :8800
-2024/11/11 20:51:28 Received POST request for /api/register
-2024/11/11 20:51:28 Attempting to insert user: &{UserID:0 NickName:xx DateOfBirth:2001-11-11 Gender: FirstName:xx LastName:xx Email:xx@xx.xx Password:$2a$10$aNo/WvsTtAmq.y5Iijx4W.iXG/26D6muZM.ixN16X55XRg9McPjmy Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2024/11/11 20:51:28 Attempting to find user by email or username: xx@xx.xx
-2024/11/11 20:51:28 No user found with email or username: xx@xx.xx
-2024/11/11 20:51:28 Attempting to find user by email or username: xx
-2024/11/11 20:51:28 No user found with email or username: xx
-2024/11/11 20:51:28 New user registered with ID: 1
-2024/11/11 20:51:52 Received POST request for /api/register
-2024/11/11 20:51:52 Attempting to insert user: &{UserID:0 NickName:aa DateOfBirth:2002-11-22 Gender: FirstName:aa LastName:aa Email:aa@aa.aa Password:$2a$10$R9BtfZYuoNzrQGOWByfDP.n6EDUpODIFHlqJi1mKgU/UKst7P24s2 Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2024/11/11 20:51:52 Attempting to find user by email or username: aa@aa.aa
-2024/11/11 20:51:52 No user found with email or username: aa@aa.aa
-2024/11/11 20:51:52 Attempting to find user by email or username: aa
-2024/11/11 20:51:52 No user found with email or username: aa
-2024/11/11 20:51:52 New user registered with ID: 2
-2024/11/11 20:52:18 Received POST request for /api/login
-2024/11/11 20:52:18 Attempting to find user by email or username: xx@xx.xx
-2024/11/11 20:52:18 User found: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$aNo/WvsTtAmq.y5Iijx4W.iXG/26D6muZM.ixN16X55XRg9McPjmy Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2024/11/11 20:52:18 User retrieved: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$aNo/WvsTtAmq.y5Iijx4W.iXG/26D6muZM.ixN16X55XRg9McPjmy Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2024/11/11 20:52:49 Received POST request for /api/groups/events/create
-2024/11/11 20:52:49 User 1 attempted to create event in group 1 without membership
-2024/11/11 20:53:05 Received POST request for /api/groups/create
-2024/11/11 20:53:05 Group created with ID 1 by user 1
-2024/11/11 20:53:05 User 1 added as a member to group 1
-2024/11/11 20:53:10 Received POST request for /api/groups/events/create
-2024/11/11 20:53:10 New group event created: ID 1 in group 1 by user 1
-2024/11/11 20:53:31 Received POST request for /api/groups/events/respond
-2024/11/11 20:53:32 User 1 responded 'going' to event 1
-2024/11/11 20:53:55 Received POST request for /api/login
-2024/11/11 20:53:55 Attempting to find user by email or username: aa@aa.aa
-2024/11/11 20:53:55 User found: &{UserID:2 NickName:aa DateOfBirth: Gender: FirstName: LastName: Email:aa@aa.aa Password:$2a$10$R9BtfZYuoNzrQGOWByfDP.n6EDUpODIFHlqJi1mKgU/UKst7P24s2 Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2024/11/11 20:53:55 User retrieved: &{UserID:2 NickName:aa DateOfBirth: Gender: FirstName: LastName: Email:aa@aa.aa Password:$2a$10$R9BtfZYuoNzrQGOWByfDP.n6EDUpODIFHlqJi1mKgU/UKst7P24s2 Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2024/11/11 20:56:00 Received POST request for /api/groups/request
-2024/11/11 20:56:00 Requesting User ID: 2, Target Group ID: 1
-2024/11/11 20:56:00 Join request successfully submitted for user 2 to group 1
-2024/11/11 20:57:36 Received POST request for /api/groups/request/accept
-2024/11/11 20:57:36 Creator User ID (from session): 2, Accepting Join Request ID: 2 for Group ID: 1
-2024/11/11 20:57:36 User 2 is not the creator of group 1 or error occurred: <nil>
-2024/11/11 20:57:42 Received POST request for /api/groups/request/accept
-2024/11/11 20:57:42 Creator User ID (from session): 2, Accepting Join Request ID: 1 for Group ID: 1
-2024/11/11 20:57:42 User 2 is not the creator of group 1 or error occurred: <nil>
-2024/11/11 20:59:55 Received POST request for /api/login
-2024/11/11 20:59:55 Attempting to find user by email or username: xx@xx.xx
-2024/11/11 20:59:55 User found: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$aNo/WvsTtAmq.y5Iijx4W.iXG/26D6muZM.ixN16X55XRg9McPjmy Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2024/11/11 20:59:55 User retrieved: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$aNo/WvsTtAmq.y5Iijx4W.iXG/26D6muZM.ixN16X55XRg9McPjmy Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2024/11/11 21:00:04 Received POST request for /api/groups/request/accept
-2024/11/11 21:00:04 Creator User ID (from session): 1, Accepting Join Request ID: 1 for Group ID: 1
-2024/11/11 21:00:04 User 1 is already a member of group 1. Skipping addition.
-2024/11/11 21:00:13 Received POST request for /api/groups/request/accept
-2024/11/11 21:00:13 Creator User ID (from session): 1, Accepting Join Request ID: 2 for Group ID: 1
-2024/11/11 21:00:13 Join request accepted for request ID 2 in group 1 by creator 1
-2024/11/11 21:00:33 Received POST request for /api/login
-2024/11/11 21:00:33 Attempting to find user by email or username: aa@aa.aa
-2024/11/11 21:00:33 User found: &{UserID:2 NickName:aa DateOfBirth: Gender: FirstName: LastName: Email:aa@aa.aa Password:$2a$10$R9BtfZYuoNzrQGOWByfDP.n6EDUpODIFHlqJi1mKgU/UKst7P24s2 Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2024/11/11 21:00:33 User retrieved: &{UserID:2 NickName:aa DateOfBirth: Gender: FirstName: LastName: Email:aa@aa.aa Password:$2a$10$R9BtfZYuoNzrQGOWByfDP.n6EDUpODIFHlqJi1mKgU/UKst7P24s2 Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2024/11/11 21:01:08 Received POST request for /api/groups/events/respond
-2024/11/11 21:01:08 User 2 responded 'not_going' to event 1
-2024/11/11 21:01:21 Received GET request for /api/groups/events
-2024/11/11 21:01:21 Fetched 1 events for group 1
-2025/01/08 03:00:16 Starting server on :8800
-2025/01/08 03:05:15 Received POST request for /api/register
-2025/01/08 03:05:15 Attempting to insert user: &{UserID:0 NickName:mm DateOfBirth:2002-02-22 Gender: FirstName:mm LastName:mm Email:mm@mm.mm Password:$2a$10$6oZKMiTbypUqJHiYbLfcOOiaW2qF2/SN/1yB.9OpCniva9.qhB2Tu Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2025/01/08 03:05:15 Attempting to find user by email or username: mm@mm.mm
-2025/01/08 03:05:15 No user found with email or username: mm@mm.mm
-2025/01/08 03:05:15 Attempting to find user by email or username: mm
-2025/01/08 03:05:15 No user found with email or username: mm
-2025/01/08 03:05:15 New user registered with ID: 3
-2025/01/08 03:05:21 Received OPTIONS request for /api/login
-2025/01/08 03:05:21 Received POST request for /api/login
-2025/01/08 03:05:21 Attempting to find user by email or username: mm
-2025/01/08 03:05:21 User found: &{UserID:3 NickName:mm DateOfBirth: Gender: FirstName: LastName: Email:mm@mm.mm Password:$2a$10$6oZKMiTbypUqJHiYbLfcOOiaW2qF2/SN/1yB.9OpCniva9.qhB2Tu Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2025/01/08 03:05:21 User retrieved: &{UserID:3 NickName:mm DateOfBirth: Gender: FirstName: LastName: Email:mm@mm.mm Password:$2a$10$6oZKMiTbypUqJHiYbLfcOOiaW2qF2/SN/1yB.9OpCniva9.qhB2Tu Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2025/01/08 03:05:21 Received GET request for /api/userlist
-2025/01/08 03:05:21 Received GET request for /api/posts
-2025/01/08 03:05:21 WebSocket session validated for user: 3
-2025/01/08 03:05:21 Received GET request for /api/posts
-2025/01/08 03:05:21 Received GET request for /api/userlist
-2025/01/08 03:05:21 WebSocket session validated for user: 3
-2025/01/08 03:05:24 WebSocket error: websocket: close 1005 (no status)
-2025/01/08 03:05:24 Received GET request for /api/userlist
-2025/01/08 03:05:24 Received GET request for /api/userlist
-2025/01/08 03:05:24 WebSocket session validated for user: 3
-2025/01/08 03:05:38 Received OPTIONS request for /api/posts/create
-2025/01/08 03:05:38 Received POST request for /api/posts/create
-2025/01/08 03:05:38 WebSocket error: websocket: close 1005 (no status)
-2025/01/08 03:05:38 Received GET request for /api/userlist
-2025/01/08 03:05:38 Received GET request for /api/posts
-2025/01/08 03:05:38 WebSocket session validated for user: 3
-2025/01/08 03:05:38 Received GET request for /api/posts
-2025/01/08 03:05:38 Received GET request for /api/userlist
-2025/01/08 03:05:41 Received OPTIONS request for /api/posts/like
-2025/01/08 03:05:41 Received POST request for /api/posts/like
-2025/01/08 03:05:41 User 3 is attempting to like post 1
-2025/01/08 03:05:41 Received OPTIONS request for /api/posts/dislike
-2025/01/08 03:05:41 Received POST request for /api/posts/dislike
-2025/01/08 03:05:41 User 3 is attempting to dislike post 1
-2025/01/08 03:05:42 Received GET request for /api/comments
-2025/01/08 03:05:46 Received OPTIONS request for /api/comments/create
-2025/01/08 03:05:46 Received POST request for /api/comments/create
-2025/01/08 03:05:46 Received GET request for /api/comments
-2025/01/08 03:05:47 Received OPTIONS request for /api/comments/dislike
-2025/01/08 03:05:47 Received POST request for /api/comments/dislike
-2025/01/08 03:05:47 User 3 is attempting to dislike comment 1
-2025/01/08 03:05:47 Received OPTIONS request for /api/comments/like
-2025/01/08 03:05:47 Received POST request for /api/comments/like
-2025/01/08 03:05:47 User 3 is attempting to like comment 1
-2025/01/08 03:05:48 Received POST request for /api/comments/dislike
-2025/01/08 03:05:48 User 3 is attempting to dislike comment 1
-2025/01/08 03:05:52 WebSocket error: websocket: close 1005 (no status)
-2025/01/08 03:05:56 Received GET request for /api/userlist
-2025/01/08 03:05:56 Received GET request for /api/posts
-2025/01/08 03:05:56 WebSocket session validated for user: 3
-2025/01/08 03:05:56 Received GET request for /api/userlist
-2025/01/08 03:05:56 Received GET request for /api/posts
-2025/01/08 03:26:37 Starting server on :8800
-2025/01/08 03:29:10 Received POST request for /api/register
-2025/01/08 03:29:10 Attempting to insert user: &{UserID:0 NickName:qq DateOfBirth:22022-02-22 Gender: FirstName:qq LastName:qq Email:qq@qq.qq Password:$2a$10$ITiq/4.aLo90cjhjO77fde35f.YmOOOkOMFqc2xsCVlS9IEuC9Qgi Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2025/01/08 03:29:10 Attempting to find user by email or username: qq@qq.qq
-2025/01/08 03:29:10 No user found with email or username: qq@qq.qq
-2025/01/08 03:29:10 Attempting to find user by email or username: qq
-2025/01/08 03:29:10 No user found with email or username: qq
-2025/01/08 03:29:10 New user registered with ID: 4
-2025/01/08 03:30:15 Received OPTIONS request for /api/login
-2025/01/08 03:30:15 Received POST request for /api/login
-2025/01/08 03:30:15 Attempting to find user by email or username: 
-2025/01/08 03:30:15 No user found with email or username: 
-2025/01/08 03:30:15 User not found for: 
-2025/01/08 03:41:29 Received OPTIONS request for /api/login
-2025/01/08 03:41:29 Received POST request for /api/login
-2025/01/08 03:41:29 Attempting to find user by email or username: 
-2025/01/08 03:41:29 No user found with email or username: 
-2025/01/08 03:41:29 User not found for: 
-2025/01/09 00:27:30 Starting server on :8800
-2025/01/12 17:18:22 Starting server on :8800
-2025/01/12 22:45:50 Starting server on :8800
-2025/01/12 22:45:58 Starting server on :8800
-2025/01/12 22:50:56 Starting server on :8800
-2025/01/12 22:58:54 Received OPTIONS request for /api/login
-2025/01/12 22:58:54 Received POST request for /api/login
-2025/01/12 22:58:54 Attempting to find user by email or username: 
-2025/01/12 22:58:54 No user found with email or username: 
-2025/01/12 22:58:54 User not found for: 
-2025/01/12 23:01:47 Starting server on :8800
-2025/01/12 23:03:56 Starting server on :8800
-2025/01/12 23:05:29 Starting server on :8800
-2025/01/12 23:06:10 Starting server on :8800
-2025/01/12 23:06:29 Starting server on :8800
-2025/01/12 23:06:29 Failed to start server: listen tcp :8800: bind: address already in use
-2025/01/12 23:07:09 Starting server on :8800
-2025/01/12 23:07:13 Received GET request for /api/user
-2025/01/12 23:07:13 Session cookie not found
-2025/01/12 23:08:29 Starting server on :8800
-2025/01/12 23:08:33 Received GET request for /api/user
-2025/01/12 23:08:33 Session cookie not found
-2025/01/12 23:12:14 Received OPTIONS request for /api/login
-2025/01/12 23:12:14 Received POST request for /api/login
-2025/01/12 23:12:14 Attempting to find user by email or username: 
-2025/01/12 23:12:14 No user found with email or username: 
-2025/01/12 23:12:14 User not found for: 
-2025/01/12 23:12:19 Starting server on :8800
-2025/01/12 23:12:33 Received GET request for /api/user
-2025/01/12 23:12:33 Session cookie not found
-2025/01/12 23:12:42 Received OPTIONS request for /api/login
-2025/01/12 23:12:42 Received POST request for /api/login
-2025/01/12 23:12:42 Attempting to find user by email or username: 
-2025/01/12 23:12:42 No user found with email or username: 
-2025/01/12 23:12:42 User not found for: 
-2025/01/12 23:13:38 Starting server on :8800
-2025/01/12 23:13:53 Received OPTIONS request for /api/login
-2025/01/12 23:13:53 Received POST request for /api/login
-2025/01/12 23:13:53 Attempting to find user by email or username: 
-2025/01/12 23:13:53 No user found with email or username: 
-2025/01/12 23:13:53 User not found for: 
-2025/01/12 23:13:53 Received GET request for /api/user
-2025/01/12 23:13:53 Session cookie not found
-2025/01/12 23:13:53 Received GET request for /api/user
-2025/01/12 23:13:53 Session cookie not found
-2025/01/12 23:16:08 Starting server on :8800
-2025/01/12 23:16:19 Received OPTIONS request for /api/login
-2025/01/12 23:16:19 Received POST request for /api/login
-2025/01/12 23:16:19 Attempting to find user by email or username: xx@xx.xx
-2025/01/12 23:16:19 User found: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$aNo/WvsTtAmq.y5Iijx4W.iXG/26D6muZM.ixN16X55XRg9McPjmy Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2025/01/12 23:16:19 User retrieved: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$aNo/WvsTtAmq.y5Iijx4W.iXG/26D6muZM.ixN16X55XRg9McPjmy Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2025/01/12 23:16:19 Received GET request for /api/user
-2025/01/12 23:16:19 Received GET request for /api/user
-2025/01/12 23:16:19 Received GET request for /api/userlist
-2025/01/12 23:16:19 Received GET request for /api/userlist
-2025/01/12 23:16:28 Received GET request for /api/user
-2025/01/12 23:16:28 Received GET request for /api/userlist
-2025/01/12 23:19:51 Starting server on :8800
-2025/01/12 23:20:04 Received OPTIONS request for /api/login
-2025/01/12 23:20:04 Received POST request for /api/login
-2025/01/12 23:20:04 Attempting to find user by email or username: xx@xx.xx
-2025/01/12 23:20:04 User found: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$aNo/WvsTtAmq.y5Iijx4W.iXG/26D6muZM.ixN16X55XRg9McPjmy Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2025/01/12 23:20:04 User retrieved: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$aNo/WvsTtAmq.y5Iijx4W.iXG/26D6muZM.ixN16X55XRg9McPjmy Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2025/01/12 23:20:05 Received GET request for /api/user
-2025/01/12 23:20:05 Received GET request for /api/user
-2025/01/12 23:20:05 Received GET request for /api/userlist
-2025/01/12 23:20:05 Received GET request for /api/userlist
-2025/01/12 23:20:10 Received GET request for /api/messages
-2025/01/12 23:20:11 Received GET request for /api/messages
-2025/01/12 23:20:12 Received GET request for /api/messages
-2025/01/12 23:20:13 Received GET request for /api/messages
-2025/01/12 23:22:28 Received GET request for /api/user
-2025/01/12 23:22:28 Received GET request for /api/userlist
-2025/01/12 23:22:39 Received GET request for /api/user
-2025/01/12 23:22:39 Received GET request for /api/userlist
-2025/01/12 23:25:05 Starting server on :8800
-2025/01/12 23:25:59 Starting server on :8800
-2025/01/12 23:26:08 Received OPTIONS request for /api/login
-2025/01/12 23:26:08 Received POST request for /api/login
-2025/01/12 23:26:08 Attempting to find user by email or username: xx@xx.xx
-2025/01/12 23:26:08 User found: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$aNo/WvsTtAmq.y5Iijx4W.iXG/26D6muZM.ixN16X55XRg9McPjmy Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2025/01/12 23:26:08 User retrieved: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$aNo/WvsTtAmq.y5Iijx4W.iXG/26D6muZM.ixN16X55XRg9McPjmy Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2025/01/12 23:26:08 Received GET request for /api/user
-2025/01/12 23:26:08 Received GET request for /api/user
-2025/01/12 23:26:08 Received GET request for /api/userlist
-2025/01/12 23:26:08 Received GET request for /api/userlist
-2025/01/12 23:27:03 Received GET request for /api/user
-2025/01/12 23:27:03 Received GET request for /api/userlist
-2025/01/12 23:27:28 Received GET request for /api/user
-2025/01/12 23:27:28 Received GET request for /api/userlist
-2025/01/13 00:19:15 Received GET request for /api/user
-2025/01/13 00:19:15 Received GET request for /api/userlist
-2025/01/13 00:20:31 Received GET request for /api/messages
-2025/01/13 00:20:32 Received GET request for /api/messages
-2025/01/13 00:20:33 Received GET request for /api/messages
-2025/01/13 00:20:33 Received GET request for /api/messages
-2025/01/13 00:20:35 Received GET request for /api/messages
-2025/01/13 00:20:35 Received GET request for /api/messages
-2025/01/13 00:20:36 Received GET request for /api/messages
-2025/01/13 00:20:36 Received GET request for /api/messages
-2025/01/13 19:31:24 Starting server on :8800
-2025/01/13 19:31:35 Received OPTIONS request for /api/login
-2025/01/13 19:31:35 Received POST request for /api/login
-2025/01/13 19:31:35 Attempting to find user by email or username: 
-2025/01/13 19:31:35 No user found with email or username: 
-2025/01/13 19:31:35 User not found for: 
-2025/01/13 19:31:46 Received OPTIONS request for /api/login
-2025/01/13 19:31:46 Received POST request for /api/login
-2025/01/13 19:31:46 Attempting to find user by email or username: xx@xx.xx
-2025/01/13 19:31:46 User found: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$aNo/WvsTtAmq.y5Iijx4W.iXG/26D6muZM.ixN16X55XRg9McPjmy Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2025/01/13 19:31:46 User retrieved: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$aNo/WvsTtAmq.y5Iijx4W.iXG/26D6muZM.ixN16X55XRg9McPjmy Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2025/01/13 19:31:46 Received GET request for /api/user
-2025/01/13 19:31:46 Received GET request for /api/user
-2025/01/13 19:31:46 Received GET request for /api/userlist
-2025/01/13 19:31:46 Received GET request for /api/userlist
-2025/01/13 19:31:50 Received GET request for /api/messages
-2025/01/13 19:31:51 Received GET request for /api/messages
-2025/01/13 19:31:51 Received GET request for /api/messages
-2025/01/13 19:31:52 Received GET request for /api/messages
-2025/01/13 19:31:54 Received GET request for /api/messages
-2025/01/13 19:31:55 Received GET request for /api/messages
-2025/01/13 19:31:55 Received GET request for /api/messages
-2025/01/13 19:32:00 Received GET request for /api/messages
-2025/01/13 19:32:00 Received GET request for /api/messages
-2025/01/13 19:32:00 Received GET request for /api/messages
-2025/01/13 19:32:01 Received GET request for /api/messages
-2025/01/13 19:32:02 Received GET request for /api/messages
-2025/01/13 19:32:02 Received GET request for /api/messages
-2025/01/13 19:32:03 Received GET request for /api/messages
-2025/01/13 19:32:03 Received GET request for /api/messages
-2025/01/13 19:32:04 Received GET request for /api/messages
-2025/01/13 19:32:05 Received GET request for /api/messages
-2025/01/13 19:32:06 Received GET request for /api/messages
-2025/01/13 19:32:06 Received GET request for /api/messages
-2025/01/13 19:32:08 Received GET request for /api/messages
-2025/01/13 19:32:09 Received GET request for /api/messages
-2025/01/13 19:32:09 Received GET request for /api/messages
-2025/01/13 19:32:10 Received GET request for /api/messages
-2025/01/13 19:32:14 Received GET request for /api/messages
-2025/01/13 19:32:15 Received GET request for /api/messages
-2025/01/13 19:32:18 Received OPTIONS request for /api/messages/send
-2025/01/13 19:32:18 Received POST request for /api/messages/send
-2025/01/13 19:32:18 Received GET request for /api/messages
-2025/01/13 19:32:21 Received POST request for /api/messages/send
-2025/01/13 19:32:21 Received GET request for /api/messages
-2025/01/13 19:32:45 Received GET request for /api/user
-2025/01/13 19:32:45 Received GET request for /api/userlist
-2025/01/13 19:32:46 Received GET request for /api/messages
-2025/01/13 19:32:47 Received GET request for /api/messages
-2025/01/13 19:34:43 Received GET request for /api/user
-2025/01/13 19:34:43 Received GET request for /api/userlist
-2025/01/13 19:34:43 WebSocket session validated for user: 1
-2025/01/13 19:34:59 Received GET request for /api/user
-2025/01/13 19:34:59 Received GET request for /api/userlist
-2025/01/13 19:34:59 WebSocket session validated for user: 1
-2025/01/13 19:35:00 Received GET request for /api/messages
-2025/01/13 19:35:00 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:35:00 WebSocket session validated for user: 1
-2025/01/13 19:35:03 Attempting to create notification for message to receiverID 0
-2025/01/13 19:35:03 Creating notification: receiverID=0, senderID=1, message='aaaa'
-2025/01/13 19:35:03 Executing insert statement for notification
-2025/01/13 19:35:03 Rows affected: 1
-2025/01/13 19:35:03 Notification inserted successfully
-2025/01/13 19:35:03 Error updating chat log: near "DUPLICATE": syntax error
-2025/01/13 19:35:03 Error updating chat log: near "DUPLICATE": syntax error
-2025/01/13 19:41:05 Received GET request for /api/user
-2025/01/13 19:41:05 Received GET request for /api/userlist
-2025/01/13 19:41:05 WebSocket session validated for user: 1
-2025/01/13 19:41:06 Received GET request for /api/messages
-2025/01/13 19:41:06 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:41:06 WebSocket session validated for user: 1
-2025/01/13 19:41:12 Attempting to create notification for message to receiverID 2
-2025/01/13 19:41:12 Creating notification: receiverID=2, senderID=1, message='bbb'
-2025/01/13 19:41:12 Executing insert statement for notification
-2025/01/13 19:41:12 Rows affected: 1
-2025/01/13 19:41:12 Notification inserted successfully
-2025/01/13 19:41:12 Error updating chat log: near "DUPLICATE": syntax error
-2025/01/13 19:41:12 Error updating chat log: near "DUPLICATE": syntax error
-2025/01/13 19:42:27 Received GET request for /api/user
-2025/01/13 19:42:27 Received GET request for /api/userlist
-2025/01/13 19:42:27 WebSocket session validated for user: 1
-2025/01/13 19:42:28 Received GET request for /api/messages
-2025/01/13 19:42:28 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:42:28 WebSocket session validated for user: 1
-2025/01/13 19:42:32 Attempting to create notification for message to receiverID 2
-2025/01/13 19:42:32 Creating notification: receiverID=2, senderID=1, message='ccc'
-2025/01/13 19:42:32 Executing insert statement for notification
-2025/01/13 19:42:32 Rows affected: 1
-2025/01/13 19:42:32 Notification inserted successfully
-2025/01/13 19:42:32 Error updating chat log: near "DUPLICATE": syntax error
-2025/01/13 19:42:32 Error updating chat log: near "DUPLICATE": syntax error
-2025/01/13 19:42:47 Received OPTIONS request for /api/login
-2025/01/13 19:42:47 Received POST request for /api/login
-2025/01/13 19:42:47 Attempting to find user by email or username: aa@aa.aa
-2025/01/13 19:42:47 User found: &{UserID:2 NickName:aa DateOfBirth: Gender: FirstName: LastName: Email:aa@aa.aa Password:$2a$10$R9BtfZYuoNzrQGOWByfDP.n6EDUpODIFHlqJi1mKgU/UKst7P24s2 Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2025/01/13 19:42:47 User retrieved: &{UserID:2 NickName:aa DateOfBirth: Gender: FirstName: LastName: Email:aa@aa.aa Password:$2a$10$R9BtfZYuoNzrQGOWByfDP.n6EDUpODIFHlqJi1mKgU/UKst7P24s2 Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2025/01/13 19:42:47 Received GET request for /api/user
-2025/01/13 19:42:47 Received GET request for /api/user
-2025/01/13 19:42:47 Received GET request for /api/userlist
-2025/01/13 19:42:47 WebSocket session validated for user: 2
-2025/01/13 19:42:47 Received GET request for /api/userlist
-2025/01/13 19:42:50 Received GET request for /api/messages
-2025/01/13 19:42:50 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:42:50 WebSocket session validated for user: 2
-2025/01/13 19:45:17 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:45:17 Received GET request for /api/messages
-2025/01/13 19:45:17 WebSocket session validated for user: 2
-2025/01/13 19:45:18 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:45:18 Received GET request for /api/messages
-2025/01/13 19:45:18 WebSocket session validated for user: 2
-2025/01/13 19:45:18 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:45:18 Received GET request for /api/messages
-2025/01/13 19:45:18 WebSocket session validated for user: 2
-2025/01/13 19:45:20 Received GET request for /api/user
-2025/01/13 19:45:20 Received GET request for /api/userlist
-2025/01/13 19:45:20 WebSocket session validated for user: 2
-2025/01/13 19:45:20 Received GET request for /api/messages
-2025/01/13 19:45:20 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:45:20 WebSocket session validated for user: 2
-2025/01/13 19:45:22 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:45:22 Received GET request for /api/messages
-2025/01/13 19:45:22 WebSocket session validated for user: 2
-2025/01/13 19:45:23 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:45:23 Received GET request for /api/messages
-2025/01/13 19:45:23 WebSocket session validated for user: 2
-2025/01/13 19:45:31 Received GET request for /api/user
-2025/01/13 19:45:31 Received GET request for /api/userlist
-2025/01/13 19:45:31 WebSocket session validated for user: 1
-2025/01/13 19:45:32 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:45:32 Received GET request for /api/messages
-2025/01/13 19:45:32 WebSocket session validated for user: 1
-2025/01/13 19:45:32 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:45:32 Received GET request for /api/messages
-2025/01/13 19:45:32 WebSocket session validated for user: 1
-2025/01/13 19:45:33 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:45:33 Received GET request for /api/messages
-2025/01/13 19:45:33 WebSocket session validated for user: 1
-2025/01/13 19:45:40 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:45:40 Received GET request for /api/messages
-2025/01/13 19:45:40 WebSocket session validated for user: 2
-2025/01/13 19:45:42 Attempting to create notification for message to receiverID 1
-2025/01/13 19:45:42 Creating notification: receiverID=1, senderID=2, message='hi'
-2025/01/13 19:45:42 Executing insert statement for notification
-2025/01/13 19:45:42 Rows affected: 1
-2025/01/13 19:45:42 Notification inserted successfully
-2025/01/13 19:45:42 Error updating chat log: near "DUPLICATE": syntax error
-2025/01/13 19:45:42 Error updating chat log: near "DUPLICATE": syntax error
-2025/01/13 19:45:47 Received GET request for /api/user
-2025/01/13 19:45:47 Received GET request for /api/userlist
-2025/01/13 19:45:47 WebSocket session validated for user: 1
-2025/01/13 19:45:48 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:45:48 Received GET request for /api/messages
-2025/01/13 19:45:48 WebSocket session validated for user: 1
-2025/01/13 19:45:48 Received GET request for /api/messages
-2025/01/13 19:45:48 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:45:48 WebSocket session validated for user: 1
-2025/01/13 19:45:51 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:45:51 Received GET request for /api/messages
-2025/01/13 19:45:51 WebSocket session validated for user: 2
-2025/01/13 19:45:51 Received GET request for /api/messages
-2025/01/13 19:45:51 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:45:51 WebSocket session validated for user: 2
-2025/01/13 19:45:52 Received GET request for /api/messages
-2025/01/13 19:45:52 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:45:52 Received GET request for /api/messages
-2025/01/13 19:45:52 WebSocket session validated for user: 2
-2025/01/13 19:45:53 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:45:53 Received GET request for /api/messages
-2025/01/13 19:45:53 WebSocket session validated for user: 2
-2025/01/13 19:45:53 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:45:53 Received GET request for /api/messages
-2025/01/13 19:45:53 WebSocket session validated for user: 2
-2025/01/13 19:45:54 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:45:54 Received GET request for /api/messages
-2025/01/13 19:45:54 WebSocket session validated for user: 2
-2025/01/13 19:45:54 Received GET request for /api/messages
-2025/01/13 19:45:54 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:45:54 WebSocket session validated for user: 2
-2025/01/13 19:45:56 Received GET request for /api/user
-2025/01/13 19:45:56 Received GET request for /api/userlist
-2025/01/13 19:45:56 WebSocket session validated for user: 2
-2025/01/13 19:45:56 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:45:56 Received GET request for /api/messages
-2025/01/13 19:45:56 WebSocket session validated for user: 2
-2025/01/13 19:45:57 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:45:57 Received GET request for /api/messages
-2025/01/13 19:45:57 WebSocket session validated for user: 2
-2025/01/13 19:45:57 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:45:57 Received GET request for /api/messages
-2025/01/13 19:45:57 WebSocket session validated for user: 2
-2025/01/13 19:47:05 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:47:05 Received GET request for /api/user
-2025/01/13 19:47:05 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:47:05 Received GET request for /api/userlist
-2025/01/13 19:47:05 WebSocket session validated for user: 1
-2025/01/13 19:47:05 Received GET request for /api/user
-2025/01/13 19:47:05 Received GET request for /api/userlist
-2025/01/13 19:47:05 WebSocket session validated for user: 2
-2025/01/13 19:50:11 Starting server on :8800
-2025/01/13 19:50:20 Received OPTIONS request for /api/login
-2025/01/13 19:50:20 Received POST request for /api/login
-2025/01/13 19:50:20 Attempting to find user by email or username: xx@xx.xx
-2025/01/13 19:50:20 User found: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$aNo/WvsTtAmq.y5Iijx4W.iXG/26D6muZM.ixN16X55XRg9McPjmy Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2025/01/13 19:50:20 User retrieved: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$aNo/WvsTtAmq.y5Iijx4W.iXG/26D6muZM.ixN16X55XRg9McPjmy Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2025/01/13 19:50:21 Received GET request for /api/user
-2025/01/13 19:50:21 Received GET request for /api/user
-2025/01/13 19:50:21 Received GET request for /api/userlist
-2025/01/13 19:50:21 WebSocket session validated for user: 1
-2025/01/13 19:50:21 Received GET request for /api/userlist
-2025/01/13 19:50:22 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:50:22 Received GET request for /api/messages
-2025/01/13 19:50:22 WebSocket session validated for user: 1
-2025/01/13 19:50:22 Received GET request for /api/messages
-2025/01/13 19:50:23 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:50:23 Received GET request for /api/messages
-2025/01/13 19:50:23 WebSocket session validated for user: 1
-2025/01/13 19:50:23 Received GET request for /api/messages
-2025/01/13 19:50:24 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:50:24 Received GET request for /api/messages
-2025/01/13 19:50:24 WebSocket session validated for user: 1
-2025/01/13 19:50:24 Received GET request for /api/messages
-2025/01/13 19:50:24 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:50:24 Received GET request for /api/messages
-2025/01/13 19:50:24 WebSocket session validated for user: 1
-2025/01/13 19:50:24 Received GET request for /api/messages
-2025/01/13 19:50:25 Received GET request for /api/messages
-2025/01/13 19:50:25 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:50:25 WebSocket session validated for user: 1
-2025/01/13 19:50:25 Received GET request for /api/messages
-2025/01/13 19:50:25 Received GET request for /api/messages
-2025/01/13 19:50:25 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:50:25 WebSocket session validated for user: 1
-2025/01/13 19:50:25 Received GET request for /api/messages
-2025/01/13 19:50:25 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:50:25 Received GET request for /api/messages
-2025/01/13 19:50:25 Received GET request for /api/messages
-2025/01/13 19:50:25 WebSocket session validated for user: 1
-2025/01/13 19:50:26 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:50:26 Received GET request for /api/messages
-2025/01/13 19:50:26 WebSocket session validated for user: 1
-2025/01/13 19:50:26 Received GET request for /api/messages
-2025/01/13 19:50:27 Received GET request for /api/messages
-2025/01/13 19:50:29 Attempting to create notification for message to receiverID 2
-2025/01/13 19:50:29 Creating notification: receiverID=2, senderID=1, message='wow'
-2025/01/13 19:50:29 Executing insert statement for notification
-2025/01/13 19:50:29 Rows affected: 1
-2025/01/13 19:50:29 Notification inserted successfully
-2025/01/13 19:50:29 Error updating chat log: near "DUPLICATE": syntax error
-2025/01/13 19:50:29 Error updating chat log: near "DUPLICATE": syntax error
-2025/01/13 19:50:32 Received GET request for /api/user
-2025/01/13 19:50:32 Received GET request for /api/userlist
-2025/01/13 19:50:32 WebSocket session validated for user: 2
-2025/01/13 19:50:33 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:50:33 Received GET request for /api/messages
-2025/01/13 19:50:33 WebSocket session validated for user: 2
-2025/01/13 19:50:33 Received GET request for /api/messages
-2025/01/13 19:52:12 Received GET request for /api/user
-2025/01/13 19:52:12 Received GET request for /api/userlist
-2025/01/13 19:52:12 WebSocket session validated for user: 1
-2025/01/13 19:52:14 Received GET request for /api/messages
-2025/01/13 19:52:14 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:52:14 Received GET request for /api/messages
-2025/01/13 19:52:14 WebSocket session validated for user: 1
-2025/01/13 19:52:14 Received GET request for /api/messages
-2025/01/13 19:52:14 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:52:14 WebSocket session validated for user: 1
-2025/01/13 19:52:14 Received GET request for /api/messages
-2025/01/13 19:52:15 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:52:15 Received GET request for /api/messages
-2025/01/13 19:52:15 WebSocket session validated for user: 1
-2025/01/13 19:52:15 Received GET request for /api/messages
-2025/01/13 19:52:15 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:52:15 Received GET request for /api/messages
-2025/01/13 19:52:15 WebSocket session validated for user: 1
-2025/01/13 19:52:15 Received GET request for /api/messages
-2025/01/13 19:52:16 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:52:16 Received GET request for /api/messages
-2025/01/13 19:52:16 WebSocket session validated for user: 1
-2025/01/13 19:52:16 Received GET request for /api/messages
-2025/01/13 19:52:16 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:52:16 Received GET request for /api/messages
-2025/01/13 19:52:16 WebSocket session validated for user: 1
-2025/01/13 19:52:16 Received GET request for /api/messages
-2025/01/13 19:52:16 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:52:16 Received GET request for /api/messages
-2025/01/13 19:52:16 WebSocket session validated for user: 1
-2025/01/13 19:52:16 Received GET request for /api/messages
-2025/01/13 19:52:19 Attempting to create notification for message to receiverID 2
-2025/01/13 19:52:19 Creating notification: receiverID=2, senderID=1, message='hi'
-2025/01/13 19:52:19 Executing insert statement for notification
-2025/01/13 19:52:19 Rows affected: 1
-2025/01/13 19:52:19 Notification inserted successfully
-2025/01/13 19:52:19 Error updating chat log: near "DUPLICATE": syntax error
-2025/01/13 19:52:19 Error updating chat log: near "DUPLICATE": syntax error
-2025/01/13 19:52:21 Received GET request for /api/user
-2025/01/13 19:52:21 Received GET request for /api/userlist
-2025/01/13 19:52:21 WebSocket session validated for user: 2
-2025/01/13 19:52:23 Received GET request for /api/messages
-2025/01/13 19:52:23 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:52:23 WebSocket session validated for user: 2
-2025/01/13 19:52:23 Received GET request for /api/messages
-2025/01/13 19:52:23 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:52:23 Received GET request for /api/messages
-2025/01/13 19:52:23 WebSocket session validated for user: 2
-2025/01/13 19:52:23 Received GET request for /api/messages
-2025/01/13 19:55:48 Starting server on :8800
-2025/01/13 19:56:12 Received OPTIONS request for /api/login
-2025/01/13 19:56:12 Received POST request for /api/login
-2025/01/13 19:56:12 Attempting to find user by email or username: xx@xx.xx
-2025/01/13 19:56:12 User found: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$aNo/WvsTtAmq.y5Iijx4W.iXG/26D6muZM.ixN16X55XRg9McPjmy Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2025/01/13 19:56:12 User retrieved: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$aNo/WvsTtAmq.y5Iijx4W.iXG/26D6muZM.ixN16X55XRg9McPjmy Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2025/01/13 19:56:12 Received GET request for /api/user
-2025/01/13 19:56:12 Received GET request for /api/user
-2025/01/13 19:56:12 Received GET request for /api/userlist
-2025/01/13 19:56:12 WebSocket session validated for user: 1
-2025/01/13 19:56:12 Received GET request for /api/userlist
-2025/01/13 19:56:13 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:56:13 Received GET request for /api/messages
-2025/01/13 19:56:13 WebSocket session validated for user: 1
-2025/01/13 19:56:13 Received GET request for /api/messages
-2025/01/13 19:56:14 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 19:56:14 Received GET request for /api/messages
-2025/01/13 19:56:14 WebSocket session validated for user: 1
-2025/01/13 19:56:14 Received GET request for /api/messages
-2025/01/13 20:20:03 Received GET request for /api/user
-2025/01/13 20:20:03 Received GET request for /api/userlist
-2025/01/13 20:20:03 WebSocket session validated for user: 2
-2025/01/13 20:20:04 Received GET request for /api/messages
-2025/01/13 20:20:04 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 20:20:04 WebSocket session validated for user: 2
-2025/01/13 20:20:04 Received GET request for /api/messages
-2025/01/13 20:20:05 Received GET request for /api/messages
-2025/01/13 20:20:05 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 20:20:05 Received GET request for /api/messages
-2025/01/13 20:20:05 WebSocket session validated for user: 2
-2025/01/13 20:20:05 Received GET request for /api/messages
-2025/01/13 20:20:06 Received GET request for /api/messages
-2025/01/13 20:20:06 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 20:20:06 WebSocket session validated for user: 2
-2025/01/13 20:20:06 Received GET request for /api/messages
-2025/01/13 20:20:07 Received GET request for /api/messages
-2025/01/13 20:20:07 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 20:20:07 Received GET request for /api/messages
-2025/01/13 20:20:07 WebSocket session validated for user: 2
-2025/01/13 20:20:07 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 20:20:07 Received GET request for /api/messages
-2025/01/13 20:20:07 WebSocket session validated for user: 2
-2025/01/13 20:20:07 Received GET request for /api/messages
-2025/01/13 20:20:08 Received GET request for /api/messages
-2025/01/13 20:20:08 WebSocket error: websocket: close 1005 (no status)
-2025/01/13 20:20:08 WebSocket session validated for user: 2
-2025/01/13 20:20:08 Received GET request for /api/messages
+2025/01/13 22:44:15 Received OPTIONS request for /api/login
+2025/01/13 22:44:15 Received POST request for /api/login
+2025/01/13 22:44:15 Attempting to find user by email or username: xx@xx.xx
+2025/01/13 22:44:15 User found: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$aNo/WvsTtAmq.y5Iijx4W.iXG/26D6muZM.ixN16X55XRg9McPjmy Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/13 22:44:15 User retrieved: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$aNo/WvsTtAmq.y5Iijx4W.iXG/26D6muZM.ixN16X55XRg9McPjmy Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/13 22:44:16 Received GET request for /api/user
+2025/01/13 22:44:16 Received GET request for /api/user
+2025/01/13 22:44:16 Received GET request for /api/userlist
+2025/01/13 22:44:16 WebSocket session validated for user: 1
+2025/01/13 22:44:16 Received GET request for /api/userlist
+2025/01/13 22:44:18 Received GET request for /api/messages
+2025/01/13 22:44:18 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 22:44:18 Received GET request for /api/messages
+2025/01/13 22:44:18 WebSocket session validated for user: 1
+2025/01/13 22:44:18 Received GET request for /api/messages
+2025/01/13 22:44:18 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 22:44:18 WebSocket session validated for user: 1
+2025/01/13 22:44:18 Received GET request for /api/messages
+2025/01/13 22:44:19 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 22:44:19 Received GET request for /api/messages
+2025/01/13 22:44:19 WebSocket session validated for user: 1
+2025/01/13 22:44:19 Received GET request for /api/messages
+2025/01/13 22:44:23 Attempting to create notification for message to receiverID 2
+2025/01/13 22:44:23 Creating notification: receiverID=2, senderID=1, message='😀'
+2025/01/13 22:44:23 Executing insert statement for notification
+2025/01/13 22:44:23 Rows affected: 1
+2025/01/13 22:44:23 Notification inserted successfully
+2025/01/13 22:44:23 Error updating chat log: near "DUPLICATE": syntax error
+2025/01/13 22:44:23 Error updating chat log: near "DUPLICATE": syntax error
+2025/01/13 22:44:29 Received GET request for /api/user
+2025/01/13 22:44:29 Session ID JDJhJDEwJEVFOXVRb0VBTlJrWFdudU9RU3pkcmUwNndQcmppRWNSb3pCQ2Y2a0kyMGh5VkphODFDNHdT not found in database
+2025/01/13 22:44:29 Received GET request for /api/user
+2025/01/13 22:44:29 Session ID JDJhJDEwJEVFOXVRb0VBTlJrWFdudU9RU3pkcmUwNndQcmppRWNSb3pCQ2Y2a0kyMGh5VkphODFDNHdT not found in database
+2025/01/13 22:44:35 Received OPTIONS request for /api/login
+2025/01/13 22:44:35 Received POST request for /api/login
+2025/01/13 22:44:35 Attempting to find user by email or username: aa@aa.aa
+2025/01/13 22:44:35 User found: &{UserID:2 NickName:aa DateOfBirth: Gender: FirstName: LastName: Email:aa@aa.aa Password:$2a$10$R9BtfZYuoNzrQGOWByfDP.n6EDUpODIFHlqJi1mKgU/UKst7P24s2 Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/13 22:44:35 User retrieved: &{UserID:2 NickName:aa DateOfBirth: Gender: FirstName: LastName: Email:aa@aa.aa Password:$2a$10$R9BtfZYuoNzrQGOWByfDP.n6EDUpODIFHlqJi1mKgU/UKst7P24s2 Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/13 22:44:35 Received GET request for /api/user
+2025/01/13 22:44:35 Received GET request for /api/user
+2025/01/13 22:44:35 Received GET request for /api/userlist
+2025/01/13 22:44:35 WebSocket session validated for user: 2
+2025/01/13 22:44:35 Received GET request for /api/userlist
+2025/01/13 22:44:38 Received GET request for /api/messages
+2025/01/13 22:44:38 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 22:44:38 Received GET request for /api/messages
+2025/01/13 22:44:38 WebSocket session validated for user: 2
+2025/01/13 22:44:46 Attempting to create notification for message to receiverID 2
+2025/01/13 22:44:46 Creating notification: receiverID=2, senderID=1, message='😐'
+2025/01/13 22:44:46 Executing insert statement for notification
+2025/01/13 22:44:46 Rows affected: 1
+2025/01/13 22:44:46 Notification inserted successfully
+2025/01/13 22:44:46 Error updating chat log: near "DUPLICATE": syntax error
+2025/01/13 22:44:46 Error updating chat log: near "DUPLICATE": syntax error
+2025/01/13 22:58:57 Starting server on :8800
+2025/01/13 23:00:15 Received OPTIONS request for /api/login
+2025/01/13 23:00:15 Received POST request for /api/login
+2025/01/13 23:00:15 Attempting to find user by email or username: xx@xx.xx
+2025/01/13 23:00:15 User found: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$aNo/WvsTtAmq.y5Iijx4W.iXG/26D6muZM.ixN16X55XRg9McPjmy Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/13 23:00:15 User retrieved: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$aNo/WvsTtAmq.y5Iijx4W.iXG/26D6muZM.ixN16X55XRg9McPjmy Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/13 23:00:15 Received GET request for /api/user
+2025/01/13 23:00:15 Received GET request for /api/user
+2025/01/13 23:00:15 Received GET request for /api/userlist
+2025/01/13 23:00:15 WebSocket session validated for user: 1
+2025/01/13 23:00:15 Received GET request for /api/userlist
+2025/01/13 23:26:58 Received OPTIONS request for /api/login
+2025/01/13 23:26:58 Received POST request for /api/login
+2025/01/13 23:26:58 Attempting to find user by email or username: qq@qq.qq
+2025/01/13 23:26:58 User found: &{UserID:4 NickName:qq DateOfBirth: Gender: FirstName: LastName: Email:qq@qq.qq Password:$2a$10$ITiq/4.aLo90cjhjO77fde35f.YmOOOkOMFqc2xsCVlS9IEuC9Qgi Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/13 23:26:58 User retrieved: &{UserID:4 NickName:qq DateOfBirth: Gender: FirstName: LastName: Email:qq@qq.qq Password:$2a$10$ITiq/4.aLo90cjhjO77fde35f.YmOOOkOMFqc2xsCVlS9IEuC9Qgi Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/13 23:26:58 Received GET request for /api/user
+2025/01/13 23:26:58 Received GET request for /api/user
+2025/01/13 23:26:58 Received GET request for /api/userlist
+2025/01/13 23:26:58 Received GET request for /api/userlist
+2025/01/13 23:26:58 WebSocket session validated for user: 4
+2025/01/13 23:28:32 Received GET request for /api/user
+2025/01/13 23:28:32 Received GET request for /api/user
+2025/01/13 23:28:32 Received GET request for /api/userlist
+2025/01/13 23:28:32 Received GET request for /api/userlist
+2025/01/13 23:28:32 WebSocket session validated for user: 4
+2025/01/13 23:28:44 Received OPTIONS request for /api/login
+2025/01/13 23:28:44 Received POST request for /api/login
+2025/01/13 23:28:44 Attempting to find user by email or username: qq@qq.qq
+2025/01/13 23:28:44 User found: &{UserID:4 NickName:qq DateOfBirth: Gender: FirstName: LastName: Email:qq@qq.qq Password:$2a$10$ITiq/4.aLo90cjhjO77fde35f.YmOOOkOMFqc2xsCVlS9IEuC9Qgi Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/13 23:28:44 User retrieved: &{UserID:4 NickName:qq DateOfBirth: Gender: FirstName: LastName: Email:qq@qq.qq Password:$2a$10$ITiq/4.aLo90cjhjO77fde35f.YmOOOkOMFqc2xsCVlS9IEuC9Qgi Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/13 23:28:46 Received GET request for /api/user
+2025/01/13 23:28:46 Received GET request for /api/user
+2025/01/13 23:28:46 Received GET request for /api/userlist
+2025/01/13 23:28:46 Received GET request for /api/userlist
+2025/01/13 23:28:46 WebSocket session validated for user: 4
+2025/01/13 23:28:47 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 23:29:51 Received OPTIONS request for /api/login
+2025/01/13 23:29:51 Received POST request for /api/login
+2025/01/13 23:29:51 Attempting to find user by email or username: qq@qq.qq
+2025/01/13 23:29:51 User found: &{UserID:4 NickName:qq DateOfBirth: Gender: FirstName: LastName: Email:qq@qq.qq Password:$2a$10$ITiq/4.aLo90cjhjO77fde35f.YmOOOkOMFqc2xsCVlS9IEuC9Qgi Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/13 23:29:51 User retrieved: &{UserID:4 NickName:qq DateOfBirth: Gender: FirstName: LastName: Email:qq@qq.qq Password:$2a$10$ITiq/4.aLo90cjhjO77fde35f.YmOOOkOMFqc2xsCVlS9IEuC9Qgi Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/13 23:30:00 Received GET request for /api/user
+2025/01/13 23:30:00 Received GET request for /api/user
+2025/01/13 23:30:00 Received GET request for /api/userlist
+2025/01/13 23:30:00 Received GET request for /api/userlist
+2025/01/13 23:30:00 WebSocket session validated for user: 4
+2025/01/13 23:30:02 WebSocket error: websocket: close 1005 (no status)
+2025/01/13 23:30:06 Received GET request for /api/user
+2025/01/13 23:30:06 Received GET request for /api/user
+2025/01/13 23:30:06 Received GET request for /api/userlist
+2025/01/13 23:30:06 Received GET request for /api/userlist
+2025/01/13 23:30:06 WebSocket session validated for user: 4
+2025/01/13 23:30:07 WebSocket error: websocket: close 1005 (no status)

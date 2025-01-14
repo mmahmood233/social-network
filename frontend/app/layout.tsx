@@ -16,8 +16,8 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en" className='light'>
-      <body className={inter.className}>
+    <html lang="en" className="light">
+      <body className={`${inter.className} min-h-screen bg-background`}>
         <Providers>
           {children}
         </Providers>
