@@ -449,3 +449,95 @@ func RejectJoinRequest(w http.ResponseWriter, r *http.Request, db *sql.DB) {
         "message": "Join request rejected",
     })
 }
+
+func GetGroups(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+    w.Header().Set("Content-Type", "application/json")
+
+    if r.Method != http.MethodGet {
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error":   "Method not allowed",
+        })
+        return
+    }
+
+    session, err := GetSession(r, db)
+    if err != nil {
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error":   "Unauthorized",
+        })
+        return
+    }
+
+    // Changed the query to use group_id instead of id
+    rows, err := db.Query(`
+        SELECT group_id, title, description, creator_id, created_at
+        FROM groups
+        ORDER BY created_at DESC
+    `)
+    if err != nil {
+        log.Printf("Database error: %v", err)
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error":   "Error fetching groups",
+        })
+        return
+    }
+    defer rows.Close()
+
+    var groups []map[string]interface{}
+    for rows.Next() {
+        var id int
+        var title, description string
+        var creatorID int
+        var createdAt time.Time
+
+        if err := rows.Scan(&id, &title, &description, &creatorID, &createdAt); err != nil {
+            log.Printf("Scan error: %v", err)
+            continue
+        }
+
+        // Get member count
+        memberCount := 0
+        err = db.QueryRow("SELECT COUNT(*) FROM group_memberships WHERE group_id = ? AND status = 'accepted'", id).Scan(&memberCount)
+        if err != nil {
+            log.Printf("Error counting members: %v", err)
+        }
+
+        // Check if current user is a member
+        var isMember bool
+        err = db.QueryRow(`
+            SELECT EXISTS(
+                SELECT 1 FROM group_memberships 
+                WHERE group_id = ? AND user_id = ? AND status = 'accepted'
+            )
+        `, id, session.UserID).Scan(&isMember)
+        if err != nil {
+            log.Printf("Error checking membership: %v", err)
+            isMember = false
+        }
+
+        group := map[string]interface{}{
+            "id":          id,
+            "title":       title,
+            "description": description,
+            "creatorId":   creatorID,
+            "members":     memberCount,
+            "isMember":    isMember,
+            "createdAt":   createdAt.Format(time.RFC3339),
+        }
+        
+        log.Printf("Adding group: %+v", group)
+        groups = append(groups, group)
+    }
+
+    log.Printf("Session UserID: %d", session.UserID)
+    log.Printf("Total groups found: %d", len(groups))
+    log.Printf("Groups to be sent: %+v", groups)
+
+    json.NewEncoder(w).Encode(map[string]interface{}{
+        "success": true,
+        "groups":  groups,
+    })
+}
