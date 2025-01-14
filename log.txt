@@ -1,3 +1,5 @@
+<<<<<<< HEAD
+=======
 2025/01/13 22:44:15 Received OPTIONS request for /api/login
 2025/01/13 22:44:15 Received POST request for /api/login
 2025/01/13 22:44:15 Attempting to find user by email or username: xx@xx.xx
@@ -432,3 +434,4 @@
 2025/01/14 19:32:54 WebSocket error: websocket: close 1005 (no status)
 2025/01/14 19:32:54 Received GET request for /api/messages
 2025/01/14 19:32:54 WebSocket session validated for user: 6
+>>>>>>> e8bca0cff3b598bcd055d5a75299e5fd7fa7435f

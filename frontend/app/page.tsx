@@ -2,7 +2,7 @@
 
 import { Button, Card } from "@nextui-org/react";
 import { useRouter } from "next/navigation";
-import { ChatBubbleLeftIcon, UserCircleIcon, ArrowRightOnRectangleIcon, UserPlusIcon } from "@heroicons/react/24/outline";
+import { ChatBubbleLeftIcon, UserCircleIcon, ArrowRightOnRectangleIcon, UserPlusIcon, UserGroupIcon } from "@heroicons/react/24/outline";
 
 export default function HomePage() {
   const router = useRouter();
@@ -20,6 +20,15 @@ export default function HomePage() {
             startContent={<ChatBubbleLeftIcon className="w-5 h-5" />}
           >
             Go to Chat
+          </Button>
+          <Button 
+            color="secondary"
+            size="lg"
+            className="w-full"
+            onClick={() => router.push('/group')}
+            startContent={<UserGroupIcon className="w-5 h-5" />}
+          >
+            Groups
           </Button>
           <Button 
             color="secondary"
