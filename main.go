@@ -36,6 +36,9 @@ func main() {
 
 	// Serve static files
 	http.Handle("/main.css", http.FileServer(http.Dir("temp")))
+	
+	// Serve avatar files from uploads directory
+	http.Handle("/uploads/", http.StripPrefix("/uploads/", http.FileServer(http.Dir("./uploads"))))
 
 	// Main page handler
 	http.HandleFunc("/", ServeMainPage)
@@ -197,6 +200,10 @@ func main() {
 		forum.CreateGroup(w, r, database)
 	})))
 
+	http.HandleFunc("/api/groups", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.GetGroups(w, r, database)
+	})))
+
 	// Endpoint to create a group invitation
 	http.HandleFunc("/api/groups/invite", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.InviteToGroup(w, r, database)
@@ -208,12 +215,12 @@ func main() {
 	})))
 
 	// Endpoint to request to join a group
-	http.HandleFunc("/api/groups/request", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+	http.HandleFunc("/api/groups/join/request", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.RequestToJoinGroup(w, r, database)
 	})))
 
 	// Endpoint to accept a join request to a group (for group creator)
-	http.HandleFunc("/api/groups/request/accept", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+	http.HandleFunc("/api/groups/join/accept", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.AcceptJoinRequest(w, r, database)
 	})))
 
