@@ -36,6 +36,9 @@ func main() {
 
 	// Serve static files
 	http.Handle("/main.css", http.FileServer(http.Dir("temp")))
+	
+	// Serve avatar files from uploads directory
+	http.Handle("/uploads/", http.StripPrefix("/uploads/", http.FileServer(http.Dir("./uploads"))))
 
 	// Main page handler
 	http.HandleFunc("/", ServeMainPage)

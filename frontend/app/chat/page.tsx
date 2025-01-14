@@ -5,12 +5,31 @@ import axios from 'axios';
 import { useRouter } from 'next/navigation';
 import data from '@emoji-mart/data'
 import Picker from '@emoji-mart/react'
+import Image from 'next/image';
 
 // Configure axios defaults
 axios.defaults.withCredentials = true;
 axios.defaults.headers.common['Content-Type'] = 'application/json';
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8800';
+
+// Helper function to get full avatar URL
+const getAvatarUrl = (avatarPath: string | undefined) => {
+  if (!avatarPath) return null;
+  if (avatarPath === '') return null;
+  
+  // If it's already a full URL, return as is
+  if (avatarPath.startsWith('http')) return avatarPath;
+  
+  // Extract just the filename from the path
+  const filename = avatarPath.split('/').pop();
+  
+  // Always construct URL with uploads/avatars path
+  const fullUrl = `${BASE_URL}/uploads/avatars/${filename}`;
+  console.log('Avatar path:', avatarPath);
+  console.log('Constructed URL:', fullUrl);
+  return fullUrl;
+};
 
 // Types
 interface User {
@@ -22,6 +41,7 @@ interface User {
   firstName?: string;
   lastName?: string;
   email?: string;
+  avatar?: string;  // URL to user's avatar image
 }
 
 interface Message {
@@ -119,7 +139,16 @@ export default function ChatPage() {
       
       if (response.data.success && Array.isArray(response.data.users)) {
         const userList = response.data.users;
-        console.log('First user:', userList[0]);
+        console.log('Raw user data:', userList);
+        
+        // Log each user's avatar information
+        userList.forEach(user => {
+          console.log(`User ${user.nickName} avatar info:`, {
+            rawPath: user.avatar,
+            processedUrl: getAvatarUrl(user.avatar)
+          });
+        });
+        
         const validUsers = userList.filter(user => user && typeof user.userId === 'number');
         setUsers(validUsers);
       } else {
@@ -239,9 +268,37 @@ export default function ChatPage() {
               >
                 {/* User Avatar */}
                 <div className="relative">
-                  <div className="w-12 h-12 rounded-full bg-[#6b7c85] flex items-center justify-center">
-                    <span className="text-lg text-white">{user.nickName.charAt(0).toUpperCase()}</span>
-                  </div>
+                  {user.avatar && getAvatarUrl(user.avatar) ? (
+                    <div className="w-12 h-12 rounded-full overflow-hidden relative">
+                      <Image
+                        src={getAvatarUrl(user.avatar) || ''}
+                        alt={user.nickName}
+                        width={48}
+                        height={48}
+                        className="object-cover rounded-full"
+                        onError={(e) => {
+                          console.error('Failed to load avatar for user:', {
+                            nickname: user.nickName,
+                            avatarPath: user.avatar,
+                            fullUrl: getAvatarUrl(user.avatar)
+                          });
+                          const target = e.target as HTMLImageElement;
+                          const parent = target.parentElement;
+                          if (parent) {
+                            parent.querySelector('.fallback-avatar')?.setAttribute('style', 'display: flex');
+                          }
+                          target.style.display = 'none';
+                        }}
+                      />
+                      <div className="fallback-avatar absolute inset-0 flex items-center justify-center bg-[#6b7c85]" style={{ display: 'none' }}>
+                        <span className="text-lg text-white">{user.nickName.charAt(0).toUpperCase()}</span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="w-12 h-12 rounded-full bg-[#6b7c85] flex items-center justify-center">
+                      <span className="text-lg text-white">{user.nickName.charAt(0).toUpperCase()}</span>
+                    </div>
+                  )}
                   {user.status === 'online' && (
                     <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 rounded-full border-2 border-[#202c33]"></div>
                   )}
@@ -269,10 +326,41 @@ export default function ChatPage() {
           <>
             {/* Chat Header */}
             <div className="bg-[#202c33] p-4 flex items-center space-x-4">
-              <div className="w-10 h-10 rounded-full bg-[#6b7c85] flex items-center justify-center">
-                <span className="text-lg text-white">
-                  {selectedUser.nickName.charAt(0).toUpperCase()}
-                </span>
+              {/* User Avatar in Header */}
+              <div className="relative">
+                {selectedUser.avatar && getAvatarUrl(selectedUser.avatar) ? (
+                  <div className="w-10 h-10 rounded-full overflow-hidden relative">
+                    <Image
+                      src={getAvatarUrl(selectedUser.avatar) || ''}
+                      alt={selectedUser.nickName}
+                      width={40}
+                      height={40}
+                      className="object-cover rounded-full"
+                      onError={(e) => {
+                        console.error('Failed to load avatar for selected user:', {
+                          nickname: selectedUser.nickName,
+                          avatarPath: selectedUser.avatar,
+                          fullUrl: getAvatarUrl(selectedUser.avatar)
+                        });
+                        const target = e.target as HTMLImageElement;
+                        const parent = target.parentElement;
+                        if (parent) {
+                          parent.querySelector('.fallback-avatar')?.setAttribute('style', 'display: flex');
+                        }
+                        target.style.display = 'none';
+                      }}
+                    />
+                    <div className="fallback-avatar absolute inset-0 flex items-center justify-center bg-[#6b7c85]" style={{ display: 'none' }}>
+                      <span className="text-lg text-white">{selectedUser.nickName.charAt(0).toUpperCase()}</span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="w-10 h-10 rounded-full bg-[#6b7c85] flex items-center justify-center">
+                    <span className="text-lg text-white">
+                      {selectedUser.nickName.charAt(0).toUpperCase()}
+                    </span>
+                  </div>
+                )}
               </div>
               <div className="flex-1">
                 <h2 className="text-white font-medium">{selectedUser.nickName}</h2>
@@ -327,7 +415,7 @@ export default function ChatPage() {
                     onClick={() => setShowEmojiPicker(!showEmojiPicker)}
                   >
                     <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
-                      <path d="M12 2C6.477 2 2 6.477 2 12c0 5.524 4.477 10 10 10s10-4.476 10-10c0-5.523-4.477-10-10-10zm0 18c-4.411 0-8-3.589-8-8s3.589-8 8-8 8 3.589 8 8-3.589 8-8 8zm-4-9c.552 0 1-.448 1-1s-.448-1-1-1-1 .448-1 1 .448 1 1 1zm8 0c.552 0 1-.448 1-1s-.448-1-1-1-1 .448-1 1 .448 1 1 1zm-4 5c2.208 0 4-1.792 4-4h-8c0 2.208 1.792 4 4 4z" />
+                      <path d="M12 2C6.477 2 2 6.477 2 12c0 5.524 4.477 10 10 10s10-4.476 10-10c0-5.523-4.477-10-10-10zm0 18c-4.411 0-8-3.589-8-8s3.589-8 8-8 8 3.589 8 8-3.589 8-8 8zm-4-9c2.208 0 4-1.792 4-4h-8c0 2.208 1.792 4 4 4z" />
                     </svg>
                   </button>
                   {showEmojiPicker && (
