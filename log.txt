@@ -435,3 +435,675 @@
 2025/01/14 19:32:54 Received GET request for /api/messages
 2025/01/14 19:32:54 WebSocket session validated for user: 6
 >>>>>>> e8bca0cff3b598bcd055d5a75299e5fd7fa7435f
+2025/01/14 22:21:15 Starting server on :8800
+2025/01/14 22:21:51 Received GET request for /api/groups
+2025/01/14 22:21:51 Received GET request for /api/user
+2025/01/14 22:21:51 Session ID JDJhJDEwJGtRbzRsVndteDhFZllpaGRjZElmYS40ZDJhcEpwdkFmb2J2dE82TzFQRWhWREo0eXBZV2hx not found in database
+2025/01/14 22:21:51 Session ID JDJhJDEwJGtRbzRsVndteDhFZllpaGRjZElmYS40ZDJhcEpwdkFmb2J2dE82TzFQRWhWREo0eXBZV2hx not found in database
+2025/01/14 22:21:51 Received GET request for /api/user
+2025/01/14 22:21:51 Session ID JDJhJDEwJGtRbzRsVndteDhFZllpaGRjZElmYS40ZDJhcEpwdkFmb2J2dE82TzFQRWhWREo0eXBZV2hx not found in database
+2025/01/14 22:21:51 Received GET request for /api/groups
+2025/01/14 22:21:51 Session ID JDJhJDEwJGtRbzRsVndteDhFZllpaGRjZElmYS40ZDJhcEpwdkFmb2J2dE82TzFQRWhWREo0eXBZV2hx not found in database
+2025/01/14 22:22:20 Received POST request for /api/register
+2025/01/14 22:22:20 Attempting to insert user: &{UserID:0 NickName:xx DateOfBirth:2001-11-11 Gender: FirstName:xx LastName:xx Email:xx@xx.xx Password:$2a$10$J96ycBHUhv5bUXOkjxgTz.sZuo6mC.ibzsJYgdC3OSB9MZo4.cvwO Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/14 22:22:20 Attempting to find user by email or username: xx@xx.xx
+2025/01/14 22:22:20 No user found with email or username: xx@xx.xx
+2025/01/14 22:22:20 Attempting to find user by email or username: xx
+2025/01/14 22:22:20 No user found with email or username: xx
+2025/01/14 22:22:20 New user registered with ID: 1
+2025/01/14 22:22:35 Received OPTIONS request for /api/login
+2025/01/14 22:22:35 Received POST request for /api/login
+2025/01/14 22:22:35 Attempting to find user by email or username: xx@xx.xx
+2025/01/14 22:22:35 User found: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$J96ycBHUhv5bUXOkjxgTz.sZuo6mC.ibzsJYgdC3OSB9MZo4.cvwO Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/14 22:22:35 User retrieved: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$J96ycBHUhv5bUXOkjxgTz.sZuo6mC.ibzsJYgdC3OSB9MZo4.cvwO Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/14 22:22:37 Received GET request for /api/groups
+2025/01/14 22:22:37 Session UserID: 1
+2025/01/14 22:22:37 Total groups found: 0
+2025/01/14 22:22:37 Groups to be sent: []
+2025/01/14 22:22:37 Received GET request for /api/user
+2025/01/14 22:22:37 Received GET request for /api/groups
+2025/01/14 22:22:37 Session UserID: 1
+2025/01/14 22:22:37 Total groups found: 0
+2025/01/14 22:22:37 Groups to be sent: []
+2025/01/14 22:22:37 Received GET request for /api/user
+2025/01/14 22:22:42 Received OPTIONS request for /api/groups/create
+2025/01/14 22:22:42 Received POST request for /api/groups/create
+2025/01/14 22:22:42 Group created with ID 1 by user 1
+2025/01/14 22:22:42 User 1 added as a member to group 1
+2025/01/14 22:22:42 Received GET request for /api/groups
+2025/01/14 22:22:42 Adding group: map[createdAt:2025-01-14T19:22:42Z creatorId:1 description:aa id:1 isMember:true members:1 title:Hello]
+2025/01/14 22:22:42 Session UserID: 1
+2025/01/14 22:22:42 Total groups found: 1
+2025/01/14 22:22:42 Groups to be sent: [map[createdAt:2025-01-14T19:22:42Z creatorId:1 description:aa id:1 isMember:true members:1 title:Hello]]
+2025/01/15 00:02:17 Starting server on :8800
+2025/01/15 00:03:00 Received GET request for /api/groups
+2025/01/15 00:03:00 Database error: no such column: avatar
+2025/01/15 00:03:00 Received GET request for /api/user
+2025/01/15 00:03:00 Received GET request for /api/groups
+2025/01/15 00:03:00 Received GET request for /api/user
+2025/01/15 00:03:00 Database error: no such column: avatar
+2025/01/15 00:04:21 Received GET request for /api/groups
+2025/01/15 00:04:21 Database error: no such column: avatar
+2025/01/15 00:04:21 Received GET request for /api/user
+2025/01/15 00:10:39 Starting server on :8800
+2025/01/15 00:11:16 Received GET request for /api/groups
+2025/01/15 00:11:16 GetGroups called with method: GET
+2025/01/15 00:11:16 Received GET request for /api/user
+2025/01/15 00:11:16 Session found for user ID: 1
+2025/01/15 00:11:16 Database error in GetGroups: no such column: avatar
+2025/01/15 00:11:16 Received GET request for /api/groups
+2025/01/15 00:11:16 GetGroups called with method: GET
+2025/01/15 00:11:16 Received GET request for /api/user
+2025/01/15 00:11:16 Session found for user ID: 1
+2025/01/15 00:11:16 Database error in GetGroups: no such column: avatar
+2025/01/15 00:11:33 Received GET request for /api/groups
+2025/01/15 00:11:33 Received GET request for /api/user
+2025/01/15 00:11:33 GetGroups called with method: GET
+2025/01/15 00:11:33 Session found for user ID: 1
+2025/01/15 00:11:33 Database error in GetGroups: no such column: avatar
+2025/01/15 00:13:20 Starting server on :8800
+2025/01/15 00:14:02 Received GET request for /api/groups
+2025/01/15 00:14:02 GetGroups called with method: GET
+2025/01/15 00:14:02 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJExTNllHRjB2MjJua29ZZHYvb3JmR2U0dFRkMG56NllRbms3R0EzZ0tzaUxoMXMxWnVUbWlx] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:14:02 Received GET request for /api/user
+2025/01/15 00:14:02 Request cookies: [session_id=JDJhJDEwJExTNllHRjB2MjJua29ZZHYvb3JmR2U0dFRkMG56NllRbms3R0EzZ0tzaUxoMXMxWnVUbWlx]
+2025/01/15 00:14:02 Session found for user ID: 1
+2025/01/15 00:14:02 Total number of groups in database: 1
+2025/01/15 00:14:02 Received GET request for /api/user
+2025/01/15 00:14:02 Database error in GetGroups: no such column: avatar
+2025/01/15 00:14:02 Received GET request for /api/groups
+2025/01/15 00:14:02 GetGroups called with method: GET
+2025/01/15 00:14:02 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJExTNllHRjB2MjJua29ZZHYvb3JmR2U0dFRkMG56NllRbms3R0EzZ0tzaUxoMXMxWnVUbWlx] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:14:02 Request cookies: [session_id=JDJhJDEwJExTNllHRjB2MjJua29ZZHYvb3JmR2U0dFRkMG56NllRbms3R0EzZ0tzaUxoMXMxWnVUbWlx]
+2025/01/15 00:14:02 Session found for user ID: 1
+2025/01/15 00:14:02 Total number of groups in database: 1
+2025/01/15 00:14:02 Database error in GetGroups: no such column: avatar
+2025/01/15 00:14:14 Received OPTIONS request for /api/groups/create
+2025/01/15 00:14:14 Received POST request for /api/groups/create
+2025/01/15 00:14:14 Error inserting group into database: table groups has no column named avatar
+2025/01/15 00:14:15 Received POST request for /api/groups/create
+2025/01/15 00:14:15 Error inserting group into database: table groups has no column named avatar
+2025/01/15 00:14:16 Received POST request for /api/groups/create
+2025/01/15 00:14:16 Error inserting group into database: table groups has no column named avatar
+2025/01/15 00:14:23 Received OPTIONS request for /api/groups/create
+2025/01/15 00:14:23 Received POST request for /api/groups/create
+2025/01/15 00:14:23 Error inserting group into database: table groups has no column named avatar
+2025/01/15 00:14:30 Received OPTIONS request for /api/groups/create
+2025/01/15 00:14:30 Received POST request for /api/groups/create
+2025/01/15 00:14:30 Error inserting group into database: table groups has no column named avatar
+2025/01/15 00:19:49 Starting server on :8800
+2025/01/15 00:20:36 Received GET request for /api/groups
+2025/01/15 00:20:36 GetGroups called with method: GET
+2025/01/15 00:20:36 Received GET request for /api/user
+2025/01/15 00:20:36 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJExTNllHRjB2MjJua29ZZHYvb3JmR2U0dFRkMG56NllRbms3R0EzZ0tzaUxoMXMxWnVUbWlx] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:20:36 Request cookies: [session_id=JDJhJDEwJExTNllHRjB2MjJua29ZZHYvb3JmR2U0dFRkMG56NllRbms3R0EzZ0tzaUxoMXMxWnVUbWlx]
+2025/01/15 00:20:36 Session found for user ID: 1
+2025/01/15 00:20:36 Total number of groups in database: 1
+2025/01/15 00:20:36 Database error in GetGroups: no such column: avatar
+2025/01/15 00:20:36 Received GET request for /api/user
+2025/01/15 00:20:36 Received GET request for /api/groups
+2025/01/15 00:20:36 GetGroups called with method: GET
+2025/01/15 00:20:36 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJExTNllHRjB2MjJua29ZZHYvb3JmR2U0dFRkMG56NllRbms3R0EzZ0tzaUxoMXMxWnVUbWlx] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:20:36 Request cookies: [session_id=JDJhJDEwJExTNllHRjB2MjJua29ZZHYvb3JmR2U0dFRkMG56NllRbms3R0EzZ0tzaUxoMXMxWnVUbWlx]
+2025/01/15 00:20:36 Session found for user ID: 1
+2025/01/15 00:20:36 Total number of groups in database: 1
+2025/01/15 00:20:36 Database error in GetGroups: no such column: avatar
+2025/01/15 00:20:44 Received OPTIONS request for /api/groups/create
+2025/01/15 00:20:44 Received POST request for /api/groups/create
+2025/01/15 00:20:44 CreateGroup called with method: POST
+2025/01/15 00:20:44 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Content-Length:[33] Content-Type:[application/json] Cookie:[session_id=JDJhJDEwJExTNllHRjB2MjJua29ZZHYvb3JmR2U0dFRkMG56NllRbms3R0EzZ0tzaUxoMXMxWnVUbWlx] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:20:44 Request cookies: [session_id=JDJhJDEwJExTNllHRjB2MjJua29ZZHYvb3JmR2U0dFRkMG56NllRbms3R0EzZ0tzaUxoMXMxWnVUbWlx]
+2025/01/15 00:20:44 Received group data: {Title:aa Description:aa Avatar:}
+2025/01/15 00:20:44 Session found for user ID: 1
+2025/01/15 00:20:44 Error inserting group into database: table groups has no column named avatar
+2025/01/15 00:21:23 Starting server on :8800
+2025/01/15 00:22:36 Received POST request for /api/register
+2025/01/15 00:22:36 Attempting to insert user: &{UserID:0 NickName:xx DateOfBirth:2001-11-11 Gender: FirstName:xx LastName:xx Email:xx@xx.xx Password:$2a$10$4v4d15CxY9AAh0fbU3VSdOYgOHCXT4WnY2Q8fwswPoGQs93c4BMFG Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/15 00:22:36 Attempting to find user by email or username: xx@xx.xx
+2025/01/15 00:22:36 No user found with email or username: xx@xx.xx
+2025/01/15 00:22:36 Attempting to find user by email or username: xx
+2025/01/15 00:22:36 No user found with email or username: xx
+2025/01/15 00:22:36 New user registered with ID: 1
+2025/01/15 00:22:48 Received OPTIONS request for /api/login
+2025/01/15 00:22:48 Received POST request for /api/login
+2025/01/15 00:22:48 Attempting to find user by email or username: xx@xx.xx
+2025/01/15 00:22:48 User found: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$4v4d15CxY9AAh0fbU3VSdOYgOHCXT4WnY2Q8fwswPoGQs93c4BMFG Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/15 00:22:48 User retrieved: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$4v4d15CxY9AAh0fbU3VSdOYgOHCXT4WnY2Q8fwswPoGQs93c4BMFG Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/15 00:22:53 Received GET request for /api/groups
+2025/01/15 00:22:53 GetGroups called with method: GET
+2025/01/15 00:22:53 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:22:53 Request cookies: [session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu]
+2025/01/15 00:22:53 Session found for user ID: 1
+2025/01/15 00:22:53 Received GET request for /api/user
+2025/01/15 00:22:53 Total number of groups in database: 0
+2025/01/15 00:22:53 Session UserID: 1
+2025/01/15 00:22:53 Total groups found: 0
+2025/01/15 00:22:53 Groups to be sent: []
+2025/01/15 00:22:53 Received GET request for /api/groups
+2025/01/15 00:22:53 GetGroups called with method: GET
+2025/01/15 00:22:53 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:22:53 Request cookies: [session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu]
+2025/01/15 00:22:53 Session found for user ID: 1
+2025/01/15 00:22:53 Total number of groups in database: 0
+2025/01/15 00:22:53 Session UserID: 1
+2025/01/15 00:22:53 Total groups found: 0
+2025/01/15 00:22:53 Groups to be sent: []
+2025/01/15 00:22:53 Received GET request for /api/user
+2025/01/15 00:22:59 Received OPTIONS request for /api/groups/create
+2025/01/15 00:22:59 Received POST request for /api/groups/create
+2025/01/15 00:22:59 CreateGroup called with method: POST
+2025/01/15 00:22:59 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Content-Length:[35] Content-Type:[application/json] Cookie:[session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:22:59 Request cookies: [session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu]
+2025/01/15 00:22:59 Received group data: {Title:aaa Description:aaa Avatar:}
+2025/01/15 00:22:59 Session found for user ID: 1
+2025/01/15 00:22:59 Successfully created group with ID: 1
+2025/01/15 00:22:59 Received GET request for /api/groups
+2025/01/15 00:22:59 GetGroups called with method: GET
+2025/01/15 00:22:59 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:22:59 Request cookies: [session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu]
+2025/01/15 00:22:59 Session found for user ID: 1
+2025/01/15 00:22:59 Total number of groups in database: 1
+2025/01/15 00:22:59 Adding group: map[avatar: createdAt:2025-01-14T21:22:59Z creatorId:1 description:aaa id:1 isMember:true members:1 title:aaa]
+2025/01/15 00:22:59 Session UserID: 1
+2025/01/15 00:22:59 Total groups found: 1
+2025/01/15 00:22:59 Groups to be sent: [map[avatar: createdAt:2025-01-14T21:22:59Z creatorId:1 description:aaa id:1 isMember:true members:1 title:aaa]]
+2025/01/15 00:26:15 Starting server on :8800
+2025/01/15 00:26:57 Received GET request for /api/groups
+2025/01/15 00:26:57 Received GET request for /api/user
+2025/01/15 00:26:57 GetGroups called with method: GET
+2025/01/15 00:26:57 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:26:57 Request cookies: [session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu]
+2025/01/15 00:26:57 Session found for user ID: 1
+2025/01/15 00:26:57 Received GET request for /api/user
+2025/01/15 00:26:57 Total number of groups in database: 1
+2025/01/15 00:26:57 Adding group: map[avatar: createdAt:2025-01-14T21:22:59Z creatorId:1 description:aaa id:1 isMember:true members:1 title:aaa]
+2025/01/15 00:26:57 Session UserID: 1
+2025/01/15 00:26:57 Total groups found: 1
+2025/01/15 00:26:57 Groups to be sent: [map[avatar: createdAt:2025-01-14T21:22:59Z creatorId:1 description:aaa id:1 isMember:true members:1 title:aaa]]
+2025/01/15 00:26:57 Received GET request for /api/groups
+2025/01/15 00:26:57 GetGroups called with method: GET
+2025/01/15 00:26:57 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:26:57 Request cookies: [session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu]
+2025/01/15 00:26:57 Session found for user ID: 1
+2025/01/15 00:26:57 Total number of groups in database: 1
+2025/01/15 00:26:57 Adding group: map[avatar: createdAt:2025-01-14T21:22:59Z creatorId:1 description:aaa id:1 isMember:true members:1 title:aaa]
+2025/01/15 00:26:57 Session UserID: 1
+2025/01/15 00:26:57 Total groups found: 1
+2025/01/15 00:26:57 Groups to be sent: [map[avatar: createdAt:2025-01-14T21:22:59Z creatorId:1 description:aaa id:1 isMember:true members:1 title:aaa]]
+2025/01/15 00:27:06 Received GET request for /api/user
+2025/01/15 00:27:06 Received GET request for /api/groups
+2025/01/15 00:27:06 GetGroups called with method: GET
+2025/01/15 00:27:06 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:27:06 Request cookies: [session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu]
+2025/01/15 00:27:06 Session found for user ID: 1
+2025/01/15 00:27:06 Total number of groups in database: 1
+2025/01/15 00:27:06 Adding group: map[avatar: createdAt:2025-01-14T21:22:59Z creatorId:1 description:aaa id:1 isMember:true members:1 title:aaa]
+2025/01/15 00:27:06 Session UserID: 1
+2025/01/15 00:27:06 Total groups found: 1
+2025/01/15 00:27:06 Groups to be sent: [map[avatar: createdAt:2025-01-14T21:22:59Z creatorId:1 description:aaa id:1 isMember:true members:1 title:aaa]]
+2025/01/15 00:33:03 Starting server on :8800
+2025/01/15 00:34:16 Received GET request for /api/groups
+2025/01/15 00:34:16 GetGroups called with method: GET
+2025/01/15 00:34:16 Received GET request for /api/user
+2025/01/15 00:34:16 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:34:16 Request cookies: [session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu]
+2025/01/15 00:34:16 Session found for user ID: 1
+2025/01/15 00:34:16 Total number of groups in database: 1
+2025/01/15 00:34:16 Received GET request for /api/user
+2025/01/15 00:34:16 Adding group: map[avatar: createdAt:2025-01-14T21:22:59Z creatorId:1 description:aaa id:1 isMember:true members:1 title:aaa]
+2025/01/15 00:34:16 Session UserID: 1
+2025/01/15 00:34:16 Total groups found: 1
+2025/01/15 00:34:16 Groups to be sent: [map[avatar: createdAt:2025-01-14T21:22:59Z creatorId:1 description:aaa id:1 isMember:true members:1 title:aaa]]
+2025/01/15 00:34:16 Received GET request for /api/groups
+2025/01/15 00:34:16 GetGroups called with method: GET
+2025/01/15 00:34:16 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:34:16 Request cookies: [session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu]
+2025/01/15 00:34:16 Session found for user ID: 1
+2025/01/15 00:34:16 Total number of groups in database: 1
+2025/01/15 00:34:16 Adding group: map[avatar: createdAt:2025-01-14T21:22:59Z creatorId:1 description:aaa id:1 isMember:true members:1 title:aaa]
+2025/01/15 00:34:16 Session UserID: 1
+2025/01/15 00:34:16 Total groups found: 1
+2025/01/15 00:34:16 Groups to be sent: [map[avatar: createdAt:2025-01-14T21:22:59Z creatorId:1 description:aaa id:1 isMember:true members:1 title:aaa]]
+2025/01/15 00:34:19 Received OPTIONS request for /api/groups/1/members
+2025/01/15 00:34:19 Received GET request for /api/groups/1/members
+2025/01/15 00:34:19 GetGroupMembers called with method: GET
+2025/01/15 00:34:19 Request headers: map[Accept:[*/*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Content-Type:[application/json] Cookie:[session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:34:19 Request cookies: [session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu]
+2025/01/15 00:34:19 Getting members for group ID: 1
+2025/01/15 00:34:19 Session found for user ID: 1
+2025/01/15 00:34:19 Added member: map[avatar: id:1 nickname:xx role:admin]
+2025/01/15 00:34:19 Total members found: 1
+2025/01/15 00:34:19 Members to be sent: [map[avatar: id:1 nickname:xx role:admin]]
+2025/01/15 00:37:41 Received GET request for /api/groups
+2025/01/15 00:37:41 GetGroups called with method: GET
+2025/01/15 00:37:41 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:37:41 Request cookies: [session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu]
+2025/01/15 00:37:41 Session found for user ID: 1
+2025/01/15 00:37:41 Total number of groups in database: 1
+2025/01/15 00:37:41 Received GET request for /api/user
+2025/01/15 00:37:41 Adding group: map[avatar: createdAt:2025-01-14T21:22:59Z creatorId:1 description:aaa id:1 isMember:true members:1 title:aaa]
+2025/01/15 00:37:41 Session UserID: 1
+2025/01/15 00:37:41 Total groups found: 1
+2025/01/15 00:37:41 Groups to be sent: [map[avatar: createdAt:2025-01-14T21:22:59Z creatorId:1 description:aaa id:1 isMember:true members:1 title:aaa]]
+2025/01/15 00:38:16 Received OPTIONS request for /api/groups/1/members
+2025/01/15 00:38:16 Received GET request for /api/groups/1/members
+2025/01/15 00:38:16 GetGroupMembers called with method: GET
+2025/01/15 00:38:16 Request headers: map[Accept:[*/*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Content-Type:[application/json] Cookie:[session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:38:16 Request cookies: [session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu]
+2025/01/15 00:38:16 Getting members for group ID: 1
+2025/01/15 00:38:16 Session found for user ID: 1
+2025/01/15 00:38:16 Added member: map[avatar: id:1 nickname:xx role:admin]
+2025/01/15 00:38:16 Total members found: 1
+2025/01/15 00:38:16 Members to be sent: [map[avatar: id:1 nickname:xx role:admin]]
+2025/01/15 00:38:34 Received OPTIONS request for /api/groups/1/members
+2025/01/15 00:38:34 Received GET request for /api/groups/1/members
+2025/01/15 00:38:34 GetGroupMembers called with method: GET
+2025/01/15 00:38:34 Request headers: map[Accept:[*/*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Content-Type:[application/json] Cookie:[session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:38:34 Request cookies: [session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu]
+2025/01/15 00:38:34 Getting members for group ID: 1
+2025/01/15 00:38:34 Session found for user ID: 1
+2025/01/15 00:38:34 Added member: map[avatar: id:1 nickname:xx role:admin]
+2025/01/15 00:38:34 Total members found: 1
+2025/01/15 00:38:34 Members to be sent: [map[avatar: id:1 nickname:xx role:admin]]
+2025/01/15 00:38:41 Received OPTIONS request for /api/groups/1/members
+2025/01/15 00:38:41 Received GET request for /api/groups/1/members
+2025/01/15 00:38:41 GetGroupMembers called with method: GET
+2025/01/15 00:38:41 Request headers: map[Accept:[*/*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Content-Type:[application/json] Cookie:[session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:38:41 Request cookies: [session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu]
+2025/01/15 00:38:41 Getting members for group ID: 1
+2025/01/15 00:38:41 Session found for user ID: 1
+2025/01/15 00:38:41 Added member: map[avatar: id:1 nickname:xx role:admin]
+2025/01/15 00:38:41 Total members found: 1
+2025/01/15 00:38:41 Members to be sent: [map[avatar: id:1 nickname:xx role:admin]]
+2025/01/15 00:38:52 Received OPTIONS request for /api/groups/create
+2025/01/15 00:38:52 Received POST request for /api/groups/create
+2025/01/15 00:38:52 CreateGroup called with method: POST
+2025/01/15 00:38:52 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Content-Length:[16] Content-Type:[application/json] Cookie:[session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:38:52 Request cookies: [session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu]
+2025/01/15 00:38:52 Received group data: {Title: Description: Avatar:}
+2025/01/15 00:38:52 Session found for user ID: 1
+2025/01/15 00:38:52 Successfully created group with ID: 2
+2025/01/15 00:38:52 Received GET request for /api/groups
+2025/01/15 00:38:52 GetGroups called with method: GET
+2025/01/15 00:38:52 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:38:52 Request cookies: [session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu]
+2025/01/15 00:38:52 Session found for user ID: 1
+2025/01/15 00:38:52 Total number of groups in database: 2
+2025/01/15 00:38:52 Adding group: map[avatar: createdAt:2025-01-14T21:38:52Z creatorId:1 description: id:2 isMember:true members:1 title:]
+2025/01/15 00:38:52 Adding group: map[avatar: createdAt:2025-01-14T21:22:59Z creatorId:1 description:aaa id:1 isMember:true members:1 title:aaa]
+2025/01/15 00:38:52 Session UserID: 1
+2025/01/15 00:38:52 Total groups found: 2
+2025/01/15 00:38:52 Groups to be sent: [map[avatar: createdAt:2025-01-14T21:38:52Z creatorId:1 description: id:2 isMember:true members:1 title:] map[avatar: createdAt:2025-01-14T21:22:59Z creatorId:1 description:aaa id:1 isMember:true members:1 title:aaa]]
+2025/01/15 00:38:58 Received OPTIONS request for /api/groups/2/members
+2025/01/15 00:38:58 Received GET request for /api/groups/2/members
+2025/01/15 00:38:58 GetGroupMembers called with method: GET
+2025/01/15 00:38:58 Request headers: map[Accept:[*/*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Content-Type:[application/json] Cookie:[session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:38:58 Request cookies: [session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu]
+2025/01/15 00:38:58 Getting members for group ID: 2
+2025/01/15 00:38:58 Session found for user ID: 1
+2025/01/15 00:38:58 Added member: map[avatar: id:1 nickname:xx role:admin]
+2025/01/15 00:38:58 Total members found: 1
+2025/01/15 00:38:58 Members to be sent: [map[avatar: id:1 nickname:xx role:admin]]
+2025/01/15 00:39:05 Received GET request for /api/user
+2025/01/15 00:39:05 Received GET request for /api/groups
+2025/01/15 00:39:05 GetGroups called with method: GET
+2025/01/15 00:39:05 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:39:05 Request cookies: [session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu]
+2025/01/15 00:39:05 Session found for user ID: 1
+2025/01/15 00:39:05 Total number of groups in database: 2
+2025/01/15 00:39:05 Adding group: map[avatar: createdAt:2025-01-14T21:38:52Z creatorId:1 description: id:2 isMember:true members:1 title:]
+2025/01/15 00:39:05 Adding group: map[avatar: createdAt:2025-01-14T21:22:59Z creatorId:1 description:aaa id:1 isMember:true members:1 title:aaa]
+2025/01/15 00:39:05 Session UserID: 1
+2025/01/15 00:39:05 Total groups found: 2
+2025/01/15 00:39:05 Groups to be sent: [map[avatar: createdAt:2025-01-14T21:38:52Z creatorId:1 description: id:2 isMember:true members:1 title:] map[avatar: createdAt:2025-01-14T21:22:59Z creatorId:1 description:aaa id:1 isMember:true members:1 title:aaa]]
+2025/01/15 00:39:10 Received OPTIONS request for /api/groups/create
+2025/01/15 00:39:10 Received POST request for /api/groups/create
+2025/01/15 00:39:10 CreateGroup called with method: POST
+2025/01/15 00:39:10 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Content-Length:[12] Content-Type:[application/json] Cookie:[session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:39:10 Request cookies: [session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu]
+2025/01/15 00:39:10 Received group data: {Title: Description: Avatar:}
+2025/01/15 00:39:10 Session found for user ID: 1
+2025/01/15 00:39:10 Successfully created group with ID: 3
+2025/01/15 00:39:10 Received GET request for /api/groups
+2025/01/15 00:39:10 GetGroups called with method: GET
+2025/01/15 00:39:10 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:39:10 Request cookies: [session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu]
+2025/01/15 00:39:10 Session found for user ID: 1
+2025/01/15 00:39:10 Total number of groups in database: 3
+2025/01/15 00:39:10 Adding group: map[avatar: createdAt:2025-01-14T21:39:10Z creatorId:1 description: id:3 isMember:true members:1 title:]
+2025/01/15 00:39:10 Adding group: map[avatar: createdAt:2025-01-14T21:38:52Z creatorId:1 description: id:2 isMember:true members:1 title:]
+2025/01/15 00:39:10 Adding group: map[avatar: createdAt:2025-01-14T21:22:59Z creatorId:1 description:aaa id:1 isMember:true members:1 title:aaa]
+2025/01/15 00:39:10 Session UserID: 1
+2025/01/15 00:39:10 Total groups found: 3
+2025/01/15 00:39:10 Groups to be sent: [map[avatar: createdAt:2025-01-14T21:39:10Z creatorId:1 description: id:3 isMember:true members:1 title:] map[avatar: createdAt:2025-01-14T21:38:52Z creatorId:1 description: id:2 isMember:true members:1 title:] map[avatar: createdAt:2025-01-14T21:22:59Z creatorId:1 description:aaa id:1 isMember:true members:1 title:aaa]]
+2025/01/15 00:39:15 Received OPTIONS request for /api/groups/create
+2025/01/15 00:39:15 Received POST request for /api/groups/create
+2025/01/15 00:39:15 CreateGroup called with method: POST
+2025/01/15 00:39:15 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Content-Length:[15] Content-Type:[application/json] Cookie:[session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:39:15 Request cookies: [session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu]
+2025/01/15 00:39:15 Received group data: {Title: Description: Avatar:}
+2025/01/15 00:39:15 Session found for user ID: 1
+2025/01/15 00:39:15 Successfully created group with ID: 4
+2025/01/15 00:39:15 Received GET request for /api/groups
+2025/01/15 00:39:15 GetGroups called with method: GET
+2025/01/15 00:39:15 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:39:15 Request cookies: [session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu]
+2025/01/15 00:39:15 Session found for user ID: 1
+2025/01/15 00:39:15 Total number of groups in database: 4
+2025/01/15 00:39:15 Adding group: map[avatar: createdAt:2025-01-14T21:39:15Z creatorId:1 description: id:4 isMember:true members:1 title:]
+2025/01/15 00:39:15 Adding group: map[avatar: createdAt:2025-01-14T21:39:10Z creatorId:1 description: id:3 isMember:true members:1 title:]
+2025/01/15 00:39:15 Adding group: map[avatar: createdAt:2025-01-14T21:38:52Z creatorId:1 description: id:2 isMember:true members:1 title:]
+2025/01/15 00:39:15 Adding group: map[avatar: createdAt:2025-01-14T21:22:59Z creatorId:1 description:aaa id:1 isMember:true members:1 title:aaa]
+2025/01/15 00:39:15 Session UserID: 1
+2025/01/15 00:39:15 Total groups found: 4
+2025/01/15 00:39:15 Groups to be sent: [map[avatar: createdAt:2025-01-14T21:39:15Z creatorId:1 description: id:4 isMember:true members:1 title:] map[avatar: createdAt:2025-01-14T21:39:10Z creatorId:1 description: id:3 isMember:true members:1 title:] map[avatar: createdAt:2025-01-14T21:38:52Z creatorId:1 description: id:2 isMember:true members:1 title:] map[avatar: createdAt:2025-01-14T21:22:59Z creatorId:1 description:aaa id:1 isMember:true members:1 title:aaa]]
+2025/01/15 00:40:06 Received GET request for /api/groups
+2025/01/15 00:40:06 GetGroups called with method: GET
+2025/01/15 00:40:06 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:40:06 Request cookies: [session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu]
+2025/01/15 00:40:06 Session found for user ID: 1
+2025/01/15 00:40:06 Total number of groups in database: 4
+2025/01/15 00:40:06 Adding group: map[avatar: createdAt:2025-01-14T21:39:15Z creatorId:1 description: id:4 isMember:true members:1 title:]
+2025/01/15 00:40:06 Adding group: map[avatar: createdAt:2025-01-14T21:39:10Z creatorId:1 description: id:3 isMember:true members:1 title:]
+2025/01/15 00:40:06 Adding group: map[avatar: createdAt:2025-01-14T21:38:52Z creatorId:1 description: id:2 isMember:true members:1 title:]
+2025/01/15 00:40:06 Adding group: map[avatar: createdAt:2025-01-14T21:22:59Z creatorId:1 description:aaa id:1 isMember:true members:1 title:aaa]
+2025/01/15 00:40:06 Session UserID: 1
+2025/01/15 00:40:06 Total groups found: 4
+2025/01/15 00:40:06 Groups to be sent: [map[avatar: createdAt:2025-01-14T21:39:15Z creatorId:1 description: id:4 isMember:true members:1 title:] map[avatar: createdAt:2025-01-14T21:39:10Z creatorId:1 description: id:3 isMember:true members:1 title:] map[avatar: createdAt:2025-01-14T21:38:52Z creatorId:1 description: id:2 isMember:true members:1 title:] map[avatar: createdAt:2025-01-14T21:22:59Z creatorId:1 description:aaa id:1 isMember:true members:1 title:aaa]]
+2025/01/15 00:40:06 Received GET request for /api/user
+2025/01/15 00:40:07 Received GET request for /api/groups
+2025/01/15 00:40:07 GetGroups called with method: GET
+2025/01/15 00:40:07 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:40:07 Request cookies: [session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu]
+2025/01/15 00:40:07 Session found for user ID: 1
+2025/01/15 00:40:07 Total number of groups in database: 4
+2025/01/15 00:40:07 Adding group: map[avatar: createdAt:2025-01-14T21:39:15Z creatorId:1 description: id:4 isMember:true members:1 title:]
+2025/01/15 00:40:07 Adding group: map[avatar: createdAt:2025-01-14T21:39:10Z creatorId:1 description: id:3 isMember:true members:1 title:]
+2025/01/15 00:40:07 Received GET request for /api/user
+2025/01/15 00:40:07 Adding group: map[avatar: createdAt:2025-01-14T21:38:52Z creatorId:1 description: id:2 isMember:true members:1 title:]
+2025/01/15 00:40:07 Adding group: map[avatar: createdAt:2025-01-14T21:22:59Z creatorId:1 description:aaa id:1 isMember:true members:1 title:aaa]
+2025/01/15 00:40:07 Session UserID: 1
+2025/01/15 00:40:07 Total groups found: 4
+2025/01/15 00:40:07 Groups to be sent: [map[avatar: createdAt:2025-01-14T21:39:15Z creatorId:1 description: id:4 isMember:true members:1 title:] map[avatar: createdAt:2025-01-14T21:39:10Z creatorId:1 description: id:3 isMember:true members:1 title:] map[avatar: createdAt:2025-01-14T21:38:52Z creatorId:1 description: id:2 isMember:true members:1 title:] map[avatar: createdAt:2025-01-14T21:22:59Z creatorId:1 description:aaa id:1 isMember:true members:1 title:aaa]]
+2025/01/15 00:40:11 Received OPTIONS request for /api/groups/1/members
+2025/01/15 00:40:11 Received GET request for /api/groups/1/members
+2025/01/15 00:40:11 GetGroupMembers called with method: GET
+2025/01/15 00:40:11 Request headers: map[Accept:[*/*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Content-Type:[application/json] Cookie:[session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:40:11 Request cookies: [session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu]
+2025/01/15 00:40:11 Getting members for group ID: 1
+2025/01/15 00:40:11 Session found for user ID: 1
+2025/01/15 00:40:11 Added member: map[avatar: id:1 nickname:xx role:admin]
+2025/01/15 00:40:11 Total members found: 1
+2025/01/15 00:40:11 Members to be sent: [map[avatar: id:1 nickname:xx role:admin]]
+2025/01/15 00:40:14 Received OPTIONS request for /api/groups/create
+2025/01/15 00:40:14 Received POST request for /api/groups/create
+2025/01/15 00:40:14 CreateGroup called with method: POST
+2025/01/15 00:40:14 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Content-Length:[14] Content-Type:[application/json] Cookie:[session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:40:14 Request cookies: [session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu]
+2025/01/15 00:40:14 Received group data: {Title: Description: Avatar:}
+2025/01/15 00:40:14 Session found for user ID: 1
+2025/01/15 00:40:14 Successfully created group with ID: 5
+2025/01/15 00:40:14 Received GET request for /api/groups
+2025/01/15 00:40:14 GetGroups called with method: GET
+2025/01/15 00:40:14 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:40:14 Request cookies: [session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu]
+2025/01/15 00:40:14 Session found for user ID: 1
+2025/01/15 00:40:14 Total number of groups in database: 5
+2025/01/15 00:40:14 Adding group: map[avatar: createdAt:2025-01-14T21:40:14Z creatorId:1 description: id:5 isMember:true members:1 title:]
+2025/01/15 00:40:14 Adding group: map[avatar: createdAt:2025-01-14T21:39:15Z creatorId:1 description: id:4 isMember:true members:1 title:]
+2025/01/15 00:40:14 Adding group: map[avatar: createdAt:2025-01-14T21:39:10Z creatorId:1 description: id:3 isMember:true members:1 title:]
+2025/01/15 00:40:14 Adding group: map[avatar: createdAt:2025-01-14T21:38:52Z creatorId:1 description: id:2 isMember:true members:1 title:]
+2025/01/15 00:40:14 Adding group: map[avatar: createdAt:2025-01-14T21:22:59Z creatorId:1 description:aaa id:1 isMember:true members:1 title:aaa]
+2025/01/15 00:40:14 Session UserID: 1
+2025/01/15 00:40:14 Total groups found: 5
+2025/01/15 00:40:14 Groups to be sent: [map[avatar: createdAt:2025-01-14T21:40:14Z creatorId:1 description: id:5 isMember:true members:1 title:] map[avatar: createdAt:2025-01-14T21:39:15Z creatorId:1 description: id:4 isMember:true members:1 title:] map[avatar: createdAt:2025-01-14T21:39:10Z creatorId:1 description: id:3 isMember:true members:1 title:] map[avatar: createdAt:2025-01-14T21:38:52Z creatorId:1 description: id:2 isMember:true members:1 title:] map[avatar: createdAt:2025-01-14T21:22:59Z creatorId:1 description:aaa id:1 isMember:true members:1 title:aaa]]
+2025/01/15 00:40:16 Received OPTIONS request for /api/groups/5/members
+2025/01/15 00:40:16 Received GET request for /api/groups/5/members
+2025/01/15 00:40:16 GetGroupMembers called with method: GET
+2025/01/15 00:40:16 Request headers: map[Accept:[*/*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Content-Type:[application/json] Cookie:[session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:40:16 Request cookies: [session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu]
+2025/01/15 00:40:16 Getting members for group ID: 5
+2025/01/15 00:40:16 Session found for user ID: 1
+2025/01/15 00:40:16 Added member: map[avatar: id:1 nickname:xx role:admin]
+2025/01/15 00:40:16 Total members found: 1
+2025/01/15 00:40:16 Members to be sent: [map[avatar: id:1 nickname:xx role:admin]]
+2025/01/15 00:40:45 Starting server on :8800
+2025/01/15 00:41:27 Received GET request for /api/groups
+2025/01/15 00:41:27 Received GET request for /api/user
+2025/01/15 00:41:27 GetGroups called with method: GET
+2025/01/15 00:41:27 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:41:27 Request cookies: [session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu]
+2025/01/15 00:41:27 Session ID JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu not found in database
+2025/01/15 00:41:27 Session ID JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu not found in database
+2025/01/15 00:41:27 Session error: invalid session
+2025/01/15 00:41:27 Cookies received: [session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu]
+2025/01/15 00:41:27 Received GET request for /api/user
+2025/01/15 00:41:27 Session ID JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu not found in database
+2025/01/15 00:41:27 Received GET request for /api/groups
+2025/01/15 00:41:27 GetGroups called with method: GET
+2025/01/15 00:41:27 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:41:27 Request cookies: [session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu]
+2025/01/15 00:41:27 Session ID JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu not found in database
+2025/01/15 00:41:27 Session error: invalid session
+2025/01/15 00:41:27 Cookies received: [session_id=JDJhJDEwJGFKSDVqMDlYUmlvMGkyOUdpaUdLL085Tk1GLkQ5aVA0cUg5cE9DeTVYVmpaWmpmWlNhU3gu]
+2025/01/15 00:41:59 Received POST request for /api/register
+2025/01/15 00:41:59 Attempting to insert user: &{UserID:0 NickName:xx DateOfBirth:2001-11-11 Gender: FirstName:xx LastName:xx Email:xx@xx.xx Password:$2a$10$vpIWwCJZtEfs8jQb3Luh4uMSAYV6P3LRcLcuMql6ZBeShECAaRaOO Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/15 00:41:59 Attempting to find user by email or username: xx@xx.xx
+2025/01/15 00:41:59 No user found with email or username: xx@xx.xx
+2025/01/15 00:41:59 Attempting to find user by email or username: xx
+2025/01/15 00:41:59 No user found with email or username: xx
+2025/01/15 00:41:59 New user registered with ID: 1
+2025/01/15 00:42:07 Received OPTIONS request for /api/login
+2025/01/15 00:42:07 Received POST request for /api/login
+2025/01/15 00:42:07 Attempting to find user by email or username: xx@xx.xx
+2025/01/15 00:42:07 User found: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$vpIWwCJZtEfs8jQb3Luh4uMSAYV6P3LRcLcuMql6ZBeShECAaRaOO Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/15 00:42:07 User retrieved: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$vpIWwCJZtEfs8jQb3Luh4uMSAYV6P3LRcLcuMql6ZBeShECAaRaOO Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/15 00:42:10 Received GET request for /api/groups
+2025/01/15 00:42:10 GetGroups called with method: GET
+2025/01/15 00:42:10 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJG54WmI4Tmg3NGtld2pDdmo0cjJ0cmV0ZlhTVFJHNi9seHc2UHphb0lnWlV2cU1DSFVlblEy] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:42:10 Request cookies: [session_id=JDJhJDEwJG54WmI4Tmg3NGtld2pDdmo0cjJ0cmV0ZlhTVFJHNi9seHc2UHphb0lnWlV2cU1DSFVlblEy]
+2025/01/15 00:42:10 Received GET request for /api/user
+2025/01/15 00:42:10 Session found for user ID: 1
+2025/01/15 00:42:10 Total number of groups in database: 0
+2025/01/15 00:42:10 Session UserID: 1
+2025/01/15 00:42:10 Total groups found: 0
+2025/01/15 00:42:10 Groups to be sent: []
+2025/01/15 00:42:10 Received GET request for /api/user
+2025/01/15 00:42:10 Received GET request for /api/groups
+2025/01/15 00:42:10 GetGroups called with method: GET
+2025/01/15 00:42:10 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJG54WmI4Tmg3NGtld2pDdmo0cjJ0cmV0ZlhTVFJHNi9seHc2UHphb0lnWlV2cU1DSFVlblEy] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:42:10 Request cookies: [session_id=JDJhJDEwJG54WmI4Tmg3NGtld2pDdmo0cjJ0cmV0ZlhTVFJHNi9seHc2UHphb0lnWlV2cU1DSFVlblEy]
+2025/01/15 00:42:10 Session found for user ID: 1
+2025/01/15 00:42:10 Total number of groups in database: 0
+2025/01/15 00:42:10 Session UserID: 1
+2025/01/15 00:42:10 Total groups found: 0
+2025/01/15 00:42:10 Groups to be sent: []
+2025/01/15 00:42:13 Received OPTIONS request for /api/groups/create
+2025/01/15 00:42:13 Received POST request for /api/groups/create
+2025/01/15 00:42:13 CreateGroup called with method: POST
+2025/01/15 00:42:13 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Content-Length:[15] Content-Type:[application/json] Cookie:[session_id=JDJhJDEwJG54WmI4Tmg3NGtld2pDdmo0cjJ0cmV0ZlhTVFJHNi9seHc2UHphb0lnWlV2cU1DSFVlblEy] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:42:13 Request cookies: [session_id=JDJhJDEwJG54WmI4Tmg3NGtld2pDdmo0cjJ0cmV0ZlhTVFJHNi9seHc2UHphb0lnWlV2cU1DSFVlblEy]
+2025/01/15 00:42:13 Received group data: {Title: Description: Avatar:}
+2025/01/15 00:42:13 Session found for user ID: 1
+2025/01/15 00:42:13 Successfully created group with ID: 1
+2025/01/15 00:42:13 Received GET request for /api/groups
+2025/01/15 00:42:13 GetGroups called with method: GET
+2025/01/15 00:42:13 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJG54WmI4Tmg3NGtld2pDdmo0cjJ0cmV0ZlhTVFJHNi9seHc2UHphb0lnWlV2cU1DSFVlblEy] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:42:13 Request cookies: [session_id=JDJhJDEwJG54WmI4Tmg3NGtld2pDdmo0cjJ0cmV0ZlhTVFJHNi9seHc2UHphb0lnWlV2cU1DSFVlblEy]
+2025/01/15 00:42:13 Session found for user ID: 1
+2025/01/15 00:42:13 Total number of groups in database: 1
+2025/01/15 00:42:13 Adding group: map[avatar: createdAt:2025-01-14T21:42:13Z creatorId:1 description: id:1 isMember:true members:1 title:]
+2025/01/15 00:42:13 Session UserID: 1
+2025/01/15 00:42:13 Total groups found: 1
+2025/01/15 00:42:13 Groups to be sent: [map[avatar: createdAt:2025-01-14T21:42:13Z creatorId:1 description: id:1 isMember:true members:1 title:]]
+2025/01/15 00:42:18 Received OPTIONS request for /api/groups/1/members
+2025/01/15 00:42:18 Received GET request for /api/groups/1/members
+2025/01/15 00:42:18 GetGroupMembers called with method: GET
+2025/01/15 00:42:18 Request headers: map[Accept:[*/*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Content-Type:[application/json] Cookie:[session_id=JDJhJDEwJG54WmI4Tmg3NGtld2pDdmo0cjJ0cmV0ZlhTVFJHNi9seHc2UHphb0lnWlV2cU1DSFVlblEy] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:42:18 Request cookies: [session_id=JDJhJDEwJG54WmI4Tmg3NGtld2pDdmo0cjJ0cmV0ZlhTVFJHNi9seHc2UHphb0lnWlV2cU1DSFVlblEy]
+2025/01/15 00:42:18 Getting members for group ID: 1
+2025/01/15 00:42:18 Session found for user ID: 1
+2025/01/15 00:42:18 Added member: map[avatar: id:1 nickname:xx role:admin]
+2025/01/15 00:42:18 Total members found: 1
+2025/01/15 00:42:18 Members to be sent: [map[avatar: id:1 nickname:xx role:admin]]
+2025/01/15 00:42:55 Received GET request for /api/groups
+2025/01/15 00:42:55 Received GET request for /api/user
+2025/01/15 00:42:55 GetGroups called with method: GET
+2025/01/15 00:42:55 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJG54WmI4Tmg3NGtld2pDdmo0cjJ0cmV0ZlhTVFJHNi9seHc2UHphb0lnWlV2cU1DSFVlblEy] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:42:55 Request cookies: [session_id=JDJhJDEwJG54WmI4Tmg3NGtld2pDdmo0cjJ0cmV0ZlhTVFJHNi9seHc2UHphb0lnWlV2cU1DSFVlblEy]
+2025/01/15 00:42:55 Session found for user ID: 1
+2025/01/15 00:42:55 Total number of groups in database: 1
+2025/01/15 00:42:55 Adding group: map[avatar: createdAt:2025-01-14T21:42:13Z creatorId:1 description: id:1 isMember:true members:1 title:]
+2025/01/15 00:42:55 Session UserID: 1
+2025/01/15 00:42:55 Total groups found: 1
+2025/01/15 00:42:55 Groups to be sent: [map[avatar: createdAt:2025-01-14T21:42:13Z creatorId:1 description: id:1 isMember:true members:1 title:]]
+2025/01/15 00:42:58 Received OPTIONS request for /api/groups/create
+2025/01/15 00:42:58 Received POST request for /api/groups/create
+2025/01/15 00:42:58 CreateGroup called with method: POST
+2025/01/15 00:42:58 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Content-Length:[14] Content-Type:[application/json] Cookie:[session_id=JDJhJDEwJG54WmI4Tmg3NGtld2pDdmo0cjJ0cmV0ZlhTVFJHNi9seHc2UHphb0lnWlV2cU1DSFVlblEy] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:42:58 Request cookies: [session_id=JDJhJDEwJG54WmI4Tmg3NGtld2pDdmo0cjJ0cmV0ZlhTVFJHNi9seHc2UHphb0lnWlV2cU1DSFVlblEy]
+2025/01/15 00:42:58 Received group data: {Title: Description: Avatar:}
+2025/01/15 00:42:58 Session found for user ID: 1
+2025/01/15 00:42:58 Successfully created group with ID: 2
+2025/01/15 00:42:58 Received GET request for /api/groups
+2025/01/15 00:42:58 GetGroups called with method: GET
+2025/01/15 00:42:58 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJG54WmI4Tmg3NGtld2pDdmo0cjJ0cmV0ZlhTVFJHNi9seHc2UHphb0lnWlV2cU1DSFVlblEy] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:42:58 Request cookies: [session_id=JDJhJDEwJG54WmI4Tmg3NGtld2pDdmo0cjJ0cmV0ZlhTVFJHNi9seHc2UHphb0lnWlV2cU1DSFVlblEy]
+2025/01/15 00:42:58 Session found for user ID: 1
+2025/01/15 00:42:58 Total number of groups in database: 2
+2025/01/15 00:42:58 Adding group: map[avatar: createdAt:2025-01-14T21:42:58Z creatorId:1 description: id:2 isMember:true members:1 title:]
+2025/01/15 00:42:58 Adding group: map[avatar: createdAt:2025-01-14T21:42:13Z creatorId:1 description: id:1 isMember:true members:1 title:]
+2025/01/15 00:42:58 Session UserID: 1
+2025/01/15 00:42:58 Total groups found: 2
+2025/01/15 00:42:58 Groups to be sent: [map[avatar: createdAt:2025-01-14T21:42:58Z creatorId:1 description: id:2 isMember:true members:1 title:] map[avatar: createdAt:2025-01-14T21:42:13Z creatorId:1 description: id:1 isMember:true members:1 title:]]
+2025/01/15 00:43:35 Received GET request for /api/groups
+2025/01/15 00:43:35 Received GET request for /api/user
+2025/01/15 00:43:35 GetGroups called with method: GET
+2025/01/15 00:43:35 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJG54WmI4Tmg3NGtld2pDdmo0cjJ0cmV0ZlhTVFJHNi9seHc2UHphb0lnWlV2cU1DSFVlblEy] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:43:35 Request cookies: [session_id=JDJhJDEwJG54WmI4Tmg3NGtld2pDdmo0cjJ0cmV0ZlhTVFJHNi9seHc2UHphb0lnWlV2cU1DSFVlblEy]
+2025/01/15 00:43:35 Session found for user ID: 1
+2025/01/15 00:43:35 Total number of groups in database: 2
+2025/01/15 00:43:35 Adding group: map[avatar: createdAt:2025-01-14T21:42:58Z creatorId:1 description: id:2 isMember:true members:1 title:]
+2025/01/15 00:43:35 Adding group: map[avatar: createdAt:2025-01-14T21:42:13Z creatorId:1 description: id:1 isMember:true members:1 title:]
+2025/01/15 00:43:35 Session UserID: 1
+2025/01/15 00:43:35 Total groups found: 2
+2025/01/15 00:43:35 Groups to be sent: [map[avatar: createdAt:2025-01-14T21:42:58Z creatorId:1 description: id:2 isMember:true members:1 title:] map[avatar: createdAt:2025-01-14T21:42:13Z creatorId:1 description: id:1 isMember:true members:1 title:]]
+2025/01/15 00:43:35 Received GET request for /api/groups
+2025/01/15 00:43:35 GetGroups called with method: GET
+2025/01/15 00:43:35 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJG54WmI4Tmg3NGtld2pDdmo0cjJ0cmV0ZlhTVFJHNi9seHc2UHphb0lnWlV2cU1DSFVlblEy] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:43:35 Request cookies: [session_id=JDJhJDEwJG54WmI4Tmg3NGtld2pDdmo0cjJ0cmV0ZlhTVFJHNi9seHc2UHphb0lnWlV2cU1DSFVlblEy]
+2025/01/15 00:43:35 Session found for user ID: 1
+2025/01/15 00:43:35 Total number of groups in database: 2
+2025/01/15 00:43:35 Adding group: map[avatar: createdAt:2025-01-14T21:42:58Z creatorId:1 description: id:2 isMember:true members:1 title:]
+2025/01/15 00:43:35 Adding group: map[avatar: createdAt:2025-01-14T21:42:13Z creatorId:1 description: id:1 isMember:true members:1 title:]
+2025/01/15 00:43:35 Session UserID: 1
+2025/01/15 00:43:35 Total groups found: 2
+2025/01/15 00:43:35 Groups to be sent: [map[avatar: createdAt:2025-01-14T21:42:58Z creatorId:1 description: id:2 isMember:true members:1 title:] map[avatar: createdAt:2025-01-14T21:42:13Z creatorId:1 description: id:1 isMember:true members:1 title:]]
+2025/01/15 00:43:35 Received GET request for /api/user
+2025/01/15 00:43:38 Received OPTIONS request for /api/groups/2/members
+2025/01/15 00:43:38 Received GET request for /api/groups/2/members
+2025/01/15 00:43:38 GetGroupMembers called with method: GET
+2025/01/15 00:43:38 Request headers: map[Accept:[*/*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Content-Type:[application/json] Cookie:[session_id=JDJhJDEwJG54WmI4Tmg3NGtld2pDdmo0cjJ0cmV0ZlhTVFJHNi9seHc2UHphb0lnWlV2cU1DSFVlblEy] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:43:38 Request cookies: [session_id=JDJhJDEwJG54WmI4Tmg3NGtld2pDdmo0cjJ0cmV0ZlhTVFJHNi9seHc2UHphb0lnWlV2cU1DSFVlblEy]
+2025/01/15 00:43:38 Getting members for group ID: 2
+2025/01/15 00:43:38 Session found for user ID: 1
+2025/01/15 00:43:38 Added member: map[avatar: id:1 nickname:xx role:admin]
+2025/01/15 00:43:38 Total members found: 1
+2025/01/15 00:43:38 Members to be sent: [map[avatar: id:1 nickname:xx role:admin]]
+2025/01/15 00:43:43 Received OPTIONS request for /api/groups/create
+2025/01/15 00:43:43 Received POST request for /api/groups/create
+2025/01/15 00:43:43 CreateGroup called with method: POST
+2025/01/15 00:43:43 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Content-Length:[33] Content-Type:[application/json] Cookie:[session_id=JDJhJDEwJG54WmI4Tmg3NGtld2pDdmo0cjJ0cmV0ZlhTVFJHNi9seHc2UHphb0lnWlV2cU1DSFVlblEy] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:43:43 Request cookies: [session_id=JDJhJDEwJG54WmI4Tmg3NGtld2pDdmo0cjJ0cmV0ZlhTVFJHNi9seHc2UHphb0lnWlV2cU1DSFVlblEy]
+2025/01/15 00:43:43 Received group data: {Title:ss Description:ss Avatar:}
+2025/01/15 00:43:43 Session found for user ID: 1
+2025/01/15 00:43:43 Successfully created group with ID: 3
+2025/01/15 00:43:43 Received GET request for /api/groups
+2025/01/15 00:43:43 GetGroups called with method: GET
+2025/01/15 00:43:43 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJG54WmI4Tmg3NGtld2pDdmo0cjJ0cmV0ZlhTVFJHNi9seHc2UHphb0lnWlV2cU1DSFVlblEy] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:43:43 Request cookies: [session_id=JDJhJDEwJG54WmI4Tmg3NGtld2pDdmo0cjJ0cmV0ZlhTVFJHNi9seHc2UHphb0lnWlV2cU1DSFVlblEy]
+2025/01/15 00:43:43 Session found for user ID: 1
+2025/01/15 00:43:43 Total number of groups in database: 3
+2025/01/15 00:43:43 Adding group: map[avatar: createdAt:2025-01-14T21:43:43Z creatorId:1 description:ss id:3 isMember:true members:1 title:ss]
+2025/01/15 00:43:43 Adding group: map[avatar: createdAt:2025-01-14T21:42:58Z creatorId:1 description: id:2 isMember:true members:1 title:]
+2025/01/15 00:43:43 Adding group: map[avatar: createdAt:2025-01-14T21:42:13Z creatorId:1 description: id:1 isMember:true members:1 title:]
+2025/01/15 00:43:43 Session UserID: 1
+2025/01/15 00:43:43 Total groups found: 3
+2025/01/15 00:43:43 Groups to be sent: [map[avatar: createdAt:2025-01-14T21:43:43Z creatorId:1 description:ss id:3 isMember:true members:1 title:ss] map[avatar: createdAt:2025-01-14T21:42:58Z creatorId:1 description: id:2 isMember:true members:1 title:] map[avatar: createdAt:2025-01-14T21:42:13Z creatorId:1 description: id:1 isMember:true members:1 title:]]
+2025/01/15 00:43:46 Received OPTIONS request for /api/groups/3/members
+2025/01/15 00:43:46 Received GET request for /api/groups/3/members
+2025/01/15 00:43:46 GetGroupMembers called with method: GET
+2025/01/15 00:43:46 Request headers: map[Accept:[*/*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Content-Type:[application/json] Cookie:[session_id=JDJhJDEwJG54WmI4Tmg3NGtld2pDdmo0cjJ0cmV0ZlhTVFJHNi9seHc2UHphb0lnWlV2cU1DSFVlblEy] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:43:46 Request cookies: [session_id=JDJhJDEwJG54WmI4Tmg3NGtld2pDdmo0cjJ0cmV0ZlhTVFJHNi9seHc2UHphb0lnWlV2cU1DSFVlblEy]
+2025/01/15 00:43:46 Getting members for group ID: 3
+2025/01/15 00:43:46 Session found for user ID: 1
+2025/01/15 00:43:46 Added member: map[avatar: id:1 nickname:xx role:admin]
+2025/01/15 00:43:46 Total members found: 1
+2025/01/15 00:43:46 Members to be sent: [map[avatar: id:1 nickname:xx role:admin]]
+2025/01/15 00:44:11 Starting server on :8800
+2025/01/15 00:45:42 Received POST request for /api/register
+2025/01/15 00:45:42 Attempting to insert user: &{UserID:0 NickName:xx DateOfBirth:2001-11-11 Gender: FirstName:xx LastName:xx Email:xx@xx.xx Password:$2a$10$dZ.gP.9WYlVLzueEKMHZFOnSp/lX4T3OvoUYlx.pHND5t0Pxd56ky Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/15 00:45:42 Attempting to find user by email or username: xx@xx.xx
+2025/01/15 00:45:42 No user found with email or username: xx@xx.xx
+2025/01/15 00:45:42 Attempting to find user by email or username: xx
+2025/01/15 00:45:42 No user found with email or username: xx
+2025/01/15 00:45:42 New user registered with ID: 1
+2025/01/15 00:45:43 Received POST request for /api/register
+2025/01/15 00:45:43 Attempting to insert user: &{UserID:0 NickName:xx DateOfBirth:2001-11-11 Gender: FirstName:xx LastName:xx Email:xx@xx.xx Password:$2a$10$T.Vya0hdhR5jQ1VZOIwW4e1/kvJsG6bZ13vW9XtTcUbdTmD450gA. Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/15 00:45:43 Attempting to find user by email or username: xx@xx.xx
+2025/01/15 00:45:43 User found: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$dZ.gP.9WYlVLzueEKMHZFOnSp/lX4T3OvoUYlx.pHND5t0Pxd56ky Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/15 00:45:43 User with email xx@xx.xx already exists
+2025/01/15 00:45:43 Error inserting user: user with this email already exists
+2025/01/15 00:45:53 Received OPTIONS request for /api/login
+2025/01/15 00:45:53 Received POST request for /api/login
+2025/01/15 00:45:53 Attempting to find user by email or username: xx@xx.xx
+2025/01/15 00:45:53 User found: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$dZ.gP.9WYlVLzueEKMHZFOnSp/lX4T3OvoUYlx.pHND5t0Pxd56ky Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/15 00:45:53 User retrieved: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName: LastName: Email:xx@xx.xx Password:$2a$10$dZ.gP.9WYlVLzueEKMHZFOnSp/lX4T3OvoUYlx.pHND5t0Pxd56ky Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/15 00:45:58 Received GET request for /api/groups
+2025/01/15 00:45:58 GetGroups called with method: GET
+2025/01/15 00:45:58 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJFRwTXU4Sk0vc2lQMWhsR3NDZnNWL3UvYUc4a1cxRWpRRWtmendBSmk4MHEyN25wTVRpV0FL] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:45:58 Request cookies: [session_id=JDJhJDEwJFRwTXU4Sk0vc2lQMWhsR3NDZnNWL3UvYUc4a1cxRWpRRWtmendBSmk4MHEyN25wTVRpV0FL]
+2025/01/15 00:45:58 Session found for user ID: 1
+2025/01/15 00:45:58 Total number of groups in database: 0
+2025/01/15 00:45:58 Received GET request for /api/user
+2025/01/15 00:45:58 Session UserID: 1
+2025/01/15 00:45:58 Total groups found: 0
+2025/01/15 00:45:58 Groups to be sent: []
+2025/01/15 00:45:58 Received GET request for /api/groups
+2025/01/15 00:45:58 GetGroups called with method: GET
+2025/01/15 00:45:58 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJFRwTXU4Sk0vc2lQMWhsR3NDZnNWL3UvYUc4a1cxRWpRRWtmendBSmk4MHEyN25wTVRpV0FL] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:45:58 Request cookies: [session_id=JDJhJDEwJFRwTXU4Sk0vc2lQMWhsR3NDZnNWL3UvYUc4a1cxRWpRRWtmendBSmk4MHEyN25wTVRpV0FL]
+2025/01/15 00:45:58 Session found for user ID: 1
+2025/01/15 00:45:58 Total number of groups in database: 0
+2025/01/15 00:45:58 Session UserID: 1
+2025/01/15 00:45:58 Total groups found: 0
+2025/01/15 00:45:58 Groups to be sent: []
+2025/01/15 00:45:58 Received GET request for /api/user
+2025/01/15 00:46:05 Received OPTIONS request for /api/groups/create
+2025/01/15 00:46:05 Received POST request for /api/groups/create
+2025/01/15 00:46:05 CreateGroup called with method: POST
+2025/01/15 00:46:05 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Content-Length:[40] Content-Type:[application/json] Cookie:[session_id=JDJhJDEwJFRwTXU4Sk0vc2lQMWhsR3NDZnNWL3UvYUc4a1cxRWpRRWtmendBSmk4MHEyN25wTVRpV0FL] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:46:05 Request cookies: [session_id=JDJhJDEwJFRwTXU4Sk0vc2lQMWhsR3NDZnNWL3UvYUc4a1cxRWpRRWtmendBSmk4MHEyN25wTVRpV0FL]
+2025/01/15 00:46:05 Received group data: {Title:Friemds Description:aaaa Avatar:}
+2025/01/15 00:46:05 Session found for user ID: 1
+2025/01/15 00:46:05 Successfully created group with ID: 1
+2025/01/15 00:46:05 Received GET request for /api/groups
+2025/01/15 00:46:05 GetGroups called with method: GET
+2025/01/15 00:46:05 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJFRwTXU4Sk0vc2lQMWhsR3NDZnNWL3UvYUc4a1cxRWpRRWtmendBSmk4MHEyN25wTVRpV0FL] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:46:05 Request cookies: [session_id=JDJhJDEwJFRwTXU4Sk0vc2lQMWhsR3NDZnNWL3UvYUc4a1cxRWpRRWtmendBSmk4MHEyN25wTVRpV0FL]
+2025/01/15 00:46:05 Session found for user ID: 1
+2025/01/15 00:46:05 Total number of groups in database: 1
+2025/01/15 00:46:05 Adding group: map[avatar: createdAt:2025-01-14T21:46:05Z creatorId:1 description:aaaa id:1 isMember:true members:1 title:Friemds]
+2025/01/15 00:46:05 Session UserID: 1
+2025/01/15 00:46:05 Total groups found: 1
+2025/01/15 00:46:05 Groups to be sent: [map[avatar: createdAt:2025-01-14T21:46:05Z creatorId:1 description:aaaa id:1 isMember:true members:1 title:Friemds]]
+2025/01/15 00:46:08 Received OPTIONS request for /api/groups/1/members
+2025/01/15 00:46:08 Received GET request for /api/groups/1/members
+2025/01/15 00:46:08 GetGroupMembers called with method: GET
+2025/01/15 00:46:08 Request headers: map[Accept:[*/*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Content-Type:[application/json] Cookie:[session_id=JDJhJDEwJFRwTXU4Sk0vc2lQMWhsR3NDZnNWL3UvYUc4a1cxRWpRRWtmendBSmk4MHEyN25wTVRpV0FL] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/01/15 00:46:08 Request cookies: [session_id=JDJhJDEwJFRwTXU4Sk0vc2lQMWhsR3NDZnNWL3UvYUc4a1cxRWpRRWtmendBSmk4MHEyN25wTVRpV0FL]
+2025/01/15 00:46:08 Getting members for group ID: 1
+2025/01/15 00:46:08 Session found for user ID: 1
+2025/01/15 00:46:08 Added member: map[avatar: id:1 nickname:xx role:admin]
+2025/01/15 00:46:08 Total members found: 1
+2025/01/15 00:46:08 Members to be sent: [map[avatar: id:1 nickname:xx role:admin]]

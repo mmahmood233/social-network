@@ -8,6 +8,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strings"
 
 	_ "github.com/mattn/go-sqlite3"
 )
@@ -204,6 +205,14 @@ func main() {
 		forum.GetGroups(w, r, database)
 	})))
 
+	// Group members endpoint
+	http.HandleFunc("/api/groups/", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		if strings.Contains(r.URL.Path, "/members") {
+			forum.GetGroupMembers(w, r, database)
+			return
+		}
+	})))
+
 	// Endpoint to create a group invitation
 	http.HandleFunc("/api/groups/invite", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.InviteToGroup(w, r, database)
@@ -259,6 +268,15 @@ func main() {
 	http.HandleFunc("/api/groups/events", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.GetGroupEvents(w, r, database)
 	})))
+
+	// Add these routes in your main.go
+http.HandleFunc("/api/groups/{id}/members", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+    forum.GetGroupMembers(w, r, database)
+})))
+
+http.HandleFunc("/api/groups/{id}/members/{memberId}", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+    forum.RemoveGroupMember(w, r, database)
+})))
 	
 
 	port := ":8800"
