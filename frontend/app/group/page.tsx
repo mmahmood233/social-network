@@ -70,7 +70,8 @@ const handleGroupClick = (group: Group) => {
       const response = await axios.get(`${BASE_URL}/api/groups`, {
         withCredentials: true,
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
         }
       });
       

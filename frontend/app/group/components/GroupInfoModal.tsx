@@ -4,13 +4,11 @@ import { useState, useEffect } from 'react'
 import {
   Modal,
   ModalContent,
-  ModalBody,
   Button,
   Avatar,
   Input,
   Divider
 } from "@nextui-org/react"
-import { Search, UserPlus, Heart, LogOut, Flag } from 'lucide-react'
 
 interface GroupMember {
   id: number
@@ -27,10 +25,13 @@ interface GroupInfoModalProps {
     title: string
     description: string
     creatorId: number
+    members: number
     avatar?: string
   }
   currentUserId: number
 }
+
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8800'
 
 export default function GroupInfoModal({ isOpen, onClose, group, currentUserId }: GroupInfoModalProps) {
   const [members, setMembers] = useState<GroupMember[]>([])
@@ -45,28 +46,34 @@ export default function GroupInfoModal({ isOpen, onClose, group, currentUserId }
 
   const fetchGroupMembers = async () => {
     try {
-      console.log('Fetching members for group:', group.id);
-      const response = await fetch(`http://localhost:8800/api/groups/${group.id}/members`, {
+      setIsLoading(true)
+      console.log('Fetching members for group:', group.id)
+      const response = await fetch(`${BASE_URL}/api/groups/${group.id}/members`, {
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json'
         }
-      });
+      })
       
-      console.log('Response status:', response.status);
-      const data = await response.json();
-      console.log('Response data:', data);
+      console.log('Response status:', response.status)
+      if (!response.ok) {
+        throw new Error('Failed to fetch members')
+      }
+
+      const data = await response.json()
+      console.log('Response data:', data)
       
-      if (response.ok && data.success) {
-        console.log('Setting members:', data.members);
-        setMembers(data.members || []);
+      if (data.success) {
+        console.log('Setting members:', data.members)
+        setMembers(data.members || [])
       } else {
-        console.error('Failed to fetch members:', data.error || data.details);
-        setMembers([]);
+        throw new Error(data.error || 'Failed to fetch members')
       }
     } catch (err) {
-      console.error('Error fetching group members:', err);
-      setMembers([]);
+      console.error('Error fetching group members:', err)
+      setMembers([])
+    } finally {
+      setIsLoading(false)
     }
   }
 
@@ -75,7 +82,7 @@ export default function GroupInfoModal({ isOpen, onClose, group, currentUserId }
 
     setIsLoading(true)
     try {
-      const response = await fetch(`http://localhost:8800/api/groups/${group.id}/members/${memberId}`, {
+      const response = await fetch(`${BASE_URL}/api/groups/${group.id}/members/${memberId}`, {
         method: 'DELETE',
         credentials: 'include'
       })
@@ -140,37 +147,43 @@ export default function GroupInfoModal({ isOpen, onClose, group, currentUserId }
               {members.length} MEMBERS
             </h4>
             <div className="space-y-3">
-              {filteredMembers.map((member) => (
-                <div key={member.id} className="flex items-center justify-between">
-                  <div className="flex items-center space-x-3">
-                    <Avatar
-                      src={member.avatar || "https://via.placeholder.com/150"}
-                      className="w-10 h-10"
-                      alt={member.nickname}
-                    />
-                    <div>
-                      <p className="font-medium">
-                        {member.nickname}
-                        {member.id === currentUserId && " (You)"}
-                      </p>
-                      {member.role === 'admin' && (
-                        <span className="text-sm text-green-600">Group admin</span>
-                      )}
-                    </div>
-                  </div>
-                  {group.creatorId === currentUserId && member.id !== currentUserId && (
-                    <Button
-                      size="sm"
-                      color="danger"
-                      variant="light"
-                      isLoading={isLoading}
-                      onPress={() => handleRemoveMember(member.id)}
-                    >
-                      Remove
-                    </Button>
-                  )}
+              {isLoading ? (
+                <div className="flex justify-center items-center h-32">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
                 </div>
-              ))}
+              ) : (
+                filteredMembers.map((member) => (
+                  <div key={member.id} className="flex items-center justify-between">
+                    <div className="flex items-center space-x-3">
+                      <Avatar
+                        src={member.avatar || "https://via.placeholder.com/150"}
+                        className="w-10 h-10"
+                        alt={member.nickname}
+                      />
+                      <div>
+                        <p className="font-medium">
+                          {member.nickname}
+                          {member.id === currentUserId && " (You)"}
+                        </p>
+                        {member.role === 'admin' && (
+                          <span className="text-sm text-green-600">Group admin</span>
+                        )}
+                      </div>
+                    </div>
+                    {group.creatorId === currentUserId && member.id !== currentUserId && (
+                      <Button
+                        size="sm"
+                        color="danger"
+                        variant="light"
+                        isLoading={isLoading}
+                        onPress={() => handleRemoveMember(member.id)}
+                      >
+                        Remove
+                      </Button>
+                    )}
+                  </div>
+                ))
+              )}
             </div>
           </div>
         </div>

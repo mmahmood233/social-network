@@ -485,11 +485,16 @@ func RejectJoinRequest(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 }
 
 func GetGroups(w http.ResponseWriter, r *http.Request, db *sql.DB) {
-    SetupCORS(w)
+    // Set CORS headers
+    w.Header().Set("Access-Control-Allow-Origin", "http://localhost:3000")
+    w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+    w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+    w.Header().Set("Access-Control-Allow-Credentials", "true")
     w.Header().Set("Content-Type", "application/json")
 
     // Handle preflight OPTIONS request
     if r.Method == http.MethodOptions {
+        w.WriteHeader(http.StatusOK)
         return
     }
 

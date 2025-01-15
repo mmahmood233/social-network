@@ -197,12 +197,20 @@ func main() {
 		forum.GetFollowNotifications(w, r, database)
 	})))
 
+	http.HandleFunc("/api/groups", logRequest(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "OPTIONS" {
+			w.Header().Set("Access-Control-Allow-Origin", "http://localhost:3000")
+			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+			w.Header().Set("Access-Control-Allow-Credentials", "true")
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+		forum.GetGroups(w, r, database)
+	}))
+
 	http.HandleFunc("/api/groups/create", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.CreateGroup(w, r, database)
-	})))
-
-	http.HandleFunc("/api/groups", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.GetGroups(w, r, database)
 	})))
 
 	// Group members endpoint
