@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button, Input, Card, CardBody, CardHeader, Modal, ModalContent, ModalHeader, ModalBody, ModalFooter } from "@nextui-org/react"
 import axios from 'axios'
+import GroupInfoModal from './components/GroupInfoModal'
 
 // Configure axios defaults
 axios.defaults.withCredentials = true
@@ -19,6 +20,7 @@ interface Group {
   members: number
   isMember: boolean
   createdAt: string
+  avatar?: string
 }
 
 
@@ -30,6 +32,8 @@ export default function GroupPage() {
   const [error, setError] = useState('')
   const [newGroup, setNewGroup] = useState({ title: '', description: '' })
   const [selectedGroup, setSelectedGroup] = useState<Group | null>(null);
+  const [showGroupInfo, setShowGroupInfo] = useState(false)
+  const [currentUserId, setCurrentUserId] = useState<number | null>(null)
 
 // Add the click handler
 const handleGroupClick = (group: Group) => {
@@ -47,20 +51,33 @@ const handleGroupClick = (group: Group) => {
 
   useEffect(() => {
     fetchGroups()
+    // Fetch current user ID
+    fetch(`${BASE_URL}/api/user`, {
+      credentials: 'include'
+    })
+    .then(res => res.json())
+    .then(data => {
+      setCurrentUserId(data.userId)
+    })
+    .catch(err => console.error('Error fetching user:', err))
   }, [])
 
   const fetchGroups = async () => {
     try {
       console.log('Starting fetchGroups...');
+      console.log('Using BASE_URL:', BASE_URL);
+      
       const response = await axios.get(`${BASE_URL}/api/groups`, {
         withCredentials: true,
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
         }
       });
       
       console.log('Full response:', {
         status: response.status,
+        statusText: response.statusText,
         headers: response.headers,
         data: response.data
       });
@@ -69,15 +86,28 @@ const handleGroupClick = (group: Group) => {
         console.log('Setting groups:', response.data.groups);
         setGroups(response.data.groups || []);
       } else {
-        console.error('Failed to fetch groups:', response.data);
+        console.error('Failed to fetch groups:', {
+          error: response.data.error,
+          details: response.data.details
+        });
         setGroups([]);
       }
     } catch (err) {
       if (axios.isAxiosError(err)) {
         console.error('Axios error:', {
           message: err.message,
-          response: err.response?.data,
-          status: err.response?.status
+          response: {
+            data: err.response?.data,
+            status: err.response?.status,
+            statusText: err.response?.statusText,
+            headers: err.response?.headers
+          },
+          request: {
+            url: err.config?.url,
+            method: err.config?.method,
+            withCredentials: err.config?.withCredentials,
+            headers: err.config?.headers
+          }
         });
       } else {
         console.error('Error in fetchGroups:', err);
@@ -99,20 +129,37 @@ const handleGroupClick = (group: Group) => {
 
     try {
       console.log('Creating group:', newGroup)
-      const response = await axios.post(`${BASE_URL}/api/groups/create`, newGroup)
+      const response = await axios.post(`${BASE_URL}/api/groups/create`, newGroup, {
+        withCredentials: true,
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      })
 
-      console.log('Create response:', response)
+      console.log('Create group response:', {
+        status: response.status,
+        statusText: response.statusText,
+        data: response.data
+      })
+
       if (response.data && response.data.success) {
         onClose()
         await fetchGroups() // Refresh the groups list
         setNewGroup({ title: '', description: '' })
       } else {
-        setError(response.data.error || 'Failed to create group')
+        setError(response.data.error || response.data.details || 'Failed to create group')
       }
     } catch (err) {
-      console.error('Error creating group:', err)
+      console.error('Error creating group:', {
+        error: err,
+        response: axios.isAxiosError(err) ? {
+          status: err.response?.status,
+          data: err.response?.data,
+          headers: err.response?.headers
+        } : null
+      })
       if (axios.isAxiosError(err)) {
-        setError(err.response?.data?.error || 'Network error. Please try again.')
+        setError(err.response?.data?.error || err.response?.data?.details || 'Network error. Please try again.')
       } else {
         setError('An unexpected error occurred')
       }
@@ -196,13 +243,23 @@ const handleGroupClick = (group: Group) => {
         {selectedGroup ? (
           <>
             {/* Chat header */}
-            <div className="bg-white p-4 border-b flex items-center space-x-4">
-              <div>
-                <h2 className="font-semibold">{selectedGroup.title}</h2>
-                <p className="text-sm text-gray-500">{selectedGroup.members} members</p>
+            <div className="bg-white p-4 border-b flex items-center justify-between">
+              <div className="flex items-center space-x-4">
+                <div>
+                  <h2 className="font-semibold">{selectedGroup.title}</h2>
+                  <p className="text-sm text-gray-500">{selectedGroup.members} members</p>
+                </div>
               </div>
+              <Button
+                color="primary"
+                variant="light"
+                size="sm"
+                onPress={() => setShowGroupInfo(true)}
+              >
+                Group Info
+              </Button>
             </div>
-  
+
             {/* Chat messages area */}
             <div className="flex-1 bg-[#e5ded8] p-4 overflow-y-auto">
               {/* You can add messages here later */}
@@ -240,7 +297,17 @@ const handleGroupClick = (group: Group) => {
           </div>
         )}
       </div>
-  
+
+      {/* Add GroupInfoModal */}
+      {selectedGroup && currentUserId && (
+        <GroupInfoModal
+          isOpen={showGroupInfo}
+          onClose={() => setShowGroupInfo(false)}
+          group={selectedGroup}
+          currentUserId={currentUserId}
+        />
+      )}
+
       {/* Create Group Modal - Keep your existing Modal code */}
       <Modal 
         isOpen={isOpen} 
