@@ -147,6 +147,7 @@ CREATE TABLE IF NOT EXISTS groups (
     description TEXT,
     creator_id INTEGER NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    avatar TEXT DEFAULT NULL,
     FOREIGN KEY (creator_id) REFERENCES users(user_id)
 );
 

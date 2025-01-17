@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"encoding/json"
 	"strconv"
+	"strings"
 )
 
 // InsertUser inserts a new user into the database
@@ -33,6 +34,11 @@ func InsertUser(db *sql.DB, user *User) error {
 	if existingUser != nil {
 		log.Printf("User with nickname %s already exists", user.NickName)
 		return errors.New("user with this username already exists")
+	}
+
+	// Clean avatar path - remove 'uploads/' prefix if it exists
+	if user.Avatar != "" {
+		user.Avatar = strings.TrimPrefix(user.Avatar, "uploads/")
 	}
 
 	// Prepare SQL statement for user insertion

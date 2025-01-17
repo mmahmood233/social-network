@@ -40,7 +40,7 @@ func HasActiveSession(db *sql.DB, userID int) bool {
 
 func GetAllUsersStatus(db *sql.DB) ([]User, error) {
     query := `
-        SELECT u.user_id, u.nickname, 
+        SELECT u.user_id, u.nickname, u.avatar,
                COALESCE(MAX(m.created_at), '') as last_message_timestamp
         FROM users u
         LEFT JOIN (
@@ -50,7 +50,7 @@ func GetAllUsersStatus(db *sql.DB) ([]User, error) {
             SELECT receiver_id as user_id, created_at
             FROM messages
         ) m ON u.user_id = m.user_id
-        GROUP BY u.user_id, u.nickname
+        GROUP BY u.user_id, u.nickname, u.avatar
         ORDER BY last_message_timestamp DESC NULLS LAST, u.nickname
     `
     rows, err := db.Query(query)
@@ -63,7 +63,7 @@ func GetAllUsersStatus(db *sql.DB) ([]User, error) {
     for rows.Next() {
         var u User
         var lastMessageTimestamp sql.NullString
-        if err := rows.Scan(&u.UserID, &u.NickName, &lastMessageTimestamp); err != nil {
+        if err := rows.Scan(&u.UserID, &u.NickName, &u.Avatar, &lastMessageTimestamp); err != nil {
             return nil, err
         }
         u.Status = "offline"
