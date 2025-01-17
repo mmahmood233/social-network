@@ -11,9 +11,21 @@ export default function Home() {
 
   useEffect(() => {
     // Fetch users for the right sidebar
-    fetch('http://localhost:8080/api/users')
-      .then(res => res.json())
-      .then(data => setUsers(data))
+    console.log('Fetching users...')
+    fetch('http://localhost:8800/api/userlist')
+      .then(res => {
+        console.log('Response status:', res.status)
+        return res.json()
+      })
+      .then(data => {
+        console.log('Received data:', data)
+        if (data.success) {
+          console.log('Setting users:', data.users)
+          setUsers(data.users)
+        } else {
+          console.error('Error fetching users:', data.error)
+        }
+      })
       .catch(err => console.error('Error fetching users:', err))
   }, [])
 
@@ -100,11 +112,9 @@ export default function Home() {
               <h2 className="text-lg font-semibold mb-4">Users</h2>
               <div className="space-y-4">
                 {users.map((user: any) => (
-                  <div key={user.id} className="flex items-center space-x-3">
-                    <div className="w-8 h-8 rounded-full bg-gray-200"></div>
-                    <span className="text-sm font-medium text-gray-700">
-                      {user.username || user.nickname}
-                    </span>
+                  <div key={user.userId} className="flex items-center space-x-3">
+                    <div className={`w-2 h-2 rounded-full ${user.status === 'online' ? 'bg-green-500' : 'bg-gray-300'}`} />
+                    <span className="text-gray-700">{user.nickName}</span>
                   </div>
                 ))}
               </div>
