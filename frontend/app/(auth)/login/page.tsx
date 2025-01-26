@@ -43,14 +43,14 @@ export default function LoginPage() {
         }),
       })
 
+      const data = await response.json()
       if (response.ok) {
-        router.push('/')  // Navigate to home page instead of chat
+        router.push('/')  // Navigate to home page
       } else {
-        const data = await response.json()
-        setError(data.message || 'Login failed')
+        setError(data.error || 'Login failed')
       }
     } catch (err) {
-      setError('An error occurred during login')
+      setError('An error occurred. Please try again later.')
     } finally {
       setIsLoading(false)
     }
@@ -66,10 +66,10 @@ export default function LoginPage() {
         <CardBody className="px-6 py-4">
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <Input
-              type="email"
+              type="text"
               name="email"
-              label="Email"
-              placeholder="Enter your email"
+              label="Email or Username"
+              placeholder="Enter your email or username"
               value={formData.email}
               onChange={handleChange}
               isRequired
@@ -109,7 +109,9 @@ export default function LoginPage() {
               }}
             />
             {error && (
-              <div className="text-red-500 text-sm">{error}</div>
+              <div className="text-red-500 text-sm mt-2">
+                {error}
+              </div>
             )}
             <Button
               type="submit"
