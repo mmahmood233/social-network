@@ -8,6 +8,7 @@ import (
     "encoding/json"
     "time"
     "sync"
+    "fmt"
 )
 
 type TypingMessage struct {
@@ -125,33 +126,56 @@ func handleChatMessage(db *sql.DB, client *Client, msg *Message) {
     msg.CreatedAt = time.Now().Format(time.RFC3339)
     
     if msg.SenderID == msg.ReceiverID {
-        sendErrorMessage(client, "Self-messaging not allowed")
+        sendErrorMessage(client, "You cannot send messages to yourself")
         return
     }
 
     // Check if the user can send messages
-    if !CanMessage(db, msg.SenderID, msg.ReceiverID) {
-        sendErrorMessage(client, "You can only message users who follow you or whom you follow")
+    canMessage, errorMsg := CanMessage(db, msg.SenderID, msg.ReceiverID)
+    if !canMessage {
+        sendErrorMessage(client, errorMsg)
         return
     }
 
     senderName, err := GetUserName(db, msg.SenderID)
     if err != nil {
         log.Printf("Error fetching sender's name: %v", err)
+        sendErrorMessage(client, "Unable to process your message at this time")
         return
     }
     msg.SenderName = senderName
     
+    // Convert content to string if it's not already
+    var content string
+    switch v := msg.Content.(type) {
+    case string:
+        content = v
+    case map[string]interface{}:
+        if str, ok := v["content"].(string); ok {
+            content = str
+        } else {
+            log.Printf("Invalid message content format")
+            sendErrorMessage(client, "Invalid message format")
+            return
+        }
+    default:
+        log.Printf("Unexpected content type: %T", v)
+        sendErrorMessage(client, "Invalid message format")
+        return
+    }
+    msg.Content = content
+    
     messageID, err := SaveMessage(db, msg)
     if err != nil {
         log.Printf("Error saving message: %v", err)
+        sendErrorMessage(client, "Failed to save your message")
         return
     }
     msg.ID = messageID
 
     // Create notification for the recipient
     log.Printf("Attempting to create notification for message to receiverID %d", msg.ReceiverID)
-    err = CreateNotification(db, msg.ReceiverID, msg.SenderID, senderName, msg.Content.(string))
+    err = CreateNotification(db, msg.ReceiverID, msg.SenderID, senderName, content)
     if err != nil {
         log.Printf("Error creating notification: %v", err)
     }
@@ -163,17 +187,17 @@ func handleChatMessage(db *sql.DB, client *Client, msg *Message) {
 }
 
 // CanMessage checks if a user can message another user based on privacy settings and follow status
-func CanMessage(db *sql.DB, senderID, receiverID int) bool {
+func CanMessage(db *sql.DB, senderID, receiverID int) (bool, string) {
     // Check if receiver has a public profile
     var profileVisibility string
     err := db.QueryRow("SELECT profile_visibility FROM users WHERE user_id = ?", receiverID).Scan(&profileVisibility)
     if err != nil {
         log.Printf("Error checking profile visibility: %v", err)
-        return false
+        return false, "Unable to verify user's profile settings"
     }
 
     if profileVisibility == "public" {
-        return true
+        return true, ""
     }
 
     // Check if sender follows receiver OR receiver follows sender
@@ -185,7 +209,22 @@ func CanMessage(db *sql.DB, senderID, receiverID int) bool {
             AND status = 'accepted'
         )`, senderID, receiverID, receiverID, senderID).Scan(&isConnected)
     
-    return err == nil && isConnected
+    if err != nil {
+        log.Printf("Error checking follow status: %v", err)
+        return false, "Unable to verify follow status"
+    }
+
+    if !isConnected {
+        // Get receiver's nickname for a more personalized message
+        var receiverName string
+        err = db.QueryRow("SELECT nickname FROM users WHERE user_id = ?", receiverID).Scan(&receiverName)
+        if err != nil {
+            return false, "You can only message users who follow you or whom you follow"
+        }
+        return false, fmt.Sprintf("You need to follow %s or they need to follow you before you can send messages", receiverName)
+    }
+    
+    return true, ""
 }
 
 func handleSubscribe(client *Client, msg *Message) {
@@ -232,14 +271,33 @@ func sendErrorMessage(client *Client, errorMsg string) {
 }
 
 func SaveMessage(db *sql.DB, msg *Message) (int, error) {
-    result, err := db.Exec("INSERT INTO messages (sender_id, receiver_id, content, created_at, sender_name) VALUES (?, ?, ?, ?, ?)",
-        msg.SenderID, msg.ReceiverID, msg.Content, msg.CreatedAt, msg.SenderName)
+    log.Printf("Saving message: %+v", msg)
+    
+    // Ensure content is a string
+    content, ok := msg.Content.(string)
+    if !ok {
+        return 0, fmt.Errorf("message content must be a string")
+    }
+
+    // Insert the message
+    result, err := db.Exec(`
+        INSERT INTO messages (sender_id, receiver_id, content, created_at, sender_name) 
+        VALUES (?, ?, ?, ?, ?)`,
+        msg.SenderID, msg.ReceiverID, content, msg.CreatedAt, msg.SenderName)
     if err != nil {
+        log.Printf("Error executing message insert: %v", err)
         return 0, err
     }
     
+    // Get the message ID
     messageID, err := result.LastInsertId()
-    return int(messageID), err
+    if err != nil {
+        log.Printf("Error getting last insert ID: %v", err)
+        return 0, err
+    }
+
+    log.Printf("Successfully saved message with ID: %d", messageID)
+    return int(messageID), nil
 }
 
 func broadcastUserStatus(db *sql.DB, userID int, status string) {
