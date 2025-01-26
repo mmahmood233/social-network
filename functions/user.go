@@ -10,18 +10,12 @@ import (
 	"strconv"
 	"strings"
 
-	"golang.org/x/crypto/bcrypt"
+	// "golang.org/x/crypto/bcrypt"
 )
 
 // InsertUser inserts a new user into the database
 func InsertUser(db *sql.DB, user *User) error {
 	log.Printf("Attempting to insert user: %+v", user)
-
-	// Hash the password
-	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(user.Password), bcrypt.DefaultCost)
-	if err != nil {
-		return fmt.Errorf("error hashing password: %v", err)
-	}
 
 	// Set default values
 	if user.Gender == "" {
@@ -71,7 +65,7 @@ func InsertUser(db *sql.DB, user *User) error {
 		user.FirstName,
 		user.LastName,
 		user.Email,
-		hashedPassword,
+		user.Password,
 		user.Avatar,
 		user.AboutMe,
 		user.ProfileVisibility,
