@@ -1,0 +1,431 @@
+.headerNav {
+    background-color: #ffffff;
+    border-bottom: 1px solid #dbdbdb;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 1000;
+  }
+  
+  .headerContainer {
+    max-width: 975px;
+    margin: 0 auto;
+    padding: 0.75rem 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  
+  .homeButton {
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    cursor: pointer;
+    padding: 0.5rem;
+    transition: opacity 0.2s;
+  }
+  
+  .homeButton:hover {
+    opacity: 0.7;
+  }
+  
+  .logoutButton {
+    background: #0095f6;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    padding: 0.5rem 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s;
+  }
+  
+  .logoutButton:hover {
+    background-color: #0081d6;
+  }
+  
+  .container {
+    background: white;
+    min-height: 100vh;
+  }
+  
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    border-bottom: 1px solid #dbdbdb;
+    background: white;
+  }
+  
+  .cancelButton {
+    font-size: 16px;
+    color: #262626;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 8px;
+  }
+  
+  .title {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 0;
+    color: #262626;
+  }
+  
+  .doneButton {
+    font-size: 14px;
+    color: #0095f6;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-weight: 600;
+    padding: 8px;
+  }
+  
+  .doneButton:hover {
+    color: #00376b;
+  }
+  
+  .doneButton:disabled {
+    color: #b2dffc;
+    cursor: not-allowed;
+  }
+  
+  .main {
+    padding: 0;
+  }
+  
+  .avatarSection {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px;
+    border-bottom: 1px solid #dbdbdb;
+  }
+  
+  .avatar {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    margin-bottom: 12px;
+  }
+  
+  .photoOptions {
+    position: relative;
+  }
+  
+  .changePhotoButton {
+    color: #0095f6;
+    background: none;
+    border: none;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0;
+  }
+  
+  .changePhotoButton:hover {
+    color: #00376b;
+  }
+  
+  .dropdownMenu {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: white;
+    border-radius: 6px;
+    box-shadow: 0 0 5px rgba(0, 0, 0, 0.2);
+    margin-top: 8px;
+    min-width: 240px;
+    z-index: 1000;
+  }
+  
+  .dropdownItem {
+    display: block;
+    width: 100%;
+    padding: 12px 16px;
+    border: none;
+    background: none;
+    color: #262626;
+    font-size: 14px;
+    cursor: pointer;
+    text-align: left;
+    border-bottom: 1px solid #dbdbdb;
+  }
+  
+  .dropdownItem:last-child {
+    border-bottom: none;
+  }
+  
+  .dropdownItem:hover {
+    background: #fafafa;
+  }
+  
+  .removeOption {
+    color: #ed4956;
+    font-weight: 600;
+  }
+  
+  .removeContent {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  
+  .removeOption:hover {
+    background: #fef0f1;
+  }
+  
+  .trashIcon {
+    font-size: 14px;
+  }
+  
+  .hiddenInput {
+    display: none;
+  }
+  
+  .formSection {
+    padding: 16px;
+  }
+  
+  .formGroup {
+    margin-bottom: 16px;
+  }
+  
+  .formGroup label {
+    display: block;
+    font-size: 16px;
+    color: #262626;
+    margin-bottom: 4px;
+  }
+  
+  .formGroup input,
+  .formGroup textarea {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #dbdbdb;
+    border-radius: 4px;
+    font-size: 16px;
+    margin-top: 4px;
+  }
+  
+  .formGroup textarea {
+    min-height: 100px;
+    resize: vertical;
+  }
+  
+  .loading {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    font-size: 16px;
+    color: #8e8e8e;
+  }
+  
+  .profilePictureContainer {
+    position: relative;
+    margin-bottom: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  
+  .profileHeader {
+    display: flex;
+    gap: 2rem;
+    padding: 2rem 0;
+    border-bottom: 1px solid #dbdbdb;
+    margin-bottom: 2rem;
+  }
+  
+  .avatarButtons {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+  }
+  
+  .uploadButton {
+    background: #0095f6;
+    color: white;
+    padding: 0.5rem 1rem;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: background-color 0.2s;
+  }
+  
+  .uploadButton:hover {
+    background-color: #0081d6;
+  }
+  
+  .fileInput {
+    display: none;
+  }
+  
+  .removeButton {
+    background: none;
+    border: none;
+    color: #ed4956;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0.5rem;
+  }
+  
+  .removeButton:hover {
+    color: #c71f2d;
+  }
+  
+  .changeProfilePicture {
+    color: #0095f6;
+    cursor: pointer;
+    font-weight: 500;
+  }
+  
+  .removeProfilePicture {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: #ed4956;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-weight: 500;
+    padding: 0;
+  }
+  
+  .trashIcon {
+    font-size: 0.875rem;
+  }
+  
+  .profileSection {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+  
+  .profilePictureControls {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  
+  .fullName {
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+  }
+  
+  .profileBio {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  
+  .dropdownMenu {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: white;
+    border: 1px solid #dbdbdb;
+    border-radius: 4px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    z-index: 1000;
+    min-width: 240px;
+    margin-top: 0.5rem;
+  }
+  
+  .dropdownItem {
+    padding: 0.75rem 1rem;
+    cursor: pointer;
+    display: block;
+    width: 100%;
+    text-align: left;
+    border: none;
+    background: none;
+    transition: background-color 0.2s;
+  }
+  
+  .dropdownItem:hover {
+    background-color: #f8f8f8;
+  }
+  
+  .removeOption {
+    color: #ff3b30;
+  }
+  
+  .dropdownItem input[type="file"] {
+    display: none;
+  }
+  
+  .visibilitySection {
+    border-top: 1px solid #dbdbdb;
+    padding-top: 16px;
+  }
+  
+  .visibilityLabel {
+    font-size: 14px;
+    color: #8e8e8e;
+    margin-bottom: 8px;
+  }
+  
+  .visibilityControl {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  
+  .lockButton {
+    background: none;
+    border: none;
+    padding: 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s ease;
+  }
+  
+  .lockButton:hover {
+    transform: scale(1.1);
+  }
+  
+  .lockIcon {
+    font-size: 20px;
+    color: #262626;
+  }
+  
+  .visibilityText {
+    font-size: 16px;
+    color: #262626;
+  }
+  
+  .error {
+    color: #ed4956;
+    padding: 12px 16px;
+    text-align: center;
+    font-size: 14px;
+    background-color: #fef0f1;
+    margin: 0;
+  }
+  
+  .errorMessage {
+    background-color: #ffebee;
+    color: #c62828;
+    padding: 12px 16px;
+    margin: 8px 16px;
+    border-radius: 4px;
+    font-size: 14px;
+    text-align: center;
+  }
+  
+  .content {
+    padding: 16px;
+  }
