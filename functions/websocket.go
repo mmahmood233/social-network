@@ -120,27 +120,9 @@ func HandleWebSocket(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
 // CanMessage checks if a user can message another user based on privacy settings and follow status
 func CanMessage(db *sql.DB, senderID, receiverID int) (bool, string) {
-    // Check if users are in a blocking relationship
-    var blocked bool
-    err := db.QueryRow(`
-        SELECT EXISTS (
-            SELECT 1 FROM user_blocks 
-            WHERE (blocker_id = ? AND blocked_id = ?) 
-            OR (blocker_id = ? AND blocked_id = ?)
-        )`,
-        senderID, receiverID, receiverID, senderID).Scan(&blocked)
-    
-    if err != nil {
-        return false, "Error checking block status"
-    }
-    
-    if blocked {
-        return false, "You cannot send messages to this user"
-    }
-    
     // Check if receiver has a public profile
     var profileVisibility string
-    err = db.QueryRow("SELECT profile_visibility FROM users WHERE user_id = ?", receiverID).Scan(&profileVisibility)
+    err := db.QueryRow("SELECT profile_visibility FROM users WHERE user_id = ?", receiverID).Scan(&profileVisibility)
     if err != nil {
         log.Printf("Error checking profile visibility: %v", err)
         return false, "Unable to verify user's profile settings"

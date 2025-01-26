@@ -401,6 +401,26 @@ func FollowUser(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
+	// Check if target user exists
+	var userExists bool
+	err = db.QueryRow("SELECT EXISTS(SELECT 1 FROM users WHERE user_id = ?)", targetID).Scan(&userExists)
+	if err != nil {
+		log.Printf("Error checking user existence: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Failed to check user existence",
+		})
+		return
+	}
+
+	if !userExists {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Target user not found",
+		})
+		return
+	}
+
 	// Check if already following
 	var exists bool
 	err = db.QueryRow("SELECT EXISTS(SELECT 1 FROM followers WHERE follower_id = ? AND followed_id = ? AND status = 'accepted')",
@@ -423,7 +443,7 @@ func FollowUser(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	}
 
 	// Add follow relationship
-	_, err = db.Exec("INSERT INTO followers (follower_id, followed_id, status) VALUES (?, ?, 'accepted')",
+	_, err = db.Exec("INSERT INTO followers (follower_id, followed_id, status) VALUES (?, ?, 'pending')",
 		session.UserID, targetID)
 	if err != nil {
 		log.Printf("Error following user: %v", err)
