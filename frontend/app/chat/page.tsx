@@ -63,6 +63,7 @@ export default function ChatPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [newMessage, setNewMessage] = useState('');
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const [error, setError] = useState('');
 
   const onEmojiSelect = (emoji: any) => {
     setNewMessage(prev => prev + emoji.native);
@@ -103,6 +104,12 @@ export default function ChatPage() {
       ws.onmessage = (event) => {
         const data = JSON.parse(event.data);
         console.log('WebSocket message received:', data);
+        
+        if (data.type === 'error') {
+          setError(data.content);
+          return;
+        }
+        
         if (data.type === 'chat' && selectedUser) {
           console.log('Chat message received. Current user:', currentUserId, 'Selected user:', selectedUser.userId);
           if (
@@ -111,6 +118,7 @@ export default function ChatPage() {
           ) {
             console.log('Adding message to chat:', data);
             setMessages(prev => [...prev, data]);
+            setError(''); // Clear any previous errors
           }
         }
       };
@@ -325,17 +333,17 @@ export default function ChatPage() {
         {selectedUser ? (
           <>
             {/* Chat Header */}
-            <div className="bg-[#202c33] p-4 flex items-center space-x-4">
+            <div className="p-4 bg-[#202c33] border-b border-[#313d45] flex items-center space-x-3">
               {/* User Avatar in Header */}
               <div className="relative">
                 {selectedUser.avatar && getAvatarUrl(selectedUser.avatar) ? (
-                  <div className="w-10 h-10 rounded-full overflow-hidden relative">
+                  <div className="w-10 h-10 rounded-full overflow-hidden">
                     <Image
                       src={getAvatarUrl(selectedUser.avatar) || ''}
                       alt={selectedUser.nickName}
                       width={40}
                       height={40}
-                      className="object-cover rounded-full"
+                      className="object-cover"
                       onError={(e) => {
                         console.error('Failed to load avatar for selected user:', {
                           nickname: selectedUser.nickName,
@@ -362,22 +370,18 @@ export default function ChatPage() {
                   </div>
                 )}
               </div>
-              <div className="flex-1">
-                <h2 className="text-white font-medium">{selectedUser.nickName}</h2>
-                <p className="text-sm text-gray-400">
-                  {selectedUser.status === 'online' ? 'online' : 'offline'}
-                </p>
+              <div>
+                <h2 className="text-white font-semibold">{selectedUser.nickName}</h2>
               </div>
             </div>
 
             {/* Messages Area */}
-            <div 
-              className="flex-1 overflow-y-auto p-4 space-y-4"
-              style={{
-                backgroundImage: "url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAABeSURBVDhP7cwhDoBAEETR4f6HxeB2OCQIBAKBQCAQyPeTaZI2mWk7kklezWab/HI455xzX6aUMksp+2HNGONqrT0PaxFxhhB2a23VWk9c/BJjnEMI+wgVkV1E5F5KWR/iG4lGS9ncswAAAABJRU5ErkJggg==')",
-                backgroundRepeat: 'repeat'
-              }}
-            >
+            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+              {error && (
+                <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-3 mb-4">
+                  <p className="text-red-500 text-sm">{error}</p>
+                </div>
+              )}
               {messages.map((message) => (
                 <div
                   key={message.id}

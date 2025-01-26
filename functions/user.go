@@ -9,8 +9,6 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
-
-	// "golang.org/x/crypto/bcrypt"
 )
 
 // InsertUser inserts a new user into the database
