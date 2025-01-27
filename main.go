@@ -206,6 +206,11 @@ func main() {
 		forum.CreateGroup(w, r, database)
 	})))
 
+	// Add endpoint to get all groups
+	http.HandleFunc("/api/groups", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.GetGroups(w, r, database)
+	})))
+
 	// Endpoint to create a group invitation
 	http.HandleFunc("/api/groups/invite", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.InviteToGroup(w, r, database)
