@@ -1,0 +1,130 @@
+'use client'
+
+import { useState, useEffect } from 'react'
+import { Card, CardBody, Button, Spinner } from "@nextui-org/react"
+import axios from 'axios'
+import { toast } from 'react-hot-toast'
+
+interface GroupInvitation {
+  id: number
+  groupId: number
+  groupTitle: string
+  inviterId: number
+  inviterNickname: string
+  createdAt: string
+}
+
+interface Props {
+  onInvitationAccepted?: () => void
+}
+
+export default function GroupInvitations({ onInvitationAccepted }: Props) {
+  const [invitations, setInvitations] = useState<GroupInvitation[]>([])
+  const [loading, setLoading] = useState(true)
+  const [responding, setResponding] = useState<Record<number, boolean>>({})
+
+  useEffect(() => {
+    fetchInvitations()
+  }, [])
+
+  const fetchInvitations = async () => {
+    try {
+      setLoading(true)
+      const response = await axios.get('http://localhost:8800/api/groups/invitations', {
+        withCredentials: true
+      })
+      
+      if (response.data.success) {
+        setInvitations(response.data.invitations || [])
+      }
+    } catch (err) {
+      console.error('Error fetching invitations:', err)
+      toast.error('Failed to fetch invitations')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleInvitation = async (invitationId: number, response: 'accept' | 'reject') => {
+    try {
+      setResponding(prev => ({ ...prev, [invitationId]: true }))
+      
+      const res = await axios.post(
+        'http://localhost:8800/api/groups/invitations/respond',
+        {
+          invitationId,
+          response
+        },
+        { withCredentials: true }
+      )
+
+      if (res.data.success) {
+        toast.success(`Successfully ${response}ed invitation`)
+        fetchInvitations()
+        if (response === 'accept' && onInvitationAccepted) {
+          onInvitationAccepted()
+        }
+      }
+    } catch (err) {
+      console.error('Error responding to invitation:', err)
+      toast.error(`Failed to ${response} invitation`)
+    } finally {
+      setResponding(prev => ({ ...prev, [invitationId]: false }))
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="flex justify-center p-4">
+        <Spinner />
+      </div>
+    )
+  }
+
+  if (invitations.length === 0) {
+    return (
+      <div className="text-center p-4">
+        <p className="text-gray-500">No pending invitations</p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-4">
+      <h2 className="text-lg font-semibold mb-4">Pending Invitations</h2>
+      {invitations.map((invitation) => (
+        <Card key={invitation.id} className="w-full">
+          <CardBody className="flex flex-row justify-between items-center p-4">
+            <div>
+              <p className="font-medium">{invitation.groupTitle}</p>
+              <p className="text-sm text-gray-500">
+                Invited by {invitation.inviterNickname}
+              </p>
+              <p className="text-xs text-gray-400">
+                {new Date(invitation.createdAt).toLocaleDateString()}
+              </p>
+            </div>
+            <div className="space-x-2">
+              <Button
+                color="success"
+                size="sm"
+                isLoading={responding[invitation.id]}
+                onClick={() => handleInvitation(invitation.id, 'accept')}
+              >
+                Accept
+              </Button>
+              <Button
+                color="danger"
+                size="sm"
+                isLoading={responding[invitation.id]}
+                onClick={() => handleInvitation(invitation.id, 'reject')}
+              >
+                Reject
+              </Button>
+            </div>
+          </CardBody>
+        </Card>
+      ))}
+    </div>
+  )
+}

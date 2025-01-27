@@ -16,70 +16,99 @@ func respondJSON(w http.ResponseWriter, status int, data map[string]interface{})
 
 func HandleFollowRequest(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     w.Header().Set("Content-Type", "application/json")
+    
+    // Get follower ID from session
+    session, err := GetSession(r, db)
+    if err != nil {
+        log.Printf("Error getting session: %v", err)
+        http.Error(w, "Not authenticated", http.StatusUnauthorized)
+        return
+    }
+    followerID := session.UserID
+
+    // Get target user ID from request
     var data struct {
-        FollowerID int `json:"followerId"`
-        FollowedID int `json:"followedId"`
+        TargetUserId string `json:"targetUserId"`
     }
     
-    // Decode the JSON request and log the raw input for debugging
     if err := json.NewDecoder(r.Body).Decode(&data); err != nil {
         log.Printf("Error decoding follow request JSON: %v", err)
         http.Error(w, "Invalid request", http.StatusBadRequest)
         return
     }
 
-    log.Printf("Decoded follow request: FollowerID = %d, FollowedID = %d", data.FollowerID, data.FollowedID)
-
-    // Check if the follower and followed users exist
-    var followerExists, followedExists int
-    err := db.QueryRow("SELECT COUNT(*) FROM users WHERE user_id = ?", data.FollowerID).Scan(&followerExists)
-    if err != nil || followerExists == 0 {
-        log.Printf("Follower with ID %d not found", data.FollowerID)
-        http.Error(w, "Follower not found", http.StatusNotFound)
+    followedID, err := strconv.Atoi(data.TargetUserId)
+    if err != nil {
+        log.Printf("Error converting target user ID: %v", err)
+        http.Error(w, "Invalid target user ID", http.StatusBadRequest)
         return
     }
 
-    err = db.QueryRow("SELECT COUNT(*) FROM users WHERE user_id = ?", data.FollowedID).Scan(&followedExists)
-    if err != nil || followedExists == 0 {
-        log.Printf("Followed user with ID %d not found", data.FollowedID)
-        http.Error(w, "Followed user not found", http.StatusNotFound)
-        return
-    }
+    log.Printf("Processing follow request: FollowerID = %d, FollowedID = %d", followerID, followedID)
 
-    // Check profile visibility of the followed user
+    // Check if the followed user exists and get their profile visibility
+    var followedExists bool
     var profileVisibility string
-    err = db.QueryRow("SELECT profile_visibility FROM users WHERE user_id = ?", data.FollowedID).Scan(&profileVisibility)
+    err = db.QueryRow("SELECT EXISTS(SELECT 1 FROM users WHERE user_id = ?), COALESCE(profile_visibility, 'public') FROM users WHERE user_id = ?", 
+        followedID, followedID).Scan(&followedExists, &profileVisibility)
     if err != nil {
-        log.Printf("Error checking profile visibility for user %d: %v", data.FollowedID, err)
-        http.Error(w, "User not found", http.StatusNotFound)
+        log.Printf("Error checking user and profile visibility: %v", err)
+        http.Error(w, "Server error", http.StatusInternalServerError)
+        return
+    }
+    if !followedExists {
+        log.Printf("Followed user with ID %d not found", followedID)
+        http.Error(w, "Target user not found", http.StatusNotFound)
         return
     }
 
-    // Determine follow status based on profile visibility
-    var status string
+    log.Printf("User %d profile visibility: %s", followedID, profileVisibility)
 
-    if profileVisibility == "public" {
+    // Check if already following
+    var exists int
+    err = db.QueryRow("SELECT COUNT(*) FROM followers WHERE follower_id = ? AND followed_id = ?", 
+        followerID, followedID).Scan(&exists)
+    if err != nil {
+        log.Printf("Error checking existing follow relationship: %v", err)
+        http.Error(w, "Server error", http.StatusInternalServerError)
+        return
+    }
+    if exists > 0 {
+        http.Error(w, "Already following or pending", http.StatusConflict)
+        return
+    }
+
+    // Set status based on profile visibility
+    status := "pending"
+    // Default to accepted if profile_visibility is empty or public
+    if profileVisibility == "" || profileVisibility == "public" {
         status = "accepted"
-        log.Printf("Follow request auto-accepted due to public profile visibility for user %d", data.FollowedID)
-        NotifyFollowAccepted(db, data.FollowerID, data.FollowedID)
+        log.Printf("Setting follow status to accepted for public profile")
     } else {
-        status = "pending"
-        log.Printf("Follow request set to pending due to private profile visibility for user %d", data.FollowedID)
-        NotifyNewFollowRequest(db, data.FollowerID, data.FollowedID)
+        log.Printf("Setting follow status to pending for private profile")
     }
 
-    // Insert follow request
-    _, err = db.Exec("INSERT OR IGNORE INTO followers (follower_id, followed_id, status) VALUES (?, ?, ?)", data.FollowerID, data.FollowedID, status)
+    // Create follow request/relationship
+    _, err = db.Exec("INSERT INTO followers (follower_id, followed_id, status) VALUES (?, ?, ?)",
+        followerID, followedID, status)
     if err != nil {
-        log.Printf("Error inserting follow request: %v", err)
-        http.Error(w, "Database error", http.StatusInternalServerError)
+        log.Printf("Error creating follow request: %v", err)
+        http.Error(w, "Server error", http.StatusInternalServerError)
         return
     }
 
-    log.Printf("Follow request successfully processed with status: %s", status)
-    json.NewEncoder(w).Encode(map[string]interface{}{
+    // Return success response
+    message := "Follow request sent"
+    if status == "accepted" {
+        message = "Now following user"
+    }
+    
+    log.Printf("Follow request processed. Status: %s, Message: %s", status, message)
+    
+    respondJSON(w, http.StatusOK, map[string]interface{}{
         "success": true,
-        "status":  status,
+        "message": message,
+        "status": status,
     })
 }
 

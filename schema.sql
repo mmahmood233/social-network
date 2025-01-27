@@ -77,7 +77,8 @@ CREATE TABLE IF NOT EXISTS categories (
 
 
 CREATE TABLE IF NOT EXISTS sessions (
-    session_id TEXT PRIMARY KEY,
+    session_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_token TEXT NOT NULL UNIQUE,
     user_id INTEGER NOT NULL,
     expires_at TIMESTAMP NOT NULL,
     FOREIGN KEY (user_id) REFERENCES users(user_id)
@@ -87,7 +88,7 @@ CREATE TABLE IF NOT EXISTS post_categories (
     post_id INTEGER NOT NULL,
     category_id INTEGER NOT NULL,
     FOREIGN KEY (post_id) REFERENCES posts(post_id),
-    FOREIGN KEY (category_id) REFERENCES categories(id),
+    FOREIGN KEY (category_id) REFERENCES categories(cat_id),
     PRIMARY KEY (post_id, category_id)
 );
 
@@ -147,6 +148,7 @@ CREATE TABLE IF NOT EXISTS groups (
     description TEXT,
     creator_id INTEGER NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    avatar TEXT DEFAULT NULL,
     FOREIGN KEY (creator_id) REFERENCES users(user_id)
 );
 
@@ -202,6 +204,16 @@ CREATE TABLE IF NOT EXISTS event_responses (
     FOREIGN KEY (user_id) REFERENCES users(user_id)
 );
 
+CREATE TABLE IF NOT EXISTS group_messages (
+    message_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    group_id INTEGER NOT NULL,
+    sender_id INTEGER NOT NULL,
+    content TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    sender_name TEXT NOT NULL,
+    FOREIGN KEY (group_id) REFERENCES groups(group_id),
+    FOREIGN KEY (sender_id) REFERENCES users(user_id)
+);
 
 CREATE TABLE IF NOT EXISTS group_invitations (
     invitation_id INTEGER PRIMARY KEY AUTOINCREMENT,
