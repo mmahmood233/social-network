@@ -122,7 +122,7 @@ func main() {
 	})))
 
 	http.HandleFunc("/api/user/online", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.SetUserOnline(w, r, database)
+		forum.HandleSetUserOnline(w, r, database)
 	})))
 
 	http.HandleFunc("/api/messages/send", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
@@ -133,16 +133,8 @@ func main() {
 		forum.GetMessages(w, r, database)
 	})))
 
-	http.HandleFunc("/api/messages/recent", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.GetRecentMessages(w, r, database)
-	})))
-
-	http.HandleFunc("/api/messages/unread", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.GetUnreadMessages(w, r, database)
-	})))
-
 	http.HandleFunc("/api/follow", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.HandleFollow(w, r, database)
+		forum.HandleFollowRequest(w, r, database)
 	})))
 
 	http.HandleFunc("/api/unfollow", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
@@ -150,19 +142,19 @@ func main() {
 	})))
 
 	http.HandleFunc("/api/followers", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.GetFollowers(w, r, database)
+		forum.GetFollowersList(w, r, database)
 	})))
 
 	http.HandleFunc("/api/following", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.GetFollowing(w, r, database)
+		forum.GetFollowingList(w, r, database)
 	})))
 
 	http.HandleFunc("/api/follow/accept", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.AcceptFollowRequest(w, r, database)
+		forum.HandleAcceptFollowRequest(w, r, database)
 	})))
 
 	http.HandleFunc("/api/follow/reject", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.RejectFollowRequest(w, r, database)
+		forum.HandleRejectFollowRequest(w, r, database)
 	})))
 
 	http.HandleFunc("/api/profile/visibility", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
