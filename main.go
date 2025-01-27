@@ -213,17 +213,24 @@ func main() {
 		forum.CreateGroup(w, r, database)
 	})))
 
+	http.HandleFunc("/api/groups/invite", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.InviteToGroup(w, r, database)
+	})))
+
+	http.HandleFunc("/api/groups/invitations", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.GetUserInvitations(w, r, database)
+	})))
+
+	http.HandleFunc("/api/groups/invitations/respond", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.RespondToInvitation(w, r, database)
+	})))
+
 	// Group members endpoint
 	http.HandleFunc("/api/groups/", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		if strings.Contains(r.URL.Path, "/members") {
 			forum.GetGroupMembers(w, r, database)
 			return
 		}
-	})))
-
-	// Endpoint to create a group invitation
-	http.HandleFunc("/api/groups/invite", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.InviteToGroup(w, r, database)
 	})))
 
 	// Endpoint to accept a group invitation
@@ -303,14 +310,16 @@ func ServeMainPage(w http.ResponseWriter, r *http.Request) {
 func corsHandler(handler http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Access-Control-Allow-Origin", "http://localhost:3000")
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+		w.Header().Set("Access-Control-Allow-Methods", "POST, GET, OPTIONS, PUT, DELETE")
+		w.Header().Set("Access-Control-Allow-Headers", "Accept, Content-Type, Content-Length, Accept-Encoding, X-CSRF-Token, Authorization")
 		w.Header().Set("Access-Control-Allow-Credentials", "true")
+		w.Header().Set("Access-Control-Expose-Headers", "Set-Cookie")
 
 		if r.Method == "OPTIONS" {
 			w.WriteHeader(http.StatusOK)
 			return
 		}
+
 		handler(w, r)
 	}
 }

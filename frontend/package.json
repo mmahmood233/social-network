@@ -20,7 +20,8 @@
     "lucide-react": "^0.471.1",
     "next": "14.0.3",
     "react": "^18.2.0",
-    "react-dom": "^18.2.0"
+    "react-dom": "^18.2.0",
+    "react-hot-toast": "^2.5.1"
   },
   "devDependencies": {
     "@types/lodash": "^4.17.14",
