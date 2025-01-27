@@ -221,99 +221,23 @@ func main() {
 		}
 	})))
 
-	http.HandleFunc("/api/userlist", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		users, err := forum.GetAllUsersStatus(database)
-		if err != nil {
-			json.NewEncoder(w).Encode(map[string]interface{}{
-				"success": false,
-				"error":   "Failed to fetch user list",
-			})
-			return
-		}
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"success": true,
-			"users":   users,
-		})
+	http.HandleFunc("/api/groups/{id}/members", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.GetGroupMembers(w, r, database)
 	})))
 
-	http.HandleFunc("/api/follow-request", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.HandleFollowRequest(w, r, database)
+	http.HandleFunc("/api/groups/{id}/members/{memberId}", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.RemoveGroupMember(w, r, database)
 	})))
 
-	http.HandleFunc("/api/accept-follow-request", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.HandleAcceptFollowRequest(w, r, database)
-	})))
-
-	http.HandleFunc("/api/unfollow", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.HandleUnfollow(w, r, database)
-	})))
-
-	http.HandleFunc("/api/follow-status", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.HandleCheckFollow(w, r, database)
-	})))
-
-	http.HandleFunc("/api/reject-follow-request", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.HandleRejectFollowRequest(w, r, database)
-	})))
-
-	http.HandleFunc("/api/user/followers", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.GetFollowersList(w, r, database)
-	})))
-
-	http.HandleFunc("/api/user/following", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.GetFollowingList(w, r, database)
-	})))
-
-	http.HandleFunc("/api/user/profile-visibility", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.UpdateProfileVisibility(w, r, database)
-	})))
-
-	http.HandleFunc("/api/user/get-profile-visibility", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.GetProfileVisibility(w, r, database)
-	})))
-
-	http.HandleFunc("/api/user/update-profile", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.UpdateProfile(w, r, database)
-	})))
-
-	http.HandleFunc("/api/user/profile", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.GetUserProfile(w, r, database)
-	})))
-
-	http.HandleFunc("/api/users/search", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.SearchUsers(w, r, database)
-	})))
-
-	http.HandleFunc("/api/follow-notifications", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.GetFollowNotifications(w, r, database)
-	})))
-
-	http.HandleFunc("/api/groups/create", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.CreateGroup(w, r, database)
-	})))
-
-	// Add endpoint to get all groups
-	http.HandleFunc("/api/groups", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.GetGroups(w, r, database)
-	})))
-
-	// Endpoint to create a group invitation
-	http.HandleFunc("/api/groups/invite", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.InviteToGroup(w, r, database)
-	})))
-
-	// Endpoint to accept a group invitation
 	http.HandleFunc("/api/groups/invite/accept", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.AcceptGroupInvite(w, r, database)
 	})))
 
-	// Endpoint to request to join a group
-	http.HandleFunc("/api/groups/request", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+	http.HandleFunc("/api/groups/join/request", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.RequestToJoinGroup(w, r, database)
 	})))
 
-	// Endpoint to accept a join request to a group (for group creator)
-	http.HandleFunc("/api/groups/request/accept", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+	http.HandleFunc("/api/groups/join/accept", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.AcceptJoinRequest(w, r, database)
 	})))
 
