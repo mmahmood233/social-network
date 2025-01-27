@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Button, Input, Card, CardBody, CardHeader, Modal, ModalContent, ModalHeader, ModalBody, ModalFooter } from "@nextui-org/react"
 import axios from 'axios'
 import GroupInfoModal from './components/GroupInfoModal'
+import GroupInvitations from './components/GroupInvitations'
 
 // Configure axios defaults
 axios.defaults.withCredentials = true
@@ -195,6 +196,11 @@ const handleGroupClick = (group: Group) => {
           <Button color="primary" size="sm" onClick={onOpen}>
             New Group
           </Button>
+        </div>
+        
+        {/* Group Invitations */}
+        <div className="p-4 border-b">
+          <GroupInvitations onInvitationAccepted={() => fetchGroups()} />
         </div>
         
         {/* Groups list */}
