@@ -95,31 +95,28 @@ type PostCategory struct {
 
 type Message struct {
 	ID         int         `json:"id"`
-	Type       string      `json:"type"`
-	SenderID   int         `json:"senderId"`
-	ReceiverID int         `json:"receiverId"`
+	Type       string      `json:"type"`  // "chat", "groupChat", "error", "typing", "subscribe"
 	Content    interface{} `json:"content"`
-	CreatedAt  string      `json:"createdAt"`
+	SenderID   int         `json:"senderId"`
+	ReceiverID int         `json:"receiverId,omitempty"`
+	GroupID    int         `json:"groupId,omitempty"`
 	SenderName string      `json:"senderName"`
-	Timestamp  string      `json:"timestamp"`
+	CreatedAt  string      `json:"createdAt"`
+	Timestamp  string      `json:"timestamp,omitempty"`
 }
 
-type Notification struct {
-	ID        int       `json:"id"`
-	UserID    int       `json:"userId"`
-	SenderID  int       `json:"senderId"`
-	Type      string    `json:"type"`    // "follow_request" or "follow_accept"
-	Message   string    `json:"message"`
-	Sender    string    `json:"sender"`
-	CreatedAt time.Time `json:"createdAt"`
-	Read      bool      `json:"read"`
+type TypingMessage struct {
+	ReceiverID int    `json:"receiverId"`
+	SenderID   int    `json:"senderId"`
+	IsTyping   bool   `json:"isTyping"`
 }
 
 type Client struct {
-	Conn   *websocket.Conn `json:"conn"`
-	UserID int            `json:"userId"`
-	ChatID int            `json:"chatId"`
-	mu     sync.Mutex     `json:"-"` // Using - to exclude from JSON
+	Connection *websocket.Conn `json:"-"`
+	UserID     int            `json:"userId"`
+	ChatID     int            `json:"chatId"`
+	Groups     map[int]bool   `json:"-"`
+	mu         sync.Mutex     `json:"-"`
 }
 
 type Conversation struct {
@@ -146,4 +143,15 @@ type Group struct {
     Description string    `json:"description"`
     CreatorID   int       `json:"creatorId"`
     CreatedAt   time.Time `json:"createdAt"`
+}
+
+type Notification struct {
+	ID        int       `json:"id"`
+	UserID    int       `json:"userId"`
+	SenderID  int       `json:"senderId"`
+	Type      string    `json:"type"`    // "follow_request" or "follow_accept"
+	Message   string    `json:"message"`
+	Sender    string    `json:"sender"`
+	CreatedAt time.Time `json:"createdAt"`
+	Read      bool      `json:"read"`
 }
