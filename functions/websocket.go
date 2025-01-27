@@ -1,21 +1,17 @@
 package forum
 
 import (
-    "github.com/gorilla/websocket"
-    "net/http"
     "database/sql"
-    "log"
     "encoding/json"
-    "time"
+    "fmt"
+    "log"
+    "net/http"
+    "strings"
     "sync"
-)
+    "time"
+    "github.com/gorilla/websocket"
 
-type TypingMessage struct {
-    Type      string `json:"type"`
-    SenderID  int    `json:"senderId"`
-    ReceiverID int   `json:"receiverId"`
-    IsTyping  bool   `json:"isTyping"`
-}
+)
 
 var upgrader = websocket.Upgrader{
     ReadBufferSize:  1024,
@@ -26,48 +22,85 @@ var upgrader = websocket.Upgrader{
 }
 
 var (
-    clients    = make(map[*Client]bool)
-    clientsMu  sync.Mutex
+    clients   = make(map[*Client]bool)
+    clientsMu sync.Mutex
 )
+
+func ValidateSession(db *sql.DB, sessionToken string) (*Session, error) {
+    var session Session
+    err := db.QueryRow(`
+        SELECT session_id, user_id, expires_at 
+        FROM sessions 
+        WHERE session_id = ? AND expires_at > CURRENT_TIMESTAMP`,
+        sessionToken).Scan(&session.SessionID, &session.UserID, &session.ExpiresAt)
+    
+    if err != nil {
+        if err == sql.ErrNoRows {
+            return nil, fmt.Errorf("invalid or expired session")
+        }
+        return nil, fmt.Errorf("database error: %v", err)
+    }
+    
+    return &session, nil
+}
+
+func NewClient(userID int, conn *websocket.Conn) *Client {
+    return &Client{
+        UserID:     userID,
+        Connection: conn,
+        Groups:     make(map[int]bool),
+        mu:         sync.Mutex{},
+    }
+}
 
 func HandleWebSocket(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     conn, err := upgrader.Upgrade(w, r, nil)
     if err != nil {
-        log.Printf("WebSocket upgrade error: %v", err)
+        log.Printf("Error upgrading to WebSocket: %v", err)
         return
     }
 
-    session, err := GetSession(r, db)
+    // Get session from cookie
+    cookie, err := r.Cookie("session_token")
     if err != nil {
-        log.Printf("Session validation error in WebSocket: %v", err)
+        log.Printf("No session cookie found: %v", err)
+        conn.Close()
+        return
+    }
+
+    // Validate session and get user ID
+    session, err := ValidateSession(db, cookie.Value)
+    if err != nil {
+        log.Printf("Invalid session: %v", err)
         conn.Close()
         return
     }
 
     log.Printf("WebSocket session validated for user: %d", session.UserID)
 
-    client := &Client{
-        Conn: conn, 
-        UserID: session.UserID,
-        mu: sync.Mutex{},
-    }
+    client := NewClient(session.UserID, conn)
 
     clientsMu.Lock()
     clients[client] = true
     clientsMu.Unlock()
-    
-    sendFullUserList(db, client)
-    
+
+    // Notify other users that this user is online
+    broadcastUserStatus(db, client.UserID, "online")
+
+    // Send initial list of online users
+    sendOnlineUsers(db, client)
+
     defer func() {
         clientsMu.Lock()
         delete(clients, client)
         clientsMu.Unlock()
         conn.Close()
+        // Notify other users that this user is offline
         broadcastUserStatus(db, client.UserID, "offline")
     }()
-    
+
     for {
-        msgType, p, err := conn.ReadMessage()
+        _, msg, err := conn.ReadMessage()
         if err != nil {
             if websocket.IsUnexpectedCloseError(err, websocket.CloseGoingAway, websocket.CloseAbnormalClosure) {
                 log.Printf("WebSocket error: %v", err)
@@ -75,105 +108,28 @@ func HandleWebSocket(w http.ResponseWriter, r *http.Request, db *sql.DB) {
             break
         }
 
-        if msgType != websocket.TextMessage {
-            continue
-        }
-
-        var msg json.RawMessage
-        if err := json.Unmarshal(p, &msg); err != nil {
+        var message Message
+        if err := json.Unmarshal(msg, &message); err != nil {
             log.Printf("Message parsing error: %v", err)
             continue
         }
 
-        var messageType struct {
-            Type string `json:"type"`
-        }
-        if err := json.Unmarshal(msg, &messageType); err != nil {
-            log.Printf("Message type parsing error: %v", err)
-            continue
-        }
-
-        switch messageType.Type {
-        case "chat":
-            var chatMsg Message
-            json.Unmarshal(msg, &chatMsg)
-            handleChatMessage(db, client, &chatMsg)
-        case "typing":
-            var typingMsg TypingMessage
-            json.Unmarshal(msg, &typingMsg)
-            handleTypingMessage(db, client, &typingMsg)
-        case "subscribe":
-            var subMsg Message
-            json.Unmarshal(msg, &subMsg)
-            handleSubscribe(client, &subMsg)
-        case "new_post":
-            var postMsg Message
-            json.Unmarshal(msg, &postMsg)
-            handleNewPost(db, &postMsg)
-        case "new_comment":
-            var commentMsg Message
-            json.Unmarshal(msg, &commentMsg)
-            handleNewComment(db, &commentMsg)
-        default:
-            log.Printf("Unknown message type: %s", messageType.Type)
-        }
+        handleMessage(db, client, &message)
     }
-}
-
-func handleChatMessage(db *sql.DB, client *Client, msg *Message) {
-    msg.SenderID = client.UserID
-    msg.CreatedAt = time.Now().Format(time.RFC3339)
-    
-    if msg.SenderID == msg.ReceiverID {
-        sendErrorMessage(client, "Self-messaging not allowed")
-        return
-    }
-
-    // Check if the user can send messages
-    if !CanMessage(db, msg.SenderID, msg.ReceiverID) {
-        sendErrorMessage(client, "You can only message users who follow you or whom you follow")
-        return
-    }
-
-    senderName, err := GetUserName(db, msg.SenderID)
-    if err != nil {
-        log.Printf("Error fetching sender's name: %v", err)
-        return
-    }
-    msg.SenderName = senderName
-    
-    messageID, err := SaveMessage(db, msg)
-    if err != nil {
-        log.Printf("Error saving message: %v", err)
-        return
-    }
-    msg.ID = messageID
-
-    // Create notification for the recipient
-    log.Printf("Attempting to create notification for message to receiverID %d", msg.ReceiverID)
-    err = CreateNotification(db, msg.ReceiverID, msg.SenderID, senderName, msg.Content.(string))
-    if err != nil {
-        log.Printf("Error creating notification: %v", err)
-    }
-
-    // Send the message to connected clients
-    sendMessageToClients(msg)
-    updateChatLog(db, msg.SenderID, msg.ReceiverID)
-    updateChatLog(db, msg.ReceiverID, msg.SenderID)
 }
 
 // CanMessage checks if a user can message another user based on privacy settings and follow status
-func CanMessage(db *sql.DB, senderID, receiverID int) bool {
+func CanMessage(db *sql.DB, senderID, receiverID int) (bool, string) {
     // Check if receiver has a public profile
     var profileVisibility string
     err := db.QueryRow("SELECT profile_visibility FROM users WHERE user_id = ?", receiverID).Scan(&profileVisibility)
     if err != nil {
         log.Printf("Error checking profile visibility: %v", err)
-        return false
+        return false, "Unable to verify user's profile settings"
     }
 
     if profileVisibility == "public" {
-        return true
+        return true, ""
     }
 
     // Check if sender follows receiver OR receiver follows sender
@@ -185,12 +141,256 @@ func CanMessage(db *sql.DB, senderID, receiverID int) bool {
             AND status = 'accepted'
         )`, senderID, receiverID, receiverID, senderID).Scan(&isConnected)
     
-    return err == nil && isConnected
+    if err != nil {
+        log.Printf("Error checking follow status: %v", err)
+        return false, "Unable to verify follow status"
+    }
+
+    if !isConnected {
+        // Get receiver's nickname for a more personalized message
+        var receiverName string
+        err = db.QueryRow("SELECT nickname FROM users WHERE user_id = ?", receiverID).Scan(&receiverName)
+        if err != nil {
+            return false, "You can only message users who follow you or whom you follow"
+        }
+        return false, fmt.Sprintf("You need to follow %s or they need to follow you before you can send messages", receiverName)
+    }
+    
+    return true, ""
 }
 
-func handleSubscribe(client *Client, msg *Message) {
-    client.mu.Lock()
-    defer client.mu.Unlock()
+// CanSendGroupMessage checks if a user can send messages to a group
+func CanSendGroupMessage(db *sql.DB, userID, groupID int) (bool, string) {
+    var status string
+    err := db.QueryRow(`
+        SELECT status FROM group_memberships 
+        WHERE user_id = ? AND group_id = ?`, 
+        userID, groupID).Scan(&status)
+    
+    if err == sql.ErrNoRows {
+        return false, "You are not a member of this group"
+    }
+    if err != nil {
+        log.Printf("Error checking group membership: %v", err)
+        return false, "Unable to verify group membership"
+    }
+
+    if status != "accepted" {
+        return false, "You must be an accepted member to send messages to this group"
+    }
+
+    return true, ""
+}
+
+func handleChatMessage(db *sql.DB, client *Client, msg *Message) {
+    msg.SenderID = client.UserID
+    msg.CreatedAt = time.Now().Format(time.RFC3339)
+    
+    if msg.SenderID == msg.ReceiverID {
+        sendErrorMessage(client, "You cannot send messages to yourself")
+        return
+    }
+
+    // Check if the user can send messages
+    canMessage, errorMsg := CanMessage(db, msg.SenderID, msg.ReceiverID)
+    if !canMessage {
+        sendErrorMessage(client, errorMsg)
+        return
+    }
+
+    senderName, err := GetUserName(db, msg.SenderID)
+    if err != nil {
+        log.Printf("Error fetching sender's name: %v", err)
+        sendErrorMessage(client, "Unable to process your message at this time")
+        return
+    }
+    msg.SenderName = senderName
+    
+    // Convert content to string if it's not already
+    var content string
+    switch v := msg.Content.(type) {
+    case string:
+        content = v
+    case map[string]interface{}:
+        if str, ok := v["content"].(string); ok {
+            content = str
+        } else {
+            log.Printf("Invalid message content format")
+            sendErrorMessage(client, "Invalid message format")
+            return
+        }
+    default:
+        log.Printf("Unexpected content type: %T", v)
+        sendErrorMessage(client, "Invalid message format")
+        return
+    }
+    msg.Content = content
+    
+    messageID, err := SaveMessage(db, msg)
+    if err != nil {
+        log.Printf("Error saving message: %v", err)
+        sendErrorMessage(client, "Failed to save your message")
+        return
+    }
+    msg.ID = messageID
+
+    // Create notification for the recipient
+    log.Printf("Attempting to create notification for message to receiverID %d", msg.ReceiverID)
+    err = CreateNotification(db, msg.ReceiverID, msg.SenderID, senderName, content)
+    if err != nil {
+        log.Printf("Error creating notification: %v", err)
+    }
+
+    // Send the message to connected clients
+    sendMessageToClients(msg)
+    updateChatLog(db, msg.SenderID, msg.ReceiverID)
+    updateChatLog(db, msg.ReceiverID, msg.SenderID)
+}
+
+func handleGroupMessage(db *sql.DB, client *Client, msg *Message) {
+    msg.SenderID = client.UserID
+    msg.CreatedAt = time.Now().Format(time.RFC3339)
+    
+    // Check if the user can send messages to this group
+    canSend, errorMsg := CanSendGroupMessage(db, msg.SenderID, msg.GroupID)
+    if !canSend {
+        sendErrorMessage(client, errorMsg)
+        return
+    }
+
+    // Get sender's name
+    senderName, err := GetUserName(db, msg.SenderID)
+    if err != nil {
+        log.Printf("Error fetching sender's name: %v", err)
+        sendErrorMessage(client, "Unable to process your message at this time")
+        return
+    }
+    msg.SenderName = senderName
+    
+    // Convert content to string if it's not already
+    var content string
+    switch v := msg.Content.(type) {
+    case string:
+        content = v
+    case map[string]interface{}:
+        if str, ok := v["content"].(string); ok {
+            content = str
+        } else {
+            log.Printf("Invalid message content format")
+            sendErrorMessage(client, "Invalid message format")
+            return
+        }
+    default:
+        log.Printf("Unexpected content type: %T", v)
+        sendErrorMessage(client, "Invalid message format")
+        return
+    }
+    msg.Content = content
+    
+    // Save the message
+    messageID, err := SaveGroupMessage(db, msg)
+    if err != nil {
+        log.Printf("Error saving group message: %v", err)
+        sendErrorMessage(client, "Failed to save your message")
+        return
+    }
+    msg.ID = messageID
+
+    // Get all group members for notifications
+    rows, err := db.Query(`
+        SELECT user_id FROM group_memberships 
+        WHERE group_id = ? AND status = 'accepted' AND user_id != ?`,
+        msg.GroupID, msg.SenderID)
+    if err != nil {
+        log.Printf("Error fetching group members: %v", err)
+        return
+    }
+    defer rows.Close()
+
+    // Create notifications for all group members
+    for rows.Next() {
+        var receiverID int
+        if err := rows.Scan(&receiverID); err != nil {
+            log.Printf("Error scanning receiver ID: %v", err)
+            continue
+        }
+        
+        // Create notification for each member
+        err = CreateNotification(db, receiverID, msg.SenderID, senderName, 
+            fmt.Sprintf("New message in group chat: %s", content))
+        if err != nil {
+            log.Printf("Error creating notification for user %d: %v", receiverID, err)
+        }
+    }
+
+    // Broadcast the message to all clients subscribed to this group
+    sendGroupMessageToClients(msg)
+}
+
+func SaveMessage(db *sql.DB, msg *Message) (int, error) {
+    log.Printf("Saving message: %+v", msg)
+    
+    content, ok := msg.Content.(string)
+    if !ok {
+        return 0, fmt.Errorf("message content must be a string")
+    }
+
+    result, err := db.Exec(`
+        INSERT INTO messages (sender_id, receiver_id, content, created_at, sender_name) 
+        VALUES (?, ?, ?, ?, ?)`,
+        msg.SenderID, msg.ReceiverID, content, msg.CreatedAt, msg.SenderName)
+    if err != nil {
+        log.Printf("Error executing message insert: %v", err)
+        return 0, err
+    }
+    
+    messageID, err := result.LastInsertId()
+    if err != nil {
+        log.Printf("Error getting last insert ID: %v", err)
+        return 0, err
+    }
+
+    log.Printf("Successfully saved message with ID: %d", messageID)
+    return int(messageID), nil
+}
+
+func SaveGroupMessage(db *sql.DB, msg *Message) (int, error) {
+    log.Printf("Saving group message: %+v", msg)
+    
+    content, ok := msg.Content.(string)
+    if !ok {
+        return 0, fmt.Errorf("message content must be a string")
+    }
+
+    result, err := db.Exec(`
+        INSERT INTO group_messages (group_id, sender_id, content, created_at, sender_name) 
+        VALUES (?, ?, ?, ?, ?)`,
+        msg.GroupID, msg.SenderID, content, msg.CreatedAt, msg.SenderName)
+    if err != nil {
+        log.Printf("Error executing group message insert: %v", err)
+        return 0, err
+    }
+    
+    messageID, err := result.LastInsertId()
+    if err != nil {
+        log.Printf("Error getting last insert ID: %v", err)
+        return 0, err
+    }
+
+    log.Printf("Successfully saved group message with ID: %d", messageID)
+    return int(messageID), nil
+}
+
+func sendErrorMessage(client *Client, errorMsg string) {
+    errorMessage := Message{
+        Type:      "error",
+        SenderID:  0,
+        ReceiverID: client.UserID,
+        Content:   errorMsg,
+        CreatedAt: time.Now().Format(time.RFC3339),
+    }
+    messageJSON, _ := json.Marshal(errorMessage)
+    client.Connection.WriteMessage(websocket.TextMessage, messageJSON)
 }
 
 func sendMessageToClients(msg *Message) {
@@ -205,7 +405,7 @@ func sendMessageToClients(msg *Message) {
 
     for c := range clients {
         if c.UserID == msg.SenderID || c.UserID == msg.ReceiverID {
-            err := c.Conn.WriteMessage(websocket.TextMessage, messageJSON)
+            err := c.Connection.WriteMessage(websocket.TextMessage, messageJSON)
             if err != nil {
                 log.Printf("Error sending message: %v", err)
             }
@@ -213,94 +413,22 @@ func sendMessageToClients(msg *Message) {
     }
 }
 
-func GetUserName(db *sql.DB, userID int) (string, error) {
-    var nickname string
-    err := db.QueryRow("SELECT nickname FROM users WHERE user_id = ?", userID).Scan(&nickname)
-    return nickname, err
-}
-
-func sendErrorMessage(client *Client, errorMsg string) {
-    errorMessage := Message{
-        Type:      "error",
-        SenderID:  0,
-        ReceiverID: client.UserID,
-        Content:   errorMsg,
-        CreatedAt: time.Now().Format(time.RFC3339),
-    }
-    messageJSON, _ := json.Marshal(errorMessage)
-    client.Conn.WriteMessage(websocket.TextMessage, messageJSON)
-}
-
-func SaveMessage(db *sql.DB, msg *Message) (int, error) {
-    result, err := db.Exec("INSERT INTO messages (sender_id, receiver_id, content, created_at, sender_name) VALUES (?, ?, ?, ?, ?)",
-        msg.SenderID, msg.ReceiverID, msg.Content, msg.CreatedAt, msg.SenderName)
-    if err != nil {
-        return 0, err
-    }
-    
-    messageID, err := result.LastInsertId()
-    return int(messageID), err
-}
-
-func broadcastUserStatus(db *sql.DB, userID int, status string) {
-    username, _ := GetUserName(db, userID)
-    msg := Message{
-        Type:    "user_status",
-        SenderID: userID,
-        SenderName: username,
-        Content: status,
-    }
-    messageJSON, _ := json.Marshal(msg)
-    
-    clientsMu.Lock()
-    defer clientsMu.Unlock()
-    for c := range clients {
-        c.Conn.WriteMessage(websocket.TextMessage, messageJSON)
-    }
-}
-
-func sendFullUserList(db *sql.DB, client *Client) {
-    users, _ := GetAllUsersStatus(db)
-    userList := make([]map[string]interface{}, 0)
-    for _, user := range users {
-        status := "offline"
-        if HasActiveSession(db, user.UserID) {
-            status = "online"
-        }
-        userList = append(userList, map[string]interface{}{
-            "id": user.UserID,
-            "name": user.NickName,
-            "status": status,
-            "lastMessageTimestamp": user.LastMessageTimestamp,
-        })
-    }
-
-    msg := Message{
-        Type: "full_user_list",
-        Content: userList,
-    }
-    messageJSON, _ := json.Marshal(msg)
-    client.Conn.WriteMessage(websocket.TextMessage, messageJSON)
-}
-
-func handleTypingMessage(db *sql.DB, client *Client, msg *TypingMessage) {
-    msg.SenderID = client.UserID
-    sendTypingMessageToClient(msg)
-}
-
-func sendTypingMessageToClient(msg *TypingMessage) {
+func sendGroupMessageToClients(msg *Message) {
     messageJSON, err := json.Marshal(msg)
     if err != nil {
-        log.Printf("Error marshaling typing message: %v", err)
+        log.Printf("Error marshaling group message: %v", err)
         return
     }
-    
+
     clientsMu.Lock()
     defer clientsMu.Unlock()
+
     for c := range clients {
-        if c.UserID == msg.ReceiverID {
-            c.Conn.WriteMessage(websocket.TextMessage, messageJSON)
-            break
+        if c.Groups[msg.GroupID] {
+            err := c.Connection.WriteMessage(websocket.TextMessage, messageJSON)
+            if err != nil {
+                log.Printf("Error sending group message: %v", err)
+            }
         }
     }
 }
@@ -316,103 +444,276 @@ func BroadcastToAll(msg Message) {
     defer clientsMu.Unlock()
     
     for client := range clients {
-        err := client.Conn.WriteMessage(websocket.TextMessage, messageJSON)
+        err := client.Connection.WriteMessage(websocket.TextMessage, messageJSON)
         if err != nil {
             log.Printf("Error broadcasting message: %v", err)
         }
     }
 }
 
-func handleNewPost(db *sql.DB, msg *Message) {
-    BroadcastToAll(*msg)
+func GetUserName(db *sql.DB, userID int) (string, error) {
+    var nickname string
+    err := db.QueryRow("SELECT nickname FROM users WHERE user_id = ?", userID).Scan(&nickname)
+    return nickname, err
 }
 
-func handleNewComment(db *sql.DB, msg *Message) {
-    BroadcastToAll(*msg)
+func broadcastUserStatus(db *sql.DB, userID int, status string) {
+    username, _ := GetUserName(db, userID)
+    msg := Message{
+        Type:    "status",
+        Content: map[string]string{"userID": fmt.Sprint(userID), "username": username, "status": status},
+    }
+    messageJSON, _ := json.Marshal(msg)
+
+    clientsMu.Lock()
+    defer clientsMu.Unlock()
+    for c := range clients {
+        c.Connection.WriteMessage(websocket.TextMessage, messageJSON)
+    }
+}
+
+func sendOnlineUsers(db *sql.DB, client *Client) {
+    var userList []map[string]string
+    clientsMu.Lock()
+    for c := range clients {
+        if username, err := GetUserName(db, c.UserID); err == nil {
+            userList = append(userList, map[string]string{
+                "userID":   fmt.Sprint(c.UserID),
+                "username": username,
+                "status":   "online",
+            })
+        }
+    }
+    clientsMu.Unlock()
+
+    msg := Message{
+        Type:    "userList",
+        Content: userList,
+    }
+    messageJSON, _ := json.Marshal(msg)
+    client.Connection.WriteMessage(websocket.TextMessage, messageJSON)
+}
+
+func handleTypingMessage(db *sql.DB, client *Client, msg *TypingMessage) {
+    msg.SenderID = client.UserID
+    messageJSON, err := json.Marshal(msg)
+    if err != nil {
+        log.Printf("Error marshaling typing message: %v", err)
+        return
+    }
+
+    clientsMu.Lock()
+    defer clientsMu.Unlock()
+    for c := range clients {
+        if c.UserID == msg.ReceiverID {
+            c.Connection.WriteMessage(websocket.TextMessage, messageJSON)
+            break
+        }
+    }
+}
+
+func handleSubscribe(client *Client, msg *Message) {
+    client.Groups[msg.GroupID] = true
 }
 
 func updateChatLog(db *sql.DB, userID, otherUserID int) {
     _, err := db.Exec(`
-        INSERT INTO chat_logs (user_id, other_user_id, last_interaction)
-        VALUES (?, ?, ?)
-        ON DUPLICATE KEY UPDATE last_interaction = ?
-    `, userID, otherUserID, time.Now().Format(time.RFC3339), time.Now().Format(time.RFC3339))
+        INSERT INTO user_last_messages (user_id, other_user_id, last_message_timestamp)
+        VALUES (?, ?, CURRENT_TIMESTAMP)
+        ON CONFLICT(user_id, other_user_id) 
+        DO UPDATE SET last_message_timestamp = CURRENT_TIMESTAMP`,
+        userID, otherUserID)
     
     if err != nil {
         log.Printf("Error updating chat log: %v", err)
     }
 }
 
-func SetUserOnline(w http.ResponseWriter, r *http.Request, db *sql.DB) {
-    session, err := GetSession(r, db)
-    if err != nil {
-        http.Error(w, "Unauthorized", http.StatusUnauthorized)
-        return
+func handleMessage(db *sql.DB, client *Client, msg *Message) {
+    switch msg.Type {
+    case "chat":
+        handleChatMessage(db, client, msg)
+    case "groupChat":
+        handleGroupMessage(db, client, msg)
+    case "typing":
+        var typingMsg TypingMessage
+        if content, ok := msg.Content.(map[string]interface{}); ok {
+            if receiverID, ok := content["receiverId"].(float64); ok {
+                typingMsg.ReceiverID = int(receiverID)
+            }
+            if isTyping, ok := content["isTyping"].(bool); ok {
+                typingMsg.IsTyping = isTyping
+            }
+        }
+        handleTypingMessage(db, client, &typingMsg)
+    case "subscribe":
+        handleSubscribe(client, msg)
+    default:
+        log.Printf("Unknown message type: %s", msg.Type)
     }
-    
-    broadcastUserStatus(db, session.UserID, "online")
-    w.WriteHeader(http.StatusOK)
+}
+
+func SetUserOnline(db *sql.DB, userID int) error {
+    _, err := db.Exec("UPDATE users SET status = 'online' WHERE user_id = ?", userID)
+    if err != nil {
+        return fmt.Errorf("error setting user online: %v", err)
+    }
+    return nil
+}
+
+func SetUserOffline(db *sql.DB, userID int) error {
+    _, err := db.Exec("UPDATE users SET status = 'offline' WHERE user_id = ?", userID)
+    if err != nil {
+        return fmt.Errorf("error setting user offline: %v", err)
+    }
+    return nil
 }
 
 func HandleSendMessage(w http.ResponseWriter, r *http.Request, db *sql.DB) {
-    w.Header().Set("Content-Type", "application/json")
-    
-    var msg Message
-    err := json.NewDecoder(r.Body).Decode(&msg)
-    if err != nil {
-        json.NewEncoder(w).Encode(map[string]interface{}{
-            "success": false,
-            "error": "Invalid message format",
-        })
+    if r.Method != http.MethodPost {
+        http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
         return
     }
-    
-    session, err := GetSession(r, db)
+
+    // Get session from cookie
+    cookie, err := r.Cookie("session_token")
     if err != nil {
-        json.NewEncoder(w).Encode(map[string]interface{}{
-            "success": false,
-            "error": "Unauthorized",
-        })
+        // Try to get session token from Cookie header
+        cookieHeader := r.Header.Get("Cookie")
+        if cookieHeader != "" {
+            cookies := strings.Split(cookieHeader, ";")
+            for _, c := range cookies {
+                parts := strings.Split(strings.TrimSpace(c), "=")
+                if len(parts) == 2 && parts[0] == "session_token" {
+                    cookie = &http.Cookie{
+                        Name:  "session_token",
+                        Value: parts[1],
+                    }
+                    err = nil
+                    break
+                }
+            }
+        }
+        if err != nil {
+            log.Printf("No session cookie found. Cookie header: %s", cookieHeader)
+            http.Error(w, "No session cookie found", http.StatusUnauthorized)
+            return
+        }
+    }
+
+    // Validate session and get user ID
+    session, err := ValidateSession(db, cookie.Value)
+    if err != nil {
+        log.Printf("Invalid session: %v", err)
+        http.Error(w, "Invalid session", http.StatusUnauthorized)
+        return
+    }
+
+    var msg Message
+    if err := json.NewDecoder(r.Body).Decode(&msg); err != nil {
+        http.Error(w, "Invalid request body", http.StatusBadRequest)
         return
     }
 
     msg.SenderID = session.UserID
     msg.CreatedAt = time.Now().Format(time.RFC3339)
 
-    messageID, err := SaveMessage(db, &msg)
+    // Get sender's name
+    senderName, err := GetUserName(db, msg.SenderID)
     if err != nil {
-        json.NewEncoder(w).Encode(map[string]interface{}{
-            "success": false,
-            "error": "Failed to send message",
-        })
+        http.Error(w, "Error getting sender name", http.StatusInternalServerError)
         return
     }
+    msg.SenderName = senderName
 
-    msg.ID = messageID
-    json.NewEncoder(w).Encode(map[string]interface{}{
-        "success": true,
-        "message": msg,
-    })
+    if msg.Type == "groupChat" {
+        // Check if user can send message to this group
+        canSend, errorMsg := CanSendGroupMessage(db, msg.SenderID, msg.GroupID)
+        if !canSend {
+            http.Error(w, errorMsg, http.StatusForbidden)
+            return
+        }
+
+        // Save and broadcast group message
+        messageID, err := SaveGroupMessage(db, &msg)
+        if err != nil {
+            http.Error(w, "Error saving group message", http.StatusInternalServerError)
+            return
+        }
+        msg.ID = messageID
+        sendGroupMessageToClients(&msg)
+    } else {
+        // Check if user can send direct message
+        canMessage, errorMsg := CanMessage(db, msg.SenderID, msg.ReceiverID)
+        if !canMessage {
+            http.Error(w, errorMsg, http.StatusForbidden)
+            return
+        }
+
+        // Save and broadcast direct message
+        messageID, err := SaveMessage(db, &msg)
+        if err != nil {
+            http.Error(w, "Error saving message", http.StatusInternalServerError)
+            return
+        }
+        msg.ID = messageID
+        sendMessageToClients(&msg)
+    }
+
+    // Update chat logs
+    if msg.Type != "groupChat" {
+        updateChatLog(db, msg.SenderID, msg.ReceiverID)
+        updateChatLog(db, msg.ReceiverID, msg.SenderID)
+    }
+
+    w.WriteHeader(http.StatusOK)
+    json.NewEncoder(w).Encode(msg)
 }
 
-func TestCreateNotification(w http.ResponseWriter, r *http.Request, db *sql.DB) {
-    // Sample values for testing
-    receiverID := 1 // Replace with an actual user ID
-    senderID := 2   // Replace with an actual sender ID
-    senderName := "TestUser"
-    message := "Test notification message"
-
-    log.Printf("Testing notification creation for receiverID=%d, senderID=%d", receiverID, senderID)
-
-    err := CreateNotification(db, receiverID, senderID, senderName, message)
+func HandleSetUserOnline(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+    // Get session from cookie
+    cookie, err := r.Cookie("session_token")
     if err != nil {
-        log.Printf("Test notification creation failed: %v", err)
-        http.Error(w, "Failed to create test notification", http.StatusInternalServerError)
+        http.Error(w, "No session cookie found", http.StatusUnauthorized)
         return
     }
 
-    json.NewEncoder(w).Encode(map[string]interface{}{
-        "success": true,
-        "message": "Test notification created successfully",
-    })
+    // Validate session and get user ID
+    session, err := ValidateSession(db, cookie.Value)
+    if err != nil {
+        http.Error(w, "Invalid session", http.StatusUnauthorized)
+        return
+    }
+
+    // Set user online
+    if err := SetUserOnline(db, session.UserID); err != nil {
+        http.Error(w, "Error setting user online", http.StatusInternalServerError)
+        return
+    }
+
+    w.WriteHeader(http.StatusOK)
+}
+
+func HandleSetUserOffline(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+    // Get session from cookie
+    cookie, err := r.Cookie("session_token")
+    if err != nil {
+        http.Error(w, "No session cookie found", http.StatusUnauthorized)
+        return
+    }
+
+    // Validate session and get user ID
+    session, err := ValidateSession(db, cookie.Value)
+    if err != nil {
+        http.Error(w, "Invalid session", http.StatusUnauthorized)
+        return
+    }
+
+    // Set user offline
+    if err := SetUserOffline(db, session.UserID); err != nil {
+        http.Error(w, "Error setting user offline", http.StatusInternalServerError)
+        return
+    }
+
+    w.WriteHeader(http.StatusOK)
 }
