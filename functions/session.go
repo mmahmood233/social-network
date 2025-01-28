@@ -3,13 +3,12 @@ package forum
 import (
 	"database/sql"
 	"encoding/base64"
-	"errors"
+	"encoding/json"
 	"fmt"
+	"golang.org/x/crypto/bcrypt"
 	"log"
 	"net/http"
 	"time"
-	"encoding/json"
-	"golang.org/x/crypto/bcrypt"
 )
 
 var sessionData = make(map[string]*Session)
@@ -113,45 +112,33 @@ func DeleteExistingSessionsForUser(userID int, db *sql.DB) error {
 }
 
 func GetSession(r *http.Request, db *sql.DB) (*Session, error) {
-    // Attempt to retrieve the session cookie
-    cookie, err := r.Cookie("session_id")
-    if err != nil {
-        if err == http.ErrNoCookie {
-            log.Printf("Session cookie not found")
-            return nil, errors.New("session cookie not found")
-        }
-        log.Printf("Error retrieving session cookie: %v", err)
-        return nil, err
-    }
+	cookie, err := r.Cookie("session_id")
+	if err != nil {
+		return nil, err
+	}
 
-    sessionID := cookie.Value
-    var userID int
-    var expiresAt time.Time
+	var session Session
+	var expiresAtStr string
 
-    // Query the session data from the database
-    err = db.QueryRow("SELECT user_id, expires_at FROM sessions WHERE session_id = ?", sessionID).Scan(&userID, &expiresAt)
-    if err != nil {
-        if err == sql.ErrNoRows {
-            log.Printf("Session ID %s not found in database", sessionID)
-            return nil, errors.New("invalid session")
-        }
-        log.Printf("Database error retrieving session: %v", err)
-        return nil, err
-    }
+	err = db.QueryRow("SELECT session_id, user_id, expires_at FROM sessions WHERE session_id = ?", 
+		cookie.Value).Scan(&session.SessionID, &session.UserID, &expiresAtStr)
+	if err != nil {
+		return nil, err
+	}
 
-    // Check if the session is expired
-    if expiresAt.Before(time.Now()) {
-        log.Printf("Session ID %s has expired", sessionID)
-        RemoveSession(db, sessionID) // Remove expired session
-        return nil, errors.New("session expired")
-    }
+	// Parse the expires_at string into time.Time
+	session.ExpiresAt, err = time.Parse("2006-01-02 15:04:05", expiresAtStr)
+	if err != nil {
+		log.Printf("Error parsing expires_at: %v", err)
+		return nil, err
+	}
 
-    // Return the valid session object
-    return &Session{
-        SessionID: sessionID,
-        UserID:    userID,
-        ExpiresAt: expiresAt,
-    }, nil
+	// Check if session has expired
+	if time.Now().After(session.ExpiresAt) {
+		return nil, fmt.Errorf("session expired")
+	}
+
+	return &session, nil
 }
 
 func RemoveSession(db *sql.DB, sessionID string) error {

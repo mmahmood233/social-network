@@ -11,7 +11,7 @@ import GroupInvitations from './components/GroupInvitations'
 axios.defaults.withCredentials = true
 axios.defaults.headers.common['Content-Type'] = 'application/json'
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8800'
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'
 
 interface Group {
   id: number

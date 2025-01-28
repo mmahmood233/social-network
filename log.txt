@@ -1235,3 +1235,131 @@
 2025/01/28 23:27:29 Set session cookie for user ID: 2 with session ID: JDJhJDEwJFRkUUUydmFYSnNsNHQyaWZmTUdBOE9ldlRsZFcxNEhNVWVHQ1V6dkR6VndDSDlyTzhUc3VD
 2025/01/28 23:27:29 Inserting session with ID: JDJhJDEwJFRkUUUydmFYSnNsNHQyaWZmTUdBOE9ldlRsZFcxNEhNVWVHQ1V6dkR6VndDSDlyTzhUc3VD, user ID: 2, expires at: 2025-01-29 23:27:29
 2025/01/28 23:27:29 Found 1 sessions with ID JDJhJDEwJFRkUUUydmFYSnNsNHQyaWZmTUdBOE9ldlRsZFcxNEhNVWVHQ1V6dkR6VndDSDlyTzhUc3VD
+2025/01/28 23:30:27 OPTIONS /api/login
+2025/01/28 23:30:27 POST /api/login
+2025/01/28 23:30:27 Login attempt for username: aa@aa.aa
+2025/01/28 23:30:27 Attempting to find user by email or username: aa@aa.aa
+2025/01/28 23:30:27 User found with ID: 2, Email: aa@aa.aa
+2025/01/28 23:30:27 User retrieved: &{UserID:2 NickName:aa DateOfBirth: Gender: FirstName:aa LastName:aa Email:aa@aa.aa Password:$2a$10$kbpdvUl2DieBJJjkHxPDyuWMw7ZcavK8B9KqAltj4DL8OauiNwz6i Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/28 23:30:27 Starting session creation for user ID: 2
+2025/01/28 23:30:27 Generated session ID: JDJhJDEwJDl5Tk82YTlzdm96TEo0cEZtMW14dHV4TWY4Ry9HZjRabEc2ckVERnZUSE1iaDNPTEFaeG5H
+2025/01/28 23:30:27 Set session cookie for user ID: 2 with session ID: JDJhJDEwJDl5Tk82YTlzdm96TEo0cEZtMW14dHV4TWY4Ry9HZjRabEc2ckVERnZUSE1iaDNPTEFaeG5H
+2025/01/28 23:30:27 Inserting session with ID: JDJhJDEwJDl5Tk82YTlzdm96TEo0cEZtMW14dHV4TWY4Ry9HZjRabEc2ckVERnZUSE1iaDNPTEFaeG5H, user ID: 2, expires at: 2025-01-29 23:30:27
+2025/01/28 23:30:27 Found 1 sessions with ID JDJhJDEwJDl5Tk82YTlzdm96TEo0cEZtMW14dHV4TWY4Ry9HZjRabEc2ckVERnZUSE1iaDNPTEFaeG5H
+2025/01/28 23:32:41 GET /api/groups
+2025/01/28 23:32:41 GET /api/user
+2025/01/28 23:32:41 GetGroups called with method: GET
+2025/01/28 23:32:41 Request headers: map[Accept:[application/json] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.5] Connection:[keep-alive] Cookie:[session_token=JDJhJDEwJDFMQkdncWRISlA4RDVnVzFVdzZIenU3Q0dJWE9PRnIyRk16amJuS1lCNVh3RjRLUFA5MW5H; session_id=JDJhJDEwJDl5Tk82YTlzdm96TEo0cEZtMW14dHV4TWY4Ry9HZjRabEc2ckVERnZUSE1iaDNPTEFaeG5H] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:134.0) Gecko/20100101 Firefox/134.0]]
+2025/01/28 23:32:41 Request cookies: [session_token=JDJhJDEwJDFMQkdncWRISlA4RDVnVzFVdzZIenU3Q0dJWE9PRnIyRk16amJuS1lCNVh3RjRLUFA5MW5H session_id=JDJhJDEwJDl5Tk82YTlzdm96TEo0cEZtMW14dHV4TWY4Ry9HZjRabEc2ckVERnZUSE1iaDNPTEFaeG5H]
+2025/01/28 23:32:41 Database error retrieving session: sql: Scan error on column index 1, name "expires_at": unsupported Scan, storing driver.Value type string into type *time.Time
+2025/01/28 23:32:41 GET /api/groups
+2025/01/28 23:32:41 GetGroups called with method: GET
+2025/01/28 23:32:41 Request headers: map[Accept:[application/json] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.5] Connection:[keep-alive] Cookie:[session_token=JDJhJDEwJDFMQkdncWRISlA4RDVnVzFVdzZIenU3Q0dJWE9PRnIyRk16amJuS1lCNVh3RjRLUFA5MW5H; session_id=JDJhJDEwJDl5Tk82YTlzdm96TEo0cEZtMW14dHV4TWY4Ry9HZjRabEc2ckVERnZUSE1iaDNPTEFaeG5H] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:134.0) Gecko/20100101 Firefox/134.0]]
+2025/01/28 23:32:41 Request cookies: [session_token=JDJhJDEwJDFMQkdncWRISlA4RDVnVzFVdzZIenU3Q0dJWE9PRnIyRk16amJuS1lCNVh3RjRLUFA5MW5H session_id=JDJhJDEwJDl5Tk82YTlzdm96TEo0cEZtMW14dHV4TWY4Ry9HZjRabEc2ckVERnZUSE1iaDNPTEFaeG5H]
+2025/01/28 23:32:41 Database error retrieving session: sql: Scan error on column index 1, name "expires_at": unsupported Scan, storing driver.Value type string into type *time.Time
+2025/01/28 23:32:41 Session error: sql: Scan error on column index 1, name "expires_at": unsupported Scan, storing driver.Value type string into type *time.Time
+2025/01/28 23:32:41 Cookies received: [session_token=JDJhJDEwJDFMQkdncWRISlA4RDVnVzFVdzZIenU3Q0dJWE9PRnIyRk16amJuS1lCNVh3RjRLUFA5MW5H session_id=JDJhJDEwJDl5Tk82YTlzdm96TEo0cEZtMW14dHV4TWY4Ry9HZjRabEc2ckVERnZUSE1iaDNPTEFaeG5H]
+2025/01/28 23:32:41 Database error retrieving session: sql: Scan error on column index 1, name "expires_at": unsupported Scan, storing driver.Value type string into type *time.Time
+2025/01/28 23:32:41 Session error: sql: Scan error on column index 1, name "expires_at": unsupported Scan, storing driver.Value type string into type *time.Time
+2025/01/28 23:32:41 Cookies received: [session_token=JDJhJDEwJDFMQkdncWRISlA4RDVnVzFVdzZIenU3Q0dJWE9PRnIyRk16amJuS1lCNVh3RjRLUFA5MW5H session_id=JDJhJDEwJDl5Tk82YTlzdm96TEo0cEZtMW14dHV4TWY4Ry9HZjRabEc2ckVERnZUSE1iaDNPTEFaeG5H]
+2025/01/28 23:32:41 GET /api/user
+2025/01/28 23:32:41 Database error retrieving session: sql: Scan error on column index 1, name "expires_at": unsupported Scan, storing driver.Value type string into type *time.Time
+2025/01/28 23:32:48 OPTIONS /api/login
+2025/01/28 23:32:48 POST /api/login
+2025/01/28 23:32:48 Login attempt for username: aa@aa.aa
+2025/01/28 23:32:48 Attempting to find user by email or username: aa@aa.aa
+2025/01/28 23:32:48 User found with ID: 2, Email: aa@aa.aa
+2025/01/28 23:32:48 User retrieved: &{UserID:2 NickName:aa DateOfBirth: Gender: FirstName:aa LastName:aa Email:aa@aa.aa Password:$2a$10$kbpdvUl2DieBJJjkHxPDyuWMw7ZcavK8B9KqAltj4DL8OauiNwz6i Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/28 23:32:48 Starting session creation for user ID: 2
+2025/01/28 23:32:48 Generated session ID: JDJhJDEwJERoZ2lWMEt0QU41MTVjcVdNTGxkYnUyb0t3WFpGUlBlS2hTVlNaLngwVjhQbU51WUhWcmVP
+2025/01/28 23:32:48 Set session cookie for user ID: 2 with session ID: JDJhJDEwJERoZ2lWMEt0QU41MTVjcVdNTGxkYnUyb0t3WFpGUlBlS2hTVlNaLngwVjhQbU51WUhWcmVP
+2025/01/28 23:32:48 Inserting session with ID: JDJhJDEwJERoZ2lWMEt0QU41MTVjcVdNTGxkYnUyb0t3WFpGUlBlS2hTVlNaLngwVjhQbU51WUhWcmVP, user ID: 2, expires at: 2025-01-29 23:32:48
+2025/01/28 23:32:48 Found 1 sessions with ID JDJhJDEwJERoZ2lWMEt0QU41MTVjcVdNTGxkYnUyb0t3WFpGUlBlS2hTVlNaLngwVjhQbU51WUhWcmVP
+2025/01/28 23:32:49 GET /api/groups
+2025/01/28 23:32:49 GetGroups called with method: GET
+2025/01/28 23:32:49 Request headers: map[Accept:[application/json] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.5] Connection:[keep-alive] Cookie:[session_token=JDJhJDEwJDFMQkdncWRISlA4RDVnVzFVdzZIenU3Q0dJWE9PRnIyRk16amJuS1lCNVh3RjRLUFA5MW5H; session_id=JDJhJDEwJERoZ2lWMEt0QU41MTVjcVdNTGxkYnUyb0t3WFpGUlBlS2hTVlNaLngwVjhQbU51WUhWcmVP] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:134.0) Gecko/20100101 Firefox/134.0]]
+2025/01/28 23:32:49 Request cookies: [session_token=JDJhJDEwJDFMQkdncWRISlA4RDVnVzFVdzZIenU3Q0dJWE9PRnIyRk16amJuS1lCNVh3RjRLUFA5MW5H session_id=JDJhJDEwJERoZ2lWMEt0QU41MTVjcVdNTGxkYnUyb0t3WFpGUlBlS2hTVlNaLngwVjhQbU51WUhWcmVP]
+2025/01/28 23:32:49 Database error retrieving session: sql: Scan error on column index 1, name "expires_at": unsupported Scan, storing driver.Value type string into type *time.Time
+2025/01/28 23:32:49 Session error: sql: Scan error on column index 1, name "expires_at": unsupported Scan, storing driver.Value type string into type *time.Time
+2025/01/28 23:32:49 Cookies received: [session_token=JDJhJDEwJDFMQkdncWRISlA4RDVnVzFVdzZIenU3Q0dJWE9PRnIyRk16amJuS1lCNVh3RjRLUFA5MW5H session_id=JDJhJDEwJERoZ2lWMEt0QU41MTVjcVdNTGxkYnUyb0t3WFpGUlBlS2hTVlNaLngwVjhQbU51WUhWcmVP]
+2025/01/28 23:32:49 GET /api/user
+2025/01/28 23:32:49 Database error retrieving session: sql: Scan error on column index 1, name "expires_at": unsupported Scan, storing driver.Value type string into type *time.Time
+2025/01/28 23:32:49 GET /api/groups
+2025/01/28 23:32:49 GetGroups called with method: GET
+2025/01/28 23:32:49 Request headers: map[Accept:[application/json] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.5] Connection:[keep-alive] Cookie:[session_token=JDJhJDEwJDFMQkdncWRISlA4RDVnVzFVdzZIenU3Q0dJWE9PRnIyRk16amJuS1lCNVh3RjRLUFA5MW5H; session_id=JDJhJDEwJERoZ2lWMEt0QU41MTVjcVdNTGxkYnUyb0t3WFpGUlBlS2hTVlNaLngwVjhQbU51WUhWcmVP] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:134.0) Gecko/20100101 Firefox/134.0]]
+2025/01/28 23:32:49 Request cookies: [session_token=JDJhJDEwJDFMQkdncWRISlA4RDVnVzFVdzZIenU3Q0dJWE9PRnIyRk16amJuS1lCNVh3RjRLUFA5MW5H session_id=JDJhJDEwJERoZ2lWMEt0QU41MTVjcVdNTGxkYnUyb0t3WFpGUlBlS2hTVlNaLngwVjhQbU51WUhWcmVP]
+2025/01/28 23:32:49 Database error retrieving session: sql: Scan error on column index 1, name "expires_at": unsupported Scan, storing driver.Value type string into type *time.Time
+2025/01/28 23:32:49 Session error: sql: Scan error on column index 1, name "expires_at": unsupported Scan, storing driver.Value type string into type *time.Time
+2025/01/28 23:32:49 Cookies received: [session_token=JDJhJDEwJDFMQkdncWRISlA4RDVnVzFVdzZIenU3Q0dJWE9PRnIyRk16amJuS1lCNVh3RjRLUFA5MW5H session_id=JDJhJDEwJERoZ2lWMEt0QU41MTVjcVdNTGxkYnUyb0t3WFpGUlBlS2hTVlNaLngwVjhQbU51WUhWcmVP]
+2025/01/28 23:32:49 GET /api/user
+2025/01/28 23:32:49 Database error retrieving session: sql: Scan error on column index 1, name "expires_at": unsupported Scan, storing driver.Value type string into type *time.Time
+2025/01/28 23:32:52 OPTIONS /api/groups/create
+2025/01/28 23:32:52 POST /api/groups/create
+2025/01/28 23:32:52 CreateGroup called with method: POST
+2025/01/28 23:32:52 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.5] Connection:[keep-alive] Content-Length:[33] Content-Type:[application/json] Cookie:[session_token=JDJhJDEwJDFMQkdncWRISlA4RDVnVzFVdzZIenU3Q0dJWE9PRnIyRk16amJuS1lCNVh3RjRLUFA5MW5H; session_id=JDJhJDEwJERoZ2lWMEt0QU41MTVjcVdNTGxkYnUyb0t3WFpGUlBlS2hTVlNaLngwVjhQbU51WUhWcmVP] Origin:[http://localhost:3000] Priority:[u=0] Referer:[http://localhost:3000/] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:134.0) Gecko/20100101 Firefox/134.0]]
+2025/01/28 23:32:52 Request cookies: [session_token=JDJhJDEwJDFMQkdncWRISlA4RDVnVzFVdzZIenU3Q0dJWE9PRnIyRk16amJuS1lCNVh3RjRLUFA5MW5H session_id=JDJhJDEwJERoZ2lWMEt0QU41MTVjcVdNTGxkYnUyb0t3WFpGUlBlS2hTVlNaLngwVjhQbU51WUhWcmVP]
+2025/01/28 23:32:52 Received group data: {Title:hi Description:hi Avatar:}
+2025/01/28 23:32:52 Database error retrieving session: sql: Scan error on column index 1, name "expires_at": unsupported Scan, storing driver.Value type string into type *time.Time
+2025/01/28 23:32:52 Session validation error: sql: Scan error on column index 1, name "expires_at": unsupported Scan, storing driver.Value type string into type *time.Time
+2025/01/28 23:32:52 Cookies received: [session_token=JDJhJDEwJDFMQkdncWRISlA4RDVnVzFVdzZIenU3Q0dJWE9PRnIyRk16amJuS1lCNVh3RjRLUFA5MW5H session_id=JDJhJDEwJERoZ2lWMEt0QU41MTVjcVdNTGxkYnUyb0t3WFpGUlBlS2hTVlNaLngwVjhQbU51WUhWcmVP]
+2025/01/28 23:34:35 listen tcp :8080: bind: address already in use
+2025/01/28 23:37:21 listen tcp :8080: bind: address already in use
+2025/01/28 23:37:38 OPTIONS /api/login
+2025/01/28 23:37:38 POST /api/login
+2025/01/28 23:37:38 Login attempt for username: aa@aa.aa
+2025/01/28 23:37:38 Attempting to find user by email or username: aa@aa.aa
+2025/01/28 23:37:38 User found with ID: 2, Email: aa@aa.aa
+2025/01/28 23:37:38 User retrieved: &{UserID:2 NickName:aa DateOfBirth: Gender: FirstName:aa LastName:aa Email:aa@aa.aa Password:$2a$10$kbpdvUl2DieBJJjkHxPDyuWMw7ZcavK8B9KqAltj4DL8OauiNwz6i Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/28 23:37:38 Starting session creation for user ID: 2
+2025/01/28 23:37:38 Generated session ID: JDJhJDEwJC9EQXBsaHpXS2JZLkxMZ3ZpMHF4aS5teEo3d3pzUUJhbktwZ3hQTmNldHJGTWs1cWVyWVBt
+2025/01/28 23:37:38 Set session cookie for user ID: 2 with session ID: JDJhJDEwJC9EQXBsaHpXS2JZLkxMZ3ZpMHF4aS5teEo3d3pzUUJhbktwZ3hQTmNldHJGTWs1cWVyWVBt
+2025/01/28 23:37:38 Inserting session with ID: JDJhJDEwJC9EQXBsaHpXS2JZLkxMZ3ZpMHF4aS5teEo3d3pzUUJhbktwZ3hQTmNldHJGTWs1cWVyWVBt, user ID: 2, expires at: 2025-01-29 23:37:38
+2025/01/28 23:37:38 Found 1 sessions with ID JDJhJDEwJC9EQXBsaHpXS2JZLkxMZ3ZpMHF4aS5teEo3d3pzUUJhbktwZ3hQTmNldHJGTWs1cWVyWVBt
+2025/01/28 23:37:41 GET /api/groups
+2025/01/28 23:37:41 GetGroups called with method: GET
+2025/01/28 23:37:41 Request headers: map[Accept:[application/json] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.5] Connection:[keep-alive] Cookie:[session_token=JDJhJDEwJDFMQkdncWRISlA4RDVnVzFVdzZIenU3Q0dJWE9PRnIyRk16amJuS1lCNVh3RjRLUFA5MW5H; session_id=JDJhJDEwJC9EQXBsaHpXS2JZLkxMZ3ZpMHF4aS5teEo3d3pzUUJhbktwZ3hQTmNldHJGTWs1cWVyWVBt] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:134.0) Gecko/20100101 Firefox/134.0]]
+2025/01/28 23:37:41 Request cookies: [session_token=JDJhJDEwJDFMQkdncWRISlA4RDVnVzFVdzZIenU3Q0dJWE9PRnIyRk16amJuS1lCNVh3RjRLUFA5MW5H session_id=JDJhJDEwJC9EQXBsaHpXS2JZLkxMZ3ZpMHF4aS5teEo3d3pzUUJhbktwZ3hQTmNldHJGTWs1cWVyWVBt]
+2025/01/28 23:37:41 Session found for user ID: 2
+2025/01/28 23:37:41 Total number of groups in database: 0
+2025/01/28 23:37:41 Session UserID: 2
+2025/01/28 23:37:41 Total groups found: 0
+2025/01/28 23:37:41 Groups to be sent: []
+2025/01/28 23:37:41 GET /api/user
+2025/01/28 23:37:41 GET /api/groups
+2025/01/28 23:37:41 GetGroups called with method: GET
+2025/01/28 23:37:41 Request headers: map[Accept:[application/json] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.5] Connection:[keep-alive] Cookie:[session_token=JDJhJDEwJDFMQkdncWRISlA4RDVnVzFVdzZIenU3Q0dJWE9PRnIyRk16amJuS1lCNVh3RjRLUFA5MW5H; session_id=JDJhJDEwJC9EQXBsaHpXS2JZLkxMZ3ZpMHF4aS5teEo3d3pzUUJhbktwZ3hQTmNldHJGTWs1cWVyWVBt] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:134.0) Gecko/20100101 Firefox/134.0]]
+2025/01/28 23:37:41 Request cookies: [session_token=JDJhJDEwJDFMQkdncWRISlA4RDVnVzFVdzZIenU3Q0dJWE9PRnIyRk16amJuS1lCNVh3RjRLUFA5MW5H session_id=JDJhJDEwJC9EQXBsaHpXS2JZLkxMZ3ZpMHF4aS5teEo3d3pzUUJhbktwZ3hQTmNldHJGTWs1cWVyWVBt]
+2025/01/28 23:37:41 GET /api/user
+2025/01/28 23:37:41 Session found for user ID: 2
+2025/01/28 23:37:41 Total number of groups in database: 0
+2025/01/28 23:37:41 Session UserID: 2
+2025/01/28 23:37:41 Total groups found: 0
+2025/01/28 23:37:41 Groups to be sent: []
+2025/01/28 23:37:46 OPTIONS /api/groups/create
+2025/01/28 23:37:46 POST /api/groups/create
+2025/01/28 23:37:46 CreateGroup called with method: POST
+2025/01/28 23:37:46 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.5] Connection:[keep-alive] Content-Length:[33] Content-Type:[application/json] Cookie:[session_token=JDJhJDEwJDFMQkdncWRISlA4RDVnVzFVdzZIenU3Q0dJWE9PRnIyRk16amJuS1lCNVh3RjRLUFA5MW5H; session_id=JDJhJDEwJC9EQXBsaHpXS2JZLkxMZ3ZpMHF4aS5teEo3d3pzUUJhbktwZ3hQTmNldHJGTWs1cWVyWVBt] Origin:[http://localhost:3000] Priority:[u=0] Referer:[http://localhost:3000/] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:134.0) Gecko/20100101 Firefox/134.0]]
+2025/01/28 23:37:46 Request cookies: [session_token=JDJhJDEwJDFMQkdncWRISlA4RDVnVzFVdzZIenU3Q0dJWE9PRnIyRk16amJuS1lCNVh3RjRLUFA5MW5H session_id=JDJhJDEwJC9EQXBsaHpXS2JZLkxMZ3ZpMHF4aS5teEo3d3pzUUJhbktwZ3hQTmNldHJGTWs1cWVyWVBt]
+2025/01/28 23:37:46 Received group data: {Title:hi Description:hi Avatar:}
+2025/01/28 23:37:46 Session found for user ID: 2
+2025/01/28 23:37:46 Successfully created group with ID: 1
+2025/01/28 23:37:46 GET /api/groups
+2025/01/28 23:37:46 GetGroups called with method: GET
+2025/01/28 23:37:46 Request headers: map[Accept:[application/json] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.5] Connection:[keep-alive] Cookie:[session_token=JDJhJDEwJDFMQkdncWRISlA4RDVnVzFVdzZIenU3Q0dJWE9PRnIyRk16amJuS1lCNVh3RjRLUFA5MW5H; session_id=JDJhJDEwJC9EQXBsaHpXS2JZLkxMZ3ZpMHF4aS5teEo3d3pzUUJhbktwZ3hQTmNldHJGTWs1cWVyWVBt] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:134.0) Gecko/20100101 Firefox/134.0]]
+2025/01/28 23:37:46 Request cookies: [session_token=JDJhJDEwJDFMQkdncWRISlA4RDVnVzFVdzZIenU3Q0dJWE9PRnIyRk16amJuS1lCNVh3RjRLUFA5MW5H session_id=JDJhJDEwJC9EQXBsaHpXS2JZLkxMZ3ZpMHF4aS5teEo3d3pzUUJhbktwZ3hQTmNldHJGTWs1cWVyWVBt]
+2025/01/28 23:37:46 Session found for user ID: 2
+2025/01/28 23:37:46 Total number of groups in database: 1
+2025/01/28 23:37:46 Adding group: map[avatar: createdAt:2025-01-28T20:37:46Z creatorId:2 description:hi id:1 isMember:true members:1 title:hi]
+2025/01/28 23:37:46 Session UserID: 2
+2025/01/28 23:37:46 Total groups found: 1
+2025/01/28 23:37:46 Groups to be sent: [map[avatar: createdAt:2025-01-28T20:37:46Z creatorId:2 description:hi id:1 isMember:true members:1 title:hi]]
+2025/01/28 23:37:50 OPTIONS /api/groups/1/members
+2025/01/28 23:37:50 GET /api/groups/1/members
+2025/01/28 23:37:50 GetGroupMembers called with method: GET
+2025/01/28 23:37:50 Request headers: map[Accept:[*/*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.5] Connection:[keep-alive] Content-Type:[application/json] Cookie:[session_token=JDJhJDEwJDFMQkdncWRISlA4RDVnVzFVdzZIenU3Q0dJWE9PRnIyRk16amJuS1lCNVh3RjRLUFA5MW5H; session_id=JDJhJDEwJC9EQXBsaHpXS2JZLkxMZ3ZpMHF4aS5teEo3d3pzUUJhbktwZ3hQTmNldHJGTWs1cWVyWVBt] Origin:[http://localhost:3000] Priority:[u=0] Referer:[http://localhost:3000/] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:134.0) Gecko/20100101 Firefox/134.0]]
+2025/01/28 23:37:50 Request cookies: [session_token=JDJhJDEwJDFMQkdncWRISlA4RDVnVzFVdzZIenU3Q0dJWE9PRnIyRk16amJuS1lCNVh3RjRLUFA5MW5H session_id=JDJhJDEwJC9EQXBsaHpXS2JZLkxMZ3ZpMHF4aS5teEo3d3pzUUJhbktwZ3hQTmNldHJGTWs1cWVyWVBt]
+2025/01/28 23:37:50 Getting members for group ID: 1
+2025/01/28 23:37:50 Session found for user ID: 2
+2025/01/28 23:37:50 Added member: map[avatar: id:2 nickname:aa role:admin]
+2025/01/28 23:37:50 Total members found: 1
+2025/01/28 23:37:50 Members to be sent: [map[avatar: id:2 nickname:aa role:admin]]
