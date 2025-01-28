@@ -1149,3 +1149,89 @@
 2025/01/27 20:41:03 Added member: map[avatar: id:1 nickname:xx role:admin]
 2025/01/27 20:41:03 Total members found: 1
 2025/01/27 20:41:03 Members to be sent: [map[avatar: id:1 nickname:xx role:admin]]
+2025/01/28 20:54:01 listen tcp :8080: bind: address already in use
+2025/01/28 20:54:33 POST /api/register
+2025/01/28 20:54:33 Attempting to insert user: &{UserID:0 NickName:xx DateOfBirth:2002-02-02 Gender: FirstName:xx LastName:xx Email:xx@xx.xx Password:$2a$10$ZGVlhpZCES6DZizY3z25rOS7H4dBLi2nv3ymgq/521YEA/VzEwhc6 Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/28 20:54:33 Attempting to find user by email or username: xx@xx.xx
+2025/01/28 20:54:33 No user found with email or username: xx@xx.xx
+2025/01/28 20:54:33 Attempting to find user by email or username: xx
+2025/01/28 20:54:33 No user found with email or username: xx
+2025/01/28 20:54:33 New user registered with ID: 1
+2025/01/28 21:00:59 POST /api/register
+2025/01/28 21:00:59 Attempting to insert user: &{UserID:0 NickName:xx DateOfBirth:2002-02-02 Gender: FirstName:xx LastName:xx Email:xx@xx.xx Password:$2a$10$Rs.LGG2.jOJVYwELr6m3ruNNHvULer6lBNiEGAVlVceE5AAbUbwZ2 Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/28 21:00:59 Attempting to find user by email or username: xx@xx.xx
+2025/01/28 21:00:59 No user found with email or username: xx@xx.xx
+2025/01/28 21:00:59 Attempting to find user by email or username: xx
+2025/01/28 21:00:59 No user found with email or username: xx
+2025/01/28 21:00:59 New user registered with ID: 1
+2025/01/28 21:00:59 Error getting user ID: no such column: id
+2025/01/28 21:02:13 POST /api/register
+2025/01/28 21:02:13 Attempting to insert user: &{UserID:0 NickName:aa DateOfBirth:2002-02-02 Gender: FirstName:aa LastName:aa Email:aa@aa.aa Password:$2a$10$utx1ZWSLzPDZwNlIjn3OremrywsVjET9gLNep2ngIWoaYpFXHTZAm Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/28 21:02:13 Attempting to find user by email or username: aa@aa.aa
+2025/01/28 21:02:13 No user found with email or username: aa@aa.aa
+2025/01/28 21:02:13 Attempting to find user by email or username: aa
+2025/01/28 21:02:13 No user found with email or username: aa
+2025/01/28 21:02:13 New user registered with ID: 2
+2025/01/28 21:02:13 Error getting user ID: no such column: id
+2025/01/28 21:07:17 listen tcp :8080: bind: address already in use
+2025/01/28 21:08:18 POST /api/register
+2025/01/28 21:08:18 Attempting to insert user: &{UserID:0 NickName:xx DateOfBirth:2002-02-22 Gender: FirstName:xx LastName:xx Email:xx@xx.xx Password:$2a$10$IHwojMihD6iRpZEb8XsN2OZrEdULVNdgI/Jdcm/jt13GUaEm1KIvO Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/28 21:08:18 Attempting to find user by email or username: xx@xx.xx
+2025/01/28 21:08:18 No user found with email or username: xx@xx.xx
+2025/01/28 21:08:18 Attempting to find user by email or username: xx
+2025/01/28 21:08:18 No user found with email or username: xx
+2025/01/28 21:08:18 New user registered with ID: 1
+2025/01/28 21:08:18 Error getting user ID: no such column: id
+2025/01/28 21:09:48 listen tcp :8080: bind: address already in use
+2025/01/28 21:10:26 POST /api/register
+2025/01/28 21:10:26 Attempting to insert user: &{UserID:0 NickName:xx DateOfBirth:2002-02-02 Gender: FirstName:xx LastName:xx Email:xx@xx.xx Password:$2a$10$VATRSnPLozZiJENmP93EnuUA.YdkYUnKD1cBdCotY8s74dBXxwuxi Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/28 21:10:26 Attempting to find user by email or username: xx@xx.xx
+2025/01/28 21:10:26 User found with ID: 1, Email: xx@xx.xx
+2025/01/28 21:10:26 User with email xx@xx.xx already exists
+2025/01/28 21:10:26 Error inserting user: user with this email already exists
+2025/01/28 21:10:58 POST /api/register
+2025/01/28 21:10:58 Attempting to insert user: &{UserID:0 NickName:aa DateOfBirth:2002-02-02 Gender: FirstName:aa LastName:aa Email:aa@aa.aa Password:$2a$10$AxOC5R9bK8vkLB.mSVnaiuqcu11.vvvFn8lVyYnm9LXE3eTCuOLb6 Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/28 21:10:58 Attempting to find user by email or username: aa@aa.aa
+2025/01/28 21:10:58 No user found with email or username: aa@aa.aa
+2025/01/28 21:10:58 Attempting to find user by email or username: aa
+2025/01/28 21:10:58 No user found with email or username: aa
+2025/01/28 21:10:58 New user registered with ID: 2
+2025/01/28 21:10:58 Error getting user ID: no such column: id
+2025/01/28 21:13:01 listen tcp :8080: bind: address already in use
+2025/01/28 21:13:53 POST /api/register
+2025/01/28 21:13:53 Attempting to insert user: &{UserID:0 NickName:aa DateOfBirth:2002-02-02 Gender: FirstName:aa LastName:aa Email:aa@aa.aa Password:$2a$10$ZXp.04tyFfOmFOjzVmLXkuqkr8VwpZ04bJUCSr/oJFph9abreS3hy Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/28 21:13:53 Attempting to find user by email or username: aa@aa.aa
+2025/01/28 21:13:53 No user found with email or username: aa@aa.aa
+2025/01/28 21:13:53 Attempting to find user by email or username: aa
+2025/01/28 21:13:53 No user found with email or username: aa
+2025/01/28 21:13:53 New user registered with ID: 1
+2025/01/28 21:13:53 Error getting user ID: no such column: id
+2025/01/28 21:17:50 listen tcp :8080: bind: address already in use
+2025/01/28 21:18:30 POST /api/register
+2025/01/28 21:18:30 Attempting to insert user: &{UserID:0 NickName:xx DateOfBirth:2002-02-02 Gender: FirstName:xx LastName:xx Email:xx@xx.xx Password:$2a$10$UOnYXjxqhTNtjv4w3BgJ6e6RVcUJqB0uifAAG9s38lPUpOT/DFECu Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/28 21:18:30 Attempting to find user by email or username: xx@xx.xx
+2025/01/28 21:18:30 No user found with email or username: xx@xx.xx
+2025/01/28 21:18:30 Attempting to find user by email or username: xx
+2025/01/28 21:18:30 No user found with email or username: xx
+2025/01/28 21:18:30 New user registered with ID: 1
+2025/01/28 21:18:30 Error getting user ID: no such column: id
+2025/01/28 21:21:35 listen tcp :8080: bind: address already in use
+2025/01/28 21:24:28 POST /api/register
+2025/01/28 21:24:28 Attempting to insert user: &{UserID:0 NickName:aa DateOfBirth:2002-02-02 Gender: FirstName:aa LastName:aa Email:aa@aa.aa Password:$2a$10$kbpdvUl2DieBJJjkHxPDyuWMw7ZcavK8B9KqAltj4DL8OauiNwz6i Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/28 21:24:28 Attempting to find user by email or username: aa@aa.aa
+2025/01/28 21:24:28 No user found with email or username: aa@aa.aa
+2025/01/28 21:24:28 Attempting to find user by email or username: aa
+2025/01/28 21:24:28 No user found with email or username: aa
+2025/01/28 21:24:28 New user registered with ID: 2
+2025/01/28 21:24:28 Error getting user ID: no such column: id
+2025/01/28 23:27:28 OPTIONS /api/login
+2025/01/28 23:27:28 POST /api/login
+2025/01/28 23:27:28 Login attempt for username: aa@aa.aa
+2025/01/28 23:27:28 Attempting to find user by email or username: aa@aa.aa
+2025/01/28 23:27:28 User found with ID: 2, Email: aa@aa.aa
+2025/01/28 23:27:28 User retrieved: &{UserID:2 NickName:aa DateOfBirth: Gender: FirstName:aa LastName:aa Email:aa@aa.aa Password:$2a$10$kbpdvUl2DieBJJjkHxPDyuWMw7ZcavK8B9KqAltj4DL8OauiNwz6i Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/28 23:27:29 Starting session creation for user ID: 2
+2025/01/28 23:27:29 Generated session ID: JDJhJDEwJFRkUUUydmFYSnNsNHQyaWZmTUdBOE9ldlRsZFcxNEhNVWVHQ1V6dkR6VndDSDlyTzhUc3VD
+2025/01/28 23:27:29 Set session cookie for user ID: 2 with session ID: JDJhJDEwJFRkUUUydmFYSnNsNHQyaWZmTUdBOE9ldlRsZFcxNEhNVWVHQ1V6dkR6VndDSDlyTzhUc3VD
+2025/01/28 23:27:29 Inserting session with ID: JDJhJDEwJFRkUUUydmFYSnNsNHQyaWZmTUdBOE9ldlRsZFcxNEhNVWVHQ1V6dkR6VndDSDlyTzhUc3VD, user ID: 2, expires at: 2025-01-29 23:27:29
+2025/01/28 23:27:29 Found 1 sessions with ID JDJhJDEwJFRkUUUydmFYSnNsNHQyaWZmTUdBOE9ldlRsZFcxNEhNVWVHQ1V6dkR6VndDSDlyTzhUc3VD

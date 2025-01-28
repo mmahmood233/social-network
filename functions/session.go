@@ -26,12 +26,26 @@ func GetSessionID() string {
 
 func CreateSession(w http.ResponseWriter, userID int, db *sql.DB) string {
 	SetupCORS(w)
-	err := DeleteExistingSessionsForUser(userID, db)
+	log.Printf("Starting session creation for user ID: %d", userID)
+	
+	// Start a transaction
+	tx, err := db.Begin()
+	if err != nil {
+		log.Printf("Error starting transaction: %v", err)
+		return ""
+	}
+	defer tx.Rollback() // Will rollback if not committed
+
+	// Delete existing sessions within the transaction
+	_, err = tx.Exec("DELETE FROM sessions WHERE user_id = ?", userID)
 	if err != nil {
 		log.Printf("Error deleting existing sessions: %v", err)
+		return ""
 	}
 
 	sessionID := GetSessionID()
+	log.Printf("Generated session ID: %s", sessionID)
+	
 	expiresAt := time.Now().Add(24 * time.Hour)
 	sessionObj := &Session{
 		SessionID: sessionID,
@@ -52,19 +66,50 @@ func CreateSession(w http.ResponseWriter, userID int, db *sql.DB) string {
 	}
 
 	http.SetCookie(w, &cookie)
+	log.Printf("Set session cookie for user ID: %d with session ID: %s", userID, sessionID)
 
-	_, err = db.Exec("INSERT INTO sessions (session_id, user_id, expires_at) VALUES (?, ?, ?)", 
-		sessionID, userID, expiresAt)
+	// Insert session within the transaction
+	expiresAtStr := expiresAt.Format("2006-01-02 15:04:05")
+	log.Printf("Inserting session with ID: %s, user ID: %d, expires at: %s", sessionID, userID, expiresAtStr)
+	
+	_, err = tx.Exec(`
+		INSERT INTO sessions (session_id, user_id, expires_at) 
+		VALUES (?, ?, ?)`,
+		sessionID, userID, expiresAtStr)
+	
 	if err != nil {
-		log.Printf("Error inserting session data: %v", err)
+		log.Printf("Error inserting session: %v", err)
+		return ""
+	}
+
+	// Commit the transaction
+	err = tx.Commit()
+	if err != nil {
+		log.Printf("Error committing transaction: %v", err)
+		return ""
+	}
+
+	// Verify the session was inserted
+	var count int
+	err = db.QueryRow("SELECT COUNT(*) FROM sessions WHERE session_id = ?", sessionID).Scan(&count)
+	if err != nil {
+		log.Printf("Error verifying session insertion: %v", err)
+	} else {
+		log.Printf("Found %d sessions with ID %s", count, sessionID)
 	}
 
 	return sessionID
 }
 
 func DeleteExistingSessionsForUser(userID int, db *sql.DB) error {
-	_, err := db.Exec("DELETE FROM sessions WHERE user_id = ?", userID)
-	return err
+	log.Printf("Deleting existing sessions for user ID: %d", userID)
+	result, err := db.Exec("DELETE FROM sessions WHERE user_id = ?", userID)
+	if err != nil {
+		return err
+	}
+	rowsAffected, _ := result.RowsAffected()
+	log.Printf("Deleted %d existing sessions", rowsAffected)
+	return nil
 }
 
 func GetSession(r *http.Request, db *sql.DB) (*Session, error) {
