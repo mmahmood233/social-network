@@ -77,10 +77,9 @@ CREATE TABLE IF NOT EXISTS categories (
 
 
 CREATE TABLE IF NOT EXISTS sessions (
-    session_id INTEGER PRIMARY KEY AUTOINCREMENT,
-    session_token TEXT NOT NULL UNIQUE,
+    session_id TEXT PRIMARY KEY,
     user_id INTEGER NOT NULL,
-    expires_at TIMESTAMP NOT NULL,
+    expires_at TEXT NOT NULL,
     FOREIGN KEY (user_id) REFERENCES users(user_id)
 );
 
