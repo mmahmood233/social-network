@@ -14,7 +14,7 @@ export default function Home() {
   useEffect(() => {
     // Fetch users for the right sidebar
     console.log('Fetching users...')
-    fetch('http://localhost:8800/api/userlist')
+    fetch('http://localhost:8080/api/userlist')
       .then(res => {
         console.log('Response status:', res.status)
         return res.json()

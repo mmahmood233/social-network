@@ -35,7 +35,7 @@ export default function EditProfilePage() {
     if (!profile) return;
 
     try {
-      const response = await fetch('http://localhost:8800/api/user/update-profile', {
+      const response = await fetch('http://localhost:8080/api/user/update-profile', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
@@ -59,7 +59,7 @@ export default function EditProfilePage() {
   useEffect(() => {
     const fetchProfile = async () => {
       try {
-        const sessionResponse = await fetch('http://localhost:8800/api/session', {
+        const sessionResponse = await fetch('http://localhost:8080/api/session', {
           credentials: 'include',
         });
 
@@ -80,7 +80,7 @@ export default function EditProfilePage() {
           return;
         }
 
-        const response = await fetch(`http://localhost:8800/api/user/profile?id=${userId}`, {
+        const response = await fetch(`http://localhost:8080/api/user/profile?id=${userId}`, {
           credentials: 'include',
         });
 
@@ -123,7 +123,7 @@ export default function EditProfilePage() {
     formData.append('avatar', file);
 
     try {
-      const response = await fetch('http://localhost:8800/api/user/upload-avatar', {
+      const response = await fetch('http://localhost:8080/api/user/upload-avatar', {
         method: 'POST',
         credentials: 'include',
         body: formData
@@ -145,7 +145,7 @@ export default function EditProfilePage() {
       const [firstName, ...lastNameParts] = formData.name.split(' ');
       const lastName = lastNameParts.join(' ');
 
-      const response = await fetch('http://localhost:8800/api/user/update-profile', {
+      const response = await fetch('http://localhost:8080/api/user/update-profile', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'

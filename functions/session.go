@@ -57,10 +57,10 @@ func CreateSession(w http.ResponseWriter, userID int, db *sql.DB) string {
 		Name:     "session_id",
 		Value:    sessionID,
 		Path:     "/",
-		Domain:   "",
+		Domain:   "localhost",
 		MaxAge:   86400, // 24 hours
 		HttpOnly: true,
-		Secure:   false,
+		Secure:   false, // Set to false for localhost
 		SameSite: http.SameSiteLaxMode,
 	}
 
@@ -166,7 +166,7 @@ func SetupCORS(w http.ResponseWriter) {
     w.Header().Set("Access-Control-Allow-Origin", "http://localhost:3000")
     w.Header().Set("Access-Control-Allow-Credentials", "true")
     w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-    w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+    w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, Cookie")
 }
 
 func CheckSession(w http.ResponseWriter, r *http.Request, db *sql.DB) {
