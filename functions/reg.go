@@ -141,7 +141,7 @@ func HandleReg(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
 	// Get the user ID of the newly registered user
 	var userID int
-	err = db.QueryRow("SELECT id FROM users WHERE email = ?", userData.Email).Scan(&userID)
+	err = db.QueryRow("SELECT user_id FROM users WHERE email = ?", userData.Email).Scan(&userID)
 	if err != nil {
 		log.Printf("Error getting user ID: %v", err)
 		json.NewEncoder(w).Encode(map[string]interface{}{
