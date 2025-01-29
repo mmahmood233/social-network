@@ -42,6 +42,8 @@ interface User {
   email: string;
   avatar?: string;  // URL to user's avatar image
   aboutMe?: string;
+  status: string;  // 'online' | 'offline'
+  lastMessageTimestamp?: string;
   profileVisibility: string;
 }
 

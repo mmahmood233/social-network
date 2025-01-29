@@ -183,3 +183,69 @@
 2025/01/29 20:42:39 GET /api/messages
 2025/01/29 20:42:39 Invalid session: database error: sql: Scan error on column index 2, name "expires_at": unsupported Scan, storing driver.Value type string into type *time.Time
 2025/01/29 20:42:39 GET /api/messages
+2025/01/29 20:46:17 listen tcp :8080: bind: address already in use
+2025/01/29 20:47:49 OPTIONS /api/login
+2025/01/29 20:47:49 POST /api/login
+2025/01/29 20:47:49 Login attempt for username: xx@xx.xx
+2025/01/29 20:47:49 Attempting to find user by email or username: xx@xx.xx
+2025/01/29 20:47:49 User found with ID: 1, Email: xx@xx.xx
+2025/01/29 20:47:49 User retrieved: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName:xx LastName:xx Email:xx@xx.xx Password:$2a$10$i/7Z8piRpUHF5IvVX6CJ8enSEkZ2bnsnofD.yizRigL2zQ6Hhj0H. Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/29 20:47:49 Starting session creation for user ID: 1
+2025/01/29 20:47:49 Generated session ID: JDJhJDEwJDVNLk1zQk5hY295cWt1dFkzRkRpZE94LkVlckJEZHZCWXh4ZTViZlhpcWNMOGdreGg1Z1dp
+2025/01/29 20:47:49 Set session cookie for user ID: 1 with session ID: JDJhJDEwJDVNLk1zQk5hY295cWt1dFkzRkRpZE94LkVlckJEZHZCWXh4ZTViZlhpcWNMOGdreGg1Z1dp
+2025/01/29 20:47:49 Inserting session with ID: JDJhJDEwJDVNLk1zQk5hY295cWt1dFkzRkRpZE94LkVlckJEZHZCWXh4ZTViZlhpcWNMOGdreGg1Z1dp, user ID: 1, expires at: 2025-01-30 20:47:49
+2025/01/29 20:47:55 GET /api/user
+2025/01/29 20:47:55 GET /api/user
+2025/01/29 20:47:55 GET /api/userlist
+2025/01/29 20:47:55 GET /api/userlist
+2025/01/29 20:47:55 Invalid session: database error: sql: Scan error on column index 2, name "expires_at": unsupported Scan, storing driver.Value type string into type *time.Time
+2025/01/29 20:47:56 GET /api/messages
+2025/01/29 20:47:56 Invalid session: database error: sql: Scan error on column index 2, name "expires_at": unsupported Scan, storing driver.Value type string into type *time.Time
+2025/01/29 20:47:56 GET /api/messages
+2025/01/29 20:48:18 OPTIONS /api/login
+2025/01/29 20:48:18 POST /api/login
+2025/01/29 20:48:18 Login attempt for username: aa@aa.aa
+2025/01/29 20:48:18 Attempting to find user by email or username: aa@aa.aa
+2025/01/29 20:48:18 User found with ID: 2, Email: aa@aa.aa
+2025/01/29 20:48:18 User retrieved: &{UserID:2 NickName:aa DateOfBirth: Gender: FirstName:aa LastName:aa Email:aa@aa.aa Password:$2a$10$8m..0MLHOz3ZyAO/BD1LMez34UcIImccN0Ok.VCw5OfSuM7STYwOC Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/29 20:48:18 Starting session creation for user ID: 2
+2025/01/29 20:48:18 Generated session ID: JDJhJDEwJHRUV25MbjNmVWFyUlV0cVlvNHYwbC5LUXJkRWJVaWNRMm8wQmFIMi8ydEkzVG1BT2MvNjF5
+2025/01/29 20:48:18 Set session cookie for user ID: 2 with session ID: JDJhJDEwJHRUV25MbjNmVWFyUlV0cVlvNHYwbC5LUXJkRWJVaWNRMm8wQmFIMi8ydEkzVG1BT2MvNjF5
+2025/01/29 20:48:18 Inserting session with ID: JDJhJDEwJHRUV25MbjNmVWFyUlV0cVlvNHYwbC5LUXJkRWJVaWNRMm8wQmFIMi8ydEkzVG1BT2MvNjF5, user ID: 2, expires at: 2025-01-30 20:48:18
+2025/01/29 20:48:19 GET /api/user
+2025/01/29 20:48:19 GET /api/user
+2025/01/29 20:48:19 GET /api/userlist
+2025/01/29 20:48:19 GET /api/userlist
+2025/01/29 20:48:19 Invalid session: database error: sql: Scan error on column index 2, name "expires_at": unsupported Scan, storing driver.Value type string into type *time.Time
+2025/01/29 20:48:20 GET /api/messages
+2025/01/29 20:48:20 GET /api/messages
+2025/01/29 20:48:20 Invalid session: database error: sql: Scan error on column index 2, name "expires_at": unsupported Scan, storing driver.Value type string into type *time.Time
+2025/01/29 20:51:33 listen tcp :8080: bind: address already in use
+2025/01/29 20:52:05 OPTIONS /api/login
+2025/01/29 20:52:05 POST /api/login
+2025/01/29 20:52:05 Login attempt for username: xx@xx.xx
+2025/01/29 20:52:05 Attempting to find user by email or username: xx@xx.xx
+2025/01/29 20:52:05 User found with ID: 1, Email: xx@xx.xx
+2025/01/29 20:52:05 User retrieved: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName:xx LastName:xx Email:xx@xx.xx Password:$2a$10$i/7Z8piRpUHF5IvVX6CJ8enSEkZ2bnsnofD.yizRigL2zQ6Hhj0H. Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/29 20:52:05 Starting session creation for user ID: 1
+2025/01/29 20:52:05 Generated session ID: JDJhJDEwJHY1ajNOM21DR0wvZVgvM1BVbG1qbnV2NUdxWlNHczVjaW10WTgxZmtmLmpWQVp1cnRQZDll
+2025/01/29 20:52:05 Set session cookie for user ID: 1 with session ID: JDJhJDEwJHY1ajNOM21DR0wvZVgvM1BVbG1qbnV2NUdxWlNHczVjaW10WTgxZmtmLmpWQVp1cnRQZDll
+2025/01/29 20:52:05 Inserting session with ID: JDJhJDEwJHY1ajNOM21DR0wvZVgvM1BVbG1qbnV2NUdxWlNHczVjaW10WTgxZmtmLmpWQVp1cnRQZDll, user ID: 1, expires at: 2025-01-30 20:52:05
+2025/01/29 20:52:08 GET /api/user
+2025/01/29 20:52:08 GET /api/user
+2025/01/29 20:52:08 GET /api/userlist
+2025/01/29 20:52:08 GET /api/userlist
+2025/01/29 20:52:08 WebSocket session validated for user: 1
+2025/01/29 20:52:09 WebSocket error: websocket: close 1005 (no status)
+2025/01/29 20:52:09 GET /api/messages
+2025/01/29 20:52:09 WebSocket session validated for user: 1
+2025/01/29 20:52:09 GET /api/messages
+2025/01/29 20:53:13 POST /api/login
+2025/01/29 20:53:13 Login attempt for username: xx@xx.xx
+2025/01/29 20:53:13 Attempting to find user by email or username: xx@xx.xx
+2025/01/29 20:53:13 User found with ID: 1, Email: xx@xx.xx
+2025/01/29 20:53:13 User retrieved: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName:xx LastName:xx Email:xx@xx.xx Password:$2a$10$i/7Z8piRpUHF5IvVX6CJ8enSEkZ2bnsnofD.yizRigL2zQ6Hhj0H. Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/29 20:53:13 Starting session creation for user ID: 1
+2025/01/29 20:53:13 Generated session ID: JDJhJDEwJDZkcWQ3UDd2M2VzUkJzQjJXcS9uZ3VGSG5TOVlUOE10dVJyY2diUy9tVkRkdS5ZYW1TNm9t
+2025/01/29 20:53:13 Set session cookie for user ID: 1 with session ID: JDJhJDEwJDZkcWQ3UDd2M2VzUkJzQjJXcS9uZ3VGSG5TOVlUOE10dVJyY2diUy9tVkRkdS5ZYW1TNm9t
+2025/01/29 20:53:13 Inserting session with ID: JDJhJDEwJDZkcWQ3UDd2M2VzUkJzQjJXcS9uZ3VGSG5TOVlUOE10dVJyY2diUy9tVkRkdS5ZYW1TNm9t, user ID: 1, expires at: 2025-01-30 20:53:13
