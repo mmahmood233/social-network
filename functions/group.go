@@ -9,12 +9,31 @@ import (
 	"time"
 )
 
-func CreateGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
-	SetupCORS(w)
-	w.Header().Set("Content-Type", "application/json")
+func GetUserIDFromSession(r *http.Request, db *sql.DB) int {
+	cookie, err := r.Cookie("session_id")
+	if err != nil {
+		log.Printf("No session cookie found: %v", err)
+		return 0
+	}
 
-	// Handle preflight OPTIONS request
-	if r.Method == http.MethodOptions {
+	var userID int
+	err = db.QueryRow("SELECT user_id FROM sessions WHERE session_id = ? AND expires_at > CURRENT_TIMESTAMP", 
+		cookie.Value).Scan(&userID)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			log.Printf("No valid session found for token: %s", cookie.Value)
+		} else {
+			log.Printf("Error querying session: %v", err)
+		}
+		return 0
+	}
+
+	return userID
+}
+
+func CreateGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+	w.Header().Set("Content-Type", "application/json")
+	if r.Method == "OPTIONS" {
 		return
 	}
 
@@ -136,53 +155,272 @@ func CreateGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 }
 
 func InviteToGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
-    w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Type", "application/json")
+	if r.Method == "OPTIONS" {
+		return
+	}
 
-    var inviteData struct {
-        GroupID  int `json:"groupId"`
-        InviteeID int `json:"inviteeId"`
-    }
+	var inviteData struct {
+		GroupID      int    `json:"groupId"`
+		InviteeEmail string `json:"inviteeEmail"`
+	}
 
-    if err := json.NewDecoder(r.Body).Decode(&inviteData); err != nil {
-        log.Printf("Error decoding invite data: %v", err)
-        http.Error(w, "Invalid request format", http.StatusBadRequest)
-        return
-    }
+	if err := json.NewDecoder(r.Body).Decode(&inviteData); err != nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Invalid request data",
+		})
+		return
+	}
 
-    // Retrieve the inviter's ID from the session
-    session, err := GetSession(r, db)
-    if err != nil {
-        log.Printf("Session validation error: %v", err)
-        http.Error(w, "Unauthorized", http.StatusUnauthorized)
-        return
-    }
+	// Get inviter ID from session
+	inviterID := GetUserIDFromSession(r, db)
+	if inviterID == 0 {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "You must be logged in to invite members",
+		})
+		return
+	}
 
-    inviterID := session.UserID
-    log.Printf("Attempting to invite user %d to group %d by inviter %d", inviteData.InviteeID, inviteData.GroupID, inviterID)
+	// Check if inviter is admin of the group
+	var isAdmin bool
+	err := db.QueryRow("SELECT EXISTS(SELECT 1 FROM group_members WHERE group_id = ? AND user_id = ? AND role = 'admin')", 
+		inviteData.GroupID, inviterID).Scan(&isAdmin)
+	if err != nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Failed to verify admin status",
+		})
+		return
+	}
+	if !isAdmin {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Only group admins can invite users",
+		})
+		return
+	}
 
-    // Check if inviter is a member of the group
-    var isMember bool
-    err = db.QueryRow("SELECT EXISTS(SELECT 1 FROM group_memberships WHERE group_id = ? AND user_id = ? AND status = 'accepted')", inviteData.GroupID, inviterID).Scan(&isMember)
-    if err != nil || !isMember {
-        log.Printf("Inviter %d is not a member of group %d", inviterID, inviteData.GroupID)
-        http.Error(w, "Permission denied", http.StatusForbidden)
-        return
-    }
+	// Get invitee ID from email
+	var inviteeID int
+	err = db.QueryRow("SELECT user_id FROM users WHERE email = ?", inviteData.InviteeEmail).Scan(&inviteeID)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			json.NewEncoder(w).Encode(map[string]interface{}{
+				"success": false,
+				"error":   "User with this email not found",
+			})
+		} else {
+			json.NewEncoder(w).Encode(map[string]interface{}{
+				"success": false,
+				"error":   "Failed to find user",
+			})
+		}
+		return
+	}
 
-    // Insert invitation record
-    _, err = db.Exec("INSERT INTO group_invitations (group_id, inviter_id, invitee_id, status, type) VALUES (?, ?, ?, 'pending', 'invitation')",
-        inviteData.GroupID, inviterID, inviteData.InviteeID)
-    if err != nil {
-        log.Printf("Error inserting invitation: %v", err)
-        http.Error(w, "Failed to send invitation", http.StatusInternalServerError)
-        return
-    }
+	// Check if user is already a member
+	var isMember bool
+	err = db.QueryRow("SELECT EXISTS(SELECT 1 FROM group_members WHERE group_id = ? AND user_id = ?)", 
+		inviteData.GroupID, inviteeID).Scan(&isMember)
+	if err != nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Failed to check membership status",
+		})
+		return
+	}
+	if isMember {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "User is already a member of this group",
+		})
+		return
+	}
 
-    log.Printf("Invitation sent successfully from %d to %d for group %d", inviterID, inviteData.InviteeID, inviteData.GroupID)
-    json.NewEncoder(w).Encode(map[string]interface{}{
-        "success": true,
-        "message": "Invitation sent successfully",
-    })
+	// Check if invitation already exists
+	var existingInvitation bool
+	err = db.QueryRow(`
+		SELECT EXISTS(
+			SELECT 1 FROM group_invitations 
+			WHERE group_id = ? AND invitee_id = ? AND status = 'pending'
+		)`, inviteData.GroupID, inviteeID).Scan(&existingInvitation)
+	if err != nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Failed to check existing invitations",
+		})
+		return
+	}
+	if existingInvitation {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "An invitation is already pending for this user",
+		})
+		return
+	}
+
+	// Create invitation
+	_, err = db.Exec(`
+		INSERT INTO group_invitations (group_id, inviter_id, invitee_id, status, created_at)
+		VALUES (?, ?, ?, 'pending', CURRENT_TIMESTAMP)`,
+		inviteData.GroupID, inviterID, inviteeID)
+	if err != nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Failed to create invitation",
+		})
+		return
+	}
+
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+		"message": "Invitation sent successfully",
+	})
+}
+
+func GetUserInvitations(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+	w.Header().Set("Content-Type", "application/json")
+	if r.Method == "OPTIONS" {
+		return
+	}
+
+	// Get user ID from session
+	userID := GetUserIDFromSession(r, db)
+	if userID == 0 {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	rows, err := db.Query(`
+		SELECT 
+			gi.invitation_id,
+			gi.group_id,
+			g.title as group_title,
+			gi.inviter_id,
+			u.nickname as inviter_nickname,
+			gi.created_at
+		FROM group_invitations gi
+		JOIN groups g ON gi.group_id = g.id
+		JOIN users u ON gi.inviter_id = u.user_id
+		WHERE gi.invitee_id = ? AND gi.status = 'pending'`,
+		userID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	defer rows.Close()
+
+	var invitations []map[string]interface{}
+	for rows.Next() {
+		var inv struct {
+			ID              int       `json:"id"`
+			GroupID         int       `json:"groupId"`
+			GroupTitle      string    `json:"groupTitle"`
+			InviterID       int       `json:"inviterId"`
+			InviterNickname string    `json:"inviterNickname"`
+			CreatedAt       time.Time `json:"createdAt"`
+		}
+		if err := rows.Scan(&inv.ID, &inv.GroupID, &inv.GroupTitle, &inv.InviterID, 
+			&inv.InviterNickname, &inv.CreatedAt); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		invitations = append(invitations, map[string]interface{}{
+			"id":              inv.ID,
+			"groupId":         inv.GroupID,
+			"groupTitle":      inv.GroupTitle,
+			"inviterId":       inv.InviterID,
+			"inviterNickname": inv.InviterNickname,
+			"createdAt":       inv.CreatedAt,
+		})
+	}
+
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success":     true,
+		"invitations": invitations,
+	})
+}
+
+func RespondToInvitation(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+	w.Header().Set("Content-Type", "application/json")
+	if r.Method == "OPTIONS" {
+		return
+	}
+
+	var req struct {
+		InvitationID int    `json:"invitationId"`
+		Response     string `json:"response"` // "accept" or "reject"
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	// Get user ID from session
+	userID := GetUserIDFromSession(r, db)
+	if userID == 0 {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	// Begin transaction
+	tx, err := db.Begin()
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	defer tx.Rollback()
+
+	// Get invitation details
+	var groupID int
+	err = tx.QueryRow(`
+		SELECT group_id FROM group_invitations 
+		WHERE invitation_id = ? AND invitee_id = ? AND status = 'pending'`,
+		req.InvitationID, userID).Scan(&groupID)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			http.Error(w, "Invitation not found", http.StatusNotFound)
+		} else {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+		}
+		return
+	}
+
+	// Update invitation status
+	status := "rejected"
+	if req.Response == "accept" {
+		status = "accepted"
+		// Add user to group
+		_, err = tx.Exec(`
+			INSERT INTO group_members (group_id, user_id, role)
+			VALUES (?, ?, 'member')`,
+			groupID, userID)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+	}
+
+	// Update invitation status
+	_, err = tx.Exec(`
+		UPDATE group_invitations 
+		SET status = ? 
+		WHERE invitation_id = ?`,
+		status, req.InvitationID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	// Commit transaction
+	if err := tx.Commit(); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	json.NewEncoder(w).Encode(map[string]bool{"success": true})
 }
 
 func AcceptGroupInvite(w http.ResponseWriter, r *http.Request, db *sql.DB) {
@@ -626,11 +864,8 @@ func GetGroups(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 }
 
 func GetGroupMembers(w http.ResponseWriter, r *http.Request, db *sql.DB) {
-    SetupCORS(w)
     w.Header().Set("Content-Type", "application/json")
-
-    // Handle preflight OPTIONS request
-    if r.Method == http.MethodOptions {
+    if r.Method == "OPTIONS" {
         return
     }
 

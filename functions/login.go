@@ -11,11 +11,8 @@ import (
 
 // HandleLogin processes user login
 func HandleLogin(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+	SetupCORS(w)  // Use the same CORS setup as other handlers
 	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Access-Control-Allow-Origin", "http://localhost:3000")
-	w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS")
-	w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
-	w.Header().Set("Access-Control-Allow-Credentials", "true")
 
 	// Handle preflight OPTIONS request
 	if r.Method == "OPTIONS" {
@@ -46,6 +43,8 @@ func HandleLogin(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		})
 		return
 	}
+
+	log.Printf("Login attempt for username: %s", credentials.Username)
 
 	// Lookup user by email or username
 	user, err := ValByEmailOrUsername(db, credentials.Username)

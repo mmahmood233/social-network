@@ -9,6 +9,7 @@ import {
   Input,
   Divider
 } from "@nextui-org/react"
+import { toast } from 'react-hot-toast'
 
 interface GroupMember {
   id: number
@@ -31,12 +32,14 @@ interface GroupInfoModalProps {
   currentUserId: number
 }
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8800'
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'
 
 export default function GroupInfoModal({ isOpen, onClose, group, currentUserId }: GroupInfoModalProps) {
   const [members, setMembers] = useState<GroupMember[]>([])
   const [searchQuery, setSearchQuery] = useState('')
   const [isLoading, setIsLoading] = useState(false)
+  const [inviteEmail, setInviteEmail] = useState('')
+  const [isInviting, setIsInviting] = useState(false)
 
   useEffect(() => {
     if (isOpen && group.id) {
@@ -96,6 +99,42 @@ export default function GroupInfoModal({ isOpen, onClose, group, currentUserId }
       setIsLoading(false)
     }
   }
+
+  const handleInviteMember = async () => {
+    if (!inviteEmail) {
+      toast.error('Please enter an email address');
+      return;
+    }
+    
+    try {
+      setIsInviting(true);
+      const response = await fetch(`${BASE_URL}/api/groups/invite`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          groupId: group.id,
+          inviteeEmail: inviteEmail
+        })
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        toast.success(data.message || 'Invitation sent successfully');
+        setInviteEmail('');
+      } else {
+        throw new Error(data.error || 'Failed to send invitation');
+      }
+    } catch (error: any) {
+      console.error('Error inviting member:', error);
+      toast.error(error.message || 'Failed to send invitation');
+    } finally {
+      setIsInviting(false);
+    }
+  };
 
   const filteredMembers = members.filter(member =>
     member.nickname.toLowerCase().includes(searchQuery.toLowerCase())
@@ -188,16 +227,28 @@ export default function GroupInfoModal({ isOpen, onClose, group, currentUserId }
           </div>
         </div>
 
-        {/* Add Members Button */}
-        <div className="p-4 border-t">
-          <Button 
-            className="w-full"
-            color="primary"
-            variant="flat"
-          >
-            Add Members
-          </Button>
-        </div>
+        {/* Add Members Section */}
+        {group.creatorId === currentUserId && (
+          <div className="p-4 border-t">
+            <div className="space-y-4">
+              <Input
+                type="email"
+                label="Invite Member"
+                placeholder="Enter email address"
+                value={inviteEmail}
+                onChange={(e) => setInviteEmail(e.target.value)}
+              />
+              <Button 
+                className="w-full"
+                color="primary"
+                isLoading={isInviting}
+                onClick={handleInviteMember}
+              >
+                Send Invitation
+              </Button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )

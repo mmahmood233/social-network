@@ -1,0 +1,97 @@
+2025/01/29 19:52:08 POST /api/register
+2025/01/29 19:52:08 Attempting to insert user: &{UserID:0 NickName:xx DateOfBirth:2002-03-03 Gender: FirstName:xx LastName:xx Email:xx@xx.xx Password:$2a$10$CVCa3CEnPyGp6mPJhSDJl.9ggo9akqDlDTeTDEtXCNRiEsVVRL0WK Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/29 19:52:08 Attempting to find user by email or username: xx@xx.xx
+2025/01/29 19:52:08 No user found with email or username: xx@xx.xx
+2025/01/29 19:52:08 Attempting to find user by email or username: xx
+2025/01/29 19:52:08 No user found with email or username: xx
+2025/01/29 19:52:08 New user registered with ID: 1
+2025/01/29 19:52:08 Error getting user ID: no such column: id
+2025/01/29 19:58:13 POST /api/register
+2025/01/29 19:58:13 Attempting to insert user: &{UserID:0 NickName:aa DateOfBirth:2002-02-22 Gender: FirstName:aa LastName:aa Email:aa@aa.aa Password:$2a$10$p2zDDBYWeVsR/V8.VnS1UeEr4X6BlsVnyrg5snXyupxNCW18VqKBq Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/29 19:58:13 Attempting to find user by email or username: aa@aa.aa
+2025/01/29 19:58:13 No user found with email or username: aa@aa.aa
+2025/01/29 19:58:13 Attempting to find user by email or username: aa
+2025/01/29 19:58:13 No user found with email or username: aa
+2025/01/29 19:58:13 New user registered with ID: 2
+2025/01/29 19:58:13 Creating session for user ID: 2
+2025/01/29 19:58:13 Starting session creation for user ID: 2
+2025/01/29 19:58:13 Generated session ID: JDJhJDEwJEJvc2FKUzV1dUE1a0JmWXh0YU9wbXVZVlhwUzlrYnNLZXdOL1pvWXpiL09yd1RiNGZqcDZ5
+2025/01/29 19:58:13 Set session cookie for user ID: 2 with session ID: JDJhJDEwJEJvc2FKUzV1dUE1a0JmWXh0YU9wbXVZVlhwUzlrYnNLZXdOL1pvWXpiL09yd1RiNGZqcDZ5
+2025/01/29 19:58:13 Inserting session with ID: JDJhJDEwJEJvc2FKUzV1dUE1a0JmWXh0YU9wbXVZVlhwUzlrYnNLZXdOL1pvWXpiL09yd1RiNGZqcDZ5, user ID: 2, expires at: 2025-01-30 19:58:13
+2025/01/29 19:58:13 Found 1 sessions with ID JDJhJDEwJEJvc2FKUzV1dUE1a0JmWXh0YU9wbXVZVlhwUzlrYnNLZXdOL1pvWXpiL09yd1RiNGZqcDZ5
+2025/01/29 19:58:13 Successfully created session with ID: JDJhJDEwJEJvc2FKUzV1dUE1a0JmWXh0YU9wbXVZVlhwUzlrYnNLZXdOL1pvWXpiL09yd1RiNGZqcDZ5
+2025/01/29 19:58:40 OPTIONS /api/login
+2025/01/29 20:02:26 OPTIONS /api/login
+2025/01/29 20:02:26 POST /api/login
+2025/01/29 20:02:26 Login attempt for username: aa@aa.aa
+2025/01/29 20:02:26 Attempting to find user by email or username: aa@aa.aa
+2025/01/29 20:02:26 User found with ID: 2, Email: aa@aa.aa
+2025/01/29 20:02:26 User retrieved: &{UserID:2 NickName:aa DateOfBirth: Gender: FirstName:aa LastName:aa Email:aa@aa.aa Password:$2a$10$p2zDDBYWeVsR/V8.VnS1UeEr4X6BlsVnyrg5snXyupxNCW18VqKBq Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/29 20:02:26 Starting session creation for user ID: 2
+2025/01/29 20:02:26 Generated session ID: JDJhJDEwJFlJdW5vYVJKb3RpUUhpQ2lJdjNIVy5DNTZaUXdObFJtcjZVQmhOQkhwcmlaUDFQbGZOMkRp
+2025/01/29 20:02:26 Set session cookie for user ID: 2 with session ID: JDJhJDEwJFlJdW5vYVJKb3RpUUhpQ2lJdjNIVy5DNTZaUXdObFJtcjZVQmhOQkhwcmlaUDFQbGZOMkRp
+2025/01/29 20:02:26 Inserting session with ID: JDJhJDEwJFlJdW5vYVJKb3RpUUhpQ2lJdjNIVy5DNTZaUXdObFJtcjZVQmhOQkhwcmlaUDFQbGZOMkRp, user ID: 2, expires at: 2025-01-30 20:02:26
+2025/01/29 20:02:26 Found 1 sessions with ID JDJhJDEwJFlJdW5vYVJKb3RpUUhpQ2lJdjNIVy5DNTZaUXdObFJtcjZVQmhOQkhwcmlaUDFQbGZOMkRp
+2025/01/29 20:02:44 OPTIONS /api/login
+2025/01/29 20:02:44 POST /api/login
+2025/01/29 20:02:44 Login attempt for username: aa@aa.aa
+2025/01/29 20:02:44 Attempting to find user by email or username: aa@aa.aa
+2025/01/29 20:02:44 User found with ID: 2, Email: aa@aa.aa
+2025/01/29 20:02:44 User retrieved: &{UserID:2 NickName:aa DateOfBirth: Gender: FirstName:aa LastName:aa Email:aa@aa.aa Password:$2a$10$p2zDDBYWeVsR/V8.VnS1UeEr4X6BlsVnyrg5snXyupxNCW18VqKBq Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/29 20:02:44 Starting session creation for user ID: 2
+2025/01/29 20:02:44 Generated session ID: JDJhJDEwJHpIRGk4MndsbzZDTzdWbjNrNFRWUGUyYTNDUnVybU1vMmkvczBJdS9xNTRyV3B4NGVDL3p5
+2025/01/29 20:02:44 Set session cookie for user ID: 2 with session ID: JDJhJDEwJHpIRGk4MndsbzZDTzdWbjNrNFRWUGUyYTNDUnVybU1vMmkvczBJdS9xNTRyV3B4NGVDL3p5
+2025/01/29 20:02:44 Inserting session with ID: JDJhJDEwJHpIRGk4MndsbzZDTzdWbjNrNFRWUGUyYTNDUnVybU1vMmkvczBJdS9xNTRyV3B4NGVDL3p5, user ID: 2, expires at: 2025-01-30 20:02:44
+2025/01/29 20:02:44 Found 1 sessions with ID JDJhJDEwJHpIRGk4MndsbzZDTzdWbjNrNFRWUGUyYTNDUnVybU1vMmkvczBJdS9xNTRyV3B4NGVDL3p5
+2025/01/29 20:02:46 GET /api/groups
+2025/01/29 20:02:46 GetGroups called with method: GET
+2025/01/29 20:02:46 Request headers: map[Accept:[application/json] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.5] Connection:[keep-alive] Cookie:[session_token=JDJhJDEwJDFMQkdncWRISlA4RDVnVzFVdzZIenU3Q0dJWE9PRnIyRk16amJuS1lCNVh3RjRLUFA5MW5H; session_id=JDJhJDEwJHpIRGk4MndsbzZDTzdWbjNrNFRWUGUyYTNDUnVybU1vMmkvczBJdS9xNTRyV3B4NGVDL3p5] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:134.0) Gecko/20100101 Firefox/134.0]]
+2025/01/29 20:02:46 Request cookies: [session_token=JDJhJDEwJDFMQkdncWRISlA4RDVnVzFVdzZIenU3Q0dJWE9PRnIyRk16amJuS1lCNVh3RjRLUFA5MW5H session_id=JDJhJDEwJHpIRGk4MndsbzZDTzdWbjNrNFRWUGUyYTNDUnVybU1vMmkvczBJdS9xNTRyV3B4NGVDL3p5]
+2025/01/29 20:02:46 GET /api/user
+2025/01/29 20:02:46 Session found for user ID: 2
+2025/01/29 20:02:46 Total number of groups in database: 0
+2025/01/29 20:02:46 Session UserID: 2
+2025/01/29 20:02:46 Total groups found: 0
+2025/01/29 20:02:46 Groups to be sent: []
+2025/01/29 20:02:46 GET /api/groups
+2025/01/29 20:02:46 GET /api/user
+2025/01/29 20:02:46 GetGroups called with method: GET
+2025/01/29 20:02:46 Request headers: map[Accept:[application/json] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.5] Connection:[keep-alive] Cookie:[session_token=JDJhJDEwJDFMQkdncWRISlA4RDVnVzFVdzZIenU3Q0dJWE9PRnIyRk16amJuS1lCNVh3RjRLUFA5MW5H; session_id=JDJhJDEwJHpIRGk4MndsbzZDTzdWbjNrNFRWUGUyYTNDUnVybU1vMmkvczBJdS9xNTRyV3B4NGVDL3p5] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:134.0) Gecko/20100101 Firefox/134.0]]
+2025/01/29 20:02:46 Request cookies: [session_token=JDJhJDEwJDFMQkdncWRISlA4RDVnVzFVdzZIenU3Q0dJWE9PRnIyRk16amJuS1lCNVh3RjRLUFA5MW5H session_id=JDJhJDEwJHpIRGk4MndsbzZDTzdWbjNrNFRWUGUyYTNDUnVybU1vMmkvczBJdS9xNTRyV3B4NGVDL3p5]
+2025/01/29 20:02:46 Session found for user ID: 2
+2025/01/29 20:02:46 Total number of groups in database: 0
+2025/01/29 20:02:46 Session UserID: 2
+2025/01/29 20:02:46 Total groups found: 0
+2025/01/29 20:02:46 Groups to be sent: []
+2025/01/29 20:02:54 OPTIONS /api/groups/create
+2025/01/29 20:02:54 POST /api/groups/create
+2025/01/29 20:02:54 CreateGroup called with method: POST
+2025/01/29 20:02:54 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.5] Connection:[keep-alive] Content-Length:[37] Content-Type:[application/json] Cookie:[session_token=JDJhJDEwJDFMQkdncWRISlA4RDVnVzFVdzZIenU3Q0dJWE9PRnIyRk16amJuS1lCNVh3RjRLUFA5MW5H; session_id=JDJhJDEwJHpIRGk4MndsbzZDTzdWbjNrNFRWUGUyYTNDUnVybU1vMmkvczBJdS9xNTRyV3B4NGVDL3p5] Origin:[http://localhost:3000] Priority:[u=0] Referer:[http://localhost:3000/] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:134.0) Gecko/20100101 Firefox/134.0]]
+2025/01/29 20:02:54 Request cookies: [session_token=JDJhJDEwJDFMQkdncWRISlA4RDVnVzFVdzZIenU3Q0dJWE9PRnIyRk16amJuS1lCNVh3RjRLUFA5MW5H session_id=JDJhJDEwJHpIRGk4MndsbzZDTzdWbjNrNFRWUGUyYTNDUnVybU1vMmkvczBJdS9xNTRyV3B4NGVDL3p5]
+2025/01/29 20:02:54 Received group data: {Title:group Description:123 Avatar:}
+2025/01/29 20:02:54 Session found for user ID: 2
+2025/01/29 20:02:54 Successfully created group with ID: 1
+2025/01/29 20:02:54 GET /api/groups
+2025/01/29 20:02:54 GetGroups called with method: GET
+2025/01/29 20:02:54 Request headers: map[Accept:[application/json] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.5] Connection:[keep-alive] Cookie:[session_token=JDJhJDEwJDFMQkdncWRISlA4RDVnVzFVdzZIenU3Q0dJWE9PRnIyRk16amJuS1lCNVh3RjRLUFA5MW5H; session_id=JDJhJDEwJHpIRGk4MndsbzZDTzdWbjNrNFRWUGUyYTNDUnVybU1vMmkvczBJdS9xNTRyV3B4NGVDL3p5] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:134.0) Gecko/20100101 Firefox/134.0]]
+2025/01/29 20:02:54 Request cookies: [session_token=JDJhJDEwJDFMQkdncWRISlA4RDVnVzFVdzZIenU3Q0dJWE9PRnIyRk16amJuS1lCNVh3RjRLUFA5MW5H session_id=JDJhJDEwJHpIRGk4MndsbzZDTzdWbjNrNFRWUGUyYTNDUnVybU1vMmkvczBJdS9xNTRyV3B4NGVDL3p5]
+2025/01/29 20:02:54 Session found for user ID: 2
+2025/01/29 20:02:54 Total number of groups in database: 1
+2025/01/29 20:02:54 Adding group: map[avatar: createdAt:2025-01-29T17:02:54Z creatorId:2 description:123 id:1 isMember:true members:1 title:group]
+2025/01/29 20:02:54 Session UserID: 2
+2025/01/29 20:02:54 Total groups found: 1
+2025/01/29 20:02:54 Groups to be sent: [map[avatar: createdAt:2025-01-29T17:02:54Z creatorId:2 description:123 id:1 isMember:true members:1 title:group]]
+2025/01/29 20:03:22 POST /api/register
+2025/01/29 20:03:22 Attempting to insert user: &{UserID:0 NickName:qq DateOfBirth:2002-02-22 Gender: FirstName:qq LastName:qq Email:qq@qq.qq Password:$2a$10$eAait1CCwQiA.EjZEEedvedB..B9tokzrkX1N00I885uaAr1oMvKm Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/01/29 20:03:22 Attempting to find user by email or username: qq@qq.qq
+2025/01/29 20:03:22 No user found with email or username: qq@qq.qq
+2025/01/29 20:03:22 Attempting to find user by email or username: qq
+2025/01/29 20:03:22 No user found with email or username: qq
+2025/01/29 20:03:22 New user registered with ID: 3
+2025/01/29 20:03:22 Creating session for user ID: 3
+2025/01/29 20:03:22 Starting session creation for user ID: 3
+2025/01/29 20:03:22 Generated session ID: JDJhJDEwJEFSRFpqdVZHSTVhcHFaa1dTVkZFNE9tY3NnL01NeC5yS0dEdFFURkJjbHp1LzE3VGVnWmMu
+2025/01/29 20:03:22 Set session cookie for user ID: 3 with session ID: JDJhJDEwJEFSRFpqdVZHSTVhcHFaa1dTVkZFNE9tY3NnL01NeC5yS0dEdFFURkJjbHp1LzE3VGVnWmMu
+2025/01/29 20:03:22 Inserting session with ID: JDJhJDEwJEFSRFpqdVZHSTVhcHFaa1dTVkZFNE9tY3NnL01NeC5yS0dEdFFURkJjbHp1LzE3VGVnWmMu, user ID: 3, expires at: 2025-01-30 20:03:22
+2025/01/29 20:03:22 Found 1 sessions with ID JDJhJDEwJEFSRFpqdVZHSTVhcHFaa1dTVkZFNE9tY3NnL01NeC5yS0dEdFFURkJjbHp1LzE3VGVnWmMu
+2025/01/29 20:03:22 Successfully created session with ID: JDJhJDEwJEFSRFpqdVZHSTVhcHFaa1dTVkZFNE9tY3NnL01NeC5yS0dEdFFURkJjbHp1LzE3VGVnWmMu

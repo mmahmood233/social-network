@@ -8,6 +8,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strings"
 
 	_ "github.com/mattn/go-sqlite3"
 )
@@ -36,7 +37,9 @@ func main() {
 
 	// Serve static files
 	http.Handle("/main.css", http.FileServer(http.Dir("temp")))
-	http.Handle("/uploads/", http.StripPrefix("/uploads/", http.FileServer(http.Dir("uploads"))))
+	
+	// Serve avatar files from uploads directory
+	http.Handle("/uploads/", http.StripPrefix("/uploads/", http.FileServer(http.Dir("./uploads"))))
 
 	// Main page handler
 	http.HandleFunc("/", ServeMainPage)
@@ -101,19 +104,11 @@ func main() {
 		forum.HandleWebSocket(w, r, database)
 	})
 
-	http.HandleFunc("/api/messages", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.GetMessages(w, r, database)
-	})))
-
-	http.HandleFunc("/api/chat", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.GetChatArea(w, r, database)
-	})))
-
 	http.HandleFunc("/api/notifications", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.GetNotifications(w, r, database)
 	})))
 
-	http.HandleFunc("/api/notifications/read", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+	http.HandleFunc("/api/notifications/mark-read", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.MarkNotificationAsRead(w, r, database)
 	})))
 
@@ -123,7 +118,7 @@ func main() {
 			http.Error(w, "Unauthorized", http.StatusUnauthorized)
 			return
 		}
-		json.NewEncoder(w).Encode(map[string]int{"userId": session.UserID})
+		json.NewEncoder(w).Encode(session)
 	})))
 
 	http.HandleFunc("/api/user/online", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
@@ -134,55 +129,35 @@ func main() {
 		forum.HandleSendMessage(w, r, database)
 	})))
 
-	// New user list endpoint
-	http.HandleFunc("/api/userlist", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		users, err := forum.GetAllUsersStatus(database)
-		if err != nil {
-			json.NewEncoder(w).Encode(map[string]interface{}{
-				"success": false,
-				"error":   "Failed to fetch user list",
-			})
-			return
-		}
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"success": true,
-			"users":   users,
-		})
+	http.HandleFunc("/api/messages", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.GetMessages(w, r, database)
 	})))
 
-	http.HandleFunc("/api/follow-request", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+	http.HandleFunc("/api/follow", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.HandleFollowRequest(w, r, database)
-	})))
-
-	http.HandleFunc("/api/accept-follow-request", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.HandleAcceptFollowRequest(w, r, database)
 	})))
 
 	http.HandleFunc("/api/unfollow", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.HandleUnfollow(w, r, database)
 	})))
 
-	http.HandleFunc("/api/follow-status", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.HandleCheckFollow(w, r, database)
-	})))
-
-	http.HandleFunc("/api/reject-follow-request", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.HandleRejectFollowRequest(w, r, database)
-	})))
-
-	http.HandleFunc("/api/user/followers", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+	http.HandleFunc("/api/followers", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.GetFollowersList(w, r, database)
 	})))
 
-	http.HandleFunc("/api/user/following", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+	http.HandleFunc("/api/following", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.GetFollowingList(w, r, database)
 	})))
 
-	http.HandleFunc("/api/user/profile-visibility", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.UpdateProfileVisibility(w, r, database)
+	http.HandleFunc("/api/follow/accept", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.HandleAcceptFollowRequest(w, r, database)
 	})))
 
-	http.HandleFunc("/api/user/get-profile-visibility", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+	http.HandleFunc("/api/follow/reject", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.HandleRejectFollowRequest(w, r, database)
+	})))
+
+	http.HandleFunc("/api/profile/visibility", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.GetProfileVisibility(w, r, database)
 	})))
 
@@ -202,27 +177,59 @@ func main() {
 		forum.GetFollowNotifications(w, r, database)
 	})))
 
+	http.HandleFunc("/api/groups", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "OPTIONS" {
+			w.Header().Set("Access-Control-Allow-Origin", "http://localhost:3000")
+			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+			w.Header().Set("Access-Control-Allow-Credentials", "true")
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+		forum.GetGroups(w, r, database)
+	})))
+
 	http.HandleFunc("/api/groups/create", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.CreateGroup(w, r, database)
 	})))
 
-	// Endpoint to create a group invitation
 	http.HandleFunc("/api/groups/invite", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.InviteToGroup(w, r, database)
 	})))
 
-	// Endpoint to accept a group invitation
+	http.HandleFunc("/api/groups/invitations", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.GetUserInvitations(w, r, database)
+	})))
+
+	http.HandleFunc("/api/groups/invitations/respond", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.RespondToInvitation(w, r, database)
+	})))
+
+	// Group members endpoint
+	http.HandleFunc("/api/groups/", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		if strings.Contains(r.URL.Path, "/members") {
+			forum.GetGroupMembers(w, r, database)
+			return
+		}
+	})))
+
+	http.HandleFunc("/api/groups/{id}/members", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.GetGroupMembers(w, r, database)
+	})))
+
+	http.HandleFunc("/api/groups/{id}/members/{memberId}", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.RemoveGroupMember(w, r, database)
+	})))
+
 	http.HandleFunc("/api/groups/invite/accept", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.AcceptGroupInvite(w, r, database)
 	})))
 
-	// Endpoint to request to join a group
-	http.HandleFunc("/api/groups/request", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+	http.HandleFunc("/api/groups/join/request", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.RequestToJoinGroup(w, r, database)
 	})))
 
-	// Endpoint to accept a join request to a group (for group creator)
-	http.HandleFunc("/api/groups/request/accept", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+	http.HandleFunc("/api/groups/join/accept", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.AcceptJoinRequest(w, r, database)
 	})))
 
@@ -262,29 +269,24 @@ func main() {
 		forum.GetGroupEvents(w, r, database)
 	})))
 
-	port := ":8800"
-	log.Printf("Starting server on %s", port)
-	fmt.Printf("Starting server on %s\n", port)
-	err = http.ListenAndServe(port, nil)
-	if err != nil {
-		log.Fatalf("Failed to start server: %v", err)
+	fmt.Println("Server is running on http://localhost:8080")
+	if err := http.ListenAndServe(":8080", nil); err != nil {
+		log.Fatal(err)
 	}
 }
 
 func ServeMainPage(w http.ResponseWriter, r *http.Request) {
-	http.ServeFile(w, r, "frontend/public/index.html")
+	http.ServeFile(w, r, "temp/index.html")
 }
 
 func corsHandler(handler http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Access-Control-Allow-Origin", "http://localhost:3000")
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With, Cookie")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
 		w.Header().Set("Access-Control-Allow-Credentials", "true")
-		w.Header().Set("Access-Control-Expose-Headers", "Set-Cookie")
 
 		if r.Method == "OPTIONS" {
-			w.Header().Set("Access-Control-Max-Age", "86400") // 24 hours
 			w.WriteHeader(http.StatusOK)
 			return
 		}
@@ -295,22 +297,7 @@ func corsHandler(handler http.HandlerFunc) http.HandlerFunc {
 
 func logRequest(handler http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		log.Printf("Received %s request for %s", r.Method, r.URL.Path)
+		log.Printf("%s %s", r.Method, r.URL.Path)
 		handler(w, r)
 	}
 }
-
-// func main() {
-//     database, err := sql.Open("sqlite3", "./forum.db")
-//     if err != nil {
-//         log.Fatalf("Failed to open database: %v", err)
-//     }
-//     defer database.Close()
-
-//     migrationsDir := filepath.Join("backend", "pkg", "db", "migrations", "sqlite")
-//     if err := db.RunMigrations(database, migrationsDir); err != nil {
-//         log.Fatalf("Failed to run migrations: %v", err)
-//     }
-
-//     log.Println("Application started successfully.")
-// }
