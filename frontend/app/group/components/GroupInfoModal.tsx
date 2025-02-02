@@ -32,7 +32,7 @@ interface GroupInfoModalProps {
   currentUserId: number
 }
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8800'
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'
 
 export default function GroupInfoModal({ isOpen, onClose, group, currentUserId }: GroupInfoModalProps) {
   const [members, setMembers] = useState<GroupMember[]>([])
