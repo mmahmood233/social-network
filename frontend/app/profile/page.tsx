@@ -104,8 +104,8 @@ export default function ProfilePage() {
 
       try {
         const endpoint = activeTab === 'posts' 
-          ? `http://localhost:8080/api/posts/user/${userProfile.userID}`
-          : `http://localhost:8080/api/posts/liked/${userProfile.userID}`;
+          ? `/api/posts/user/${userProfile.userID}`
+          : `/api/posts/liked/${userProfile.userID}`;
 
         try {
           const response = await fetch(endpoint, {

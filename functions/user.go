@@ -160,11 +160,11 @@ func GetUserProfile(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	// Fetch user information from the database
 	var profile struct {
 		UserID            string `json:"userID"`
-		Username         string `json:"username"`
+		Username          string `json:"username"`
 		FirstName         string `json:"firstName"`
 		LastName          string `json:"lastName"`
 		Avatar            string `json:"avatar"`
-		Bio              string `json:"bio"`
+		Bio               string `json:"bio"`
 		ProfileVisibility string `json:"profileVisibility"`
 	}
 
@@ -335,9 +335,15 @@ func SearchUsers(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		}
 
 		// Handle null avatar
-		avatarURL := "/default-avatar.png"
-		if user.Avatar != nil {
-			avatarURL = *user.Avatar
+		avatarURL := "/profile/avatar.png" // Default avatar path
+		if user.Avatar != nil && *user.Avatar != "" {
+			if strings.HasPrefix(*user.Avatar, "/uploads/avatars/") {
+				avatarURL = *user.Avatar
+			} else if !strings.HasPrefix(*user.Avatar, "http") {
+				avatarURL = "uploads/avatars/" + *user.Avatar
+			} else {
+				avatarURL = *user.Avatar
+			}
 		}
 
 		users = append(users, map[string]interface{}{
@@ -675,7 +681,7 @@ func GetUserFollowers(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			LastName  string
 			Avatar    string
 		}
-		err := rows.Scan(&follower.UserID, &follower.Username, &follower.FirstName, 
+		err := rows.Scan(&follower.UserID, &follower.Username, &follower.FirstName,
 			&follower.LastName, &follower.Avatar)
 		if err != nil {
 			log.Printf("Error scanning follower: %v", err)
@@ -747,7 +753,7 @@ func GetUserFollowing(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			LastName  string
 			Avatar    string
 		}
-		err := rows.Scan(&followedUser.UserID, &followedUser.Username, &followedUser.FirstName, 
+		err := rows.Scan(&followedUser.UserID, &followedUser.Username, &followedUser.FirstName,
 			&followedUser.LastName, &followedUser.Avatar)
 		if err != nil {
 			log.Printf("Error scanning following: %v", err)

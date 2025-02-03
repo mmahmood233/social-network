@@ -7,6 +7,7 @@ import (
     "log"
     "database/sql"
     "encoding/json"
+    "strconv"
     // "fmt"
 )
 
@@ -198,5 +199,104 @@ func GetPosts(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     json.NewEncoder(w).Encode(map[string]interface{}{
         "success": true,
         "posts": posts,
+    })
+}
+
+func GetLikedPosts(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+    w.Header().Set("Content-Type", "application/json")
+
+    // Get user ID from URL path
+    pathParts := strings.Split(r.URL.Path, "/")
+    if len(pathParts) < 4 {
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error":   "Invalid URL format",
+        })
+        return
+    }
+    userIDStr := pathParts[len(pathParts)-1]
+    userID, err := strconv.Atoi(userIDStr)
+    if err != nil {
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error":   "Invalid user ID",
+        })
+        return
+    }
+
+    // Get all posts that the user has liked
+    query := `
+        SELECT p.post_id, p.user_id, p.post_content, p.post_created_at, p.privacy_level
+        FROM posts p
+        INNER JOIN post_likes pl ON p.post_id = pl.post_id
+        WHERE pl.user_id = ? AND pl.post_is_like = true
+        ORDER BY p.post_created_at DESC
+    `
+
+    rows, err := db.Query(query, userID)
+    if err != nil {
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error":   "Failed to fetch liked posts",
+        })
+        return
+    }
+    defer rows.Close()
+
+    var posts []map[string]interface{}
+    for rows.Next() {
+        var post Post
+        err := rows.Scan(&post.PostID, &post.UserID, &post.CreatedAt, &post.PrivacyLevel)
+        if err != nil {
+            continue
+        }
+
+        // Get user info for the post
+        var username string
+        err = db.QueryRow("SELECT nickname FROM users WHERE user_id = ?", post.UserID).Scan(&username)
+        if err != nil {
+            username = "Unknown User"
+        }
+
+        // Get like and dislike counts
+        var likeCount, dislikeCount int
+        err = db.QueryRow("SELECT COUNT(*) FROM post_likes WHERE post_id = ?", post.PostID).Scan(&likeCount)
+        if err != nil {
+            likeCount = 0
+        }
+        err = db.QueryRow("SELECT COUNT(*) FROM post_dislikes WHERE post_id = ?", post.PostID).Scan(&dislikeCount)
+        if err != nil {
+            dislikeCount = 0
+        }
+
+        // Check if current user has liked/disliked the post
+        var hasLiked, hasDisliked bool
+        err = db.QueryRow("SELECT EXISTS(SELECT 1 FROM post_likes WHERE user_id = ? AND post_id = ?)", userID, post.PostID).Scan(&hasLiked)
+        if err != nil {
+            hasLiked = false
+        }
+        err = db.QueryRow("SELECT EXISTS(SELECT 1 FROM post_dislikes WHERE user_id = ? AND post_id = ?)", userID, post.PostID).Scan(&hasDisliked)
+        if err != nil {
+            hasDisliked = false
+        }
+
+        postMap := map[string]interface{}{
+            "post_id":         post.PostID,
+            "user_id":         post.UserID,
+            "username":        username,
+            // "post_content":    post.Content,
+            "post_created_at": post.CreatedAt,
+            "privacy_level":   post.PrivacyLevel,
+            "like_count":      likeCount,
+            "dislike_count":   dislikeCount,
+            "has_liked":       hasLiked,
+            "has_disliked":    hasDisliked,
+        }
+        posts = append(posts, postMap)
+    }
+
+    json.NewEncoder(w).Encode(map[string]interface{}{
+        "success": true,
+        "posts":   posts,
     })
 }

@@ -7,8 +7,8 @@ import Image from 'next/image';
 import styles from './search.module.css';
 
 interface UserResult {
-  userID: number;
-  username: string;
+  userId: string;
+  nickName: string;
   firstName: string;
   lastName: string;
   avatar: string;
@@ -43,6 +43,7 @@ export default function SearchPage() {
         const data = await response.json();
         console.log('Search response:', data);
         if (data.success) {
+          console.log('Users found:', data.users);
           setSearchResults(data.users || []);
           setNoResults((data.users || []).length === 0);
         } else {
@@ -111,19 +112,28 @@ export default function SearchPage() {
               <div className={styles.results}>
                 {searchResults.map((user) => (
                   <Link
-                    href={`/profile/${user.userID}`}
-                    key={user.userID}
+                    href={`/${user.nickName}`}
+                    key={user.userId}
                     className={styles.userResult}
                   >
                     <Image
-                      src={user.avatar || '/avatar.png'}
-                      alt={user.username}
+                      src={user.avatar && user.avatar !== '/profile/avatar.png'
+                        ? `http://localhost:8080${user.avatar.startsWith('/') ? user.avatar : '/' + user.avatar}`
+                        : 'http://localhost:8080/uploads/avatars/avatar.png'
+                      }
+                      alt={`${user.nickName}'s avatar`}
                       width={44}
                       height={44}
                       className={styles.avatar}
+                      loading="lazy"
+                      onError={(e) => {
+                        console.log('Avatar load error, falling back to default');
+                        // @ts-ignore
+                        e.target.src = 'http://localhost:8080/uploads/avatars/avatar.png';
+                      }}
                     />
                     <div className={styles.userInfo}>
-                      <div className={styles.username}>{user.username}</div>
+                      <div className={styles.username}>{user.nickName}</div>
                       <div className={styles.name}>
                         {user.firstName} {user.lastName}
                       </div>

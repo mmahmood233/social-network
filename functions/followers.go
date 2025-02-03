@@ -112,7 +112,7 @@ func HandleFollowRequest(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     })
 }
 
-func HandleUnfollow(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+func HandleUserUnfollow(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     w.Header().Set("Content-Type", "application/json")
     var data struct {
         FollowerID int `json:"followerId"`
@@ -123,13 +123,14 @@ func HandleUnfollow(w http.ResponseWriter, r *http.Request, db *sql.DB) {
         return
     }
 
-    _, err := db.Exec("DELETE FROM followers WHERE follower_id = ? AND followed_id = ?", data.FollowerID, data.FollowedID)
+    _, err := db.Exec("DELETE FROM followers WHERE follower_id = ? AND followed_id = ?",
+        data.FollowerID, data.FollowedID)
     if err != nil {
-        http.Error(w, "Database error", http.StatusInternalServerError)
+        http.Error(w, "Server error", http.StatusInternalServerError)
         return
     }
 
-    json.NewEncoder(w).Encode(map[string]interface{}{
+    respondJSON(w, http.StatusOK, map[string]interface{}{
         "success": true,
         "message": "Unfollowed successfully",
     })
