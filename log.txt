@@ -155,3 +155,126 @@
 2025/02/03 21:17:46 WebSocket error: websocket: close 1005 (no status)
 2025/02/03 21:17:46 WebSocket session validated for user: 1
 2025/02/03 21:17:46 GET /api/messages
+2025/02/03 21:35:19 POST /api/register
+2025/02/03 21:35:19 Attempting to insert user: &{UserID:0 NickName:walaa DateOfBirth:2025-02-01 Gender: FirstName:walaa LastName:mohd Email:w@gmail.com Password:$2a$10$sJck5NHpkW4PZTusgXr9TuAKdNAL.HvjTj3XIu/J4cOtAMOI2r2CS Avatar: AboutMe:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii Status: LastMessageTimestamp: ProfileVisibility:}
+2025/02/03 21:35:19 Attempting to find user by email or username: w@gmail.com
+2025/02/03 21:35:19 No user found with email or username: w@gmail.com
+2025/02/03 21:35:19 Attempting to find user by email or username: walaa
+2025/02/03 21:35:19 No user found with email or username: walaa
+2025/02/03 21:35:19 New user registered with ID: 1
+2025/02/03 21:35:19 Creating session for user ID: 1
+2025/02/03 21:35:19 Starting session creation for user ID: 1
+2025/02/03 21:35:19 Generated session ID: JDJhJDEwJHpMcDYuMks4dXMvajFQZGg1L295LmVMaGxvMm42ZHBLcC9uRkF2OGpvZEFKU0Z1LjdrSjdL
+2025/02/03 21:35:19 Set session cookie for user ID: 1 with session ID: JDJhJDEwJHpMcDYuMks4dXMvajFQZGg1L295LmVMaGxvMm42ZHBLcC9uRkF2OGpvZEFKU0Z1LjdrSjdL
+2025/02/03 21:35:19 Inserting session with ID: JDJhJDEwJHpMcDYuMks4dXMvajFQZGg1L295LmVMaGxvMm42ZHBLcC9uRkF2OGpvZEFKU0Z1LjdrSjdL, user ID: 1, expires at: 2025-02-04 21:35:19
+2025/02/03 21:35:19 Successfully created session with ID: JDJhJDEwJHpMcDYuMks4dXMvajFQZGg1L295LmVMaGxvMm42ZHBLcC9uRkF2OGpvZEFKU0Z1LjdrSjdL
+2025/02/03 21:35:31 OPTIONS /api/login
+2025/02/03 21:35:31 POST /api/login
+2025/02/03 21:35:31 Login attempt for username: w@gmail.com
+2025/02/03 21:35:31 Attempting to find user by email or username: w@gmail.com
+2025/02/03 21:35:31 User found with ID: 1, Email: w@gmail.com
+2025/02/03 21:35:31 User retrieved: &{UserID:1 NickName:walaa DateOfBirth: Gender: FirstName:walaa LastName:mohd Email:w@gmail.com Password:$2a$10$sJck5NHpkW4PZTusgXr9TuAKdNAL.HvjTj3XIu/J4cOtAMOI2r2CS Avatar: AboutMe:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii Status: LastMessageTimestamp: ProfileVisibility:}
+2025/02/03 21:35:31 Starting session creation for user ID: 1
+2025/02/03 21:35:31 Generated session ID: JDJhJDEwJG5SMGsuZktsQjl5VzhQdC8uYVdKZmU5WUlITHRuemM1WXRHLmM2N2ZkUG4ybzBwV1JVa2hL
+2025/02/03 21:35:31 Set session cookie for user ID: 1 with session ID: JDJhJDEwJG5SMGsuZktsQjl5VzhQdC8uYVdKZmU5WUlITHRuemM1WXRHLmM2N2ZkUG4ybzBwV1JVa2hL
+2025/02/03 21:35:31 Inserting session with ID: JDJhJDEwJG5SMGsuZktsQjl5VzhQdC8uYVdKZmU5WUlITHRuemM1WXRHLmM2N2ZkUG4ybzBwV1JVa2hL, user ID: 1, expires at: 2025-02-04 21:35:31
+2025/02/03 21:35:35 GET /api/session
+2025/02/03 21:35:35 GET /api/session
+2025/02/03 21:35:35 GET /api/user/profile
+2025/02/03 21:35:35 Received profile request - userID: 1, requesterID: 1
+2025/02/03 21:35:35 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 1
+2025/02/03 21:35:35 Retrieved profile for user 1: {UserID:1 Username:walaa FirstName:walaa LastName:mohd Avatar: Bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii ProfileVisibility:}
+2025/02/03 21:35:35 Returning full profile for user 1
+2025/02/03 21:35:35 Sending response: map[profile:map[avatar: bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii firstName:walaa followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:1 username:walaa] success:true]
+2025/02/03 21:35:35 GET /api/user/profile
+2025/02/03 21:35:35 Received profile request - userID: 1, requesterID: 1
+2025/02/03 21:35:35 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 1
+2025/02/03 21:35:35 Retrieved profile for user 1: {UserID:1 Username:walaa FirstName:walaa LastName:mohd Avatar: Bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii ProfileVisibility:}
+2025/02/03 21:35:35 Returning full profile for user 1
+2025/02/03 21:35:35 Sending response: map[profile:map[avatar: bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii firstName:walaa followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:1 username:walaa] success:true]
+2025/02/03 21:35:51 GET /api/user
+2025/02/03 21:35:51 GET /api/user
+2025/02/03 21:35:51 GET /api/userlist
+2025/02/03 21:35:51 GET /api/userlist
+2025/02/03 21:35:51 WebSocket session validated for user: 1
+2025/02/03 21:36:23 WebSocket error: websocket: close 1005 (no status)
+2025/02/03 21:36:27 GET /api/groups/invitations
+2025/02/03 21:36:27 GET /api/groups
+2025/02/03 21:36:27 GetGroups called with method: GET
+2025/02/03 21:36:27 GET /api/user
+2025/02/03 21:36:27 Request headers: map[Accept:[application/json] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-GB,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJG5SMGsuZktsQjl5VzhQdC8uYVdKZmU5WUlITHRuemM1WXRHLmM2N2ZkUG4ybzBwV1JVa2hL] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/02/03 21:36:27 Request cookies: [session_id=JDJhJDEwJG5SMGsuZktsQjl5VzhQdC8uYVdKZmU5WUlITHRuemM1WXRHLmM2N2ZkUG4ybzBwV1JVa2hL]
+2025/02/03 21:36:27 Session found for user ID: 1
+2025/02/03 21:36:27 Total number of groups in database: 0
+2025/02/03 21:36:27 Session UserID: 1
+2025/02/03 21:36:27 Total groups found: 0
+2025/02/03 21:36:27 Groups to be sent: []
+2025/02/03 21:36:27 GET /api/groups/invitations
+2025/02/03 21:36:27 GET /api/user
+2025/02/03 21:36:27 GET /api/groups
+2025/02/03 21:36:27 GetGroups called with method: GET
+2025/02/03 21:36:27 Request headers: map[Accept:[application/json] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-GB,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJG5SMGsuZktsQjl5VzhQdC8uYVdKZmU5WUlITHRuemM1WXRHLmM2N2ZkUG4ybzBwV1JVa2hL] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
+2025/02/03 21:36:27 Request cookies: [session_id=JDJhJDEwJG5SMGsuZktsQjl5VzhQdC8uYVdKZmU5WUlITHRuemM1WXRHLmM2N2ZkUG4ybzBwV1JVa2hL]
+2025/02/03 21:36:27 Session found for user ID: 1
+2025/02/03 21:36:27 Total number of groups in database: 0
+2025/02/03 21:36:27 Session UserID: 1
+2025/02/03 21:36:27 Total groups found: 0
+2025/02/03 21:36:27 Groups to be sent: []
+2025/02/03 21:36:31 GET /api/session
+2025/02/03 21:36:31 GET /api/session
+2025/02/03 21:36:31 GET /api/user/profile
+2025/02/03 21:36:31 Received profile request - userID: 1, requesterID: 1
+2025/02/03 21:36:31 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 1
+2025/02/03 21:36:31 Retrieved profile for user 1: {UserID:1 Username:walaa FirstName:walaa LastName:mohd Avatar: Bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii ProfileVisibility:}
+2025/02/03 21:36:31 Returning full profile for user 1
+2025/02/03 21:36:31 Sending response: map[profile:map[avatar: bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii firstName:walaa followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:1 username:walaa] success:true]
+2025/02/03 21:36:31 GET /api/user/profile
+2025/02/03 21:36:31 Received profile request - userID: 1, requesterID: 1
+2025/02/03 21:36:31 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 1
+2025/02/03 21:36:31 Retrieved profile for user 1: {UserID:1 Username:walaa FirstName:walaa LastName:mohd Avatar: Bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii ProfileVisibility:}
+2025/02/03 21:36:31 Returning full profile for user 1
+2025/02/03 21:36:31 Sending response: map[profile:map[avatar: bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii firstName:walaa followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:1 username:walaa] success:true]
+2025/02/03 21:37:04 GET /api/session
+2025/02/03 21:37:04 GET /api/user/profile
+2025/02/03 21:37:04 Received profile request - userID: 1, requesterID: 1
+2025/02/03 21:37:04 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 1
+2025/02/03 21:37:04 Retrieved profile for user 1: {UserID:1 Username:walaa FirstName:walaa LastName:mohd Avatar: Bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii ProfileVisibility:}
+2025/02/03 21:37:04 Returning full profile for user 1
+2025/02/03 21:37:04 Sending response: map[profile:map[avatar: bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii firstName:walaa followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:1 username:walaa] success:true]
+2025/02/03 21:38:44 GET /api/session
+2025/02/03 21:38:44 GET /api/user/profile
+2025/02/03 21:38:44 Received profile request - userID: 1, requesterID: 1
+2025/02/03 21:38:44 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 1
+2025/02/03 21:38:44 Retrieved profile for user 1: {UserID:1 Username:walaa FirstName:walaa LastName:mohd Avatar: Bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii ProfileVisibility:}
+2025/02/03 21:38:44 Returning full profile for user 1
+2025/02/03 21:38:44 Sending response: map[profile:map[avatar: bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii firstName:walaa followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:1 username:walaa] success:true]
