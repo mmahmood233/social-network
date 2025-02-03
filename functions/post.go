@@ -35,17 +35,16 @@ func CreatePost(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		Content      string   `json:"content"`
 		Categories   []string `json:"catCont"`
 		PrivacyLevel string   `json:"privacyLevel"`
-        //image
+		//image
 	}
 
 	// fmt.Printf("r.FormValue(\"content\"): %v\n", r.FormValue("content"))
 
 	postData.Content = r.FormValue("content")
 
-    _, header, _ := r.FormFile("image")
+	_, header, _ := r.FormFile("image")
 
-    fmt.Printf("header.Filename: %v\n", header.Filename)
-
+	fmt.Printf("header.Filename: %v\n", header.Filename)
 
 	// if err := json.NewDecoder(r.Body).Decode(&postData); err != nil {
 	//     json.NewEncoder(w).Encode(map[string]interface{}{
