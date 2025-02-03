@@ -17,7 +17,8 @@ var upgrader = websocket.Upgrader{
     ReadBufferSize:  1024,
     WriteBufferSize: 1024,
     CheckOrigin: func(r *http.Request) bool {
-        return true
+        origin := r.Header.Get("Origin")
+        return origin == "http://localhost:3000"
     },
 }
 
@@ -61,7 +62,7 @@ func HandleWebSocket(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     }
 
     // Get session from cookie
-    cookie, err := r.Cookie("session_token")
+    cookie, err := r.Cookie("session_id")
     if err != nil {
         log.Printf("No session cookie found: %v", err)
         conn.Close()
@@ -576,7 +577,7 @@ func HandleSendMessage(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     }
 
     // Get session from cookie
-    cookie, err := r.Cookie("session_token")
+    cookie, err := r.Cookie("session_id")
     if err != nil {
         // Try to get session token from Cookie header
         cookieHeader := r.Header.Get("Cookie")
@@ -584,9 +585,9 @@ func HandleSendMessage(w http.ResponseWriter, r *http.Request, db *sql.DB) {
             cookies := strings.Split(cookieHeader, ";")
             for _, c := range cookies {
                 parts := strings.Split(strings.TrimSpace(c), "=")
-                if len(parts) == 2 && parts[0] == "session_token" {
+                if len(parts) == 2 && parts[0] == "session_id" {
                     cookie = &http.Cookie{
-                        Name:  "session_token",
+                        Name:  "session_id",
                         Value: parts[1],
                     }
                     err = nil
@@ -672,7 +673,7 @@ func HandleSendMessage(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
 func HandleSetUserOnline(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     // Get session from cookie
-    cookie, err := r.Cookie("session_token")
+    cookie, err := r.Cookie("session_id")
     if err != nil {
         http.Error(w, "No session cookie found", http.StatusUnauthorized)
         return
@@ -696,7 +697,7 @@ func HandleSetUserOnline(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
 func HandleSetUserOffline(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     // Get session from cookie
-    cookie, err := r.Cookie("session_token")
+    cookie, err := r.Cookie("session_id")
     if err != nil {
         http.Error(w, "No session cookie found", http.StatusUnauthorized)
         return

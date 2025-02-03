@@ -150,7 +150,14 @@ func IsLoggedIn(r *http.Request, db *sql.DB) bool {
 	if err != nil {
 		return false
 	}
-	return session != nil && session.ExpiresAt.After(time.Now())
+	
+	// Parse the expires_at string
+	expiresAt, err := time.Parse("2006-01-02 15:04:05", session.ExpiresAt)
+	if err != nil {
+		return false
+	}
+	
+	return session != nil && expiresAt.After(time.Now())
 }
 
 func GetUserByID(db *sql.DB, userID int) (*User, error) {
