@@ -20,11 +20,23 @@ interface UserProfile {
   profileVisibility: 'public' | 'private';
 }
 
+interface Post {
+  post_id: number;
+  user_id: number;
+  post_content: string;
+  post_created_at: string;
+  privacy_level: string;
+}
+
 export default function ProfilePage() {
   const router = useRouter();
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+  const [activeTab, setActiveTab] = useState<'posts' | 'liked'>('posts');
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [likedPosts, setLikedPosts] = useState<Post[]>([]);
+  const [postsError, setPostsError] = useState('');
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -60,6 +72,7 @@ export default function ProfilePage() {
 
         const data = await response.json();
         if (data.success) {
+          console.log('Profile data received:', data.profile); // Debug log
           setUserProfile({
             userID: data.profile.userID,
             username: data.profile.username,
@@ -67,7 +80,7 @@ export default function ProfilePage() {
             lastName: data.profile.lastName,
             bio: data.profile.bio,
             gender: data.profile.gender,
-            avatar: data.profile.avatar,
+            avatar: data.profile.avatar || '', // Ensure we handle null/undefined
             followersCount: data.profile.followersCount,
             followingCount: data.profile.followingCount,
             isCurrentUser: true,
@@ -84,6 +97,69 @@ export default function ProfilePage() {
 
     fetchProfile();
   }, [router]);
+
+  useEffect(() => {
+    const fetchPosts = async () => {
+      if (!userProfile?.userID) return;
+
+      try {
+        const endpoint = activeTab === 'posts' 
+          ? `http://localhost:8080/api/posts/user/${userProfile.userID}`
+          : `http://localhost:8080/api/posts/liked/${userProfile.userID}`;
+
+        try {
+          const response = await fetch(endpoint, {
+            credentials: 'include',
+          });
+
+          if (response.ok) {
+            const data = await response.json();
+            if (data.success && data.posts) {
+              if (activeTab === 'posts') {
+                setPosts(data.posts);
+              } else {
+                setLikedPosts(data.posts);
+              }
+            } else {
+              // If no posts or unsuccessful response
+              if (activeTab === 'posts') {
+                setPosts([]);
+              } else {
+                setLikedPosts([]);
+              }
+            }
+          } else {
+            // If response not ok, treat as no posts
+            if (activeTab === 'posts') {
+              setPosts([]);
+            } else {
+              setLikedPosts([]);
+            }
+          }
+        } catch (fetchError) {
+          // If fetch fails (network error, backend not available), treat as no posts
+          console.log(`Could not fetch ${activeTab}, treating as no posts available`);
+          if (activeTab === 'posts') {
+            setPosts([]);
+          } else {
+            setLikedPosts([]);
+          }
+        }
+      } catch (error) {
+        // This catch block is now only for any other unexpected errors
+        console.error(`Unexpected error while handling ${activeTab}:`, error);
+        if (activeTab === 'posts') {
+          setPosts([]);
+        } else {
+          setLikedPosts([]);
+        }
+      }
+    };
+
+    if (userProfile) {
+      fetchPosts();
+    }
+  }, [userProfile?.userID, activeTab]);
 
   if (isLoading) {
     return <div className={styles.loading}>Loading...</div>;
@@ -108,7 +184,7 @@ export default function ProfilePage() {
           <Link href="/notifications" className={styles.navItem}><span className={styles.icon}>❤️</span> Notifications</Link>
           <Link href="/create" className={styles.navItem}><span className={styles.icon}>➕</span> Create</Link>
           <Link href="/profile" className={styles.navItem}><span className={styles.icon}>👤</span> Profile</Link>
-          <Link href="/logout" className={styles.navItem}><span className={styles.icon}>🚪</span> Logout</Link>
+          <Link href="/login" className={styles.navItem}><span className={styles.icon}>🚪</span> Logout</Link>
         </nav>
       </aside>
 
@@ -116,12 +192,20 @@ export default function ProfilePage() {
         <div className={styles.profileHeader}>
           <div className={styles.avatarSection}>
             <Image
-              src={'/avatar.png'}
+              src={userProfile.avatar && userProfile.avatar !== '/profile/avatar.png'
+                ? userProfile.avatar.replace('http://localhost:8800/', 'http://localhost:8080/') // Replace backend URL with frontend URL
+                : `http://localhost:8080/uploads/avatars/avatar.png`
+              }
               alt="Profile Picture"
               width={150}
               height={150}
               className={styles.profilePicture}
               priority
+              onError={(e) => {
+                console.log('Avatar load error, falling back to default');
+                // @ts-ignore
+                e.target.src = 'http://localhost:8080/uploads/avatars/avatar.png';
+              }}
             />
           </div>
 
@@ -171,12 +255,44 @@ export default function ProfilePage() {
         </div>
 
         <div className={styles.profileTabs}>
-          <button className={`${styles.tabButton} ${styles.active}`}>
+          <button 
+            className={`${styles.tabButton} ${activeTab === 'posts' ? styles.active : ''}`}
+            onClick={() => setActiveTab('posts')}
+          >
             <span className={styles.tabIcon}>□</span> POSTS
           </button>
-          <button className={styles.tabButton}>
+          <button 
+            className={`${styles.tabButton} ${activeTab === 'liked' ? styles.active : ''}`}
+            onClick={() => setActiveTab('liked')}
+          >
             <span className={styles.tabIcon}>❤️</span> LIKED
           </button>
+        </div>
+
+        <div className={styles.postsGrid}>
+          {postsError ? (
+            <div className={styles.error}>{postsError}</div>
+          ) : (activeTab === 'posts' ? posts : likedPosts).length === 0 ? (
+            <div className={styles.noPosts}>
+              {activeTab === 'posts' ? 'No posts made yet' : 'No liked posts yet'}
+            </div>
+          ) : (
+            (activeTab === 'posts' ? posts : likedPosts).map((post) => (
+              <div key={post.post_id} className={styles.postCard}>
+                <div className={styles.postContent}>
+                  {post.post_content}
+                </div>
+                <div className={styles.postMeta}>
+                  <span className={styles.postDate}>
+                    {new Date(post.post_created_at).toLocaleDateString()}
+                  </span>
+                  {post.privacy_level !== 'public' && (
+                    <span className={styles.privacyBadge}>🔒</span>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
         </div>
       </main>
     </div>
