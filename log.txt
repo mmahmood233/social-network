@@ -249,3 +249,85 @@
 2025/01/29 20:53:13 Generated session ID: JDJhJDEwJDZkcWQ3UDd2M2VzUkJzQjJXcS9uZ3VGSG5TOVlUOE10dVJyY2diUy9tVkRkdS5ZYW1TNm9t
 2025/01/29 20:53:13 Set session cookie for user ID: 1 with session ID: JDJhJDEwJDZkcWQ3UDd2M2VzUkJzQjJXcS9uZ3VGSG5TOVlUOE10dVJyY2diUy9tVkRkdS5ZYW1TNm9t
 2025/01/29 20:53:13 Inserting session with ID: JDJhJDEwJDZkcWQ3UDd2M2VzUkJzQjJXcS9uZ3VGSG5TOVlUOE10dVJyY2diUy9tVkRkdS5ZYW1TNm9t, user ID: 1, expires at: 2025-01-30 20:53:13
+2025/02/02 19:09:42 GET /api/user
+2025/02/02 19:09:42 GET /api/user
+2025/02/02 19:09:47 OPTIONS /api/login
+2025/02/02 19:09:47 POST /api/login
+2025/02/02 19:09:47 Login attempt for username: aa@aa.aa
+2025/02/02 19:09:47 Attempting to find user by email or username: aa@aa.aa
+2025/02/02 19:09:47 User found with ID: 2, Email: aa@aa.aa
+2025/02/02 19:09:47 User retrieved: &{UserID:2 NickName:aa DateOfBirth: Gender: FirstName:aa LastName:aa Email:aa@aa.aa Password:$2a$10$8m..0MLHOz3ZyAO/BD1LMez34UcIImccN0Ok.VCw5OfSuM7STYwOC Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/02/02 19:09:47 Starting session creation for user ID: 2
+2025/02/02 19:09:47 Generated session ID: JDJhJDEwJE4zVXVNd1ViM0NFbVhsaWR3RWdHSWVwLzZhZi9PSWRLU2Nic0tyUWNqUDhOejZMc1hveGRD
+2025/02/02 19:09:47 Set session cookie for user ID: 2 with session ID: JDJhJDEwJE4zVXVNd1ViM0NFbVhsaWR3RWdHSWVwLzZhZi9PSWRLU2Nic0tyUWNqUDhOejZMc1hveGRD
+2025/02/02 19:09:47 Inserting session with ID: JDJhJDEwJE4zVXVNd1ViM0NFbVhsaWR3RWdHSWVwLzZhZi9PSWRLU2Nic0tyUWNqUDhOejZMc1hveGRD, user ID: 2, expires at: 2025-02-03 19:09:47
+2025/02/02 19:09:51 GET /api/userlist
+2025/02/02 19:09:51 Session error in GetUserList: no session cookie: http: named cookie not present
+2025/02/02 19:09:51 GET /api/userlist
+2025/02/02 19:09:51 Session error in GetUserList: no session cookie: http: named cookie not present
+2025/02/02 19:09:56 GET /api/userlist
+2025/02/02 19:09:56 Session error in GetUserList: no session cookie: http: named cookie not present
+2025/02/02 19:09:56 GET /api/userlist
+2025/02/02 19:09:56 Session error in GetUserList: no session cookie: http: named cookie not present
+2025/02/02 19:10:02 GET /api/userlist
+2025/02/02 19:10:02 Session error in GetUserList: no session cookie: http: named cookie not present
+2025/02/02 19:10:02 GET /api/userlist
+2025/02/02 19:10:02 Session error in GetUserList: no session cookie: http: named cookie not present
+2025/02/02 19:10:19 OPTIONS /api/login
+2025/02/02 19:10:19 POST /api/login
+2025/02/02 19:10:19 Login attempt for username: xx@xx.xx
+2025/02/02 19:10:19 Attempting to find user by email or username: xx@xx.xx
+2025/02/02 19:10:19 User found with ID: 1, Email: xx@xx.xx
+2025/02/02 19:10:19 User retrieved: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName:xx LastName:xx Email:xx@xx.xx Password:$2a$10$i/7Z8piRpUHF5IvVX6CJ8enSEkZ2bnsnofD.yizRigL2zQ6Hhj0H. Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/02/02 19:10:19 Starting session creation for user ID: 1
+2025/02/02 19:10:19 Generated session ID: JDJhJDEwJC9wSEgxVWVFQ000UDlSeW1RMjVBUmVDcGdQQ1I2QXZtM3VZTkR6Lk5sNGhGajVsOFFPbTl5
+2025/02/02 19:10:19 Set session cookie for user ID: 1 with session ID: JDJhJDEwJC9wSEgxVWVFQ000UDlSeW1RMjVBUmVDcGdQQ1I2QXZtM3VZTkR6Lk5sNGhGajVsOFFPbTl5
+2025/02/02 19:10:19 Inserting session with ID: JDJhJDEwJC9wSEgxVWVFQ000UDlSeW1RMjVBUmVDcGdQQ1I2QXZtM3VZTkR6Lk5sNGhGajVsOFFPbTl5, user ID: 1, expires at: 2025-02-03 19:10:19
+2025/02/02 19:10:24 GET /api/userlist
+2025/02/02 19:10:24 Session error in GetUserList: no session cookie: http: named cookie not present
+2025/02/02 19:10:24 GET /api/userlist
+2025/02/02 19:10:24 Session error in GetUserList: no session cookie: http: named cookie not present
+2025/02/02 19:17:56 OPTIONS /api/login
+2025/02/02 19:17:56 POST /api/login
+2025/02/02 19:17:56 Login attempt for username: xx@xx.xx
+2025/02/02 19:17:56 Attempting to find user by email or username: xx@xx.xx
+2025/02/02 19:17:56 User found with ID: 1, Email: xx@xx.xx
+2025/02/02 19:17:56 User retrieved: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName:xx LastName:xx Email:xx@xx.xx Password:$2a$10$i/7Z8piRpUHF5IvVX6CJ8enSEkZ2bnsnofD.yizRigL2zQ6Hhj0H. Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/02/02 19:17:56 Starting session creation for user ID: 1
+2025/02/02 19:17:56 Generated session ID: JDJhJDEwJHV3c3BjdG5TcWpoc284R09RenFMNU83VDV5ejYzelloN0RnNDg3NVNadHNCZnVGQnk3YnMu
+2025/02/02 19:17:56 Set session cookie for user ID: 1 with session ID: JDJhJDEwJHV3c3BjdG5TcWpoc284R09RenFMNU83VDV5ejYzelloN0RnNDg3NVNadHNCZnVGQnk3YnMu
+2025/02/02 19:17:56 Inserting session with ID: JDJhJDEwJHV3c3BjdG5TcWpoc284R09RenFMNU83VDV5ejYzelloN0RnNDg3NVNadHNCZnVGQnk3YnMu, user ID: 1, expires at: 2025-02-03 19:17:56
+2025/02/02 19:18:01 GET /api/userlist
+2025/02/02 19:18:01 Session error in GetUserList: no session cookie: http: named cookie not present
+2025/02/02 19:18:01 GET /api/userlist
+2025/02/02 19:18:01 Session error in GetUserList: no session cookie: http: named cookie not present
+2025/02/02 19:18:04 GET /api/user
+2025/02/02 19:18:04 GET /api/user
+2025/02/02 19:18:04 GET /api/userlist
+2025/02/02 19:18:04 GET /api/userlist
+2025/02/02 19:18:04 WebSocket session validated for user: 1
+2025/02/02 19:18:27 OPTIONS /api/login
+2025/02/02 19:18:27 POST /api/login
+2025/02/02 19:18:27 Login attempt for username: qq@qq.qq
+2025/02/02 19:18:27 Attempting to find user by email or username: qq@qq.qq
+2025/02/02 19:18:27 User found with ID: 3, Email: qq@qq.qq
+2025/02/02 19:18:27 User retrieved: &{UserID:3 NickName:qq DateOfBirth: Gender: FirstName:qq LastName:qq Email:qq@qq.qq Password:$2a$10$IeGnKYt/1aMe/8e6vQIZbOxrWhSIRNIJ6a1EangPxO3MKsBeJDbZu Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/02/02 19:18:27 Starting session creation for user ID: 3
+2025/02/02 19:18:27 Generated session ID: JDJhJDEwJEdTSUw3N05LZ3J3VFB6UUh4Lk1nY090U083czRhMGd0YUc0VlZGaTRxVnpTUkQwSXV2MmF1
+2025/02/02 19:18:27 Set session cookie for user ID: 3 with session ID: JDJhJDEwJEdTSUw3N05LZ3J3VFB6UUh4Lk1nY090U083czRhMGd0YUc0VlZGaTRxVnpTUkQwSXV2MmF1
+2025/02/02 19:18:27 Inserting session with ID: JDJhJDEwJEdTSUw3N05LZ3J3VFB6UUh4Lk1nY090U083czRhMGd0YUc0VlZGaTRxVnpTUkQwSXV2MmF1, user ID: 3, expires at: 2025-02-03 19:18:27
+2025/02/02 19:18:29 GET /api/user
+2025/02/02 19:18:29 GET /api/user
+2025/02/02 19:18:29 GET /api/userlist
+2025/02/02 19:18:29 GET /api/userlist
+2025/02/02 19:18:29 WebSocket session validated for user: 3
+2025/02/02 19:22:30 OPTIONS /api/login
+2025/02/02 19:22:30 POST /api/login
+2025/02/02 19:22:30 Login attempt for username: aa@aa.aa
+2025/02/02 19:22:30 Attempting to find user by email or username: aa@aa.aa
+2025/02/02 19:22:30 User found with ID: 2, Email: aa@aa.aa
+2025/02/02 19:22:30 User retrieved: &{UserID:2 NickName:aa DateOfBirth: Gender: FirstName:aa LastName:aa Email:aa@aa.aa Password:$2a$10$8m..0MLHOz3ZyAO/BD1LMez34UcIImccN0Ok.VCw5OfSuM7STYwOC Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/02/02 19:22:30 Starting session creation for user ID: 2
+2025/02/02 19:22:30 Generated session ID: JDJhJDEwJGxLZC4udXM5eU1XQ1pYQlpuOEFXSGVtWVRrVy84UFFSQ1AzaDA3WWthTUFwamlQS0t1Y2dl
+2025/02/02 19:22:30 Set session cookie for user ID: 2 with session ID: JDJhJDEwJGxLZC4udXM5eU1XQ1pYQlpuOEFXSGVtWVRrVy84UFFSQ1AzaDA3WWthTUFwamlQS0t1Y2dl
+2025/02/02 19:22:30 Inserting session with ID: JDJhJDEwJGxLZC4udXM5eU1XQ1pYQlpuOEFXSGVtWVRrVy84UFFSQ1AzaDA3WWthTUFwamlQS0t1Y2dl, user ID: 2, expires at: 2025-02-03 19:22:30
