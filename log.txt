@@ -95,3 +95,712 @@
 2025/01/29 20:03:22 Inserting session with ID: JDJhJDEwJEFSRFpqdVZHSTVhcHFaa1dTVkZFNE9tY3NnL01NeC5yS0dEdFFURkJjbHp1LzE3VGVnWmMu, user ID: 3, expires at: 2025-01-30 20:03:22
 2025/01/29 20:03:22 Found 1 sessions with ID JDJhJDEwJEFSRFpqdVZHSTVhcHFaa1dTVkZFNE9tY3NnL01NeC5yS0dEdFFURkJjbHp1LzE3VGVnWmMu
 2025/01/29 20:03:22 Successfully created session with ID: JDJhJDEwJEFSRFpqdVZHSTVhcHFaa1dTVkZFNE9tY3NnL01NeC5yS0dEdFFURkJjbHp1LzE3VGVnWmMu
+2025/02/02 21:02:38 POST /api/register
+2025/02/02 21:02:38 Attempting to insert user: &{UserID:0 NickName:xx DateOfBirth:2002-02-22 Gender: FirstName:xx LastName:xx Email:xx@xx.xx Password:$2a$10$S0.SLICOZoWEp2dZHcym0e1w66MgiV2qttA.HelbhKLmZSt1DDzTe Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/02/02 21:02:38 Attempting to find user by email or username: xx@xx.xx
+2025/02/02 21:02:38 No user found with email or username: xx@xx.xx
+2025/02/02 21:02:38 Attempting to find user by email or username: xx
+2025/02/02 21:02:38 No user found with email or username: xx
+2025/02/02 21:02:38 New user registered with ID: 1
+2025/02/02 21:02:38 Creating session for user ID: 1
+2025/02/02 21:02:38 Starting session creation for user ID: 1
+2025/02/02 21:02:38 Generated session ID: JDJhJDEwJHcwdmo2eHFtZ1hpSkNSSmc3S29yWi40bVRqZXk4R0hvdVF5d3RtU05NRlNDWFRGbXJvQktX
+2025/02/02 21:02:38 Set session cookie for user ID: 1 with session ID: JDJhJDEwJHcwdmo2eHFtZ1hpSkNSSmc3S29yWi40bVRqZXk4R0hvdVF5d3RtU05NRlNDWFRGbXJvQktX
+2025/02/02 21:02:38 Inserting session with ID: JDJhJDEwJHcwdmo2eHFtZ1hpSkNSSmc3S29yWi40bVRqZXk4R0hvdVF5d3RtU05NRlNDWFRGbXJvQktX, user ID: 1, expires at: 2025-02-03 21:02:38
+2025/02/02 21:02:38 Found 1 sessions with ID JDJhJDEwJHcwdmo2eHFtZ1hpSkNSSmc3S29yWi40bVRqZXk4R0hvdVF5d3RtU05NRlNDWFRGbXJvQktX
+2025/02/02 21:02:38 Successfully created session with ID: JDJhJDEwJHcwdmo2eHFtZ1hpSkNSSmc3S29yWi40bVRqZXk4R0hvdVF5d3RtU05NRlNDWFRGbXJvQktX
+2025/02/02 21:13:13 POST /api/register
+2025/02/02 21:13:13 Attempting to insert user: &{UserID:0 NickName:wewe DateOfBirth:2025-02-01 Gender: FirstName:ww LastName:mm Email:w@gmail.com Password:$2a$10$qp.MQ.9o88qQKf.Z4r0v3uV8hDZHQkv1SVgCUo7sNK3DwlFIuP3NC Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/02/02 21:13:13 Attempting to find user by email or username: w@gmail.com
+2025/02/02 21:13:13 No user found with email or username: w@gmail.com
+2025/02/02 21:13:13 Attempting to find user by email or username: wewe
+2025/02/02 21:13:13 No user found with email or username: wewe
+2025/02/02 21:13:13 New user registered with ID: 2
+2025/02/02 21:13:13 Creating session for user ID: 2
+2025/02/02 21:13:13 Starting session creation for user ID: 2
+2025/02/02 21:13:14 Generated session ID: JDJhJDEwJGpMZUlwVlkxYVJIRkdCNWJIcThzVnVGTG9kQzFxODF3dVdwZDNFRzBGUGRWbllseVJoL1RX
+2025/02/02 21:13:14 Set session cookie for user ID: 2 with session ID: JDJhJDEwJGpMZUlwVlkxYVJIRkdCNWJIcThzVnVGTG9kQzFxODF3dVdwZDNFRzBGUGRWbllseVJoL1RX
+2025/02/02 21:13:14 Inserting session with ID: JDJhJDEwJGpMZUlwVlkxYVJIRkdCNWJIcThzVnVGTG9kQzFxODF3dVdwZDNFRzBGUGRWbllseVJoL1RX, user ID: 2, expires at: 2025-02-03 21:13:14
+2025/02/02 21:13:14 Found 1 sessions with ID JDJhJDEwJGpMZUlwVlkxYVJIRkdCNWJIcThzVnVGTG9kQzFxODF3dVdwZDNFRzBGUGRWbllseVJoL1RX
+2025/02/02 21:13:14 Successfully created session with ID: JDJhJDEwJGpMZUlwVlkxYVJIRkdCNWJIcThzVnVGTG9kQzFxODF3dVdwZDNFRzBGUGRWbllseVJoL1RX
+2025/02/02 21:13:30 OPTIONS /api/login
+2025/02/02 21:13:30 POST /api/login
+2025/02/02 21:13:30 Login attempt for username: w@gmail.com
+2025/02/02 21:13:30 Attempting to find user by email or username: w@gmail.com
+2025/02/02 21:13:30 User found with ID: 2, Email: w@gmail.com
+2025/02/02 21:13:30 User retrieved: &{UserID:2 NickName:wewe DateOfBirth: Gender: FirstName:ww LastName:mm Email:w@gmail.com Password:$2a$10$qp.MQ.9o88qQKf.Z4r0v3uV8hDZHQkv1SVgCUo7sNK3DwlFIuP3NC Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/02/02 21:13:31 Password mismatch for user ID: 2
+2025/02/02 22:19:02 OPTIONS /api/login
+2025/02/02 22:19:02 POST /api/login
+2025/02/02 22:19:02 Login attempt for username: w@gmail.com
+2025/02/02 22:19:02 Attempting to find user by email or username: w@gmail.com
+2025/02/02 22:19:02 User found with ID: 2, Email: w@gmail.com
+2025/02/02 22:19:02 User retrieved: &{UserID:2 NickName:wewe DateOfBirth: Gender: FirstName:ww LastName:mm Email:w@gmail.com Password:$2a$10$qp.MQ.9o88qQKf.Z4r0v3uV8hDZHQkv1SVgCUo7sNK3DwlFIuP3NC Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/02/02 22:19:02 Starting session creation for user ID: 2
+2025/02/02 22:19:02 Generated session ID: JDJhJDEwJEE2dERMM3E4OXV1U1dkbndwdzVzZy5TLjR3cWZ4bVhhN3pRQnNMZGdSMzJOdnRSeTVzU0NP
+2025/02/02 22:19:02 Set session cookie for user ID: 2 with session ID: JDJhJDEwJEE2dERMM3E4OXV1U1dkbndwdzVzZy5TLjR3cWZ4bVhhN3pRQnNMZGdSMzJOdnRSeTVzU0NP
+2025/02/02 22:19:02 Inserting session with ID: JDJhJDEwJEE2dERMM3E4OXV1U1dkbndwdzVzZy5TLjR3cWZ4bVhhN3pRQnNMZGdSMzJOdnRSeTVzU0NP, user ID: 2, expires at: 2025-02-03 22:19:02
+2025/02/02 22:19:02 Found 1 sessions with ID JDJhJDEwJEE2dERMM3E4OXV1U1dkbndwdzVzZy5TLjR3cWZ4bVhhN3pRQnNMZGdSMzJOdnRSeTVzU0NP
+2025/02/02 22:21:01 OPTIONS /api/login
+2025/02/02 22:21:01 POST /api/login
+2025/02/02 22:21:01 Login attempt for username: w@gmail.com
+2025/02/02 22:21:01 Attempting to find user by email or username: w@gmail.com
+2025/02/02 22:21:01 User found with ID: 2, Email: w@gmail.com
+2025/02/02 22:21:01 User retrieved: &{UserID:2 NickName:wewe DateOfBirth: Gender: FirstName:ww LastName:mm Email:w@gmail.com Password:$2a$10$qp.MQ.9o88qQKf.Z4r0v3uV8hDZHQkv1SVgCUo7sNK3DwlFIuP3NC Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/02/02 22:21:02 Starting session creation for user ID: 2
+2025/02/02 22:21:02 Generated session ID: JDJhJDEwJHN0ZWJBbVl5RDFaT21ZOWdGTkVHak9YOGI3ay9pcVZsb0c0dUd3YWNrbTAvWkNiVTQzeEFH
+2025/02/02 22:21:02 Set session cookie for user ID: 2 with session ID: JDJhJDEwJHN0ZWJBbVl5RDFaT21ZOWdGTkVHak9YOGI3ay9pcVZsb0c0dUd3YWNrbTAvWkNiVTQzeEFH
+2025/02/02 22:21:02 Inserting session with ID: JDJhJDEwJHN0ZWJBbVl5RDFaT21ZOWdGTkVHak9YOGI3ay9pcVZsb0c0dUd3YWNrbTAvWkNiVTQzeEFH, user ID: 2, expires at: 2025-02-03 22:21:02
+2025/02/02 22:21:02 Found 1 sessions with ID JDJhJDEwJHN0ZWJBbVl5RDFaT21ZOWdGTkVHak9YOGI3ay9pcVZsb0c0dUd3YWNrbTAvWkNiVTQzeEFH
+2025/02/02 22:27:16 OPTIONS /api/login
+2025/02/02 22:27:16 POST /api/login
+2025/02/02 22:27:16 Login attempt for username: w@gmail.com
+2025/02/02 22:27:16 Attempting to find user by email or username: w@gmail.com
+2025/02/02 22:27:16 User found with ID: 2, Email: w@gmail.com
+2025/02/02 22:27:16 User retrieved: &{UserID:2 NickName:wewe DateOfBirth: Gender: FirstName:ww LastName:mm Email:w@gmail.com Password:$2a$10$qp.MQ.9o88qQKf.Z4r0v3uV8hDZHQkv1SVgCUo7sNK3DwlFIuP3NC Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/02/02 22:27:17 Starting session creation for user ID: 2
+2025/02/02 22:27:17 Generated session ID: JDJhJDEwJFpWQzRvakxEYzkzSTBELkdnQVp2UnV3STg5cGRqOEU5R0lxSG5DdERkRGNXNkNVTDhvbVA2
+2025/02/02 22:27:17 Set session cookie for user ID: 2 with session ID: JDJhJDEwJFpWQzRvakxEYzkzSTBELkdnQVp2UnV3STg5cGRqOEU5R0lxSG5DdERkRGNXNkNVTDhvbVA2
+2025/02/02 22:27:17 Inserting session with ID: JDJhJDEwJFpWQzRvakxEYzkzSTBELkdnQVp2UnV3STg5cGRqOEU5R0lxSG5DdERkRGNXNkNVTDhvbVA2, user ID: 2, expires at: 2025-02-03 22:27:17
+2025/02/02 22:27:17 Found 1 sessions with ID JDJhJDEwJFpWQzRvakxEYzkzSTBELkdnQVp2UnV3STg5cGRqOEU5R0lxSG5DdERkRGNXNkNVTDhvbVA2
+2025/02/03 00:07:00 OPTIONS /api/login
+2025/02/03 00:07:00 POST /api/login
+2025/02/03 00:07:00 Login attempt for username: w@gmail.com
+2025/02/03 00:07:00 Attempting to find user by email or username: w@gmail.com
+2025/02/03 00:07:00 User found with ID: 2, Email: w@gmail.com
+2025/02/03 00:07:00 User retrieved: &{UserID:2 NickName:wewe DateOfBirth: Gender: FirstName:ww LastName:mm Email:w@gmail.com Password:$2a$10$qp.MQ.9o88qQKf.Z4r0v3uV8hDZHQkv1SVgCUo7sNK3DwlFIuP3NC Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/02/03 00:07:00 Password mismatch for user ID: 2
+2025/02/03 00:07:02 OPTIONS /api/session
+2025/02/03 00:07:02 OPTIONS /api/session
+2025/02/03 00:11:56 GET /api/session
+2025/02/03 00:11:57 GET /api/session
+2025/02/03 00:11:57 OPTIONS /api/user/profile
+2025/02/03 00:11:57 GET /api/user/profile
+2025/02/03 00:11:57 OPTIONS /api/user/profile
+2025/02/03 00:11:57 Received profile request - userID: 2, requesterID: 2
+2025/02/03 00:11:57 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 00:11:57 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mm Avatar: Bio: ProfileVisibility:}
+2025/02/03 00:11:57 Returning full profile for user 2
+2025/02/03 00:11:57 Sending response: map[profile:map[avatar: bio: firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mm profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 00:11:57 GET /api/user/profile
+2025/02/03 00:11:57 Received profile request - userID: 2, requesterID: 2
+2025/02/03 00:11:57 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 00:11:57 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mm Avatar: Bio: ProfileVisibility:}
+2025/02/03 00:11:57 Returning full profile for user 2
+2025/02/03 00:11:57 Sending response: map[profile:map[avatar: bio: firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mm profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 00:12:18 GET /api/session
+2025/02/03 00:12:18 GET /api/session
+2025/02/03 00:12:18 OPTIONS /api/user/profile
+2025/02/03 00:12:18 OPTIONS /api/user/profile
+2025/02/03 00:12:18 GET /api/user/profile
+2025/02/03 00:12:18 Received profile request - userID: 2, requesterID: 2
+2025/02/03 00:12:18 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 00:12:18 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mm Avatar: Bio: ProfileVisibility:}
+2025/02/03 00:12:18 Returning full profile for user 2
+2025/02/03 00:12:18 Sending response: map[profile:map[avatar: bio: firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mm profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 00:12:18 GET /api/user/profile
+2025/02/03 00:12:18 Received profile request - userID: 2, requesterID: 2
+2025/02/03 00:12:18 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 00:12:18 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mm Avatar: Bio: ProfileVisibility:}
+2025/02/03 00:12:18 Returning full profile for user 2
+2025/02/03 00:12:18 Sending response: map[profile:map[avatar: bio: firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mm profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 00:17:59 OPTIONS /api/login
+2025/02/03 00:17:59 POST /api/login
+2025/02/03 00:17:59 Login attempt for username: w@gmail.com
+2025/02/03 00:17:59 Attempting to find user by email or username: w@gmail.com
+2025/02/03 00:17:59 User found with ID: 2, Email: w@gmail.com
+2025/02/03 00:17:59 User retrieved: &{UserID:2 NickName:wewe DateOfBirth: Gender: FirstName:ww LastName:mm Email:w@gmail.com Password:$2a$10$qp.MQ.9o88qQKf.Z4r0v3uV8hDZHQkv1SVgCUo7sNK3DwlFIuP3NC Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/02/03 00:17:59 Starting session creation for user ID: 2
+2025/02/03 00:17:59 Generated session ID: JDJhJDEwJGNMYU9WVGhFZjZneHBLc3ptdzdaMmVQY3pLRlI2UUVXSGVkUjdtZXNsVjEvMldIc3k1UEM2
+2025/02/03 00:17:59 Set session cookie for user ID: 2 with session ID: JDJhJDEwJGNMYU9WVGhFZjZneHBLc3ptdzdaMmVQY3pLRlI2UUVXSGVkUjdtZXNsVjEvMldIc3k1UEM2
+2025/02/03 00:17:59 Inserting session with ID: JDJhJDEwJGNMYU9WVGhFZjZneHBLc3ptdzdaMmVQY3pLRlI2UUVXSGVkUjdtZXNsVjEvMldIc3k1UEM2, user ID: 2, expires at: 2025-02-04 00:17:59
+2025/02/03 00:17:59 Found 1 sessions with ID JDJhJDEwJGNMYU9WVGhFZjZneHBLc3ptdzdaMmVQY3pLRlI2UUVXSGVkUjdtZXNsVjEvMldIc3k1UEM2
+2025/02/03 00:18:03 GET /api/session
+2025/02/03 00:18:03 GET /api/session
+2025/02/03 00:18:03 OPTIONS /api/user/profile
+2025/02/03 00:18:03 GET /api/user/profile
+2025/02/03 00:18:03 Received profile request - userID: 2, requesterID: 2
+2025/02/03 00:18:03 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 00:18:03 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mm Avatar: Bio: ProfileVisibility:}
+2025/02/03 00:18:03 Returning full profile for user 2
+2025/02/03 00:18:03 Sending response: map[profile:map[avatar: bio: firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mm profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 00:18:03 GET /api/user/profile
+2025/02/03 00:18:03 Received profile request - userID: 2, requesterID: 2
+2025/02/03 00:18:03 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 00:18:03 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mm Avatar: Bio: ProfileVisibility:}
+2025/02/03 00:18:03 Returning full profile for user 2
+2025/02/03 00:18:03 Sending response: map[profile:map[avatar: bio: firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mm profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 01:55:31 POST /api/logout
+2025/02/03 01:55:31 Removing session: JDJhJDEwJGNMYU9WVGhFZjZneHBLc3ptdzdaMmVQY3pLRlI2UUVXSGVkUjdtZXNsVjEvMldIc3k1UEM2
+2025/02/03 01:55:31 Session removal affected 1 rows
+2025/02/03 01:55:39 OPTIONS /api/login
+2025/02/03 01:55:39 POST /api/login
+2025/02/03 01:55:39 Login attempt for username: w@gmail.com
+2025/02/03 01:55:39 Attempting to find user by email or username: w@gmail.com
+2025/02/03 01:55:39 User found with ID: 2, Email: w@gmail.com
+2025/02/03 01:55:39 User retrieved: &{UserID:2 NickName:wewe DateOfBirth: Gender: FirstName:ww LastName:mm Email:w@gmail.com Password:$2a$10$qp.MQ.9o88qQKf.Z4r0v3uV8hDZHQkv1SVgCUo7sNK3DwlFIuP3NC Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/02/03 01:55:40 Starting session creation for user ID: 2
+2025/02/03 01:55:40 Generated session ID: JDJhJDEwJEdvWEQwVVJURXg4MnBZQ2NsR1hIVi54dldEZXBYYUtWdFZDNUdLc1Y3WDV4VG56TEdJL05h
+2025/02/03 01:55:40 Set session cookie for user ID: 2 with session ID: JDJhJDEwJEdvWEQwVVJURXg4MnBZQ2NsR1hIVi54dldEZXBYYUtWdFZDNUdLc1Y3WDV4VG56TEdJL05h
+2025/02/03 01:55:40 Inserting session with ID: JDJhJDEwJEdvWEQwVVJURXg4MnBZQ2NsR1hIVi54dldEZXBYYUtWdFZDNUdLc1Y3WDV4VG56TEdJL05h, user ID: 2, expires at: 2025-02-04 01:55:40
+2025/02/03 01:55:40 Found 1 sessions with ID JDJhJDEwJEdvWEQwVVJURXg4MnBZQ2NsR1hIVi54dldEZXBYYUtWdFZDNUdLc1Y3WDV4VG56TEdJL05h
+2025/02/03 01:55:41 GET /api/session
+2025/02/03 01:55:41 GET /api/session
+2025/02/03 01:55:42 OPTIONS /api/user/profile
+2025/02/03 01:55:42 OPTIONS /api/user/profile
+2025/02/03 01:55:42 GET /api/user/profile
+2025/02/03 01:55:42 Received profile request - userID: 2, requesterID: 2
+2025/02/03 01:55:42 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 01:55:42 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mm Avatar: Bio: ProfileVisibility:}
+2025/02/03 01:55:42 Returning full profile for user 2
+2025/02/03 01:55:42 Sending response: map[profile:map[avatar: bio: firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mm profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 01:55:42 GET /api/user/profile
+2025/02/03 01:55:42 Received profile request - userID: 2, requesterID: 2
+2025/02/03 01:55:42 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 01:55:42 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mm Avatar: Bio: ProfileVisibility:}
+2025/02/03 01:55:42 Returning full profile for user 2
+2025/02/03 01:55:42 Sending response: map[profile:map[avatar: bio: firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mm profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 02:00:07 GET /api/session
+2025/02/03 02:00:07 GET /api/session
+2025/02/03 02:00:07 GET /api/user/profile
+2025/02/03 02:00:07 Received profile request - userID: 2, requesterID: 2
+2025/02/03 02:00:07 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 02:00:07 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mm Avatar: Bio: ProfileVisibility:}
+2025/02/03 02:00:07 Returning full profile for user 2
+2025/02/03 02:00:07 Sending response: map[profile:map[avatar: bio: firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mm profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 02:00:07 GET /api/user/profile
+2025/02/03 02:00:07 Received profile request - userID: 2, requesterID: 2
+2025/02/03 02:00:07 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 02:00:07 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mm Avatar: Bio: ProfileVisibility:}
+2025/02/03 02:00:07 Returning full profile for user 2
+2025/02/03 02:00:07 Sending response: map[profile:map[avatar: bio: firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mm profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 02:00:54 OPTIONS /api/user/update-profile
+2025/02/03 02:00:54 POST /api/user/update-profile
+2025/02/03 02:01:47 GET /api/session
+2025/02/03 02:01:47 GET /api/session
+2025/02/03 02:01:47 GET /api/user/profile
+2025/02/03 02:01:47 Received profile request - userID: 2, requesterID: 2
+2025/02/03 02:01:47 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 02:01:47 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mm Avatar: Bio: ProfileVisibility:}
+2025/02/03 02:01:47 Returning full profile for user 2
+2025/02/03 02:01:47 Sending response: map[profile:map[avatar: bio: firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mm profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 02:01:47 GET /api/user/profile
+2025/02/03 02:01:47 Received profile request - userID: 2, requesterID: 2
+2025/02/03 02:01:47 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 02:01:47 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mm Avatar: Bio: ProfileVisibility:}
+2025/02/03 02:01:47 Returning full profile for user 2
+2025/02/03 02:01:47 Sending response: map[profile:map[avatar: bio: firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mm profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 02:02:06 OPTIONS /api/user/update-profile
+2025/02/03 02:02:06 POST /api/user/update-profile
+2025/02/03 02:02:58 GET /api/session
+2025/02/03 02:02:58 GET /api/session
+2025/02/03 02:02:58 GET /api/user/profile
+2025/02/03 02:02:58 Received profile request - userID: 2, requesterID: 2
+2025/02/03 02:02:58 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 02:02:58 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mm Avatar: Bio: ProfileVisibility:}
+2025/02/03 02:02:58 Returning full profile for user 2
+2025/02/03 02:02:58 Sending response: map[profile:map[avatar: bio: firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mm profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 02:02:58 GET /api/user/profile
+2025/02/03 02:02:58 Received profile request - userID: 2, requesterID: 2
+2025/02/03 02:02:58 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 02:02:58 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mm Avatar: Bio: ProfileVisibility:}
+2025/02/03 02:02:58 Returning full profile for user 2
+2025/02/03 02:02:58 Sending response: map[profile:map[avatar: bio: firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mm profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 02:03:04 OPTIONS /api/user/update-profile
+2025/02/03 02:03:04 POST /api/user/update-profile
+2025/02/03 02:06:28 GET /api/session
+2025/02/03 02:06:28 GET /api/session
+2025/02/03 02:06:28 GET /api/user/profile
+2025/02/03 02:06:28 Received profile request - userID: 2, requesterID: 2
+2025/02/03 02:06:28 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 02:06:28 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mm Avatar: Bio: ProfileVisibility:}
+2025/02/03 02:06:28 Returning full profile for user 2
+2025/02/03 02:06:28 Sending response: map[profile:map[avatar: bio: firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mm profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 02:06:28 GET /api/user/profile
+2025/02/03 02:06:28 Received profile request - userID: 2, requesterID: 2
+2025/02/03 02:06:28 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 02:06:28 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mm Avatar: Bio: ProfileVisibility:}
+2025/02/03 02:06:28 Returning full profile for user 2
+2025/02/03 02:06:28 Sending response: map[profile:map[avatar: bio: firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mm profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 02:06:35 OPTIONS /api/user/update-profile
+2025/02/03 02:06:35 POST /api/user/update-profile
+2025/02/03 02:08:20 GET /api/session
+2025/02/03 02:08:20 GET /api/user/profile
+2025/02/03 02:08:20 Received profile request - userID: 2, requesterID: 2
+2025/02/03 02:08:20 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 02:08:20 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mm Avatar: Bio: ProfileVisibility:}
+2025/02/03 02:08:20 Returning full profile for user 2
+2025/02/03 02:08:20 Sending response: map[profile:map[avatar: bio: firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mm profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 02:08:20 GET /api/session
+2025/02/03 02:08:20 GET /api/user/profile
+2025/02/03 02:08:20 Received profile request - userID: 2, requesterID: 2
+2025/02/03 02:08:20 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 02:08:20 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mm Avatar: Bio: ProfileVisibility:}
+2025/02/03 02:08:20 Returning full profile for user 2
+2025/02/03 02:08:20 Sending response: map[profile:map[avatar: bio: firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mm profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 02:08:26 OPTIONS /api/user/update-profile
+2025/02/03 02:08:26 POST /api/user/update-profile
+2025/02/03 02:08:27 GET /api/session
+2025/02/03 02:08:27 OPTIONS /api/user/profile
+2025/02/03 02:08:27 GET /api/session
+2025/02/03 02:08:27 GET /api/user/profile
+2025/02/03 02:08:27 Received profile request - userID: 2, requesterID: 2
+2025/02/03 02:08:27 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 02:08:27 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mohd Avatar: Bio: ProfileVisibility:}
+2025/02/03 02:08:27 Returning full profile for user 2
+2025/02/03 02:08:27 Sending response: map[profile:map[avatar: bio: firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 02:08:27 GET /api/user/profile
+2025/02/03 02:08:27 Received profile request - userID: 2, requesterID: 2
+2025/02/03 02:08:27 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 02:08:27 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mohd Avatar: Bio: ProfileVisibility:}
+2025/02/03 02:08:27 Returning full profile for user 2
+2025/02/03 02:08:27 Sending response: map[profile:map[avatar: bio: firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 02:08:51 GET /api/session
+2025/02/03 02:08:51 GET /api/session
+2025/02/03 02:08:51 GET /api/user/profile
+2025/02/03 02:08:51 Received profile request - userID: 2, requesterID: 2
+2025/02/03 02:08:51 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 02:08:51 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mohd Avatar: Bio: ProfileVisibility:}
+2025/02/03 02:08:51 Returning full profile for user 2
+2025/02/03 02:08:51 Sending response: map[profile:map[avatar: bio: firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 02:08:51 GET /api/user/profile
+2025/02/03 02:08:51 Received profile request - userID: 2, requesterID: 2
+2025/02/03 02:08:51 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 02:08:51 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mohd Avatar: Bio: ProfileVisibility:}
+2025/02/03 02:08:51 Returning full profile for user 2
+2025/02/03 02:08:51 Sending response: map[profile:map[avatar: bio: firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 02:09:03 OPTIONS /api/user/update-profile
+2025/02/03 02:09:03 POST /api/user/update-profile
+2025/02/03 02:09:03 GET /api/session
+2025/02/03 02:09:03 OPTIONS /api/user/profile
+2025/02/03 02:09:03 GET /api/session
+2025/02/03 02:09:03 GET /api/user/profile
+2025/02/03 02:09:03 Received profile request - userID: 2, requesterID: 2
+2025/02/03 02:09:03 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 02:09:03 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mohd Avatar: Bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 ProfileVisibility:}
+2025/02/03 02:09:03 Returning full profile for user 2
+2025/02/03 02:09:03 Sending response: map[profile:map[avatar: bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 02:09:03 GET /api/user/profile
+2025/02/03 02:09:03 Received profile request - userID: 2, requesterID: 2
+2025/02/03 02:09:03 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 02:09:03 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mohd Avatar: Bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 ProfileVisibility:}
+2025/02/03 02:09:03 Returning full profile for user 2
+2025/02/03 02:09:03 Sending response: map[profile:map[avatar: bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 02:20:10 GET /api/session
+2025/02/03 02:20:10 GET /api/session
+2025/02/03 02:20:10 GET /api/user/profile
+2025/02/03 02:20:10 Received profile request - userID: 2, requesterID: 2
+2025/02/03 02:20:10 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 02:20:10 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mohd Avatar: Bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 ProfileVisibility:}
+2025/02/03 02:20:10 Returning full profile for user 2
+2025/02/03 02:20:10 Sending response: map[profile:map[avatar: bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 02:20:10 GET /api/user/profile
+2025/02/03 02:20:10 Received profile request - userID: 2, requesterID: 2
+2025/02/03 02:20:10 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 02:20:10 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mohd Avatar: Bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 ProfileVisibility:}
+2025/02/03 02:20:10 Returning full profile for user 2
+2025/02/03 02:20:10 Sending response: map[profile:map[avatar: bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 02:20:13 OPTIONS /api/user/update-profile
+2025/02/03 02:20:13 POST /api/user/update-profile
+2025/02/03 02:20:13 GET /api/session
+2025/02/03 02:20:13 GET /api/session
+2025/02/03 02:20:13 OPTIONS /api/user/profile
+2025/02/03 02:20:13 OPTIONS /api/user/profile
+2025/02/03 02:20:13 GET /api/user/profile
+2025/02/03 02:20:13 Received profile request - userID: 2, requesterID: 2
+2025/02/03 02:20:13 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 02:20:13 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mohd Avatar: Bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 ProfileVisibility:}
+2025/02/03 02:20:13 Returning full profile for user 2
+2025/02/03 02:20:13 Sending response: map[profile:map[avatar: bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 02:20:13 GET /api/user/profile
+2025/02/03 02:20:13 Received profile request - userID: 2, requesterID: 2
+2025/02/03 02:20:13 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 02:20:13 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mohd Avatar: Bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 ProfileVisibility:}
+2025/02/03 02:20:13 Returning full profile for user 2
+2025/02/03 02:20:13 Sending response: map[profile:map[avatar: bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 02:22:46 GET /api/session
+2025/02/03 02:22:46 GET /api/session
+2025/02/03 02:22:46 OPTIONS /api/user/profile
+2025/02/03 02:22:46 GET /api/user/profile
+2025/02/03 02:22:46 Received profile request - userID: 2, requesterID: 2
+2025/02/03 02:22:46 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 02:22:46 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mohd Avatar: Bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 ProfileVisibility:}
+2025/02/03 02:22:46 Returning full profile for user 2
+2025/02/03 02:22:46 Sending response: map[profile:map[avatar: bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 02:22:46 GET /api/user/profile
+2025/02/03 02:22:46 Received profile request - userID: 2, requesterID: 2
+2025/02/03 02:22:46 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 02:22:46 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mohd Avatar: Bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 ProfileVisibility:}
+2025/02/03 02:22:46 Returning full profile for user 2
+2025/02/03 02:22:46 Sending response: map[profile:map[avatar: bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 02:23:03 GET /api/session
+2025/02/03 02:23:03 OPTIONS /api/user/profile
+2025/02/03 02:23:03 GET /api/session
+2025/02/03 02:23:03 GET /api/user/profile
+2025/02/03 02:23:03 Received profile request - userID: 2, requesterID: 2
+2025/02/03 02:23:03 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 02:23:03 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mohd Avatar: Bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 ProfileVisibility:}
+2025/02/03 02:23:03 Returning full profile for user 2
+2025/02/03 02:23:03 Sending response: map[profile:map[avatar: bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 02:23:03 GET /api/user/profile
+2025/02/03 02:23:03 Received profile request - userID: 2, requesterID: 2
+2025/02/03 02:23:03 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 02:23:03 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mohd Avatar: Bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 ProfileVisibility:}
+2025/02/03 02:23:03 Returning full profile for user 2
+2025/02/03 02:23:03 Sending response: map[profile:map[avatar: bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 02:23:34 GET /api/session
+2025/02/03 02:23:34 GET /api/session
+2025/02/03 02:23:34 OPTIONS /api/user/profile
+2025/02/03 02:23:34 OPTIONS /api/user/profile
+2025/02/03 02:23:34 GET /api/user/profile
+2025/02/03 02:23:34 Received profile request - userID: 2, requesterID: 2
+2025/02/03 02:23:34 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 02:23:34 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mohd Avatar: Bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 ProfileVisibility:}
+2025/02/03 02:23:34 Returning full profile for user 2
+2025/02/03 02:23:34 Sending response: map[profile:map[avatar: bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 02:23:34 GET /api/user/profile
+2025/02/03 02:23:34 Received profile request - userID: 2, requesterID: 2
+2025/02/03 02:23:34 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 02:23:34 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mohd Avatar: Bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 ProfileVisibility:}
+2025/02/03 02:23:34 Returning full profile for user 2
+2025/02/03 02:23:34 Sending response: map[profile:map[avatar: bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 02:25:26 GET /api/session
+2025/02/03 02:25:26 GET /api/session
+2025/02/03 02:25:26 GET /api/user/profile
+2025/02/03 02:25:26 Received profile request - userID: 2, requesterID: 2
+2025/02/03 02:25:26 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 02:25:26 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mohd Avatar: Bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 ProfileVisibility:}
+2025/02/03 02:25:26 Returning full profile for user 2
+2025/02/03 02:25:26 Sending response: map[profile:map[avatar: bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 02:25:26 GET /api/user/profile
+2025/02/03 02:25:26 Received profile request - userID: 2, requesterID: 2
+2025/02/03 02:25:26 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 02:25:26 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mohd Avatar: Bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 ProfileVisibility:}
+2025/02/03 02:25:26 Returning full profile for user 2
+2025/02/03 02:25:26 Sending response: map[profile:map[avatar: bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 02:40:09 GET /api/session
+2025/02/03 02:40:09 GET /api/session
+2025/02/03 02:40:09 GET /api/user/profile
+2025/02/03 02:40:09 Received profile request - userID: 2, requesterID: 2
+2025/02/03 02:40:09 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 02:40:09 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mohd Avatar: Bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 ProfileVisibility:}
+2025/02/03 02:40:09 Returning full profile for user 2
+2025/02/03 02:40:09 Sending response: map[profile:map[avatar: bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 02:40:09 GET /api/user/profile
+2025/02/03 02:40:09 Received profile request - userID: 2, requesterID: 2
+2025/02/03 02:40:09 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 02:40:09 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mohd Avatar: Bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 ProfileVisibility:}
+2025/02/03 02:40:09 Returning full profile for user 2
+2025/02/03 02:40:09 Sending response: map[profile:map[avatar: bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 02:41:37 GET /api/session
+2025/02/03 02:41:37 GET /api/session
+2025/02/03 02:41:37 GET /api/user/profile
+2025/02/03 02:41:37 Received profile request - userID: 2, requesterID: 2
+2025/02/03 02:41:37 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 02:41:37 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mohd Avatar: Bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 ProfileVisibility:}
+2025/02/03 02:41:37 Returning full profile for user 2
+2025/02/03 02:41:37 Sending response: map[profile:map[avatar: bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 02:41:37 GET /api/user/profile
+2025/02/03 02:41:37 Received profile request - userID: 2, requesterID: 2
+2025/02/03 02:41:37 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 02:41:37 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mohd Avatar: Bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 ProfileVisibility:}
+2025/02/03 02:41:37 Returning full profile for user 2
+2025/02/03 02:41:37 Sending response: map[profile:map[avatar: bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 02:45:37 GET /api/session
+2025/02/03 02:45:37 GET /api/session
+2025/02/03 02:45:37 GET /api/user/profile
+2025/02/03 02:45:37 Received profile request - userID: 2, requesterID: 2
+2025/02/03 02:45:37 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 02:45:37 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mohd Avatar: Bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 ProfileVisibility:}
+2025/02/03 02:45:37 Returning full profile for user 2
+2025/02/03 02:45:37 Sending response: map[profile:map[avatar: bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 02:45:37 GET /api/user/profile
+2025/02/03 02:45:37 Received profile request - userID: 2, requesterID: 2
+2025/02/03 02:45:37 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 02:45:37 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mohd Avatar: Bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 ProfileVisibility:}
+2025/02/03 02:45:37 Returning full profile for user 2
+2025/02/03 02:45:37 Sending response: map[profile:map[avatar: bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 03:04:40 GET /api/users/search
+2025/02/03 03:12:12 GET /api/users/search
+2025/02/03 03:21:54 GET /api/session
+2025/02/03 03:21:54 GET /api/session
+2025/02/03 03:21:54 GET /api/user/profile
+2025/02/03 03:21:54 Received profile request - userID: 2, requesterID: 2
+2025/02/03 03:21:54 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 03:21:54 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mohd Avatar: Bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 ProfileVisibility:}
+2025/02/03 03:21:54 Returning full profile for user 2
+2025/02/03 03:21:54 Sending response: map[profile:map[avatar: bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 03:21:54 GET /api/user/profile
+2025/02/03 03:21:54 Received profile request - userID: 2, requesterID: 2
+2025/02/03 03:21:54 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 03:21:54 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mohd Avatar: Bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 ProfileVisibility:}
+2025/02/03 03:21:54 Returning full profile for user 2
+2025/02/03 03:21:54 Sending response: map[profile:map[avatar: bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 03:22:00 GET /api/session
+2025/02/03 03:22:00 GET /api/session
+2025/02/03 03:22:00 GET /api/user/profile
+2025/02/03 03:22:00 Received profile request - userID: 2, requesterID: 2
+2025/02/03 03:22:00 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 03:22:00 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mohd Avatar: Bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 ProfileVisibility:}
+2025/02/03 03:22:00 Returning full profile for user 2
+2025/02/03 03:22:00 Sending response: map[profile:map[avatar: bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 03:22:00 GET /api/user/profile
+2025/02/03 03:22:00 Received profile request - userID: 2, requesterID: 2
+2025/02/03 03:22:00 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 03:22:00 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mohd Avatar: Bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 ProfileVisibility:}
+2025/02/03 03:22:00 Returning full profile for user 2
+2025/02/03 03:22:00 Sending response: map[profile:map[avatar: bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 03:22:05 GET /api/session
+2025/02/03 03:22:05 GET /api/session
+2025/02/03 03:22:05 GET /api/user/profile
+2025/02/03 03:22:05 Received profile request - userID: 2, requesterID: 2
+2025/02/03 03:22:05 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 03:22:05 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mohd Avatar: Bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 ProfileVisibility:}
+2025/02/03 03:22:05 Returning full profile for user 2
+2025/02/03 03:22:05 Sending response: map[profile:map[avatar: bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:2 username:wewe] success:true]
+2025/02/03 03:22:05 GET /api/user/profile
+2025/02/03 03:22:05 Received profile request - userID: 2, requesterID: 2
+2025/02/03 03:22:05 Executing query: 
+		SELECT user_id, nickname as username, firstname, lastname,
+		COALESCE(avatar, '/profile/avatar.png') as avatar,
+		COALESCE(about_me, '') as bio,
+		COALESCE(profile_visibility, 'public') as profile_visibility
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/03 03:22:05 Retrieved profile for user 2: {UserID:2 Username:wewe FirstName:ww LastName:mohd Avatar: Bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 ProfileVisibility:}
+2025/02/03 03:22:05 Returning full profile for user 2
+2025/02/03 03:22:05 Sending response: map[profile:map[avatar: bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii<3 firstName:ww followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:2 username:wewe] success:true]

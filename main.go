@@ -169,8 +169,12 @@ func main() {
 		forum.GetUserProfile(w, r, database)
 	})))
 
+	http.HandleFunc("/api/profile", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.GetUserProfileHandler(w, r, database)
+	})))
+
 	http.HandleFunc("/api/users/search", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.SearchUsers(w, r, database)
+		forum.SearchUsersHandler(w, r, database)
 	})))
 
 	http.HandleFunc("/api/follow-notifications", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {

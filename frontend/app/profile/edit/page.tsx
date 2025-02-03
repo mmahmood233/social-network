@@ -11,7 +11,7 @@ interface UserProfile {
   firstName: string;
   lastName: string;
   bio: string;
-  pronouns: string;
+  gender: string;
   avatar?: string;
 }
 
@@ -21,45 +21,19 @@ export default function EditProfilePage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [selectedImage, setSelectedImage] = useState<string | null>(null);
 
   const [formData, setFormData] = useState({
-    name: '',
+    firstName: '',
+    lastName: '',
     username: '',
-    pronouns: '',
     bio: '',
   });
-
-  const [showDropdown, setShowDropdown] = useState(false);
-
-  const handleRemoveAvatar = async () => {
-    if (!profile) return;
-
-    try {
-      const response = await fetch('http://localhost:8800/api/user/update-profile', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        credentials: 'include',
-        body: JSON.stringify({
-          userId: parseInt(profile.userID),
-          avatar: '/profile/avatar.png'
-        })
-      });
-
-      if (response.ok) {
-        setProfile(prev => prev ? { ...prev, avatar: '/profile/avatar.png' } : null);
-      }
-    } catch (err) {
-      console.error('Error removing avatar:', err);
-    }
-    setShowDropdown(false);
-  };
 
   useEffect(() => {
     const fetchProfile = async () => {
       try {
-        const sessionResponse = await fetch('http://localhost:8800/api/session', {
+        const sessionResponse = await fetch('http://localhost:8080/api/session', {
           credentials: 'include',
         });
 
@@ -80,7 +54,7 @@ export default function EditProfilePage() {
           return;
         }
 
-        const response = await fetch(`http://localhost:8800/api/user/profile?id=${userId}`, {
+        const response = await fetch(`http://localhost:8080/api/user/profile?id=${userId}`, {
           credentials: 'include',
         });
 
@@ -92,9 +66,9 @@ export default function EditProfilePage() {
         if (data.success) {
           setProfile(data.profile);
           setFormData({
-            name: [data.profile.firstName, data.profile.lastName].filter(Boolean).join(' '),
-            username: data.profile.username,
-            pronouns: data.profile.pronouns || '',
+            firstName: data.profile.firstName || '',
+            lastName: data.profile.lastName || '',
+            username: data.profile.username || '',
             bio: data.profile.bio || '',
           });
         }
@@ -112,29 +86,11 @@ export default function EditProfilePage() {
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-      handleImageUpload(file);
-    }
-  };
-
-  const handleImageUpload = async (file: File) => {
-    if (!profile) return;
-
-    const formData = new FormData();
-    formData.append('avatar', file);
-
-    try {
-      const response = await fetch('http://localhost:8800/api/user/upload-avatar', {
-        method: 'POST',
-        credentials: 'include',
-        body: formData
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        setProfile(prev => prev ? { ...prev, avatar: data.avatarPath } : null);
-      }
-    } catch (err) {
-      console.error('Error uploading avatar:', err);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setSelectedImage(reader.result as string);
+      };
+      reader.readAsDataURL(file);
     }
   };
 
@@ -142,10 +98,17 @@ export default function EditProfilePage() {
     if (!profile) return;
 
     try {
-      const [firstName, ...lastNameParts] = formData.name.split(' ');
-      const lastName = lastNameParts.join(' ');
+      console.log('Sending update with data:', {
+        userId: parseInt(profile.userID),
+        firstName: formData.firstName,
+        lastName: formData.lastName,
+        nickName: formData.username,
+        aboutMe: formData.bio,
+        gender: profile.gender,
+        avatar: selectedImage || profile.avatar || '/profile/avatar.png'
+      });
 
-      const response = await fetch('http://localhost:8800/api/user/update-profile', {
+      const response = await fetch('http://localhost:8080/api/user/update-profile', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
@@ -153,16 +116,21 @@ export default function EditProfilePage() {
         credentials: 'include',
         body: JSON.stringify({
           userId: parseInt(profile.userID),
-          firstName,
-          lastName,
-          username: formData.username,
-          pronouns: formData.pronouns,
-          bio: formData.bio,
+          firstName: formData.firstName,
+          lastName: formData.lastName,
+          nickName: formData.username,
+          aboutMe: formData.bio,
+          gender: profile.gender,
+          avatar: selectedImage || profile.avatar || '/profile/avatar.png'
         })
       });
 
       if (response.ok) {
         router.push('/profile');
+      } else {
+        const data = await response.json().catch(() => response.text());
+        console.error('Server response:', data);
+        setError(typeof data === 'string' ? data : data.error || 'Failed to save changes');
       }
     } catch (err) {
       console.error('Error saving profile:', err);
@@ -170,8 +138,20 @@ export default function EditProfilePage() {
     }
   };
 
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: value
+    }));
+  };
+
   if (isLoading) {
     return <div className={styles.loading}>Loading...</div>;
+  }
+
+  if (error) {
+    return <div className={styles.error}>{error}</div>;
   }
 
   return (
@@ -189,62 +169,52 @@ export default function EditProfilePage() {
       <main className={styles.main}>
         <div className={styles.avatarSection}>
           <Image
-            src={profile?.avatar || '/profile/avatar.png'}
+            src={selectedImage || profile?.avatar || '/profile/avatar.png'}
             alt="Profile Picture"
             width={80}
             height={80}
             className={styles.avatar}
+            priority
           />
           <div className={styles.photoOptions}>
             <button 
               className={styles.changePhotoButton}
-              onClick={() => setShowDropdown(!showDropdown)}
+              onClick={() => fileInputRef.current?.click()}
             >
               Change profile photo
             </button>
-            {showDropdown && (
-              <div className={styles.dropdownMenu}>
-                <label className={styles.dropdownItem}>
-                  Change Picture
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleFileSelect}
-                    ref={fileInputRef}
-                    className={styles.hiddenInput}
-                  />
-                </label>
-                <button 
-                  className={`${styles.dropdownItem} ${styles.removeOption}`}
-                  onClick={handleRemoveAvatar}
-                >
-                  <div className={styles.removeContent}>
-                    <svg 
-                      className={styles.trashIcon}
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="currentColor"
-                      aria-hidden="true"
-                    >
-                      <path d="M19 6H5m14 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3-3h6M9 10v6m6-6v6" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-                    </svg>
-                    <span>Remove Current Picture</span>
-                  </div>
-                </button>
-              </div>
-            )}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleFileSelect}
+              style={{ display: 'none' }}
+            />
           </div>
         </div>
 
         <div className={styles.formSection}>
           <div className={styles.formGroup}>
-            <label>Name</label>
+            <label>First Name</label>
             <input
               type="text"
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              placeholder="Name"
+              name="firstName"
+              value={formData.firstName}
+              onChange={handleInputChange}
+              placeholder="First Name"
+              className={styles.input}
+            />
+          </div>
+
+          <div className={styles.formGroup}>
+            <label>Last Name</label>
+            <input
+              type="text"
+              name="lastName"
+              value={formData.lastName}
+              onChange={handleInputChange}
+              placeholder="Last Name"
+              className={styles.input}
             />
           </div>
 
@@ -252,28 +222,33 @@ export default function EditProfilePage() {
             <label>Username</label>
             <input
               type="text"
+              name="username"
               value={formData.username}
-              onChange={(e) => setFormData({ ...formData, username: e.target.value })}
+              onChange={handleInputChange}
               placeholder="Username"
+              className={styles.input}
             />
           </div>
 
           <div className={styles.formGroup}>
-            <label>Pronouns</label>
+            <label>Gender</label>
             <input
               type="text"
-              value={formData.pronouns}
-              onChange={(e) => setFormData({ ...formData, pronouns: e.target.value })}
-              placeholder="Pronouns"
+              value={profile?.gender || 'Not specified'}
+              readOnly
+              className={`${styles.input} ${styles.readonly}`}
             />
           </div>
 
           <div className={styles.formGroup}>
             <label>Bio</label>
             <textarea
+              name="bio"
               value={formData.bio}
-              onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
-              placeholder="Bio"
+              onChange={handleInputChange}
+              placeholder="Write something about yourself..."
+              className={styles.textarea}
+              rows={3}
             />
           </div>
         </div>
