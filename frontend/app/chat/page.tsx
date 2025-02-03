@@ -11,7 +11,7 @@ import Image from 'next/image';
 axios.defaults.withCredentials = true;
 axios.defaults.headers.common['Content-Type'] = 'application/json';
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8800';
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
 // Helper function to get full avatar URL
 const getAvatarUrl = (avatarPath: string | undefined) => {
@@ -35,13 +35,16 @@ const getAvatarUrl = (avatarPath: string | undefined) => {
 interface User {
   userId: number;
   nickName: string;
-  status?: string;
-  date_of_birth?: string;
-  gender?: string;
-  firstName?: string;
-  lastName?: string;
-  email?: string;
+  dateOfBirth: string;
+  gender: string;
+  firstName: string;
+  lastName: string;
+  email: string;
   avatar?: string;  // URL to user's avatar image
+  aboutMe?: string;
+  status: string;  // 'online' | 'offline'
+  lastMessageTimestamp?: string;
+  profileVisibility: string;
 }
 
 interface Message {
@@ -95,7 +98,8 @@ export default function ChatPage() {
   useEffect(() => {
     if (currentUserId) {
       // Initialize WebSocket connection
-      const ws = new WebSocket(process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8800/ws');
+      const wsUrl = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8080/ws';
+      const ws = new WebSocket(wsUrl);
       
       ws.onopen = () => {
         console.log('WebSocket Connected');

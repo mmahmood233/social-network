@@ -20,7 +20,7 @@ export default function InviteMembers({ groupId, isOpen, onClose }: InviteMember
     setError('')
 
     try {
-      const response = await fetch(`http://localhost:8800/api/groups/${groupId}/invite`, {
+      const response = await fetch(`http://localhost:8080/api/groups/${groupId}/invite`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

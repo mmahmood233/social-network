@@ -78,9 +78,9 @@ type Category struct {
 }
 
 type Session struct {
-	SessionID string    `json:"sessionId"`
-	UserID    int       `json:"userId"`
-	ExpiresAt time.Time `json:"expiresAt"`
+	SessionID string `json:"sessionId"`
+	UserID    int    `json:"userId"`
+	ExpiresAt string `json:"expiresAt"`
 }
 
 type Error struct {

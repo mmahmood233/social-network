@@ -7,7 +7,7 @@ const nextConfig = {
     return [
       {
         source: '/api/:path*',
-        destination: 'http://localhost:8800/api/:path*', // Proxy API requests to our backend
+        destination: 'http://localhost:8080/api/:path*', // Proxy API requests to our backend
       },
     ];
   },

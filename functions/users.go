@@ -1,0 +1,88 @@
+package forum
+
+import (
+	"database/sql"
+	"encoding/json"
+	"log"
+	"net/http"
+)
+
+func GetUserList(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+	// Get current user's session
+	session, err := GetSession(r, db)
+	if err != nil {
+		log.Printf("Session error in GetUserList: %v", err)
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	// Query to get all users except the current user
+	rows, err := db.Query(`
+		SELECT user_id, nickname, date_of_birth, gender, firstname, lastname, 
+		       email, avatar, about_me, profile_visibility
+		FROM users 
+		WHERE user_id != ?
+		ORDER BY firstname, lastname
+	`, session.UserID)
+	if err != nil {
+		log.Printf("Database query error in GetUserList: %v", err)
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	defer rows.Close()
+
+	var users []User
+	for rows.Next() {
+		var user User
+		var avatar, aboutMe sql.NullString
+		err := rows.Scan(
+			&user.UserID,
+			&user.NickName,
+			&user.DateOfBirth,
+			&user.Gender,
+			&user.FirstName,
+			&user.LastName,
+			&user.Email,
+			&avatar,
+			&aboutMe,
+			&user.ProfileVisibility,
+		)
+		if err != nil {
+			log.Printf("Error scanning user row: %v", err)
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		
+		// Handle null values
+		if avatar.Valid {
+			user.Avatar = avatar.String
+		}
+		if aboutMe.Valid {
+			user.AboutMe = aboutMe.String
+		}
+		if user.ProfileVisibility == "" {
+			user.ProfileVisibility = "public" // Default to public if not set
+		}
+		
+		users = append(users, user)
+	}
+
+	if err = rows.Err(); err != nil {
+		log.Printf("Error after scanning rows: %v", err)
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	// Create response in the expected format
+	response := map[string]interface{}{
+		"success": true,
+		"users":   users,
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	if err := json.NewEncoder(w).Encode(response); err != nil {
+		log.Printf("Error encoding response: %v", err)
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+}

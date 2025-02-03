@@ -112,8 +112,11 @@ func main() {
 			http.Error(w, "Unauthorized", http.StatusUnauthorized)
 			return
 		}
-		json.NewEncoder(w).Encode(session)
-	})
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"userId": session.UserID,
+		})
+	})))
+
 
 	apiMux.HandleFunc("/api/user/online", func(w http.ResponseWriter, r *http.Request) {
 		forum.HandleSetUserOnline(w, r, database)
@@ -332,6 +335,10 @@ func main() {
 	globalMux.Handle("/main.css", http.FileServer(http.Dir("temp")))
 	globalMux.Handle("/uploads/", http.StripPrefix("/uploads/", http.FileServer(http.Dir("./uploads"))))
 
+	http.HandleFunc("/api/userlist", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.GetUserList(w, r, database)
+	})))
+
 	fmt.Println("Server is running on http://localhost:8080")
 	if err := http.ListenAndServe(":8080", globalMux); err != nil {
 		log.Fatal(err)
@@ -346,7 +353,7 @@ func corsHandler(handler http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Access-Control-Allow-Origin", "http://localhost:3000")
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, Cookie")
 		w.Header().Set("Access-Control-Allow-Credentials", "true")
 
 		if r.Method == "OPTIONS" {

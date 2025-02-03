@@ -34,7 +34,10 @@ export default function CreatePostModal({ isOpen, onClose }: CreatePostModalProp
     }
 
     try {
+      const response = await fetch('http://localhost:8080/api/posts/create', {
+
       const response = await fetch('/api/posts/create', {
+ 
         method: 'POST',
         body: formData,
         credentials: 'include',
