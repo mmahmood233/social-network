@@ -122,9 +122,9 @@ export default function Home() {
               <h2 className="text-lg font-semibold mb-4">Users</h2>
               <div className="space-y-4">
                 {users.map((user: any) => (
-                  <div key={user.userId} className="flex items-center space-x-3">
+                  <div key={user.id} className="flex items-center space-x-3">
                     <div className={`w-2 h-2 rounded-full ${user.status === 'online' ? 'bg-green-500' : 'bg-gray-300'}`} />
-                    <span className="text-gray-700">{user.nickName}</span>
+                    <span className="text-gray-700">{user.username}</span>
                   </div>
                 ))}
               </div>
