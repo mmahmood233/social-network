@@ -25,7 +25,7 @@ export default function GroupRequests({ groupId }: GroupRequestsProps) {
 
   const fetchRequests = async () => {
     try {
-      const response = await fetch(`http://localhost:8800/api/groups/${groupId}/request`, {
+      const response = await fetch(`http://localhost:8080/api/groups/${groupId}/request`, {
         credentials: 'include'
       })
       if (response.ok) {
@@ -40,7 +40,7 @@ export default function GroupRequests({ groupId }: GroupRequestsProps) {
   const handleRequest = async (requestId: string, action: 'accept' | 'reject') => {
     setIsLoading(true)
     try {
-      const response = await fetch(`http://localhost:8800/api/groups/${groupId}/request/${requestId}`, {
+      const response = await fetch(`http://localhost:8080/api/groups/${groupId}/request/${requestId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

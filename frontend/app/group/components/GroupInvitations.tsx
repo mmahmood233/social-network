@@ -30,7 +30,7 @@ export default function GroupInvitations({ onInvitationAccepted }: Props) {
   const fetchInvitations = async () => {
     try {
       setLoading(true)
-      const response = await axios.get('http://localhost:8800/api/groups/invitations', {
+      const response = await axios.get('http://localhost:8080/api/groups/invitations', {
         withCredentials: true
       })
       
@@ -50,7 +50,7 @@ export default function GroupInvitations({ onInvitationAccepted }: Props) {
       setResponding(prev => ({ ...prev, [invitationId]: true }))
       
       const res = await axios.post(
-        'http://localhost:8800/api/groups/invitations/respond',
+        'http://localhost:8080/api/groups/invitations/respond',
         {
           invitationId,
           response
