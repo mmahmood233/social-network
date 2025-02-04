@@ -69,6 +69,10 @@ func main() {
 		forum.CreatePost(w, r, database)
 	})))
 
+	http.HandleFunc("/api/posts/upload-image", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.HandlePostImageUpload(w, r, database)
+	})))
+
 	http.HandleFunc("/api/comments", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.GetComments(w, r, database)
 	})))
