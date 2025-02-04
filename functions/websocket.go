@@ -85,7 +85,8 @@ func HandleWebSocket(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     clients[client] = true
     clientsMu.Unlock()
 
-    // Notify other users that this user is online
+    // Update user status in database and notify others
+    SetUserOnline(db, client.UserID)
     broadcastUserStatus(db, client.UserID, "online")
 
     // Send initial list of online users
@@ -96,7 +97,8 @@ func HandleWebSocket(w http.ResponseWriter, r *http.Request, db *sql.DB) {
         delete(clients, client)
         clientsMu.Unlock()
         conn.Close()
-        // Notify other users that this user is offline
+        // Update user status in database and notify others
+        SetUserOffline(db, client.UserID)
         broadcastUserStatus(db, client.UserID, "offline")
     }()
 
