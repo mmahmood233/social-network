@@ -7,7 +7,9 @@ import (
     "log"
     "database/sql"
     "encoding/json"
-    // "fmt"
+    "fmt"
+    "io"
+    "os"
 )
 
 func CreatePost(w http.ResponseWriter, r *http.Request, db *sql.DB) {
@@ -99,11 +101,8 @@ func CreatePost(w http.ResponseWriter, r *http.Request, db *sql.DB) {
                 "UserID":        post.UserID,
                 "PostContent":   post.PostContent,
                 "CreatedAt":     post.CreatedAt,
-                "UserNickname":  user.NickName,
-                "Categories":    postData.Categories,
-                "LikeCount":     0,
-                "DislikeCount":  0,
-                "PrivacyLevel":  post.PrivacyLevel,
+                "Username":      user.NickName,
+                "Avatar":        user.Avatar,
             },
         },
     }
@@ -112,8 +111,8 @@ func CreatePost(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
     json.NewEncoder(w).Encode(map[string]interface{}{
         "success": true,
-        "postId": lastInsertID,
         "message": "Post created successfully",
+        "postId": lastInsertID,
     })
 }
 
@@ -138,25 +137,58 @@ func GetPosts(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     requesterID := r.URL.Query().Get("requesterId") // ID of the user requesting the posts
 
     query := `
-        SELECT p.post_id, p.user_id, p.post_content, p.post_created_at, u.nickname, p.privacy_level,
-               (SELECT COUNT(*) FROM post_likes WHERE post_id = p.post_id) as like_count,
-               (SELECT COUNT(*) FROM post_dislikes WHERE post_id = p.post_id) as dislike_count
+        WITH post_images_latest AS (
+            SELECT post_id, image_path
+            FROM post_images
+            WHERE (post_id, created_at) IN (
+                SELECT post_id, MAX(created_at)
+                FROM post_images
+                GROUP BY post_id
+            )
+        )
+        SELECT 
+            p.post_id, 
+            p.user_id, 
+            p.post_content, 
+            p.post_created_at, 
+            p.privacy_level,
+            u.nickname,
+            u.avatar,
+            COALESCE(pl.like_count, 0) as like_count,
+            COALESCE(pd.dislike_count, 0) as dislike_count,
+            pi.image_path
         FROM posts p
         JOIN users u ON p.user_id = u.user_id
+        LEFT JOIN (
+            SELECT post_id, COUNT(*) as like_count
+            FROM post_likes
+            GROUP BY post_id
+        ) pl ON p.post_id = pl.post_id
+        LEFT JOIN (
+            SELECT post_id, COUNT(*) as dislike_count
+            FROM post_dislikes
+            GROUP BY post_id
+        ) pd ON p.post_id = pd.post_id
+        LEFT JOIN post_images_latest pi ON p.post_id = pi.post_id
         WHERE 
-            p.privacy_level = 'public' OR
-            (p.privacy_level = 'private' AND EXISTS (
-                SELECT 1 FROM followers WHERE follower_id = ? AND followed_id = p.user_id AND status = 'accepted'
-            )) OR
-            (p.privacy_level = 'almost_private' AND p.user_id = ?)
+            p.privacy_level = 'public'
+            OR (p.privacy_level = 'private' AND EXISTS (
+                SELECT 1 FROM post_privacy_users 
+                WHERE post_id = p.post_id AND allowed_user_id = ?
+            ))
+            OR (p.privacy_level = 'almost-private' AND EXISTS (
+                SELECT 1 FROM followers 
+                WHERE following_id = p.user_id AND user_id = ?
+            ))
+            OR p.user_id = ?  -- User can always see their own posts
         ORDER BY p.post_created_at DESC
     `
 
-    rows, err := db.Query(query, requesterID, requesterID)
+    rows, err := db.Query(query, requesterID, requesterID, requesterID)
     if err != nil {
         json.NewEncoder(w).Encode(map[string]interface{}{
             "success": false,
-            "error": "Error fetching posts",
+            "error": "Error fetching posts: " + err.Error(),
         })
         return
     }
@@ -167,36 +199,154 @@ func GetPosts(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     for rows.Next() {
         var p Post
         var u User
-        var privacyLevel string
-        if err := rows.Scan(&p.PostID, &p.UserID, &p.PostContent, &p.CreatedAt, &u.NickName, &privacyLevel, &p.LikeCount, &p.DislikeCount); err != nil {
+        var imagePath sql.NullString
+        if err := rows.Scan(
+            &p.PostID,
+            &p.UserID,
+            &p.PostContent,
+            &p.CreatedAt,
+            &p.PrivacyLevel,
+            &u.NickName,
+            &u.Avatar,
+            &p.LikeCount,
+            &p.DislikeCount,
+            &imagePath,
+        ); err != nil {
+            log.Printf("Error scanning post: %v", err)
             continue
         }
 
-        categories, err := GetCategoriesByPostID(p.PostID, db)
-        if err != nil {
-            categories = []Category{{CatName: "None"}}
-        }
-
-        categoryNames := make([]string, len(categories))
-        for i, cat := range categories {
-            categoryNames[i] = cat.CatName
-        }
-
-        posts = append(posts, map[string]interface{}{
-            "postId": p.PostID,
-            "userId": p.UserID,
-            "content": p.PostContent,
-            "createdAt": p.CreatedAt,
-            "username": u.NickName,
-            "categories": categoryNames,
-            "likeCount": p.LikeCount,
+        post := map[string]interface{}{
+            "postId":       p.PostID,
+            "userId":      p.UserID,
+            "content":     p.PostContent,
+            "createdAt":   p.CreatedAt,
+            "username":    u.NickName,
+            "avatar":      u.Avatar,
+            "likeCount":   p.LikeCount,
             "dislikeCount": p.DislikeCount,
-            "privacyLevel": privacyLevel,
-        })
+            "privacyLevel": p.PrivacyLevel,
+        }
+
+        if imagePath.Valid {
+            post["imagePath"] = imagePath.String
+        }
+
+        posts = append(posts, post)
+    }
+
+    if err = rows.Err(); err != nil {
+        log.Printf("Error iterating posts: %v", err)
     }
 
     json.NewEncoder(w).Encode(map[string]interface{}{
         "success": true,
         "posts": posts,
+    })
+}
+
+func HandlePostImageUpload(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+    w.Header().Set("Content-Type", "application/json")
+    
+    if r.Method != http.MethodPost {
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Method not allowed",
+        })
+        return
+    }
+
+    // Check session
+    _, err := GetSession(r, db)
+    if err != nil {
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Unauthorized",
+        })
+        return
+    }
+
+    // Parse multipart form
+    err = r.ParseMultipartForm(10 << 20) // 10 MB max
+    if err != nil {
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Failed to parse form",
+        })
+        return
+    }
+
+    // Get post ID
+    postIDStr := r.FormValue("postId")
+    if postIDStr == "" {
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Post ID is required",
+        })
+        return
+    }
+
+    // Get the file from form data
+    file, handler, err := r.FormFile("image")
+    if err != nil {
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Failed to get file",
+        })
+        return
+    }
+    defer file.Close()
+
+    // Create uploads directory if it doesn't exist
+    err = os.MkdirAll("uploads/posts", 0755)
+    if err != nil {
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Failed to create upload directory",
+        })
+        return
+    }
+
+    // Create unique filename
+    filename := fmt.Sprintf("%d_%s", time.Now().UnixNano(), handler.Filename)
+    filepath := fmt.Sprintf("uploads/posts/%s", filename)
+
+    // Create the file
+    dst, err := os.Create(filepath)
+    if err != nil {
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Failed to create file",
+        })
+        return
+    }
+    defer dst.Close()
+
+    // Copy the uploaded file to the created file on the filesystem
+    if _, err := io.Copy(dst, file); err != nil {
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Failed to save file",
+        })
+        return
+    }
+
+    // Save image info to database
+    _, err = db.Exec(`
+        INSERT INTO post_images (post_id, image_path, created_at)
+        VALUES (?, ?, ?)
+    `, postIDStr, filepath, time.Now())
+
+    if err != nil {
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Failed to save image info to database",
+        })
+        return
+    }
+
+    json.NewEncoder(w).Encode(map[string]interface{}{
+        "success": true,
+        "filepath": filepath,
     })
 }
