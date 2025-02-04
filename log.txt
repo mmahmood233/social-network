@@ -1,280 +1,69 @@
-2025/02/03 21:14:14 POST /api/register
-2025/02/03 21:14:14 Attempting to insert user: &{UserID:0 NickName:xx DateOfBirth:2001-11-11 Gender: FirstName:xx LastName:xx Email:xx@xx.xx Password:$2a$10$raZBMg6FJBD4.KfFYPHriOsKKbsPhavdn9ituCGdg7iJYLI8MowjC Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2025/02/03 21:14:14 Attempting to find user by email or username: xx@xx.xx
-2025/02/03 21:14:14 No user found with email or username: xx@xx.xx
-2025/02/03 21:14:14 Attempting to find user by email or username: xx
-2025/02/03 21:14:14 No user found with email or username: xx
-2025/02/03 21:14:14 New user registered with ID: 1
-2025/02/03 21:14:14 Creating session for user ID: 1
-2025/02/03 21:14:14 Starting session creation for user ID: 1
-2025/02/03 21:14:14 Generated session ID: JDJhJDEwJHhuR1BMcW1BRVJPL0c4TDJYRC5VaE83bzlpREplZWZaaHFRUmdSdG1ZYWk3QzU3MkY1cEcu
-2025/02/03 21:14:14 Set session cookie for user ID: 1 with session ID: JDJhJDEwJHhuR1BMcW1BRVJPL0c4TDJYRC5VaE83bzlpREplZWZaaHFRUmdSdG1ZYWk3QzU3MkY1cEcu
-2025/02/03 21:14:14 Inserting session with ID: JDJhJDEwJHhuR1BMcW1BRVJPL0c4TDJYRC5VaE83bzlpREplZWZaaHFRUmdSdG1ZYWk3QzU3MkY1cEcu, user ID: 1, expires at: 2025-02-04 21:14:14
-2025/02/03 21:14:14 Successfully created session with ID: JDJhJDEwJHhuR1BMcW1BRVJPL0c4TDJYRC5VaE83bzlpREplZWZaaHFRUmdSdG1ZYWk3QzU3MkY1cEcu
-2025/02/03 21:14:27 OPTIONS /api/login
-2025/02/03 21:14:27 POST /api/login
-2025/02/03 21:14:27 Login attempt for username: xx@xx.xx
-2025/02/03 21:14:27 Attempting to find user by email or username: xx@xx.xx
-2025/02/03 21:14:27 User found with ID: 1, Email: xx@xx.xx
-2025/02/03 21:14:27 User retrieved: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName:xx LastName:xx Email:xx@xx.xx Password:$2a$10$raZBMg6FJBD4.KfFYPHriOsKKbsPhavdn9ituCGdg7iJYLI8MowjC Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2025/02/03 21:14:27 Starting session creation for user ID: 1
-2025/02/03 21:14:27 Generated session ID: JDJhJDEwJGd3bi5idnFPaXgxdzVYNVVRaXl3R3VMaTBUamxJOU9ZMENMVEtkalZIY21HQy9uVkNKczNh
-2025/02/03 21:14:27 Set session cookie for user ID: 1 with session ID: JDJhJDEwJGd3bi5idnFPaXgxdzVYNVVRaXl3R3VMaTBUamxJOU9ZMENMVEtkalZIY21HQy9uVkNKczNh
-2025/02/03 21:14:27 Inserting session with ID: JDJhJDEwJGd3bi5idnFPaXgxdzVYNVVRaXl3R3VMaTBUamxJOU9ZMENMVEtkalZIY21HQy9uVkNKczNh, user ID: 1, expires at: 2025-02-04 21:14:27
-2025/02/03 21:14:32 GET /api/groups/invitations
-2025/02/03 21:14:32 GET /api/groups
-2025/02/03 21:14:32 GetGroups called with method: GET
-2025/02/03 21:14:32 GET /api/groups/invitations
-2025/02/03 21:14:32 Request headers: map[Accept:[application/json] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJGd3bi5idnFPaXgxdzVYNVVRaXl3R3VMaTBUamxJOU9ZMENMVEtkalZIY21HQy9uVkNKczNh] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Not A(Brand";v="8", "Chromium";v="132", "Google Chrome";v="132"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36]]
-2025/02/03 21:14:32 Request cookies: [session_id=JDJhJDEwJGd3bi5idnFPaXgxdzVYNVVRaXl3R3VMaTBUamxJOU9ZMENMVEtkalZIY21HQy9uVkNKczNh]
-2025/02/03 21:14:32 GET /api/user
-2025/02/03 21:14:32 Session found for user ID: 1
-2025/02/03 21:14:32 Total number of groups in database: 0
-2025/02/03 21:14:32 Session UserID: 1
-2025/02/03 21:14:32 Total groups found: 0
-2025/02/03 21:14:32 Groups to be sent: []
-2025/02/03 21:14:32 GET /api/user
-2025/02/03 21:14:32 GET /api/groups
-2025/02/03 21:14:32 GetGroups called with method: GET
-2025/02/03 21:14:32 Request headers: map[Accept:[application/json] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJGd3bi5idnFPaXgxdzVYNVVRaXl3R3VMaTBUamxJOU9ZMENMVEtkalZIY21HQy9uVkNKczNh] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Not A(Brand";v="8", "Chromium";v="132", "Google Chrome";v="132"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36]]
-2025/02/03 21:14:32 Request cookies: [session_id=JDJhJDEwJGd3bi5idnFPaXgxdzVYNVVRaXl3R3VMaTBUamxJOU9ZMENMVEtkalZIY21HQy9uVkNKczNh]
-2025/02/03 21:14:32 Session found for user ID: 1
-2025/02/03 21:14:32 Total number of groups in database: 0
-2025/02/03 21:14:32 Session UserID: 1
-2025/02/03 21:14:32 Total groups found: 0
-2025/02/03 21:14:32 Groups to be sent: []
-2025/02/03 21:14:38 OPTIONS /api/groups/create
-2025/02/03 21:14:38 POST /api/groups/create
-2025/02/03 21:14:38 CreateGroup called with method: POST
-2025/02/03 21:14:38 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Content-Length:[33] Content-Type:[application/json] Cookie:[session_id=JDJhJDEwJGd3bi5idnFPaXgxdzVYNVVRaXl3R3VMaTBUamxJOU9ZMENMVEtkalZIY21HQy9uVkNKczNh] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Not A(Brand";v="8", "Chromium";v="132", "Google Chrome";v="132"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36]]
-2025/02/03 21:14:38 Request cookies: [session_id=JDJhJDEwJGd3bi5idnFPaXgxdzVYNVVRaXl3R3VMaTBUamxJOU9ZMENMVEtkalZIY21HQy9uVkNKczNh]
-2025/02/03 21:14:38 Received group data: {Title:jj Description:kk Avatar:}
-2025/02/03 21:14:38 Session found for user ID: 1
-2025/02/03 21:14:38 Successfully created group with ID: 1
-2025/02/03 21:14:38 GET /api/groups
-2025/02/03 21:14:38 GetGroups called with method: GET
-2025/02/03 21:14:38 Request headers: map[Accept:[application/json] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJGd3bi5idnFPaXgxdzVYNVVRaXl3R3VMaTBUamxJOU9ZMENMVEtkalZIY21HQy9uVkNKczNh] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Not A(Brand";v="8", "Chromium";v="132", "Google Chrome";v="132"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36]]
-2025/02/03 21:14:38 Request cookies: [session_id=JDJhJDEwJGd3bi5idnFPaXgxdzVYNVVRaXl3R3VMaTBUamxJOU9ZMENMVEtkalZIY21HQy9uVkNKczNh]
-2025/02/03 21:14:38 Session found for user ID: 1
-2025/02/03 21:14:38 Total number of groups in database: 1
-2025/02/03 21:14:38 Adding group: map[avatar: createdAt:2025-02-03T18:14:38Z creatorId:1 description:kk id:1 isMember:true members:1 title:jj]
-2025/02/03 21:14:38 Session UserID: 1
-2025/02/03 21:14:38 Total groups found: 1
-2025/02/03 21:14:38 Groups to be sent: [map[avatar: createdAt:2025-02-03T18:14:38Z creatorId:1 description:kk id:1 isMember:true members:1 title:jj]]
-2025/02/03 21:14:50 GET /api/user
-2025/02/03 21:14:50 GET /api/user
-2025/02/03 21:14:50 WebSocket session validated for user: 1
-2025/02/03 21:14:50 GET /api/userlist
-2025/02/03 21:14:50 GET /api/userlist
-2025/02/03 21:14:59 WebSocket error: websocket: close 1005 (no status)
-2025/02/03 21:15:09 OPTIONS /api/login
-2025/02/03 21:15:09 POST /api/login
-2025/02/03 21:15:09 Login attempt for username: xx@xx.xx
-2025/02/03 21:15:09 Attempting to find user by email or username: xx@xx.xx
-2025/02/03 21:15:09 User found with ID: 1, Email: xx@xx.xx
-2025/02/03 21:15:09 User retrieved: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName:xx LastName:xx Email:xx@xx.xx Password:$2a$10$raZBMg6FJBD4.KfFYPHriOsKKbsPhavdn9ituCGdg7iJYLI8MowjC Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2025/02/03 21:15:09 Starting session creation for user ID: 1
-2025/02/03 21:15:09 Generated session ID: JDJhJDEwJERsRWdpMXppME52NWJFOEVHSEpGbXVScE9USXN3d08xOGRpYTQubzVyTmJkeHo1S3A2bEJt
-2025/02/03 21:15:09 Set session cookie for user ID: 1 with session ID: JDJhJDEwJERsRWdpMXppME52NWJFOEVHSEpGbXVScE9USXN3d08xOGRpYTQubzVyTmJkeHo1S3A2bEJt
-2025/02/03 21:15:09 Inserting session with ID: JDJhJDEwJERsRWdpMXppME52NWJFOEVHSEpGbXVScE9USXN3d08xOGRpYTQubzVyTmJkeHo1S3A2bEJt, user ID: 1, expires at: 2025-02-04 21:15:09
-2025/02/03 21:15:27 OPTIONS /api/login
-2025/02/03 21:15:27 POST /api/login
-2025/02/03 21:15:27 Login attempt for username: xx@xx.xx
-2025/02/03 21:15:27 Attempting to find user by email or username: xx@xx.xx
-2025/02/03 21:15:27 User found with ID: 1, Email: xx@xx.xx
-2025/02/03 21:15:27 User retrieved: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName:xx LastName:xx Email:xx@xx.xx Password:$2a$10$raZBMg6FJBD4.KfFYPHriOsKKbsPhavdn9ituCGdg7iJYLI8MowjC Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2025/02/03 21:15:27 Starting session creation for user ID: 1
-2025/02/03 21:15:27 Generated session ID: JDJhJDEwJEVpRmRILzZMU1NmMzFBVHlaMHNlUS5TQnRpemZiRzFVSS9HSm5JMHBJM3lXRTFWTDE3TXJh
-2025/02/03 21:15:27 Set session cookie for user ID: 1 with session ID: JDJhJDEwJEVpRmRILzZMU1NmMzFBVHlaMHNlUS5TQnRpemZiRzFVSS9HSm5JMHBJM3lXRTFWTDE3TXJh
-2025/02/03 21:15:27 Inserting session with ID: JDJhJDEwJEVpRmRILzZMU1NmMzFBVHlaMHNlUS5TQnRpemZiRzFVSS9HSm5JMHBJM3lXRTFWTDE3TXJh, user ID: 1, expires at: 2025-02-04 21:15:27
-2025/02/03 21:15:30 GET /api/groups/invitations
-2025/02/03 21:15:30 GET /api/groups
-2025/02/03 21:15:30 GetGroups called with method: GET
-2025/02/03 21:15:30 Request headers: map[Accept:[application/json] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJEVpRmRILzZMU1NmMzFBVHlaMHNlUS5TQnRpemZiRzFVSS9HSm5JMHBJM3lXRTFWTDE3TXJh] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Not A(Brand";v="8", "Chromium";v="132", "Google Chrome";v="132"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36]]
-2025/02/03 21:15:30 Request cookies: [session_id=JDJhJDEwJEVpRmRILzZMU1NmMzFBVHlaMHNlUS5TQnRpemZiRzFVSS9HSm5JMHBJM3lXRTFWTDE3TXJh]
-2025/02/03 21:15:30 GET /api/user
-2025/02/03 21:15:30 GET /api/groups/invitations
-2025/02/03 21:15:30 GET /api/user
-2025/02/03 21:15:30 Session found for user ID: 1
-2025/02/03 21:15:30 Total number of groups in database: 1
-2025/02/03 21:15:30 Adding group: map[avatar: createdAt:2025-02-03T18:14:38Z creatorId:1 description:kk id:1 isMember:true members:1 title:jj]
-2025/02/03 21:15:30 Session UserID: 1
-2025/02/03 21:15:30 Total groups found: 1
-2025/02/03 21:15:30 Groups to be sent: [map[avatar: createdAt:2025-02-03T18:14:38Z creatorId:1 description:kk id:1 isMember:true members:1 title:jj]]
-2025/02/03 21:15:30 GET /api/groups
-2025/02/03 21:15:30 GetGroups called with method: GET
-2025/02/03 21:15:30 Request headers: map[Accept:[application/json] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJEVpRmRILzZMU1NmMzFBVHlaMHNlUS5TQnRpemZiRzFVSS9HSm5JMHBJM3lXRTFWTDE3TXJh] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Not A(Brand";v="8", "Chromium";v="132", "Google Chrome";v="132"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36]]
-2025/02/03 21:15:30 Request cookies: [session_id=JDJhJDEwJEVpRmRILzZMU1NmMzFBVHlaMHNlUS5TQnRpemZiRzFVSS9HSm5JMHBJM3lXRTFWTDE3TXJh]
-2025/02/03 21:15:30 Session found for user ID: 1
-2025/02/03 21:15:30 Total number of groups in database: 1
-2025/02/03 21:15:30 Adding group: map[avatar: createdAt:2025-02-03T18:14:38Z creatorId:1 description:kk id:1 isMember:true members:1 title:jj]
-2025/02/03 21:15:30 Session UserID: 1
-2025/02/03 21:15:30 Total groups found: 1
-2025/02/03 21:15:30 Groups to be sent: [map[avatar: createdAt:2025-02-03T18:14:38Z creatorId:1 description:kk id:1 isMember:true members:1 title:jj]]
-2025/02/03 21:15:46 GET /api/user
-2025/02/03 21:15:46 GET /api/user
-2025/02/03 21:15:46 GET /api/userlist
-2025/02/03 21:15:46 WebSocket session validated for user: 1
-2025/02/03 21:15:46 GET /api/userlist
-2025/02/03 21:17:26 POST /api/register
-2025/02/03 21:17:26 Attempting to insert user: &{UserID:0 NickName:aa DateOfBirth:2001-11-11 Gender: FirstName:aa LastName:aa Email:aa@aa.aa Password:$2a$10$Vjl.NiFQK.9TFiE827YjIOAKuun7e8rYjZbtWlqVG6P/hxil/qXN6 Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2025/02/03 21:17:26 Attempting to find user by email or username: aa@aa.aa
-2025/02/03 21:17:26 No user found with email or username: aa@aa.aa
-2025/02/03 21:17:26 Attempting to find user by email or username: aa
-2025/02/03 21:17:26 No user found with email or username: aa
-2025/02/03 21:17:26 New user registered with ID: 2
-2025/02/03 21:17:26 Creating session for user ID: 2
-2025/02/03 21:17:26 Starting session creation for user ID: 2
-2025/02/03 21:17:26 Generated session ID: JDJhJDEwJGdrSWlPdlJGd0wuSnVSeFJ2aDFLTC5KdDU1QWd5NDRrNVg5aEhiQXVNZGRwV0xuRzl5eTUu
-2025/02/03 21:17:26 Set session cookie for user ID: 2 with session ID: JDJhJDEwJGdrSWlPdlJGd0wuSnVSeFJ2aDFLTC5KdDU1QWd5NDRrNVg5aEhiQXVNZGRwV0xuRzl5eTUu
-2025/02/03 21:17:26 Inserting session with ID: JDJhJDEwJGdrSWlPdlJGd0wuSnVSeFJ2aDFLTC5KdDU1QWd5NDRrNVg5aEhiQXVNZGRwV0xuRzl5eTUu, user ID: 2, expires at: 2025-02-04 21:17:26
-2025/02/03 21:17:26 Successfully created session with ID: JDJhJDEwJGdrSWlPdlJGd0wuSnVSeFJ2aDFLTC5KdDU1QWd5NDRrNVg5aEhiQXVNZGRwV0xuRzl5eTUu
-2025/02/03 21:17:33 OPTIONS /api/login
-2025/02/03 21:17:33 POST /api/login
-2025/02/03 21:17:33 Login attempt for username: aa@aa.aa
-2025/02/03 21:17:33 Attempting to find user by email or username: aa@aa.aa
-2025/02/03 21:17:33 User found with ID: 2, Email: aa@aa.aa
-2025/02/03 21:17:33 User retrieved: &{UserID:2 NickName:aa DateOfBirth: Gender: FirstName:aa LastName:aa Email:aa@aa.aa Password:$2a$10$Vjl.NiFQK.9TFiE827YjIOAKuun7e8rYjZbtWlqVG6P/hxil/qXN6 Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
-2025/02/03 21:17:33 Starting session creation for user ID: 2
-2025/02/03 21:17:33 Generated session ID: JDJhJDEwJFBpUHVWQS9ObFlEMkpzS1pTbzF4eS5HWGd6TXVoNVNoaHAzU3Z1YWsvdjU4YWM3Vi5TNFVp
-2025/02/03 21:17:33 Set session cookie for user ID: 2 with session ID: JDJhJDEwJFBpUHVWQS9ObFlEMkpzS1pTbzF4eS5HWGd6TXVoNVNoaHAzU3Z1YWsvdjU4YWM3Vi5TNFVp
-2025/02/03 21:17:33 Inserting session with ID: JDJhJDEwJFBpUHVWQS9ObFlEMkpzS1pTbzF4eS5HWGd6TXVoNVNoaHAzU3Z1YWsvdjU4YWM3Vi5TNFVp, user ID: 2, expires at: 2025-02-04 21:17:33
-2025/02/03 21:17:36 GET /api/user
-2025/02/03 21:17:36 GET /api/user
-2025/02/03 21:17:36 GET /api/userlist
-2025/02/03 21:17:36 GET /api/userlist
-2025/02/03 21:17:36 WebSocket session validated for user: 2
-2025/02/03 21:17:37 GET /api/messages
-2025/02/03 21:17:37 WebSocket error: websocket: close 1005 (no status)
-2025/02/03 21:17:37 GET /api/messages
-2025/02/03 21:17:37 WebSocket session validated for user: 2
-2025/02/03 21:17:45 GET /api/user
-2025/02/03 21:17:45 GET /api/userlist
-2025/02/03 21:17:45 WebSocket session validated for user: 1
-2025/02/03 21:17:46 GET /api/messages
-2025/02/03 21:17:46 WebSocket error: websocket: close 1005 (no status)
-2025/02/03 21:17:46 WebSocket session validated for user: 1
-2025/02/03 21:17:46 GET /api/messages
-2025/02/03 21:35:19 POST /api/register
-2025/02/03 21:35:19 Attempting to insert user: &{UserID:0 NickName:walaa DateOfBirth:2025-02-01 Gender: FirstName:walaa LastName:mohd Email:w@gmail.com Password:$2a$10$sJck5NHpkW4PZTusgXr9TuAKdNAL.HvjTj3XIu/J4cOtAMOI2r2CS Avatar: AboutMe:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii Status: LastMessageTimestamp: ProfileVisibility:}
-2025/02/03 21:35:19 Attempting to find user by email or username: w@gmail.com
-2025/02/03 21:35:19 No user found with email or username: w@gmail.com
-2025/02/03 21:35:19 Attempting to find user by email or username: walaa
-2025/02/03 21:35:19 No user found with email or username: walaa
-2025/02/03 21:35:19 New user registered with ID: 1
-2025/02/03 21:35:19 Creating session for user ID: 1
-2025/02/03 21:35:19 Starting session creation for user ID: 1
-2025/02/03 21:35:19 Generated session ID: JDJhJDEwJHpMcDYuMks4dXMvajFQZGg1L295LmVMaGxvMm42ZHBLcC9uRkF2OGpvZEFKU0Z1LjdrSjdL
-2025/02/03 21:35:19 Set session cookie for user ID: 1 with session ID: JDJhJDEwJHpMcDYuMks4dXMvajFQZGg1L295LmVMaGxvMm42ZHBLcC9uRkF2OGpvZEFKU0Z1LjdrSjdL
-2025/02/03 21:35:19 Inserting session with ID: JDJhJDEwJHpMcDYuMks4dXMvajFQZGg1L295LmVMaGxvMm42ZHBLcC9uRkF2OGpvZEFKU0Z1LjdrSjdL, user ID: 1, expires at: 2025-02-04 21:35:19
-2025/02/03 21:35:19 Successfully created session with ID: JDJhJDEwJHpMcDYuMks4dXMvajFQZGg1L295LmVMaGxvMm42ZHBLcC9uRkF2OGpvZEFKU0Z1LjdrSjdL
-2025/02/03 21:35:31 OPTIONS /api/login
-2025/02/03 21:35:31 POST /api/login
-2025/02/03 21:35:31 Login attempt for username: w@gmail.com
-2025/02/03 21:35:31 Attempting to find user by email or username: w@gmail.com
-2025/02/03 21:35:31 User found with ID: 1, Email: w@gmail.com
-2025/02/03 21:35:31 User retrieved: &{UserID:1 NickName:walaa DateOfBirth: Gender: FirstName:walaa LastName:mohd Email:w@gmail.com Password:$2a$10$sJck5NHpkW4PZTusgXr9TuAKdNAL.HvjTj3XIu/J4cOtAMOI2r2CS Avatar: AboutMe:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii Status: LastMessageTimestamp: ProfileVisibility:}
-2025/02/03 21:35:31 Starting session creation for user ID: 1
-2025/02/03 21:35:31 Generated session ID: JDJhJDEwJG5SMGsuZktsQjl5VzhQdC8uYVdKZmU5WUlITHRuemM1WXRHLmM2N2ZkUG4ybzBwV1JVa2hL
-2025/02/03 21:35:31 Set session cookie for user ID: 1 with session ID: JDJhJDEwJG5SMGsuZktsQjl5VzhQdC8uYVdKZmU5WUlITHRuemM1WXRHLmM2N2ZkUG4ybzBwV1JVa2hL
-2025/02/03 21:35:31 Inserting session with ID: JDJhJDEwJG5SMGsuZktsQjl5VzhQdC8uYVdKZmU5WUlITHRuemM1WXRHLmM2N2ZkUG4ybzBwV1JVa2hL, user ID: 1, expires at: 2025-02-04 21:35:31
-2025/02/03 21:35:35 GET /api/session
-2025/02/03 21:35:35 GET /api/session
-2025/02/03 21:35:35 GET /api/user/profile
-2025/02/03 21:35:35 Received profile request - userID: 1, requesterID: 1
-2025/02/03 21:35:35 Executing query: 
+2025/02/04 21:20:23 GET /api/session
+2025/02/04 21:20:23 GET /api/session
+2025/02/04 21:20:23 GET /api/user/profile
+2025/02/04 21:20:23 Received profile request - userID: 2, requesterID: 2
+2025/02/04 21:20:23 Executing query: 
 		SELECT user_id, nickname as username, firstname, lastname,
 		COALESCE(avatar, '/profile/avatar.png') as avatar,
 		COALESCE(about_me, '') as bio,
 		COALESCE(profile_visibility, 'public') as profile_visibility
-		FROM users WHERE user_id = ? with userID: 1
-2025/02/03 21:35:35 Retrieved profile for user 1: {UserID:1 Username:walaa FirstName:walaa LastName:mohd Avatar: Bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii ProfileVisibility:}
-2025/02/03 21:35:35 Returning full profile for user 1
-2025/02/03 21:35:35 Sending response: map[profile:map[avatar: bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii firstName:walaa followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:1 username:walaa] success:true]
-2025/02/03 21:35:35 GET /api/user/profile
-2025/02/03 21:35:35 Received profile request - userID: 1, requesterID: 1
-2025/02/03 21:35:35 Executing query: 
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/04 21:20:23 Retrieved profile for user 2: {UserID:2 Username:aa FirstName:aa LastName:aa Avatar: Bio: ProfileVisibility:}
+2025/02/04 21:20:23 Returning full profile for user 2
+2025/02/04 21:20:23 Sending response: map[profile:map[avatar: bio: firstName:aa followersCount:0 followingCount:0 isCurrentUser:true lastName:aa profileVisibility: userID:2 username:aa] success:true]
+2025/02/04 21:20:23 GET /api/user/profile
+2025/02/04 21:20:23 Received profile request - userID: 2, requesterID: 2
+2025/02/04 21:20:23 Executing query: 
 		SELECT user_id, nickname as username, firstname, lastname,
 		COALESCE(avatar, '/profile/avatar.png') as avatar,
 		COALESCE(about_me, '') as bio,
 		COALESCE(profile_visibility, 'public') as profile_visibility
-		FROM users WHERE user_id = ? with userID: 1
-2025/02/03 21:35:35 Retrieved profile for user 1: {UserID:1 Username:walaa FirstName:walaa LastName:mohd Avatar: Bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii ProfileVisibility:}
-2025/02/03 21:35:35 Returning full profile for user 1
-2025/02/03 21:35:35 Sending response: map[profile:map[avatar: bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii firstName:walaa followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:1 username:walaa] success:true]
-2025/02/03 21:35:51 GET /api/user
-2025/02/03 21:35:51 GET /api/user
-2025/02/03 21:35:51 GET /api/userlist
-2025/02/03 21:35:51 GET /api/userlist
-2025/02/03 21:35:51 WebSocket session validated for user: 1
-2025/02/03 21:36:23 WebSocket error: websocket: close 1005 (no status)
-2025/02/03 21:36:27 GET /api/groups/invitations
-2025/02/03 21:36:27 GET /api/groups
-2025/02/03 21:36:27 GetGroups called with method: GET
-2025/02/03 21:36:27 GET /api/user
-2025/02/03 21:36:27 Request headers: map[Accept:[application/json] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-GB,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJG5SMGsuZktsQjl5VzhQdC8uYVdKZmU5WUlITHRuemM1WXRHLmM2N2ZkUG4ybzBwV1JVa2hL] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
-2025/02/03 21:36:27 Request cookies: [session_id=JDJhJDEwJG5SMGsuZktsQjl5VzhQdC8uYVdKZmU5WUlITHRuemM1WXRHLmM2N2ZkUG4ybzBwV1JVa2hL]
-2025/02/03 21:36:27 Session found for user ID: 1
-2025/02/03 21:36:27 Total number of groups in database: 0
-2025/02/03 21:36:27 Session UserID: 1
-2025/02/03 21:36:27 Total groups found: 0
-2025/02/03 21:36:27 Groups to be sent: []
-2025/02/03 21:36:27 GET /api/groups/invitations
-2025/02/03 21:36:27 GET /api/user
-2025/02/03 21:36:27 GET /api/groups
-2025/02/03 21:36:27 GetGroups called with method: GET
-2025/02/03 21:36:27 Request headers: map[Accept:[application/json] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-GB,en;q=0.9] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJG5SMGsuZktsQjl5VzhQdC8uYVdKZmU5WUlITHRuemM1WXRHLmM2N2ZkUG4ybzBwV1JVa2hL] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Ch-Ua:["Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"] Sec-Ch-Ua-Mobile:[?0] Sec-Ch-Ua-Platform:["Windows"] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36]]
-2025/02/03 21:36:27 Request cookies: [session_id=JDJhJDEwJG5SMGsuZktsQjl5VzhQdC8uYVdKZmU5WUlITHRuemM1WXRHLmM2N2ZkUG4ybzBwV1JVa2hL]
-2025/02/03 21:36:27 Session found for user ID: 1
-2025/02/03 21:36:27 Total number of groups in database: 0
-2025/02/03 21:36:27 Session UserID: 1
-2025/02/03 21:36:27 Total groups found: 0
-2025/02/03 21:36:27 Groups to be sent: []
-2025/02/03 21:36:31 GET /api/session
-2025/02/03 21:36:31 GET /api/session
-2025/02/03 21:36:31 GET /api/user/profile
-2025/02/03 21:36:31 Received profile request - userID: 1, requesterID: 1
-2025/02/03 21:36:31 Executing query: 
-		SELECT user_id, nickname as username, firstname, lastname,
-		COALESCE(avatar, '/profile/avatar.png') as avatar,
-		COALESCE(about_me, '') as bio,
-		COALESCE(profile_visibility, 'public') as profile_visibility
-		FROM users WHERE user_id = ? with userID: 1
-2025/02/03 21:36:31 Retrieved profile for user 1: {UserID:1 Username:walaa FirstName:walaa LastName:mohd Avatar: Bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii ProfileVisibility:}
-2025/02/03 21:36:31 Returning full profile for user 1
-2025/02/03 21:36:31 Sending response: map[profile:map[avatar: bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii firstName:walaa followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:1 username:walaa] success:true]
-2025/02/03 21:36:31 GET /api/user/profile
-2025/02/03 21:36:31 Received profile request - userID: 1, requesterID: 1
-2025/02/03 21:36:31 Executing query: 
-		SELECT user_id, nickname as username, firstname, lastname,
-		COALESCE(avatar, '/profile/avatar.png') as avatar,
-		COALESCE(about_me, '') as bio,
-		COALESCE(profile_visibility, 'public') as profile_visibility
-		FROM users WHERE user_id = ? with userID: 1
-2025/02/03 21:36:31 Retrieved profile for user 1: {UserID:1 Username:walaa FirstName:walaa LastName:mohd Avatar: Bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii ProfileVisibility:}
-2025/02/03 21:36:31 Returning full profile for user 1
-2025/02/03 21:36:31 Sending response: map[profile:map[avatar: bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii firstName:walaa followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:1 username:walaa] success:true]
-2025/02/03 21:37:04 GET /api/session
-2025/02/03 21:37:04 GET /api/user/profile
-2025/02/03 21:37:04 Received profile request - userID: 1, requesterID: 1
-2025/02/03 21:37:04 Executing query: 
-		SELECT user_id, nickname as username, firstname, lastname,
-		COALESCE(avatar, '/profile/avatar.png') as avatar,
-		COALESCE(about_me, '') as bio,
-		COALESCE(profile_visibility, 'public') as profile_visibility
-		FROM users WHERE user_id = ? with userID: 1
-2025/02/03 21:37:04 Retrieved profile for user 1: {UserID:1 Username:walaa FirstName:walaa LastName:mohd Avatar: Bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii ProfileVisibility:}
-2025/02/03 21:37:04 Returning full profile for user 1
-2025/02/03 21:37:04 Sending response: map[profile:map[avatar: bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii firstName:walaa followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:1 username:walaa] success:true]
-2025/02/03 21:38:44 GET /api/session
-2025/02/03 21:38:44 GET /api/user/profile
-2025/02/03 21:38:44 Received profile request - userID: 1, requesterID: 1
-2025/02/03 21:38:44 Executing query: 
-		SELECT user_id, nickname as username, firstname, lastname,
-		COALESCE(avatar, '/profile/avatar.png') as avatar,
-		COALESCE(about_me, '') as bio,
-		COALESCE(profile_visibility, 'public') as profile_visibility
-		FROM users WHERE user_id = ? with userID: 1
-2025/02/03 21:38:44 Retrieved profile for user 1: {UserID:1 Username:walaa FirstName:walaa LastName:mohd Avatar: Bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii ProfileVisibility:}
-2025/02/03 21:38:44 Returning full profile for user 1
-2025/02/03 21:38:44 Sending response: map[profile:map[avatar: bio:hiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii firstName:walaa followersCount:0 followingCount:0 isCurrentUser:true lastName:mohd profileVisibility: userID:1 username:walaa] success:true]
+		FROM users WHERE user_id = ? with userID: 2
+2025/02/04 21:20:23 Retrieved profile for user 2: {UserID:2 Username:aa FirstName:aa LastName:aa Avatar: Bio: ProfileVisibility:}
+2025/02/04 21:20:23 Returning full profile for user 2
+2025/02/04 21:20:23 Sending response: map[profile:map[avatar: bio: firstName:aa followersCount:0 followingCount:0 isCurrentUser:true lastName:aa profileVisibility: userID:2 username:aa] success:true]
+2025/02/04 21:20:27 OPTIONS /api/login
+2025/02/04 21:20:27 POST /api/login
+2025/02/04 21:20:27 Login attempt for username: aa@aa.aa
+2025/02/04 21:20:27 Attempting to find user by email or username: aa@aa.aa
+2025/02/04 21:20:27 User found with ID: 2, Email: aa@aa.aa
+2025/02/04 21:20:27 User retrieved: &{UserID:2 NickName:aa DateOfBirth: Gender: FirstName:aa LastName:aa Email:aa@aa.aa Password:$2a$10$8m..0MLHOz3ZyAO/BD1LMez34UcIImccN0Ok.VCw5OfSuM7STYwOC Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/02/04 21:20:27 Starting session creation for user ID: 2
+2025/02/04 21:20:27 Generated session ID: JDJhJDEwJEZpTE40TkNNY20uOEZNczkvcUwuNmU1cTF1STh4ZUpCTldjUUVsdml2VW43Z0VjZ003NVZD
+2025/02/04 21:20:27 Set session cookie for user ID: 2 with session ID: JDJhJDEwJEZpTE40TkNNY20uOEZNczkvcUwuNmU1cTF1STh4ZUpCTldjUUVsdml2VW43Z0VjZ003NVZD
+2025/02/04 21:20:27 Inserting session with ID: JDJhJDEwJEZpTE40TkNNY20uOEZNczkvcUwuNmU1cTF1STh4ZUpCTldjUUVsdml2VW43Z0VjZ003NVZD, user ID: 2, expires at: 2025-02-05 21:20:27
+2025/02/04 21:20:29 GET /api/user
+2025/02/04 21:20:29 GET /api/user
+2025/02/04 21:20:29 GET /api/userlist
+2025/02/04 21:20:29 GET /api/userlist
+2025/02/04 21:20:29 WebSocket session validated for user: 2
+2025/02/04 21:20:35 GET /api/user
+2025/02/04 21:20:35 GET /api/user
+2025/02/04 21:20:35 GET /api/userlist
+2025/02/04 21:20:35 GET /api/userlist
+2025/02/04 21:20:35 WebSocket session validated for user: 1
+2025/02/04 21:20:41 GET /api/user
+2025/02/04 21:20:41 GET /api/user
+2025/02/04 21:20:41 GET /api/userlist
+2025/02/04 21:20:41 GET /api/userlist
+2025/02/04 21:20:41 WebSocket session validated for user: 2
+2025/02/04 21:20:43 GET /api/user
+2025/02/04 21:20:43 GET /api/user
+2025/02/04 21:20:43 GET /api/userlist
+2025/02/04 21:20:43 GET /api/userlist
+2025/02/04 21:20:43 WebSocket session validated for user: 1
+2025/02/04 21:21:10 OPTIONS /api/login
+2025/02/04 21:21:10 POST /api/login
+2025/02/04 21:21:10 Login attempt for username: xx@xx.xx
+2025/02/04 21:21:10 Attempting to find user by email or username: xx@xx.xx
+2025/02/04 21:21:10 User found with ID: 1, Email: xx@xx.xx
+2025/02/04 21:21:10 User retrieved: &{UserID:1 NickName:xx DateOfBirth: Gender: FirstName:xx LastName:xx Email:xx@xx.xx Password:$2a$10$i/7Z8piRpUHF5IvVX6CJ8enSEkZ2bnsnofD.yizRigL2zQ6Hhj0H. Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:}
+2025/02/04 21:21:10 Starting session creation for user ID: 1
+2025/02/04 21:21:10 Generated session ID: JDJhJDEwJHltTHlpUTF0ZFpwTFZXR1JkNHQ1Wk83b21SZURqYmVLZXpXMGdpWHRtRURkN2xQbkI2Y0l1
+2025/02/04 21:21:10 Set session cookie for user ID: 1 with session ID: JDJhJDEwJHltTHlpUTF0ZFpwTFZXR1JkNHQ1Wk83b21SZURqYmVLZXpXMGdpWHRtRURkN2xQbkI2Y0l1
+2025/02/04 21:21:10 Inserting session with ID: JDJhJDEwJHltTHlpUTF0ZFpwTFZXR1JkNHQ1Wk83b21SZURqYmVLZXpXMGdpWHRtRURkN2xQbkI2Y0l1, user ID: 1, expires at: 2025-02-05 21:21:10
+2025/02/04 21:21:17 GET /api/user
+2025/02/04 21:21:17 GET /api/user
+2025/02/04 21:21:17 GET /api/userlist
+2025/02/04 21:21:17 GET /api/userlist
+2025/02/04 21:21:17 WebSocket session validated for user: 1

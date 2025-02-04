@@ -113,6 +113,31 @@ export default function ChatPage() {
           setError(data.content);
           return;
         }
+
+        if (data.type === 'status') {
+          // Update user status in the users list
+          setUsers(prevUsers => prevUsers.map(user => {
+            if (user.userId === parseInt(data.content.userID)) {
+              return { ...user, status: data.content.status };
+            }
+            return user;
+          }));
+          return;
+        }
+
+        if (data.type === 'userList') {
+          // Update online users when receiving the initial list
+          setUsers(prevUsers => {
+            return prevUsers.map(user => {
+              const onlineUser = data.content.find((u: any) => parseInt(u.userID) === user.userId);
+              return {
+                ...user,
+                status: onlineUser ? 'online' : 'offline'
+              };
+            });
+          });
+          return;
+        }
         
         if (data.type === 'chat' && selectedUser) {
           console.log('Chat message received. Current user:', currentUserId, 'Selected user:', selectedUser.userId);
