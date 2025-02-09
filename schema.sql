@@ -23,6 +23,14 @@ CREATE TABLE IF NOT EXISTS posts (
     FOREIGN KEY (user_id) REFERENCES users(user_id)
 );
 
+CREATE TABLE IF NOT EXISTS post_images (
+    image_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    post_id INTEGER NOT NULL,
+    image_path TEXT NOT NULL,
+    created_at DATETIME DEFAULT (DATETIME('now')),
+    FOREIGN KEY (post_id) REFERENCES posts(post_id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS comments (
     comment_id INTEGER PRIMARY KEY AUTOINCREMENT,
     post_id INTEGER NOT NULL,
@@ -130,6 +138,10 @@ CREATE TABLE IF NOT EXISTS user_last_messages (
     FOREIGN KEY (other_user_id) REFERENCES users(user_id)
 );
 
+-- Drop the duplicate followers table if it exists
+DROP TABLE IF EXISTS followers;
+
+-- Create the followers table with the correct schema
 CREATE TABLE IF NOT EXISTS followers (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     follower_id INTEGER NOT NULL,
@@ -236,14 +248,6 @@ CREATE TABLE IF NOT EXISTS group_invitations (
 --     FOREIGN KEY (user_id) REFERENCES users(user_id)
 -- );
 
-CREATE TABLE IF NOT EXISTS post_images (
-    image_id INTEGER PRIMARY KEY AUTOINCREMENT,
-    post_id INTEGER NOT NULL,
-    image_path TEXT NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (post_id) REFERENCES posts(post_id) ON DELETE CASCADE
-);
-
 CREATE TABLE IF NOT EXISTS post_privacy_users (
     privacy_id INTEGER PRIMARY KEY AUTOINCREMENT,
     post_id INTEGER NOT NULL,
@@ -252,14 +256,4 @@ CREATE TABLE IF NOT EXISTS post_privacy_users (
     FOREIGN KEY (post_id) REFERENCES posts(post_id) ON DELETE CASCADE,
     FOREIGN KEY (allowed_user_id) REFERENCES users(user_id),
     UNIQUE(post_id, allowed_user_id)
-);
-
-CREATE TABLE IF NOT EXISTS followers (
-    follower_id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER NOT NULL,
-    following_id INTEGER NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (user_id) REFERENCES users(user_id),
-    FOREIGN KEY (following_id) REFERENCES users(user_id),
-    UNIQUE(user_id, following_id)
 );
