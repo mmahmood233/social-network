@@ -35,13 +35,12 @@ CREATE TABLE IF NOT EXISTS comments (
     comment_id INTEGER PRIMARY KEY AUTOINCREMENT,
     post_id INTEGER NOT NULL,
     user_id INTEGER NOT NULL,
-    comment_content TEXT NOT NULL,
-    comment_created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (post_id) REFERENCES posts(post_id),
+    content TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (post_id) REFERENCES posts(post_id) ON DELETE CASCADE,
     FOREIGN KEY (user_id) REFERENCES users(user_id)
 );
 
--- schema.sql
 CREATE TABLE IF NOT EXISTS post_likes (
     post_like_id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL,
@@ -83,7 +82,6 @@ CREATE TABLE IF NOT EXISTS categories (
     cat_name TEXT NOT NULL UNIQUE
 );
 
-
 CREATE TABLE IF NOT EXISTS sessions (
     session_id TEXT PRIMARY KEY,
     user_id INTEGER NOT NULL,
@@ -122,13 +120,6 @@ CREATE TABLE IF NOT EXISTS notifications (
     FOREIGN KEY (sender_id) REFERENCES users(user_id)
 );
 
--- CREATE TABLE chat_logs (
---     user_id INT,
---     other_user_id INT,
---     last_interaction DATETIME,
---     PRIMARY KEY (user_id, other_user_id)
--- );
-
 CREATE TABLE IF NOT EXISTS user_last_messages (
     user_id INTEGER,
     other_user_id INTEGER,
@@ -138,10 +129,8 @@ CREATE TABLE IF NOT EXISTS user_last_messages (
     FOREIGN KEY (other_user_id) REFERENCES users(user_id)
 );
 
--- Drop the duplicate followers table if it exists
 DROP TABLE IF EXISTS followers;
 
--- Create the followers table with the correct schema
 CREATE TABLE IF NOT EXISTS followers (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     follower_id INTEGER NOT NULL,
@@ -238,15 +227,6 @@ CREATE TABLE IF NOT EXISTS group_invitations (
     FOREIGN KEY (inviter_id) REFERENCES users(user_id),
     FOREIGN KEY (invitee_id) REFERENCES users(user_id)
 );
-
--- CREATE TABLE IF NOT EXISTS group_members (
---     group_id INTEGER NOT NULL,
---     user_id INTEGER NOT NULL,
---     joined_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
---     PRIMARY KEY (group_id, user_id),
---     FOREIGN KEY (group_id) REFERENCES groups(group_id),
---     FOREIGN KEY (user_id) REFERENCES users(user_id)
--- );
 
 CREATE TABLE IF NOT EXISTS post_privacy_users (
     privacy_id INTEGER PRIMARY KEY AUTOINCREMENT,
