@@ -374,3 +374,194 @@ func HandlePostImageUpload(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		"filepath": relativePath,
 	})
 }
+
+func HandleLikePost(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+	w.Header().Set("Content-Type", "application/json")
+
+	if r.Method != http.MethodPost {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error": "Method not allowed",
+		})
+		return
+	}
+
+	// Get user from session
+	session, err := GetSession(r, db)
+	if err != nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error": "Unauthorized",
+		})
+		return
+	}
+
+	var data struct {
+		PostID string `json:"postId"`
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&data); err != nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error": "Invalid request body",
+		})
+		return
+	}
+
+	// Check if user already liked the post
+	var exists bool
+	err = db.QueryRow(`
+        SELECT EXISTS(
+            SELECT 1 FROM post_likes 
+            WHERE post_id = ? AND user_id = ?
+        )
+    `, data.PostID, session.UserID).Scan(&exists)
+
+	if err != nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error": "Database error",
+		})
+		return
+	}
+
+	if exists {
+		// Unlike the post
+		_, err = db.Exec(`
+            DELETE FROM post_likes 
+            WHERE post_id = ? AND user_id = ?
+        `, data.PostID, session.UserID)
+	} else {
+		// Like the post
+		_, err = db.Exec(`
+            INSERT INTO post_likes (post_id, user_id)
+            VALUES (?, ?)
+        `, data.PostID, session.UserID)
+	}
+
+	if err != nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error": "Failed to update like status",
+		})
+		return
+	}
+
+	// Get updated like count
+	var likeCount int
+	err = db.QueryRow(`
+        SELECT COUNT(*) FROM post_likes WHERE post_id = ?
+    `, data.PostID).Scan(&likeCount)
+
+	if err != nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error": "Failed to get like count",
+		})
+		return
+	}
+
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+		"liked": !exists,
+		"likeCount": likeCount,
+	})
+}
+
+func HandleAddComment(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+	w.Header().Set("Content-Type", "application/json")
+
+	if r.Method != http.MethodPost {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error": "Method not allowed",
+		})
+		return
+	}
+
+	// Get user from session
+	session, err := GetSession(r, db)
+	if err != nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error": "Unauthorized",
+		})
+		return
+	}
+
+	var data struct {
+		PostID  string `json:"postId"`
+		Content string `json:"content"`
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&data); err != nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error": "Invalid request body",
+		})
+		return
+	}
+
+	// Validate content
+	if strings.TrimSpace(data.Content) == "" {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error": "Comment content cannot be empty",
+		})
+		return
+	}
+
+	// Insert comment
+	result, err := db.Exec(`
+        INSERT INTO comments (post_id, user_id, content)
+        VALUES (?, ?, ?)
+    `, data.PostID, session.UserID, data.Content)
+
+	if err != nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error": "Failed to add comment",
+		})
+		return
+	}
+
+	commentID, _ := result.LastInsertId()
+
+	// Get comment details with user info
+	var comment struct {
+		CommentID int       `json:"commentId"`
+		UserID    int       `json:"userId"`
+		Content   string    `json:"content"`
+		CreatedAt time.Time `json:"createdAt"`
+		Username  string    `json:"username"`
+		Avatar    string    `json:"avatar"`
+	}
+
+	err = db.QueryRow(`
+        SELECT c.comment_id, c.user_id, c.content, c.created_at,
+               u.nickname, u.avatar
+        FROM comments c
+        JOIN users u ON c.user_id = u.user_id
+        WHERE c.comment_id = ?
+    `, commentID).Scan(
+		&comment.CommentID,
+		&comment.UserID,
+		&comment.Content,
+		&comment.CreatedAt,
+		&comment.Username,
+		&comment.Avatar,
+	)
+
+	if err != nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error": "Failed to get comment details",
+		})
+		return
+	}
+
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+		"comment": comment,
+	})
+}
