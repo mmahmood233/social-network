@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import axios from 'axios'
+import CreatePostModal from './components/CreatePostModal'
+import { toast } from 'react-hot-toast'
 
 const BASE_URL = 'http://localhost:8080'
 
@@ -12,13 +14,8 @@ export default function Home() {
   const [selectedSection, setSelectedSection] = useState('My feed')
   const [currentUserId, setCurrentUserId] = useState<number | null>(null)
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
-  const [postContent, setPostContent] = useState('')
-  const [postType, setPostType] = useState<'post' | 'message'>('post')
-  const [selectedImage, setSelectedImage] = useState<File | null>(null)
-  const [imagePreview, setImagePreview] = useState<string | null>(null)
-  const [privacy, setPrivacy] = useState<'public' | 'almost-private' | 'private'>('public')
-  const [selectedFollowers, setSelectedFollowers] = useState<number[]>([])
   const [posts, setPosts] = useState<any[]>([])
+  const [isLoading, setIsLoading] = useState(true)
   const router = useRouter()
 
   const fetchUsers = async () => {
@@ -31,44 +28,105 @@ export default function Home() {
       }
     } catch (err) {
       console.error('Error fetching users:', err);
+      toast.error('Failed to fetch users');
     }
   };
 
   const fetchPosts = async () => {
+    if (!currentUserId) {
+      console.log('No currentUserId available, skipping post fetch');
+      return;
+    }
+
     try {
-      const response = await axios.get(`${BASE_URL}/api/posts?requesterId=${currentUserId}`, {
+      console.log('Fetching posts for user:', currentUserId);
+      const response = await axios.get(`${BASE_URL}/api/posts`, {
+        params: { requesterId: currentUserId },
         withCredentials: true
       });
+      
+      console.log('Posts API Response:', response.data);
+      
       if (response.data.success) {
-        setPosts(response.data.posts);
+        if (Array.isArray(response.data.posts)) {
+          console.log('Setting posts:', response.data.posts);
+          setPosts(response.data.posts.map(post => ({ ...post, showComments: false })));
+        } else {
+          console.error('Posts data is not an array:', response.data.posts);
+          setPosts([]);
+        }
+      } else {
+        console.error('Failed to fetch posts:', response.data.error);
+        toast.error(response.data.error || 'Failed to fetch posts');
+        setPosts([]);
+      }
+    } catch (err: any) {
+      console.error('Error fetching posts:', err.response || err);
+      toast.error(err.response?.data?.error || 'Failed to fetch posts');
+      setPosts([]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const fetchComments = async (postId: string) => {
+    try {
+      const response = await axios.get(`${BASE_URL}/api/comments`, {
+        params: { postId },
+        withCredentials: true
+      });
+
+      if (response.data.success) {
+        setPosts(posts.map(p => 
+          p.postId === postId
+            ? { 
+                ...p, 
+                comments: response.data.comments,
+                commentCount: response.data.comments.length 
+              }
+            : p
+        ));
       }
     } catch (err) {
-      console.error('Error fetching posts:', err);
+      console.error('Error fetching comments:', err);
+      toast.error('Failed to load comments');
     }
   };
 
   useEffect(() => {
     const checkAuth = async () => {
       try {
+        console.log('Checking authentication...');
         const response = await axios.get<{userId: number}>(`${BASE_URL}/api/user`, {
           withCredentials: true
         });
         
         if (response.data && response.data.userId) {
+          console.log('User authenticated with ID:', response.data.userId);
           setCurrentUserId(response.data.userId);
-          fetchUsers();
-          fetchPosts();
         } else {
+          console.log('No user ID found, redirecting to login');
           router.push('/login');
+          return;
         }
       } catch (err) {
         console.error('Authentication error:', err);
         router.push('/login');
+        return;
       }
     };
 
     checkAuth();
   }, [router]);
+
+  // Separate useEffect for fetching data after authentication
+  useEffect(() => {
+    if (currentUserId) {
+      console.log('Current user ID changed, fetching data...');
+      fetchUsers();
+      fetchPosts();
+    }
+  }, [currentUserId]);
 
   const handleLogout = async () => {
     try {
@@ -76,29 +134,17 @@ export default function Home() {
       router.push('/login');
     } catch (err) {
       console.error('Logout error:', err);
+      toast.error('Failed to logout');
     }
   };
 
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setSelectedImage(file);
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setImagePreview(reader.result as string);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
-  const resetForm = () => {
-    setPostContent('');
-    setSelectedImage(null);
-    setImagePreview(null);
-    setPrivacy('public');
-    setSelectedFollowers([]);
-    setIsCreateModalOpen(false);
-  };
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gray-100 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-orange-500"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gray-100 flex">
@@ -153,8 +199,325 @@ export default function Home() {
             <div className="flex">
               {/* Feed Content */}
               <div className="flex-grow">
-                <div className="bg-white rounded-lg p-6 shadow-sm">
-                  <p className="text-gray-600">Your feed content will appear here</p>
+                {/* Posts Feed */}
+                <div className="space-y-6">
+                  {posts.length === 0 ? (
+                    <div className="bg-white rounded-lg p-6 shadow-sm text-center">
+                      <p className="text-gray-600">No posts yet. Create your first post!</p>
+                    </div>
+                  ) : (
+                    posts.map((post) => (
+                      <div key={post.postId} className="bg-white rounded-lg shadow p-6">
+                        <div className="flex items-center space-x-3 mb-4">
+                          <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center">
+                            {post.avatar ? (
+                              <img
+                                src={`${BASE_URL}/${post.avatar}`}
+                                alt={post.username}
+                                className="w-10 h-10 rounded-full object-cover"
+                              />
+                            ) : (
+                              <span className="text-xl">
+                                {post.username.charAt(0).toUpperCase()}
+                              </span>
+                            )}
+                          </div>
+                          <div>
+                            <h3 className="font-semibold">{post.username}</h3>
+                            <p className="text-sm text-gray-500">
+                              {new Date(post.createdAt).toLocaleString()}
+                            </p>
+                          </div>
+                          {post.privacyLevel !== 'public' && (
+                            <span className="ml-2 text-sm text-gray-500">
+                              {post.privacyLevel === 'private' ? '🔒' : '👥'}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-gray-800 mb-4">{post.content}</p>
+                        {post.imagePath && (
+                          <div className="mb-4">
+                            <img
+                              src={`${BASE_URL}/${post.imagePath}`}
+                              alt="Post image"
+                              className="rounded-lg max-h-96 w-auto"
+                              onError={(e) => {
+                                console.error('Error loading image:', post.imagePath);
+                                e.currentTarget.style.display = 'none';
+                              }}
+                            />
+                          </div>
+                        )}
+                        <div className="flex flex-col space-y-4">
+                          <div className="flex items-center space-x-4 text-gray-500">
+                            <button 
+                              onClick={async () => {
+                                try {
+                                  const response = await axios.post(
+                                    `${BASE_URL}/api/posts/like`,
+                                    { postId: post.postId },
+                                    { withCredentials: true }
+                                  );
+                                  if (response.data.success) {
+                                    setPosts(posts.map(p => 
+                                      p.postId === post.postId 
+                                        ? { 
+                                            ...p, 
+                                            likeCount: response.data.likeCount, 
+                                            isLiked: true,
+                                            isDisliked: false,
+                                            dislikeCount: p.isDisliked ? (p.dislikeCount || 1) - 1 : p.dislikeCount
+                                          }
+                                        : p
+                                    ));
+                                  }
+                                } catch (err) {
+                                  console.error('Error liking post:', err);
+                                  toast.error('Failed to like post');
+                                }
+                              }}
+                              className="flex items-center space-x-1 hover:text-orange-500"
+                            >
+                              <span>{post.isLiked ? '❤️' : '🤍'}</span>
+                              <span>{post.likeCount || 0}</span>
+                            </button>
+                            <button 
+                              onClick={async () => {
+                                try {
+                                  const response = await axios.post(
+                                    `${BASE_URL}/api/posts/dislike`,
+                                    { postId: post.postId },
+                                    { withCredentials: true }
+                                  );
+                                  if (response.data.success) {
+                                    setPosts(posts.map(p => 
+                                      p.postId === post.postId 
+                                        ? { 
+                                            ...p, 
+                                            dislikeCount: response.data.dislikeCount, 
+                                            isDisliked: true,
+                                            isLiked: false,
+                                            likeCount: p.isLiked ? (p.likeCount || 1) - 1 : p.likeCount
+                                          }
+                                        : p
+                                    ));
+                                  }
+                                } catch (err) {
+                                  console.error('Error disliking post:', err);
+                                  toast.error('Failed to dislike post');
+                                }
+                              }}
+                              className="flex items-center space-x-1 hover:text-orange-500"
+                            >
+                              <span>{post.isDisliked ? '👎' : '👎🏻'}</span>
+                              <span>{post.dislikeCount || 0}</span>
+                            </button>
+                            <button 
+                              onClick={() => {
+                                // Toggle comment section
+                                setPosts(posts.map(p => 
+                                  p.postId === post.postId 
+                                    ? { ...p, showComments: !p.showComments }
+                                    : p
+                                ));
+                                // Fetch comments if not already loaded
+                                if (!post.comments && !post.showComments) {
+                                  fetchComments(post.postId);
+                                }
+                              }}
+                              className="flex items-center space-x-1 hover:text-orange-500"
+                            >
+                              <span>💬</span>
+                              <span>{post.commentCount || 0}</span>
+                            </button>
+                          </div>
+
+                          {/* Comments Section */}
+                          {post.showComments && (
+                            <div className="mt-4 space-y-4">
+                              {/* Add Comment Form */}
+                              <form 
+                                onSubmit={async (e) => {
+                                  e.preventDefault();
+                                  const form = e.target as HTMLFormElement;
+                                  const input = form.elements.namedItem('comment') as HTMLInputElement;
+                                  const content = input.value.trim();
+                                  
+                                  if (!content) {
+                                    toast.error('Comment cannot be empty');
+                                    return;
+                                  }
+
+                                  try {
+                                    console.log('Sending comment:', { postId: post.postId, content });
+                                    const response = await axios.post(
+                                      `${BASE_URL}/api/comments/create`,
+                                      {
+                                        postId: post.postId,
+                                        content: content
+                                      },
+                                      { withCredentials: true }
+                                    );
+
+                                    console.log('Comment response:', response.data);
+
+                                    if (response.data.success) {
+                                      console.log('Adding new comment to state:', response.data.comment);
+                                      // Add new comment to the post
+                                      setPosts(posts.map(p => {
+                                        if (p.postId === post.postId) {
+                                          const updatedPost = { 
+                                            ...p, 
+                                            comments: p.comments 
+                                              ? [...p.comments, response.data.comment]
+                                              : [response.data.comment],
+                                            commentCount: (p.commentCount || 0) + 1
+                                          };
+                                          console.log('Updated post:', updatedPost);
+                                          return updatedPost;
+                                        }
+                                        return p;
+                                      }));
+                                      input.value = ''; // Clear input
+                                      toast.success('Comment added successfully');
+                                    }
+                                  } catch (err: any) {
+                                    console.error('Error adding comment:', err.response?.data || err);
+                                    toast.error(err.response?.data?.error || 'Failed to add comment');
+                                  }
+                                }}
+                                className="flex space-x-2"
+                              >
+                                <input
+                                  type="text"
+                                  name="comment"
+                                  placeholder="Write a comment..."
+                                  className="flex-1 px-4 py-2 rounded-full border border-gray-300 focus:outline-none focus:border-orange-500"
+                                />
+                                <button
+                                  type="submit"
+                                  className="px-4 py-2 bg-orange-500 text-white rounded-full hover:bg-orange-600 focus:outline-none"
+                                >
+                                  Send
+                                </button>
+                              </form>
+
+                              {/* Comments List */}
+                              <div className="space-y-3">
+                                {post.comments && post.comments.map((comment: any) => (
+                                  <div key={comment.commentId} className="bg-gray-50 p-4 rounded-lg">
+                                    <div className="flex items-center space-x-3 mb-2">
+                                      <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center">
+                                        {comment.avatar ? (
+                                          <img
+                                            src={`${BASE_URL}/${comment.avatar}`}
+                                            alt={comment.username}
+                                            className="w-8 h-8 rounded-full object-cover"
+                                          />
+                                        ) : (
+                                          <span className="text-sm">
+                                            {comment.username.charAt(0).toUpperCase()}
+                                          </span>
+                                        )}
+                                      </div>
+                                      <div>
+                                        <h4 className="font-semibold text-sm">{comment.username}</h4>
+                                        <p className="text-xs text-gray-500">
+                                          {new Date(comment.createdAt).toLocaleString()}
+                                        </p>
+                                      </div>
+                                    </div>
+                                    <p className="text-sm text-gray-700 mb-2">{comment.content}</p>
+                                    <div className="flex items-center space-x-4 text-sm text-gray-500">
+                                      <button 
+                                        onClick={async () => {
+                                          try {
+                                            const response = await axios.post(
+                                              `${BASE_URL}/api/comments/like`,
+                                              { commentId: comment.commentId },
+                                              { withCredentials: true }
+                                            );
+                                            if (response.data.success) {
+                                              setPosts(posts.map(p => 
+                                                p.postId === post.postId
+                                                  ? {
+                                                      ...p,
+                                                      comments: p.comments.map((c: any) =>
+                                                        c.commentId === comment.commentId
+                                                          ? {
+                                                              ...c,
+                                                              likeCount: response.data.likeCount,
+                                                              dislikeCount: response.data.dislikeCount,
+                                                              isLiked: response.data.isLiked,
+                                                              isDisliked: response.data.isDisliked
+                                                            }
+                                                          : c
+                                                      )
+                                                    }
+                                                  : p
+                                              ));
+                                            }
+                                          } catch (err) {
+                                            console.error('Error liking comment:', err);
+                                            toast.error('Failed to like comment');
+                                          }
+                                        }}
+                                        className="flex items-center space-x-1 hover:text-orange-500"
+                                      >
+                                        <span>{comment.isLiked ? '❤️' : '🤍'}</span>
+                                        <span>{comment.likeCount || 0}</span>
+                                      </button>
+                                      <button 
+                                        onClick={async () => {
+                                          try {
+                                            const response = await axios.post(
+                                              `${BASE_URL}/api/comments/dislike`,
+                                              { commentId: comment.commentId },
+                                              { withCredentials: true }
+                                            );
+                                            if (response.data.success) {
+                                              setPosts(posts.map(p => 
+                                                p.postId === post.postId
+                                                  ? {
+                                                      ...p,
+                                                      comments: p.comments.map((c: any) =>
+                                                        c.commentId === comment.commentId
+                                                          ? {
+                                                              ...c,
+                                                              likeCount: response.data.likeCount,
+                                                              dislikeCount: response.data.dislikeCount,
+                                                              isLiked: response.data.isLiked,
+                                                              isDisliked: response.data.isDisliked
+                                                            }
+                                                          : c
+                                                      )
+                                                    }
+                                                  : p
+                                              ));
+                                            }
+                                          } catch (err) {
+                                            console.error('Error disliking comment:', err);
+                                            toast.error('Failed to dislike comment');
+                                          }
+                                        }}
+                                        className="flex items-center space-x-1 hover:text-orange-500"
+                                      >
+                                        <span>{comment.isDisliked ? '👎' : '👎🏻'}</span>
+                                        <span>{comment.dislikeCount || 0}</span>
+                                      </button>
+                                    </div>
+                                  </div>
+                                ))}
+                                {!post.comments?.length && (
+                                  <p className="text-center text-gray-500">No comments yet</p>
+                                )}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    ))
+                  )}
                 </div>
               </div>
 
@@ -165,7 +528,19 @@ export default function Home() {
                   <div className="space-y-4">
                     {users.map((user: any) => (
                       <div key={user.userId} className="flex items-center space-x-3">
-                        <div className="w-8 h-8 rounded-full bg-gray-200"></div>
+                        <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center">
+                          {user.avatar ? (
+                            <img
+                              src={`${BASE_URL}/${user.avatar}`}
+                              alt={user.nickName}
+                              className="w-8 h-8 rounded-full object-cover"
+                            />
+                          ) : (
+                            <span className="text-sm">
+                              {(user.nickName || user.firstName || 'U').charAt(0).toUpperCase()}
+                            </span>
+                          )}
+                        </div>
                         <span className="text-sm font-medium text-gray-700">
                           {user.nickName || user.firstName}
                         </span>
@@ -177,278 +552,18 @@ export default function Home() {
             </div>
           </div>
         </main>
-
-        {/* Posts Feed */}
-        <div className="max-w-2xl mx-auto py-8 px-4">
-          <div className="space-y-6">
-            {posts.map((post) => (
-              <div key={post.postId} className="bg-white rounded-lg shadow p-6">
-                <div className="flex items-center space-x-3 mb-4">
-                  <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center">
-                    {post.avatar ? (
-                      <img
-                        src={`${BASE_URL}/${post.avatar}`}
-                        alt={post.username}
-                        className="w-10 h-10 rounded-full object-cover"
-                      />
-                    ) : (
-                      <span className="text-xl">
-                        {post.username.charAt(0).toUpperCase()}
-                      </span>
-                    )}
-                  </div>
-                  <div>
-                    <h3 className="font-semibold">{post.username}</h3>
-                    <p className="text-sm text-gray-500">
-                      {new Date(post.createdAt).toLocaleString()}
-                    </p>
-                  </div>
-                  {post.privacyLevel !== 'public' && (
-                    <div className="ml-auto">
-                      <span className="text-sm text-gray-500">
-                        {post.privacyLevel === 'almost-private' ? '👥 Followers' : '🔒 Private'}
-                      </span>
-                    </div>
-                  )}
-                </div>
-                
-                <p className="text-gray-800 mb-4">{post.content}</p>
-                
-                {/* Post Image */}
-                {post.imagePath && (
-                  <div className="mb-4">
-                    <img
-                      src={`${BASE_URL}/${post.imagePath}`}
-                      alt="Post attachment"
-                      className="rounded-lg max-h-96 w-full object-cover"
-                    />
-                  </div>
-                )}
-                
-                {/* Post Actions */}
-                <div className="flex items-center space-x-4 text-gray-500">
-                  <button className="flex items-center space-x-1 hover:text-blue-500">
-                    <span>👍</span>
-                    <span>{post.likeCount || 0}</span>
-                  </button>
-                  <button className="flex items-center space-x-1 hover:text-red-500">
-                    <span>👎</span>
-                    <span>{post.dislikeCount || 0}</span>
-                  </button>
-                  <button className="flex items-center space-x-1 hover:text-green-500">
-                    <span>💬</span>
-                    <span>Comment</span>
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
       </div>
 
       {/* Create Post Modal */}
-      {isCreateModalOpen && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center">
-          <div className="bg-white p-6 rounded-lg w-[500px]">
-            <div className="flex justify-between items-center mb-4">
-              <h2 className="text-xl font-bold">Create New Post</h2>
-              <button
-                onClick={() => setIsCreateModalOpen(false)}
-                className="text-gray-500 hover:text-gray-700"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="mb-4">
-              <div className="flex space-x-4 mb-4">
-                <button
-                  onClick={() => setPostType('post')}
-                  className={`px-4 py-2 rounded ${
-                    postType === 'post'
-                      ? 'bg-orange-500 text-white'
-                      : 'bg-gray-200 text-gray-700'
-                  }`}
-                >
-                  Post
-                </button>
-                <button
-                  onClick={() => setPostType('message')}
-                  className={`px-4 py-2 rounded ${
-                    postType === 'message'
-                      ? 'bg-orange-500 text-white'
-                      : 'bg-gray-200 text-gray-700'
-                  }`}
-                >
-                  Message
-                </button>
-              </div>
-
-              <textarea
-                value={postContent}
-                onChange={(e) => setPostContent(e.target.value)}
-                placeholder={`Write your ${postType} here...`}
-                className="w-full h-32 p-2 border rounded focus:outline-none focus:ring-2 focus:ring-orange-500 mb-4"
-              />
-
-              {/* Image Upload */}
-              <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Add Image or GIF
-                </label>
-                <input
-                  type="file"
-                  accept="image/*,.gif"
-                  onChange={handleImageChange}
-                  className="block w-full text-sm text-gray-500
-                    file:mr-4 file:py-2 file:px-4
-                    file:rounded file:border-0
-                    file:text-sm file:font-semibold
-                    file:bg-orange-50 file:text-orange-700
-                    hover:file:bg-orange-100"
-                />
-                {imagePreview && (
-                  <div className="mt-2 relative">
-                    <img
-                      src={imagePreview}
-                      alt="Preview"
-                      className="max-h-40 rounded"
-                    />
-                    <button
-                      onClick={() => {
-                        setSelectedImage(null);
-                        setImagePreview(null);
-                      }}
-                      className="absolute top-2 right-2 bg-red-500 text-white rounded-full p-1"
-                    >
-                      ✕
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {/* Privacy Settings */}
-              <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Privacy Settings
-                </label>
-                <select
-                  value={privacy}
-                  onChange={(e) => setPrivacy(e.target.value as any)}
-                  className="w-full p-2 border rounded focus:outline-none focus:ring-2 focus:ring-orange-500"
-                >
-                  <option value="public">Public - Everyone can see</option>
-                  <option value="almost-private">Almost Private - Only followers can see</option>
-                  <option value="private">Private - Selected followers only</option>
-                </select>
-
-                {privacy === 'private' && (
-                  <div className="mt-2">
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Select Followers
-                    </label>
-                    <div className="max-h-32 overflow-y-auto border rounded p-2">
-                      {users.map((user: any) => (
-                        <label key={user.id} className="flex items-center space-x-2">
-                          <input
-                            type="checkbox"
-                            checked={selectedFollowers.includes(user.id)}
-                            onChange={(e) => {
-                              if (e.target.checked) {
-                                setSelectedFollowers([...selectedFollowers, user.id]);
-                              } else {
-                                setSelectedFollowers(selectedFollowers.filter(id => id !== user.id));
-                              }
-                            }}
-                            className="text-orange-500"
-                          />
-                          <span>{user.username}</span>
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="flex justify-end space-x-3">
-              <button
-                onClick={resetForm}
-                className="px-4 py-2 text-gray-600 hover:text-gray-800"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={async () => {
-                  try {
-                    const formData = new FormData();
-                    formData.append('postCont', postContent);
-                    formData.append('privacyLevel', privacy);
-                    formData.append('catCont', JSON.stringify([])); // Add empty categories array
-                    if (selectedImage) {
-                      formData.append('image', selectedImage);
-                    }
-                    if (privacy === 'private') {
-                      formData.append('selectedFollowers', JSON.stringify(selectedFollowers));
-                    }
-
-                    const response = await axios.post(
-                      `${BASE_URL}/api/posts/create`,
-                      {
-                        postCont: postContent,
-                        privacyLevel: privacy,
-                        catCont: [], // Add empty categories array
-                        selectedFollowers: privacy === 'private' ? selectedFollowers : undefined
-                      },
-                      {
-                        withCredentials: true
-                      }
-                    );
-
-                    if (response.data.success) {
-                      if (selectedImage && response.data.postId) {
-                        try {
-                          // If post was successful and we have an image, upload it
-                          const imageFormData = new FormData();
-                          imageFormData.append('image', selectedImage);
-                          imageFormData.append('postId', response.data.postId.toString());
-                          
-                          const imageResponse = await axios.post(
-                            `${BASE_URL}/api/posts/upload-image`,
-                            imageFormData,
-                            {
-                              withCredentials: true,
-                              headers: {
-                                'Content-Type': 'multipart/form-data',
-                              },
-                            }
-                          );
-
-                          if (!imageResponse.data.success) {
-                            console.error('Error uploading image:', imageResponse.data.error);
-                          }
-                        } catch (imageErr) {
-                          console.error('Error uploading image:', imageErr);
-                        }
-                      }
-                      resetForm();
-                      fetchPosts();
-                    } else {
-                      console.error('Error creating post:', response.data.error);
-                    }
-                  } catch (err) {
-                    console.error('Error creating post:', err);
-                  }
-                }}
-                className="px-4 py-2 bg-orange-500 text-white rounded hover:bg-orange-600"
-                disabled={postContent.trim() === '' || (privacy === 'private' && selectedFollowers.length === 0)}
-              >
-                Share
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <CreatePostModal
+        isOpen={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
+        onPostCreated={() => {
+          fetchPosts()
+          setIsCreateModalOpen(false)
+        }}
+        users={users}
+      />
     </div>
   )
 }

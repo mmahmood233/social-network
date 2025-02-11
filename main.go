@@ -76,7 +76,7 @@ func main() {
 	http.HandleFunc("/api/comments", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.GetComments(w, r, database)
 	})))
-
+	
 	http.HandleFunc("/api/comments/create", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		err := forum.CreateComment(w, r, database)
 		if err != nil {
@@ -277,6 +277,14 @@ func main() {
 
 	http.HandleFunc("/api/userlist", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.GetUserList(w, r, database)
+	})))
+
+	http.HandleFunc("/api/like-post", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.HandleLikePost(w, r, database)
+	})))
+
+	http.HandleFunc("/api/add-comment", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.HandleAddComment(w, r, database)
 	})))
 
 	fmt.Println("Server is running on http://localhost:8080")

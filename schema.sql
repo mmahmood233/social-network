@@ -23,17 +23,24 @@ CREATE TABLE IF NOT EXISTS posts (
     FOREIGN KEY (user_id) REFERENCES users(user_id)
 );
 
+CREATE TABLE IF NOT EXISTS post_images (
+    image_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    post_id INTEGER NOT NULL,
+    image_path TEXT NOT NULL,
+    created_at DATETIME DEFAULT (DATETIME('now')),
+    FOREIGN KEY (post_id) REFERENCES posts(post_id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS comments (
     comment_id INTEGER PRIMARY KEY AUTOINCREMENT,
     post_id INTEGER NOT NULL,
     user_id INTEGER NOT NULL,
-    comment_content TEXT NOT NULL,
-    comment_created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (post_id) REFERENCES posts(post_id),
+    content TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (post_id) REFERENCES posts(post_id) ON DELETE CASCADE,
     FOREIGN KEY (user_id) REFERENCES users(user_id)
 );
 
--- schema.sql
 CREATE TABLE IF NOT EXISTS post_likes (
     post_like_id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL,
@@ -56,9 +63,9 @@ CREATE TABLE IF NOT EXISTS comment_likes (
     comment_like_id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL,
     comment_id INTEGER NOT NULL,
-    comment_is_like BOOLEAN NOT NULL,
+    is_like BOOLEAN NOT NULL,
     FOREIGN KEY (user_id) REFERENCES users(user_id),
-    FOREIGN KEY (comment_id) REFERENCES comments(comment_id)
+    FOREIGN KEY (comment_id) REFERENCES comments(comment_id) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS comment_dislikes (
@@ -74,7 +81,6 @@ CREATE TABLE IF NOT EXISTS categories (
     cat_id INTEGER PRIMARY KEY AUTOINCREMENT,
     cat_name TEXT NOT NULL UNIQUE
 );
-
 
 CREATE TABLE IF NOT EXISTS sessions (
     session_id TEXT PRIMARY KEY,
@@ -114,13 +120,6 @@ CREATE TABLE IF NOT EXISTS notifications (
     FOREIGN KEY (sender_id) REFERENCES users(user_id)
 );
 
--- CREATE TABLE chat_logs (
---     user_id INT,
---     other_user_id INT,
---     last_interaction DATETIME,
---     PRIMARY KEY (user_id, other_user_id)
--- );
-
 CREATE TABLE IF NOT EXISTS user_last_messages (
     user_id INTEGER,
     other_user_id INTEGER,
@@ -129,6 +128,8 @@ CREATE TABLE IF NOT EXISTS user_last_messages (
     FOREIGN KEY (user_id) REFERENCES users(user_id),
     FOREIGN KEY (other_user_id) REFERENCES users(user_id)
 );
+
+DROP TABLE IF EXISTS followers;
 
 CREATE TABLE IF NOT EXISTS followers (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -227,23 +228,6 @@ CREATE TABLE IF NOT EXISTS group_invitations (
     FOREIGN KEY (invitee_id) REFERENCES users(user_id)
 );
 
--- CREATE TABLE IF NOT EXISTS group_members (
---     group_id INTEGER NOT NULL,
---     user_id INTEGER NOT NULL,
---     joined_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
---     PRIMARY KEY (group_id, user_id),
---     FOREIGN KEY (group_id) REFERENCES groups(group_id),
---     FOREIGN KEY (user_id) REFERENCES users(user_id)
--- );
-
-CREATE TABLE IF NOT EXISTS post_images (
-    image_id INTEGER PRIMARY KEY AUTOINCREMENT,
-    post_id INTEGER NOT NULL,
-    image_path TEXT NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (post_id) REFERENCES posts(post_id) ON DELETE CASCADE
-);
-
 CREATE TABLE IF NOT EXISTS post_privacy_users (
     privacy_id INTEGER PRIMARY KEY AUTOINCREMENT,
     post_id INTEGER NOT NULL,
@@ -252,14 +236,4 @@ CREATE TABLE IF NOT EXISTS post_privacy_users (
     FOREIGN KEY (post_id) REFERENCES posts(post_id) ON DELETE CASCADE,
     FOREIGN KEY (allowed_user_id) REFERENCES users(user_id),
     UNIQUE(post_id, allowed_user_id)
-);
-
-CREATE TABLE IF NOT EXISTS followers (
-    follower_id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER NOT NULL,
-    following_id INTEGER NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (user_id) REFERENCES users(user_id),
-    FOREIGN KEY (following_id) REFERENCES users(user_id),
-    UNIQUE(user_id, following_id)
 );
