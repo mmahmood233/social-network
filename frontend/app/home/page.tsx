@@ -404,31 +404,107 @@ export default function Home() {
 
                               {/* Comments List */}
                               <div className="space-y-3">
-                                {post.comments?.map((comment: any) => (
-                                  <div key={comment.commentId} className="flex space-x-3">
-                                    <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center">
-                                      {comment.avatar ? (
-                                        <img
-                                          src={`${BASE_URL}/${comment.avatar}`}
-                                          alt={comment.username}
-                                          className="w-8 h-8 rounded-full object-cover"
-                                        />
-                                      ) : (
-                                        <span className="text-sm">
-                                          {comment.username?.charAt(0).toUpperCase()}
-                                        </span>
-                                      )}
-                                    </div>
-                                    <div className="flex-1">
-                                      <div className="bg-gray-100 rounded-lg px-4 py-2">
-                                        <p className="font-semibold text-sm">{comment.username}</p>
-                                        <p className="text-sm">{comment.content}</p>
+                                {post.comments && post.comments.map((comment: any) => (
+                                  <div key={comment.commentId} className="bg-gray-50 p-4 rounded-lg">
+                                    <div className="flex items-center space-x-3 mb-2">
+                                      <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center">
+                                        {comment.avatar ? (
+                                          <img
+                                            src={`${BASE_URL}/${comment.avatar}`}
+                                            alt={comment.username}
+                                            className="w-8 h-8 rounded-full object-cover"
+                                          />
+                                        ) : (
+                                          <span className="text-sm">
+                                            {comment.username.charAt(0).toUpperCase()}
+                                          </span>
+                                        )}
                                       </div>
-                                      <div className="flex items-center space-x-4 mt-1">
+                                      <div>
+                                        <h4 className="font-semibold text-sm">{comment.username}</h4>
                                         <p className="text-xs text-gray-500">
                                           {new Date(comment.createdAt).toLocaleString()}
                                         </p>
                                       </div>
+                                    </div>
+                                    <p className="text-sm text-gray-700 mb-2">{comment.content}</p>
+                                    <div className="flex items-center space-x-4 text-sm text-gray-500">
+                                      <button 
+                                        onClick={async () => {
+                                          try {
+                                            const response = await axios.post(
+                                              `${BASE_URL}/api/comments/like`,
+                                              { commentId: comment.commentId },
+                                              { withCredentials: true }
+                                            );
+                                            if (response.data.success) {
+                                              setPosts(posts.map(p => 
+                                                p.postId === post.postId
+                                                  ? {
+                                                      ...p,
+                                                      comments: p.comments.map((c: any) =>
+                                                        c.commentId === comment.commentId
+                                                          ? {
+                                                              ...c,
+                                                              likeCount: response.data.likeCount,
+                                                              dislikeCount: response.data.dislikeCount,
+                                                              isLiked: response.data.isLiked,
+                                                              isDisliked: response.data.isDisliked
+                                                            }
+                                                          : c
+                                                      )
+                                                    }
+                                                  : p
+                                              ));
+                                            }
+                                          } catch (err) {
+                                            console.error('Error liking comment:', err);
+                                            toast.error('Failed to like comment');
+                                          }
+                                        }}
+                                        className="flex items-center space-x-1 hover:text-orange-500"
+                                      >
+                                        <span>{comment.isLiked ? '❤️' : '🤍'}</span>
+                                        <span>{comment.likeCount || 0}</span>
+                                      </button>
+                                      <button 
+                                        onClick={async () => {
+                                          try {
+                                            const response = await axios.post(
+                                              `${BASE_URL}/api/comments/dislike`,
+                                              { commentId: comment.commentId },
+                                              { withCredentials: true }
+                                            );
+                                            if (response.data.success) {
+                                              setPosts(posts.map(p => 
+                                                p.postId === post.postId
+                                                  ? {
+                                                      ...p,
+                                                      comments: p.comments.map((c: any) =>
+                                                        c.commentId === comment.commentId
+                                                          ? {
+                                                              ...c,
+                                                              likeCount: response.data.likeCount,
+                                                              dislikeCount: response.data.dislikeCount,
+                                                              isLiked: response.data.isLiked,
+                                                              isDisliked: response.data.isDisliked
+                                                            }
+                                                          : c
+                                                      )
+                                                    }
+                                                  : p
+                                              ));
+                                            }
+                                          } catch (err) {
+                                            console.error('Error disliking comment:', err);
+                                            toast.error('Failed to dislike comment');
+                                          }
+                                        }}
+                                        className="flex items-center space-x-1 hover:text-orange-500"
+                                      >
+                                        <span>{comment.isDisliked ? '👎' : '👎🏻'}</span>
+                                        <span>{comment.dislikeCount || 0}</span>
+                                      </button>
                                     </div>
                                   </div>
                                 ))}
