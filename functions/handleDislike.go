@@ -21,9 +21,9 @@ func HandleDislikeComment(w http.ResponseWriter, r *http.Request, db *sql.DB) {
         return
     }
 
-    // Parse commentID from JSON body
+    // Parse commentId from JSON body
     var requestData struct {
-        CommentID int `json:"commentID"`
+        CommentID int `json:"commentId"`
     }
 
     if err := json.NewDecoder(r.Body).Decode(&requestData); err != nil {
@@ -43,70 +43,136 @@ func HandleDislikeComment(w http.ResponseWriter, r *http.Request, db *sql.DB) {
         return
     }
 
-    log.Printf("User %d is attempting to dislike comment %d", session.UserID, commentID)
-
-    // Remove any existing like for this comment by the user
-    _, err = db.Exec("DELETE FROM comment_likes WHERE user_id = ? AND comment_id = ?", session.UserID, commentID)
+    // Check if the comment exists
+    var exists bool
+    err = db.QueryRow("SELECT EXISTS(SELECT 1 FROM comments WHERE comment_id = ?)", commentID).Scan(&exists)
     if err != nil {
         json.NewEncoder(w).Encode(map[string]interface{}{
             "success": false,
-            "error":   "Error removing like",
+            "error":   "Database error",
+        })
+        return
+    }
+    if !exists {
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error":   "Comment not found",
         })
         return
     }
 
-    // Toggle the dislike status
-    commentDislike := &CommentDislike{
-        UserID:    session.UserID,
-        CommentID: commentID,
-        IsDislike: true,
-    }
-    err = InsertCommentDislike(db, commentDislike)
+    // Start a transaction
+    tx, err := db.Begin()
     if err != nil {
         json.NewEncoder(w).Encode(map[string]interface{}{
             "success": false,
-            "error":   "Error processing dislike",
+            "error":   "Database error",
+        })
+        return
+    }
+    defer tx.Rollback()
+
+    // Check if user already disliked the comment
+    var isDisliked bool
+    err = tx.QueryRow(`
+        SELECT EXISTS(
+            SELECT 1 FROM comment_likes 
+            WHERE comment_id = ? AND user_id = ? AND is_like = false
+        )
+    `, commentID, session.UserID).Scan(&isDisliked)
+    if err != nil {
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error":   "Database error",
         })
         return
     }
 
-    // Count the updated like and dislike totals for the comment
+    if isDisliked {
+        // If already disliked, remove the dislike
+        _, err = tx.Exec(`
+            DELETE FROM comment_likes 
+            WHERE comment_id = ? AND user_id = ?
+        `, commentID, session.UserID)
+    } else {
+        // Remove any existing like first
+        _, err = tx.Exec(`
+            DELETE FROM comment_likes 
+            WHERE comment_id = ? AND user_id = ? AND is_like = true
+        `, commentID, session.UserID)
+        
+        if err != nil {
+            json.NewEncoder(w).Encode(map[string]interface{}{
+                "success": false,
+                "error":   "Database error",
+            })
+            return
+        }
+
+        // Add new dislike
+        _, err = tx.Exec(`
+            INSERT INTO comment_likes (comment_id, user_id, is_like)
+            VALUES (?, ?, false)
+        `, commentID, session.UserID)
+    }
+
+    if err != nil {
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error":   "Failed to update dislike status",
+        })
+        return
+    }
+
+    // Commit the transaction
+    err = tx.Commit()
+    if err != nil {
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error":   "Failed to commit transaction",
+        })
+        return
+    }
+
+    // Get updated like and dislike counts
     var likeCount, dislikeCount int
-    err = db.QueryRow("SELECT COUNT(*) FROM comment_likes WHERE comment_id = ?", commentID).Scan(&likeCount)
+    err = db.QueryRow(`
+        SELECT 
+            (SELECT COUNT(*) FROM comment_likes WHERE comment_id = ? AND is_like = true),
+            (SELECT COUNT(*) FROM comment_likes WHERE comment_id = ? AND is_like = false)
+    `, commentID, commentID).Scan(&likeCount, &dislikeCount)
+
     if err != nil {
         json.NewEncoder(w).Encode(map[string]interface{}{
             "success": false,
-            "error":   "Error counting likes",
+            "error":   "Failed to get like count",
         })
         return
     }
 
-    err = db.QueryRow("SELECT COUNT(*) FROM comment_dislikes WHERE comment_id = ?", commentID).Scan(&dislikeCount)
+    // Check if user has liked or disliked after the operation
+    var userLiked, userDisliked bool
+    err = db.QueryRow(`
+        SELECT 
+            EXISTS(SELECT 1 FROM comment_likes WHERE comment_id = ? AND user_id = ? AND is_like = true),
+            EXISTS(SELECT 1 FROM comment_likes WHERE comment_id = ? AND user_id = ? AND is_like = false)
+    `, commentID, session.UserID, commentID, session.UserID).Scan(&userLiked, &userDisliked)
+
     if err != nil {
         json.NewEncoder(w).Encode(map[string]interface{}{
             "success": false,
-            "error":   "Error counting dislikes",
+            "error":   "Failed to get user like status",
         })
         return
     }
 
-    // Send a success response with like and dislike counts
     json.NewEncoder(w).Encode(map[string]interface{}{
-        "success":     true,
-        "likeCount":   likeCount,
+        "success":      true,
+        "likeCount":    likeCount,
         "dislikeCount": dislikeCount,
+        "isLiked":      userLiked,
+        "isDisliked":   userDisliked,
     })
-
-    // Broadcast the updated like/dislike count
-    newCommentDislikeMessage := Message{
-        Type: "comment_dislike_update",
-        Content: map[string]interface{}{
-            "commentID":   commentID,
-            "likeCount":   likeCount,
-            "dislikeCount": dislikeCount,
-        },
-    }
-    BroadcastToAll(newCommentDislikeMessage)
 }
 
 // HandleDislikePost toggles a dislike on a post for the logged-in user
