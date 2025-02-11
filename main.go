@@ -74,31 +74,9 @@ func main() {
 	})))
 
 	http.HandleFunc("/api/comments", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == http.MethodGet {
-			postIDStr := r.URL.Query().Get("postId")  
-			postID, err := strconv.Atoi(postIDStr)
-			if err != nil {
-				json.NewEncoder(w).Encode(map[string]interface{}{
-					"success": false,
-					"error": "Invalid post ID",
-				})
-				return
-			}
-			comments, err := forum.GetCommentsByPostID(postID, database)
-			if err != nil {
-				json.NewEncoder(w).Encode(map[string]interface{}{
-					"success": false,
-					"error": "Error fetching comments",
-				})
-				return
-			}
-			json.NewEncoder(w).Encode(map[string]interface{}{
-				"success": true,
-				"comments": comments,
-			})
-		}
+		forum.GetComments(w, r, database)
 	})))
-
+	
 	http.HandleFunc("/api/comments/create", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		err := forum.CreateComment(w, r, database)
 		if err != nil {
@@ -299,10 +277,6 @@ func main() {
 
 	http.HandleFunc("/api/userlist", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.GetUserList(w, r, database)
-	})))
-
-	http.HandleFunc("/api/posts", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.GetPosts(w, r, database)
 	})))
 
 	http.HandleFunc("/api/like-post", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
