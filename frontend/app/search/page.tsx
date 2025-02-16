@@ -7,8 +7,8 @@ import Image from 'next/image';
 import styles from './search.module.css';
 
 interface UserResult {
-  userID: number;
-  username: string;
+  userId: string;
+  nickName: string;
   firstName: string;
   lastName: string;
   avatar: string;
@@ -20,6 +20,25 @@ export default function SearchPage() {
   const [searchResults, setSearchResults] = useState<UserResult[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [noResults, setNoResults] = useState(false);
+  const [currentUserId, setCurrentUserId] = useState<string>('');
+
+  useEffect(() => {
+    // Get current user ID from local storage
+    if (typeof window !== 'undefined') {
+      const userData = localStorage.getItem('user');
+      if (userData) {
+        try {
+          const user = JSON.parse(userData);
+          console.log('Setting current user ID:', user.userId);
+          setCurrentUserId(user.userId);
+        } catch (error) {
+          console.error('Error parsing user data:', error);
+        }
+      } else {
+        console.log('No user data found in localStorage');
+      }
+    }
+  }, []);
 
   useEffect(() => {
     const searchUsers = async () => {
@@ -32,6 +51,7 @@ export default function SearchPage() {
       setIsLoading(true);
       try {
         console.log('Searching for:', searchQuery);
+        console.log('Current user ID when searching:', currentUserId);
         const response = await fetch(`http://localhost:8080/api/users/search?query=${searchQuery}`, {
           credentials: 'include',
         });
@@ -43,8 +63,16 @@ export default function SearchPage() {
         const data = await response.json();
         console.log('Search response:', data);
         if (data.success) {
-          setSearchResults(data.users || []);
-          setNoResults((data.users || []).length === 0);
+          console.log('Users found:', data.users);
+          console.log('Current user ID before filtering:', currentUserId);
+          // Filter out the current user from search results
+          const filteredUsers = (data.users || []).filter((user: UserResult) => {
+            console.log('Comparing user:', user.userId, 'with current:', currentUserId);
+            return user.userId !== currentUserId;
+          });
+          console.log('Filtered users:', filteredUsers);
+          setSearchResults(filteredUsers);
+          setNoResults(filteredUsers.length === 0);
         } else {
           console.error('Search request was not successful:', data);
           setSearchResults([]);
@@ -111,19 +139,28 @@ export default function SearchPage() {
               <div className={styles.results}>
                 {searchResults.map((user) => (
                   <Link
-                    href={`/profile/${user.userID}`}
-                    key={user.userID}
+                    href={`/${user.nickName}`}
+                    key={user.userId}
                     className={styles.userResult}
                   >
                     <Image
-                      src={user.avatar || '/avatar.png'}
-                      alt={user.username}
+                      src={user.avatar && user.avatar !== '/profile/avatar.png'
+                        ? `http://localhost:8080${user.avatar.startsWith('/') ? user.avatar : '/' + user.avatar}`
+                        : 'http://localhost:8080/uploads/avatars/avatar.png'
+                      }
+                      alt={`${user.nickName}'s avatar`}
                       width={44}
                       height={44}
                       className={styles.avatar}
+                      loading="lazy"
+                      onError={(e) => {
+                        console.log('Avatar load error, falling back to default');
+                        // @ts-ignore
+                        e.target.src = 'http://localhost:8080/uploads/avatars/avatar.png';
+                      }}
                     />
                     <div className={styles.userInfo}>
-                      <div className={styles.username}>{user.username}</div>
+                      <div className={styles.username}>{user.nickName}</div>
                       <div className={styles.name}>
                         {user.firstName} {user.lastName}
                       </div>

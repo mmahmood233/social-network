@@ -169,28 +169,35 @@ export default function EditProfilePage() {
       <main className={styles.main}>
         <div className={styles.avatarSection}>
           <Image
-            src={selectedImage || profile?.avatar || '/profile/avatar.png'}
+            src={selectedImage || 
+              (profile?.avatar && profile.avatar !== '/profile/avatar.png'
+                ? `http://localhost:8080${profile.avatar.startsWith('/') ? profile.avatar : '/' + profile.avatar}`
+                : 'http://localhost:8080/uploads/avatars/avatar.png')
+            }
             alt="Profile Picture"
             width={80}
             height={80}
             className={styles.avatar}
             priority
+            onError={(e) => {
+              console.log('Avatar load error, falling back to default');
+              // @ts-ignore
+              e.target.src = 'http://localhost:8080/uploads/avatars/avatar.png';
+            }}
           />
-          <div className={styles.photoOptions}>
-            <button 
-              className={styles.changePhotoButton}
-              onClick={() => fileInputRef.current?.click()}
-            >
-              Change profile photo
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              onChange={handleFileSelect}
-              style={{ display: 'none' }}
-            />
-          </div>
+          <button 
+            className={styles.changePhotoButton}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            Change profile photo
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handleFileSelect}
+            style={{ display: 'none' }}
+          />
         </div>
 
         <div className={styles.formSection}>
