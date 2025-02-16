@@ -37,7 +37,7 @@ func main() {
 
 	// Serve static files
 	http.Handle("/main.css", http.FileServer(http.Dir("temp")))
-	
+
 	// Serve avatar files from uploads directory
 	http.Handle("/uploads/", http.StripPrefix("/uploads/", http.FileServer(http.Dir("./uploads"))))
 
@@ -73,10 +73,22 @@ func main() {
 		forum.HandlePostImageUpload(w, r, database)
 	})))
 
+	http.HandleFunc("/api/posts/user/", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		userId := strings.TrimPrefix(r.URL.Path, "/api/posts/user/")
+		r.URL.Query().Set("userId", userId)
+		forum.GetUserPosts(w, r, database)
+	})))
+
+	http.HandleFunc("/api/posts/liked/", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		userId := strings.TrimPrefix(r.URL.Path, "/api/posts/liked/")
+		r.URL.Query().Set("userId", userId)
+		forum.GetLikedPosts(w, r, database)
+	})))
+
 	http.HandleFunc("/api/comments", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.GetComments(w, r, database)
 	})))
-	
+
 	http.HandleFunc("/api/comments/create", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		err := forum.CreateComment(w, r, database)
 		if err != nil {
@@ -140,11 +152,23 @@ func main() {
 	})))
 
 	http.HandleFunc("/api/follow", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.HandleFollow(w, r, database)
+	})))
+
+	http.HandleFunc("/api/follow/request", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.HandleFollowRequest(w, r, database)
 	})))
 
-	http.HandleFunc("/api/unfollow", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.HandleUnfollow(w, r, database)
+	http.HandleFunc("/api/follow/status", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.GetFollowStatus(w, r, database)
+	})))
+
+	http.HandleFunc("/api/follow/requests", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.GetFollowRequests(w, r, database)
+	})))
+
+	http.HandleFunc("/api/users/followers", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.GetUserFollowers(w, r, database)
 	})))
 
 	http.HandleFunc("/api/followers", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
@@ -152,7 +176,11 @@ func main() {
 	})))
 
 	http.HandleFunc("/api/following", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.GetFollowingList(w, r, database)
+		forum.GetFollowing(w, r, database)
+	})))
+
+	http.HandleFunc("/api/follow/check", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.GetFollowStatus(w, r, database)
 	})))
 
 	http.HandleFunc("/api/follow/accept", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
@@ -279,12 +307,20 @@ func main() {
 		forum.GetUserList(w, r, database)
 	})))
 
-	http.HandleFunc("/api/like-post", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.HandleLikePost(w, r, database)
+
+
+	http.HandleFunc("/api/users/", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/followers") {
+			username := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/api/users/"), "/followers")
+			r.URL.Query().Set("username", username)
+			forum.GetUserFollowers(w, r, database)
+			return
+		}
+		// Handle other user routes...
 	})))
 
-	http.HandleFunc("/api/add-comment", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.HandleAddComment(w, r, database)
+	http.HandleFunc("/api/unfollow", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.HandleUnfollow(w, r, database)
 	})))
 
 	fmt.Println("Server is running on http://localhost:8080")

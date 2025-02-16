@@ -13,6 +13,7 @@ interface UserProfile {
   bio: string;
   gender: string;
   avatar?: string;
+  isPrivate: boolean;
 }
 
 export default function EditProfilePage() {
@@ -28,6 +29,7 @@ export default function EditProfilePage() {
     lastName: '',
     username: '',
     bio: '',
+    isPrivate: false,
   });
 
   useEffect(() => {
@@ -64,12 +66,14 @@ export default function EditProfilePage() {
 
         const data = await response.json();
         if (data.success) {
-          setProfile(data.profile);
+          const profileData = data.profile;
+          setProfile(profileData);
           setFormData({
-            firstName: data.profile.firstName || '',
-            lastName: data.profile.lastName || '',
-            username: data.profile.username || '',
-            bio: data.profile.bio || '',
+            firstName: profileData.firstName || '',
+            lastName: profileData.lastName || '',
+            username: profileData.username || '',
+            bio: profileData.bio || '',
+            isPrivate: typeof profileData.isPrivate === 'boolean' ? profileData.isPrivate : false,
           });
         }
       } catch (error) {
@@ -105,7 +109,8 @@ export default function EditProfilePage() {
         nickName: formData.username,
         aboutMe: formData.bio,
         gender: profile.gender,
-        avatar: selectedImage || profile.avatar || '/profile/avatar.png'
+        avatar: selectedImage || profile.avatar || '/profile/avatar.png',
+        isPrivate: formData.isPrivate
       });
 
       const response = await fetch('http://localhost:8080/api/user/update-profile', {
@@ -121,7 +126,8 @@ export default function EditProfilePage() {
           nickName: formData.username,
           aboutMe: formData.bio,
           gender: profile.gender,
-          avatar: selectedImage || profile.avatar || '/profile/avatar.png'
+          avatar: selectedImage || profile.avatar || '/profile/avatar.png',
+          isPrivate: formData.isPrivate
         })
       });
 
@@ -259,6 +265,29 @@ export default function EditProfilePage() {
               className={styles.textarea}
               rows={3}
             />
+          </div>
+
+          <div className={styles.formGroup}>
+            <label>Privacy Setting</label>
+            <div className={styles.toggleContainer}>
+              <div className={styles.toggleWrapper}>
+                <span className={`${styles.toggleOption} ${!formData.isPrivate ? styles.active : ''}`}>
+                  Public
+                </span>
+                <input
+                  type="checkbox"
+                  name="isPrivate"
+                  checked={formData.isPrivate}
+                  onChange={(e) => setFormData(prev => ({ ...prev, isPrivate: e.target.checked }))}
+                  className={styles.toggleInput}
+                  id="privacyToggle"
+                />
+                <label htmlFor="privacyToggle" className={styles.toggleLabel} />
+                <span className={`${styles.toggleOption} ${formData.isPrivate ? styles.active : ''}`}>
+                  Private
+                </span>
+              </div>
+            </div>
           </div>
         </div>
       </main>

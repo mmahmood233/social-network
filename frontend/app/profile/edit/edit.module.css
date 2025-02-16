@@ -394,35 +394,67 @@
   margin-bottom: 8px;
 }
 
-.visibilityControl {
+.toggleContainer {
   display: flex;
   align-items: center;
-  gap: 12px;
+  margin-top: 8px;
 }
 
-.lockButton {
-  background: none;
-  border: none;
-  padding: 8px;
+.toggleWrapper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.toggleOption {
+  font-size: 14px;
+  color: #666;
+  transition: color 0.3s;
+}
+
+.toggleOption.active {
+  color: #262626;
+  font-weight: 500;
+}
+
+.toggleInput {
+  position: relative;
+  width: 50px;
+  height: 24px;
+  margin: 0;
+  opacity: 0;
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 0.2s ease;
 }
 
-.lockButton:hover {
-  transform: scale(1.1);
+.toggleLabel {
+  position: relative;
+  width: 50px;
+  height: 24px;
+  background-color: #ccc;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background-color 0.3s;
+  margin: 0 4px;
 }
 
-.lockIcon {
-  font-size: 20px;
-  color: #262626;
+.toggleLabel:after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  background-color: white;
+  border-radius: 50%;
+  transition: transform 0.3s;
 }
 
-.visibilityText {
-  font-size: 16px;
-  color: #262626;
+.toggleInput:checked + .toggleLabel {
+  background-color: #4CAF50;
+}
+
+.toggleInput:checked + .toggleLabel:after {
+  transform: translateX(26px);
 }
 
 .content {

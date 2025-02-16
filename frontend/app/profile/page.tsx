@@ -246,7 +246,7 @@ export default function ProfilePage() {
 
         const data = await response.json();
         if (data.success && data.profile) {
-          setUserProfile({
+          const profileData = {
             userID: data.profile.userID || userId,
             username: data.profile.username,
             firstName: data.profile.firstName,
@@ -258,7 +258,28 @@ export default function ProfilePage() {
             followingCount: data.profile.followingCount || 0,
             isCurrentUser: true,
             profileVisibility: data.profile.profileVisibility || 'public'
+          };
+          setUserProfile(profileData);
+
+          // Fetch posts immediately after setting profile
+          const postsEndpoint = `http://localhost:8080/api/posts?requesterId=${userId}&userId=${profileData.userID}`;
+          const postsResponse = await fetch(postsEndpoint, {
+            credentials: 'include',
           });
+
+          if (postsResponse.ok) {
+            const postsData = await postsResponse.json();
+            if (postsData.success && Array.isArray(postsData.posts)) {
+              const userPosts = postsData.posts.filter((post: Post) => post.user_id === Number(profileData.userID));
+              setPosts(userPosts);
+              if (userPosts.length === 0) {
+                setPostsError("No posts made yet");
+              }
+            } else {
+              setPosts([]);
+              setPostsError("No posts made yet");
+            }
+          }
         } else {
           throw new Error('Failed to load profile data');
         }

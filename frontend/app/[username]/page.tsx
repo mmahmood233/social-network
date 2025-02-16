@@ -135,7 +135,7 @@ export default function UserProfilePage() {
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
-  const [activeTab, setActiveTab] = useState<'posts' | 'liked' | 'followers' | 'following'>('posts');
+  const [activeTab, setActiveTab] = useState<'posts' | 'liked'>('posts');
   const [posts, setPosts] = useState<Post[]>([]);
   const [likedPosts, setLikedPosts] = useState<Post[]>([]);
   const [followers, setFollowers] = useState<User[]>([]);
@@ -148,6 +148,7 @@ export default function UserProfilePage() {
   const [showPostModal, setShowPostModal] = useState(false);
   const [selectedPost, setSelectedPost] = useState<Post | null>(null);
   const [postComments, setPostComments] = useState<any[]>([]);
+  const [followError, setFollowError] = useState<string | null>(null);
 
   const fetchPosts = async () => {
     if (!userProfile?.userID) return;
@@ -379,54 +380,41 @@ export default function UserProfilePage() {
     if (!isLoading && userProfile) {
       fetchPosts();
     }
-  }, [userProfile, activeTab, isLoading]);
+  }, [userProfile, isLoading]);
 
   useEffect(() => {
-    const fetchUsers = async (type: 'followers' | 'following') => {
+    const fetchUsers = async () => {
       try {
-        const endpoint = type === 'followers' ? 'followers' : 'following';
-        const userId = type === 'followers' ? userProfile?.userID : currentUserId;
-        
-        if (!userId) return;
+        if (!userProfile?.userID) return;
 
-        const response = await fetch(`http://localhost:8080/api/${endpoint}?userId=${userId}`, {
+        // Fetch followers count
+        const followersResponse = await fetch(`http://localhost:8080/api/followers?userId=${userProfile.userID}`, {
           credentials: 'include'
         });
 
-        const data = await response.json();
-        if (data.success) {
-          const processedUsers = data.users.map((user: any) => ({
-            id: user.id,
-            nickname: user.nickname || user.username,
-            username: user.username,
-            firstName: user.firstName || '',
-            lastName: user.lastName || '',
-            avatar: user.avatar || null,
-            status: user.status // Include status from API
-          }));
-          
-          if (type === 'followers') {
-            setFollowers(processedUsers);
-          } else {
-            setFollowing(processedUsers);
-            // Update follow status if we find the current profile in the following list
-            const currentUserFollow = processedUsers.find((u: any) => u.id === parseInt(userProfile?.userID || '0'));
-            if (currentUserFollow) {
-              setFollowStatus(currentUserFollow.status);
-            }
-          }
-        } else {
-          throw new Error(data.error || 'Failed to fetch users');
+        // Fetch following count
+        const followingResponse = await fetch(`http://localhost:8080/api/following?userId=${userProfile.userID}`, {
+          credentials: 'include'
+        });
+
+        const [followersData, followingData] = await Promise.all([
+          followersResponse.json(),
+          followingResponse.json()
+        ]);
+
+        if (followersData.success) {
+          setFollowers(followersData.users || []);
+        }
+        if (followingData.success) {
+          setFollowing(followingData.users || []);
         }
       } catch (error) {
         console.error('Error fetching users:', error);
       }
     };
 
-    if (userProfile?.userID && (activeTab === 'followers' || activeTab === 'following')) {
-      fetchUsers(activeTab);
-    }
-  }, [userProfile?.userID, activeTab, currentUserId]);
+    fetchUsers();
+  }, [userProfile?.userID]);
 
   const handleUserClick = (user: User) => {
     if (user.nickname === currentUserNickname) {
@@ -440,6 +428,7 @@ export default function UserProfilePage() {
     if (!userProfile?.userID) return;
     
     try {
+      setFollowError(null); // Clear any previous errors
       const response = await fetch('http://localhost:8080/api/follow', {
         method: 'POST',
         headers: {
@@ -447,16 +436,30 @@ export default function UserProfilePage() {
         },
         credentials: 'include',
         body: JSON.stringify({
-          targetUserId: userProfile.userID,
+          targetUserId: String(userProfile.userID), // Ensure it's a string
         }),
       });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || 'Failed to follow user');
+      }
 
       const data = await response.json();
       if (data.success) {
         setFollowStatus(data.status);
+        // Only increment follower count if status is 'accepted'
+        if (data.status === 'accepted') {
+          const updatedProfile = { ...userProfile };
+          updatedProfile.followersCount += 1;
+          setUserProfile(updatedProfile);
+        }
+      } else {
+        setFollowError(data.error || 'Failed to follow user');
       }
     } catch (error) {
       console.error('Error following user:', error);
+      setFollowError(error instanceof Error ? error.message : 'Failed to follow user');
     }
   };
 
@@ -464,6 +467,7 @@ export default function UserProfilePage() {
     if (!userProfile?.userID) return;
 
     try {
+      setFollowError(null); // Clear any previous errors
       const response = await fetch('http://localhost:8080/api/unfollow', {
         method: 'POST',
         headers: {
@@ -471,16 +475,27 @@ export default function UserProfilePage() {
         },
         credentials: 'include',
         body: JSON.stringify({
-          targetUserId: userProfile.userID,
+          targetUserId: String(userProfile.userID), // Ensure it's a string
         }),
       });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || 'Failed to unfollow user');
+      }
 
       const data = await response.json();
       if (data.success) {
         setFollowStatus('none');
+        const updatedProfile = { ...userProfile };
+        updatedProfile.followersCount = Math.max(0, updatedProfile.followersCount - 1);
+        setUserProfile(updatedProfile);
+      } else {
+        setFollowError(data.error || 'Failed to unfollow user');
       }
     } catch (error) {
       console.error('Error unfollowing user:', error);
+      setFollowError(error instanceof Error ? error.message : 'Failed to unfollow user');
     }
   };
 
@@ -608,11 +623,7 @@ export default function UserProfilePage() {
                   <h1 className={styles.profileName}>
                     {userProfile?.nickname}
                   </h1>
-                  {userProfile?.isCurrentUser ? (
-                    <Link href="/profile" className="text-gray-600 hover:text-gray-800 text-sm px-4 py-1 border rounded-md">
-                      Edit Profile
-                    </Link>
-                  ) : (
+                  {!userProfile?.isCurrentUser && (
                     <div>
                       {followStatus === 'accepted' ? (
                         <button
@@ -626,7 +637,7 @@ export default function UserProfilePage() {
                           onClick={handleUnfollow}
                           className="text-gray-600 hover:text-gray-800 text-sm px-4 py-1 border rounded-md"
                         >
-                           Requested
+                          Cancel Request
                         </button>
                       ) : (
                         <button
@@ -636,7 +647,15 @@ export default function UserProfilePage() {
                           Follow
                         </button>
                       )}
+                      {followError && (
+                        <div className={styles.followError}>{followError}</div>
+                      )}
                     </div>
+                  )}
+                  {userProfile?.isCurrentUser && (
+                    <Link href="/profile" className="text-gray-600 hover:text-gray-800 text-sm px-4 py-1 border rounded-md">
+                      Edit Profile
+                    </Link>
                   )}
                 </div>
 
