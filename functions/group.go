@@ -9,11 +9,11 @@ import (
 	"time"
 )
 
-func GetUserIDFromSession(r *http.Request, db *sql.DB) (int, error) {
+func GetUserIDFromSession(r *http.Request, db *sql.DB) int {
 	cookie, err := r.Cookie("session_id")
 	if err != nil {
 		log.Printf("No session cookie found: %v", err)
-		return 0, err
+		return 0
 	}
 
 	var userID int
@@ -25,10 +25,10 @@ func GetUserIDFromSession(r *http.Request, db *sql.DB) (int, error) {
 		} else {
 			log.Printf("Error querying session: %v", err)
 		}
-		return 0, err
+		return 0
 	}
 
-	return userID, nil
+	return userID
 }
 
 func CreateGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
@@ -71,7 +71,7 @@ func CreateGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	log.Printf("Received group data: %+v", requestData)
 
 	// Get session to retrieve the user ID of the creator
-	userID, err := GetUserIDFromSession(r, db)
+	session, err := GetSession(r, db)
 	if err != nil {
 		log.Printf("Session validation error: %v", err)
 		log.Printf("Cookies received: %v", r.Cookies())
@@ -83,7 +83,7 @@ func CreateGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
-	log.Printf("Session found for user ID: %d", userID)
+	log.Printf("Session found for user ID: %d", session.UserID)
 
 	// First check if the database connection is working
 	err = db.Ping()
@@ -101,7 +101,7 @@ func CreateGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	result, err := db.Exec(`
         INSERT INTO groups (title, description, creator_id, avatar, created_at)
         VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
-    `, requestData.Title, requestData.Description, userID, requestData.Avatar)
+    `, requestData.Title, requestData.Description, session.UserID, requestData.Avatar)
 	if err != nil {
 		log.Printf("Error inserting group into database: %v", err)
 		json.NewEncoder(w).Encode(map[string]interface{}{
@@ -128,7 +128,7 @@ func CreateGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	_, err = db.Exec(`
         INSERT INTO group_memberships (group_id, user_id, status)
         VALUES (?, ?, 'accepted')
-    `, groupID, userID)
+    `, groupID, session.UserID)
 	if err != nil {
 		log.Printf("Error adding creator as member: %v", err)
 		json.NewEncoder(w).Encode(map[string]interface{}{
@@ -148,7 +148,7 @@ func CreateGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			"title":       requestData.Title,
 			"description": requestData.Description,
 			"avatar":      requestData.Avatar,
-			"creatorId":   userID,
+			"creatorId":   session.UserID,
 			"createdAt":   time.Now().Format(time.RFC3339),
 		},
 	})
@@ -174,8 +174,8 @@ func InviteToGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	}
 
 	// Get inviter ID from session
-	userID, err := GetUserIDFromSession(r, db)
-	if err != nil {
+	inviterID := GetUserIDFromSession(r, db)
+	if inviterID == 0 {
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
 			"error":   "You must be logged in to invite members",
@@ -185,8 +185,8 @@ func InviteToGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
 	// Check if inviter is admin of the group
 	var isAdmin bool
-	err = db.QueryRow("SELECT EXISTS(SELECT 1 FROM group_members WHERE group_id = ? AND user_id = ? AND role = 'admin')", 
-		inviteData.GroupID, userID).Scan(&isAdmin)
+	err := db.QueryRow("SELECT EXISTS(SELECT 1 FROM group_members WHERE group_id = ? AND user_id = ? AND role = 'admin')", 
+		inviteData.GroupID, inviterID).Scan(&isAdmin)
 	if err != nil {
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
@@ -265,7 +265,7 @@ func InviteToGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	_, err = db.Exec(`
 		INSERT INTO group_invitations (group_id, inviter_id, invitee_id, status, created_at)
 		VALUES (?, ?, ?, 'pending', CURRENT_TIMESTAMP)`,
-		inviteData.GroupID, userID, inviteeID)
+		inviteData.GroupID, inviterID, inviteeID)
 	if err != nil {
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
@@ -287,8 +287,8 @@ func GetUserInvitations(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	}
 
 	// Get user ID from session
-	userID, err := GetUserIDFromSession(r, db)
-	if err != nil {
+	userID := GetUserIDFromSession(r, db)
+	if userID == 0 {
 		http.Error(w, "Unauthorized", http.StatusUnauthorized)
 		return
 	}
@@ -359,8 +359,8 @@ func RespondToInvitation(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	}
 
 	// Get user ID from session
-	userID, err := GetUserIDFromSession(r, db)
-	if err != nil {
+	userID := GetUserIDFromSession(r, db)
+	if userID == 0 {
 		http.Error(w, "Unauthorized", http.StatusUnauthorized)
 		return
 	}
@@ -513,7 +513,7 @@ func RequestToJoinGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     }
 
     // Retrieve user ID from session and log it
-    userID, err := GetUserIDFromSession(r, db)
+    session, err := GetSession(r, db)
     if err != nil {
         log.Printf("Session validation error: %v", err)
         json.NewEncoder(w).Encode(map[string]interface{}{
@@ -522,18 +522,18 @@ func RequestToJoinGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
         })
         return
     }
-    log.Printf("Requesting User ID: %d, Target Group ID: %d", userID, requestData.GroupID)
+    log.Printf("Requesting User ID: %d, Target Group ID: %d", session.UserID, requestData.GroupID)
 
     // Insert join request
     _, err = db.Exec("INSERT INTO group_invitations (group_id, inviter_id, invitee_id, status, type) VALUES (?, ?, ?, 'pending', 'join_request')",
-        requestData.GroupID, userID, userID)
+        requestData.GroupID, session.UserID, session.UserID)
     if err != nil {
-        log.Printf("Error inserting join request for user %d to group %d: %v", userID, requestData.GroupID, err)
+        log.Printf("Error inserting join request for user %d to group %d: %v", session.UserID, requestData.GroupID, err)
         http.Error(w, "Failed to send join request", http.StatusInternalServerError)
         return
     }
 
-    log.Printf("Join request successfully submitted for user %d to group %d", userID, requestData.GroupID)
+    log.Printf("Join request successfully submitted for user %d to group %d", session.UserID, requestData.GroupID)
     json.NewEncoder(w).Encode(map[string]interface{}{
         "success": true,
         "message": "Join request submitted",
@@ -863,125 +863,175 @@ func GetGroups(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     })
 }
 
+func GetGroupDetails(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+	w.Header().Set("Content-Type", "application/json")
+
+	// Extract group ID from URL
+	parts := strings.Split(r.URL.Path, "/")
+	if len(parts) < 4 {
+		http.Error(w, "Invalid URL", http.StatusBadRequest)
+		return
+	}
+	groupID := parts[3]
+
+	// Get group details
+	var group struct {
+		ID          int       `json:"id"`
+		Title       string    `json:"title"`
+		Description string    `json:"description"`
+		Avatar      string    `json:"avatar"`
+		CreatorID   int       `json:"creatorId"`
+		CreatedAt   time.Time `json:"createdAt"`
+	}
+
+	err := db.QueryRow(`
+		SELECT id, title, description, avatar, creator_id, created_at
+		FROM groups
+		WHERE id = ?`, groupID).Scan(
+		&group.ID, &group.Title, &group.Description,
+		&group.Avatar, &group.CreatorID, &group.CreatedAt,
+	)
+
+	if err != nil {
+		if err == sql.ErrNoRows {
+			json.NewEncoder(w).Encode(map[string]interface{}{
+				"success": false,
+				"error":   "Group not found",
+			})
+		} else {
+			json.NewEncoder(w).Encode(map[string]interface{}{
+				"success": false,
+				"error":   "Failed to fetch group details",
+			})
+		}
+		return
+	}
+
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+		"group":   group,
+	})
+}
+
 func GetGroupMembers(w http.ResponseWriter, r *http.Request, db *sql.DB) {
-    w.Header().Set("Content-Type", "application/json")
-    if r.Method == "OPTIONS" {
-        return
-    }
+	w.Header().Set("Content-Type", "application/json")
+	if r.Method == "OPTIONS" {
+		return
+	}
 
-    log.Printf("GetGroupMembers called with method: %s", r.Method)
-    log.Printf("Request headers: %+v", r.Header)
-    log.Printf("Request cookies: %+v", r.Cookies())
+	log.Printf("GetGroupMembers called with method: %s", r.Method)
+	log.Printf("Request headers: %+v", r.Header)
+	log.Printf("Request cookies: %+v", r.Cookies())
 
-    // Get group ID from URL
-    groupID := strings.TrimPrefix(r.URL.Path, "/api/groups/")
-    groupID = strings.TrimSuffix(groupID, "/members")
-    log.Printf("Getting members for group ID: %s", groupID)
+	// Get group ID from URL
+	groupID := strings.TrimPrefix(r.URL.Path, "/api/groups/")
+	groupID = strings.TrimSuffix(groupID, "/members")
+	log.Printf("Getting members for group ID: %s", groupID)
 
-    // Verify session
-    session, err := GetSession(r, db)
-    if err != nil {
-        log.Printf("Session error: %v", err)
-        json.NewEncoder(w).Encode(map[string]interface{}{
-            "success": false,
-            "error":   "Unauthorized",
-            "details": err.Error(),
-        })
-        return
-    }
+	// Verify session
+	session, err := GetSession(r, db)
+	if err != nil {
+		log.Printf("Session error: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Unauthorized",
+			"details": err.Error(),
+		})
+		return
+	}
 
-    log.Printf("Session found for user ID: %d", session.UserID)
+	log.Printf("Session found for user ID: %d", session.UserID)
 
-    // Get members
-    rows, err := db.Query(`
-        SELECT u.user_id, u.nickname, u.avatar, 
-               CASE WHEN g.creator_id = u.user_id THEN 'admin' ELSE 'member' END as role
-        FROM users u
-        JOIN group_memberships gm ON u.user_id = gm.user_id
-        JOIN groups g ON g.group_id = gm.group_id
-        WHERE g.group_id = ? AND gm.status = 'accepted'
-    `, groupID)
-    if err != nil {
-        log.Printf("Error fetching group members: %v", err)
-        json.NewEncoder(w).Encode(map[string]interface{}{
-            "success": false,
-            "error":   "Error fetching group members",
-            "details": err.Error(),
-        })
-        return
-    }
-    defer rows.Close()
+	// Get members
+	rows, err := db.Query(`
+		SELECT u.user_id, u.nickname, u.avatar, 
+			   CASE WHEN g.creator_id = u.user_id THEN 'admin' ELSE 'member' END as role
+		FROM users u
+		JOIN group_memberships gm ON u.user_id = gm.user_id
+		JOIN groups g ON g.group_id = gm.group_id
+		WHERE g.group_id = ? AND gm.status = 'accepted'
+	`, groupID)
+	if err != nil {
+		log.Printf("Error fetching group members: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Error fetching group members",
+			"details": err.Error(),
+		})
+		return
+	}
+	defer rows.Close()
 
-    var members []map[string]interface{}
-    for rows.Next() {
-        var id int
-        var nickname string
-        var avatar sql.NullString
-        var role string
-        
-        err := rows.Scan(&id, &nickname, &avatar, &role)
-        if err != nil {
-            log.Printf("Error scanning member row: %v", err)
-            continue
-        }
+	var members []map[string]interface{}
+	for rows.Next() {
+		var id int
+		var nickname string
+		var avatar sql.NullString
+		var role string
+		
+		err := rows.Scan(&id, &nickname, &avatar, &role)
+		if err != nil {
+			log.Printf("Error scanning member row: %v", err)
+			continue
+		}
 
-        member := map[string]interface{}{
-            "id":       id,
-            "nickname": nickname,
-            "avatar":   avatar.String,
-            "role":     role,
-        }
-        members = append(members, member)
-        log.Printf("Added member: %+v", member)
-    }
+		member := map[string]interface{}{
+			"id":       id,
+			"nickname": nickname,
+			"avatar":   avatar.String,
+			"role":     role,
+		}
+		members = append(members, member)
+		log.Printf("Added member: %+v", member)
+	}
 
-    log.Printf("Total members found: %d", len(members))
-    log.Printf("Members to be sent: %+v", members)
+	log.Printf("Total members found: %d", len(members))
+	log.Printf("Members to be sent: %+v", members)
 
-    json.NewEncoder(w).Encode(map[string]interface{}{
-        "success": true,
-        "members": members,
-    })
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+		"members": members,
+	})
 }
 
 func RemoveGroupMember(w http.ResponseWriter, r *http.Request, db *sql.DB) {
-    if r.Method != http.MethodDelete {
-        http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-        return
-    }
+	if r.Method != http.MethodDelete {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
 
-    session, err := GetSession(r, db)
-    if err != nil {
-        http.Error(w, "Unauthorized", http.StatusUnauthorized)
-        return
-    }
+	session, err := GetSession(r, db)
+	if err != nil {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
 
-    parts := strings.Split(r.URL.Path, "/")
-    if len(parts) != 6 {
-        http.Error(w, "Invalid URL", http.StatusBadRequest)
-        return
-    }
-    
-    groupID := parts[3]
-    memberID := parts[5]
+	parts := strings.Split(r.URL.Path, "/")
+	if len(parts) != 6 {
+		http.Error(w, "Invalid URL", http.StatusBadRequest)
+		return
+	}
+	
+	groupID := parts[3]
+	memberID := parts[5]
 
-    // Verify creator
-    var creatorID int
-    err = db.QueryRow("SELECT creator_id FROM groups WHERE group_id = ?", groupID).Scan(&creatorID)
-    if err != nil || session.UserID != creatorID {
-        http.Error(w, "Not authorized", http.StatusForbidden)
-        return
-    }
+	// Verify creator
+	var creatorID int
+	err = db.QueryRow("SELECT creator_id FROM groups WHERE group_id = ?", groupID).Scan(&creatorID)
+	if err != nil || session.UserID != creatorID {
+		http.Error(w, "Not authorized", http.StatusForbidden)
+		return
+	}
 
-    // Remove member
-    _, err = db.Exec("DELETE FROM group_memberships WHERE group_id = ? AND user_id = ?", groupID, memberID)
-    if err != nil {
-        http.Error(w, "Failed to remove member", http.StatusInternalServerError)
-        return
-    }
+	// Remove member
+	_, err = db.Exec("DELETE FROM group_memberships WHERE group_id = ? AND user_id = ?", groupID, memberID)
+	if err != nil {
+		http.Error(w, "Failed to remove member", http.StatusInternalServerError)
+		return
+	}
 
-    json.NewEncoder(w).Encode(map[string]interface{}{
-        "success": true,
-        "message": "Member removed successfully",
-    })
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+		"message": "Member removed successfully",
+	})
 }
