@@ -114,7 +114,7 @@ export default function NotificationsList() {
           <NotificationsModal
             isOpen={isOpen}
             onClose={handleCloseModal}
-            requests={requestsForModal}
+            notifications={requestsForModal}
             onAccept={handleAccept}
             onReject={handleReject}
           />
