@@ -9,11 +9,11 @@ import (
 	"time"
 )
 
-func GetUserIDFromSession(r *http.Request, db *sql.DB) int {
+func GetUserIDFromSession(r *http.Request, db *sql.DB) (int, error) {
 	cookie, err := r.Cookie("session_id")
 	if err != nil {
 		log.Printf("No session cookie found: %v", err)
-		return 0
+		return 0, err
 	}
 
 	var userID int
@@ -25,10 +25,10 @@ func GetUserIDFromSession(r *http.Request, db *sql.DB) int {
 		} else {
 			log.Printf("Error querying session: %v", err)
 		}
-		return 0
+		return 0, err
 	}
 
-	return userID
+	return userID, nil
 }
 
 func CreateGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
@@ -71,7 +71,7 @@ func CreateGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	log.Printf("Received group data: %+v", requestData)
 
 	// Get session to retrieve the user ID of the creator
-	session, err := GetSession(r, db)
+	userID, err := GetUserIDFromSession(r, db)
 	if err != nil {
 		log.Printf("Session validation error: %v", err)
 		log.Printf("Cookies received: %v", r.Cookies())
@@ -83,7 +83,7 @@ func CreateGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
-	log.Printf("Session found for user ID: %d", session.UserID)
+	log.Printf("Session found for user ID: %d", userID)
 
 	// First check if the database connection is working
 	err = db.Ping()
@@ -101,7 +101,7 @@ func CreateGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	result, err := db.Exec(`
         INSERT INTO groups (title, description, creator_id, avatar, created_at)
         VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
-    `, requestData.Title, requestData.Description, session.UserID, requestData.Avatar)
+    `, requestData.Title, requestData.Description, userID, requestData.Avatar)
 	if err != nil {
 		log.Printf("Error inserting group into database: %v", err)
 		json.NewEncoder(w).Encode(map[string]interface{}{
@@ -128,7 +128,7 @@ func CreateGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	_, err = db.Exec(`
         INSERT INTO group_memberships (group_id, user_id, status)
         VALUES (?, ?, 'accepted')
-    `, groupID, session.UserID)
+    `, groupID, userID)
 	if err != nil {
 		log.Printf("Error adding creator as member: %v", err)
 		json.NewEncoder(w).Encode(map[string]interface{}{
@@ -148,7 +148,7 @@ func CreateGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			"title":       requestData.Title,
 			"description": requestData.Description,
 			"avatar":      requestData.Avatar,
-			"creatorId":   session.UserID,
+			"creatorId":   userID,
 			"createdAt":   time.Now().Format(time.RFC3339),
 		},
 	})
@@ -174,8 +174,8 @@ func InviteToGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	}
 
 	// Get inviter ID from session
-	inviterID := GetUserIDFromSession(r, db)
-	if inviterID == 0 {
+	userID, err := GetUserIDFromSession(r, db)
+	if err != nil {
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
 			"error":   "You must be logged in to invite members",
@@ -185,8 +185,8 @@ func InviteToGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
 	// Check if inviter is admin of the group
 	var isAdmin bool
-	err := db.QueryRow("SELECT EXISTS(SELECT 1 FROM group_members WHERE group_id = ? AND user_id = ? AND role = 'admin')", 
-		inviteData.GroupID, inviterID).Scan(&isAdmin)
+	err = db.QueryRow("SELECT EXISTS(SELECT 1 FROM group_members WHERE group_id = ? AND user_id = ? AND role = 'admin')", 
+		inviteData.GroupID, userID).Scan(&isAdmin)
 	if err != nil {
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
@@ -265,7 +265,7 @@ func InviteToGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	_, err = db.Exec(`
 		INSERT INTO group_invitations (group_id, inviter_id, invitee_id, status, created_at)
 		VALUES (?, ?, ?, 'pending', CURRENT_TIMESTAMP)`,
-		inviteData.GroupID, inviterID, inviteeID)
+		inviteData.GroupID, userID, inviteeID)
 	if err != nil {
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
@@ -287,8 +287,8 @@ func GetUserInvitations(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	}
 
 	// Get user ID from session
-	userID := GetUserIDFromSession(r, db)
-	if userID == 0 {
+	userID, err := GetUserIDFromSession(r, db)
+	if err != nil {
 		http.Error(w, "Unauthorized", http.StatusUnauthorized)
 		return
 	}
@@ -359,8 +359,8 @@ func RespondToInvitation(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	}
 
 	// Get user ID from session
-	userID := GetUserIDFromSession(r, db)
-	if userID == 0 {
+	userID, err := GetUserIDFromSession(r, db)
+	if err != nil {
 		http.Error(w, "Unauthorized", http.StatusUnauthorized)
 		return
 	}
@@ -513,7 +513,7 @@ func RequestToJoinGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     }
 
     // Retrieve user ID from session and log it
-    session, err := GetSession(r, db)
+    userID, err := GetUserIDFromSession(r, db)
     if err != nil {
         log.Printf("Session validation error: %v", err)
         json.NewEncoder(w).Encode(map[string]interface{}{
@@ -522,18 +522,18 @@ func RequestToJoinGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
         })
         return
     }
-    log.Printf("Requesting User ID: %d, Target Group ID: %d", session.UserID, requestData.GroupID)
+    log.Printf("Requesting User ID: %d, Target Group ID: %d", userID, requestData.GroupID)
 
     // Insert join request
     _, err = db.Exec("INSERT INTO group_invitations (group_id, inviter_id, invitee_id, status, type) VALUES (?, ?, ?, 'pending', 'join_request')",
-        requestData.GroupID, session.UserID, session.UserID)
+        requestData.GroupID, userID, userID)
     if err != nil {
-        log.Printf("Error inserting join request for user %d to group %d: %v", session.UserID, requestData.GroupID, err)
+        log.Printf("Error inserting join request for user %d to group %d: %v", userID, requestData.GroupID, err)
         http.Error(w, "Failed to send join request", http.StatusInternalServerError)
         return
     }
 
-    log.Printf("Join request successfully submitted for user %d to group %d", session.UserID, requestData.GroupID)
+    log.Printf("Join request successfully submitted for user %d to group %d", userID, requestData.GroupID)
     json.NewEncoder(w).Encode(map[string]interface{}{
         "success": true,
         "message": "Join request submitted",

@@ -52,7 +52,7 @@ func GetUserList(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
-		
+
 		// Handle null values
 		if avatar.Valid {
 			user.Avatar = avatar.String
@@ -63,7 +63,7 @@ func GetUserList(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		if user.ProfileVisibility == "" {
 			user.ProfileVisibility = "public" // Default to public if not set
 		}
-		
+
 		users = append(users, user)
 	}
 
