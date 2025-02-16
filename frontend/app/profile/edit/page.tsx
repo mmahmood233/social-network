@@ -170,8 +170,10 @@ export default function EditProfilePage() {
         <div className={styles.avatarSection}>
           <Image
             src={selectedImage || 
-              (profile?.avatar && profile.avatar !== '/profile/avatar.png'
-                ? `http://localhost:8080${profile.avatar.startsWith('/') ? profile.avatar : '/' + profile.avatar}`
+              (profile?.avatar 
+                ? profile.avatar.startsWith('http') 
+                  ? profile.avatar 
+                  : `http://localhost:8080${profile.avatar}`
                 : 'http://localhost:8080/uploads/avatars/avatar.png')
             }
             alt="Profile Picture"

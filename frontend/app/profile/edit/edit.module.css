@@ -47,8 +47,11 @@
 
 .container {
   width: 100vw;
-  min-height: 100vh;
+  height: 100vh;
   background-color: white;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .header {
@@ -92,9 +95,9 @@
 }
 
 .main {
-  max-width: 935px;
-  margin: 32px auto;
-  padding: 0 20px;
+  flex: 1;
+  padding: 2rem;
+  overflow-y: auto;
 }
 
 .avatarSection {

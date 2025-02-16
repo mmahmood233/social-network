@@ -142,17 +142,48 @@ func GetUserProfile(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
-	// Get target user ID from query parameter
-	userIDStr := r.URL.Query().Get("id")
-	if userIDStr == "" {
-		userIDStr = fmt.Sprintf("%d", session.UserID) // Default to current user
-	}
-
-	targetID, err := strconv.Atoi(userIDStr)
-	if err != nil {
-		log.Printf("Invalid user ID: %v", err)
-		http.Error(w, "Invalid user ID", http.StatusBadRequest)
-		return
+	var targetID int
+	// First try to get user by username from query parameter
+	username := r.URL.Query().Get("username")
+	if username != "" {
+		// Query by username
+		var userIDStr string
+		err := db.QueryRow("SELECT user_id FROM users WHERE nickname = ?", username).Scan(&userIDStr)
+		if err != nil {
+			if err == sql.ErrNoRows {
+				log.Printf("User not found with username: %s", username)
+				json.NewEncoder(w).Encode(map[string]interface{}{
+					"success": false,
+					"error":   fmt.Sprintf("User with username %s not found", username),
+				})
+				return
+			}
+			log.Printf("Database error when fetching user by username %s: %v", username, err)
+			json.NewEncoder(w).Encode(map[string]interface{}{
+				"success": false,
+				"error":   fmt.Sprintf("Database error: %v", err),
+			})
+			return
+		}
+		targetID, err = strconv.Atoi(userIDStr)
+		if err != nil {
+			log.Printf("Invalid user ID format: %v", err)
+			http.Error(w, "Invalid user ID format", http.StatusInternalServerError)
+			return
+		}
+	} else {
+		// Try to get by ID if username is not provided
+		userIDStr := r.URL.Query().Get("id")
+		if userIDStr == "" {
+			userIDStr = fmt.Sprintf("%d", session.UserID) // Default to current user
+		}
+		var err error
+		targetID, err = strconv.Atoi(userIDStr)
+		if err != nil {
+			log.Printf("Invalid user ID: %v", err)
+			http.Error(w, "Invalid user ID", http.StatusBadRequest)
+			return
+		}
 	}
 
 	log.Printf("Received profile request - userID: %d, requesterID: %d", targetID, session.UserID)
@@ -160,11 +191,11 @@ func GetUserProfile(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	// Fetch user information from the database
 	var profile struct {
 		UserID            string `json:"userID"`
-		Username         string `json:"username"`
+		Username          string `json:"username"`
 		FirstName         string `json:"firstName"`
 		LastName          string `json:"lastName"`
 		Avatar            string `json:"avatar"`
-		Bio              string `json:"bio"`
+		Bio               string `json:"bio"`
 		ProfileVisibility string `json:"profileVisibility"`
 	}
 
@@ -290,6 +321,17 @@ func GetUserProfile(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 func SearchUsers(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	w.Header().Set("Content-Type", "application/json")
 
+	// Get current user's session
+	session, err := GetSession(r, db)
+	if err != nil {
+		log.Printf("Session error in SearchUsers: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Unauthorized",
+		})
+		return
+	}
+
 	query := r.URL.Query().Get("query")
 	if query == "" {
 		json.NewEncoder(w).Encode(map[string]interface{}{
@@ -305,10 +347,11 @@ func SearchUsers(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	rows, err := db.Query(`
 		SELECT user_id, nickname, firstname, lastname, avatar
 		FROM users
-		WHERE LOWER(nickname) LIKE LOWER(?)
-		OR LOWER(firstname || ' ' || lastname) LIKE LOWER(?)
+		WHERE (LOWER(nickname) LIKE LOWER(?)
+		OR LOWER(firstname || ' ' || lastname) LIKE LOWER(?))
+		AND user_id != ?
 		LIMIT 10
-	`, searchPattern, searchPattern)
+	`, searchPattern, searchPattern, session.UserID)
 
 	if err != nil {
 		log.Printf("Search query error: %v", err)
@@ -335,9 +378,15 @@ func SearchUsers(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		}
 
 		// Handle null avatar
-		avatarURL := "/default-avatar.png"
-		if user.Avatar != nil {
-			avatarURL = *user.Avatar
+		avatarURL := "/profile/avatar.png" // Default avatar path
+		if user.Avatar != nil && *user.Avatar != "" {
+			if strings.HasPrefix(*user.Avatar, "/uploads/avatars/") {
+				avatarURL = *user.Avatar
+			} else if !strings.HasPrefix(*user.Avatar, "http") {
+				avatarURL = "uploads/avatars/" + *user.Avatar
+			} else {
+				avatarURL = *user.Avatar
+			}
 		}
 
 		users = append(users, map[string]interface{}{
@@ -607,7 +656,7 @@ func CheckFollowing(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	}
 
 	var isFollowing bool
-	err = db.QueryRow("SELECT EXISTS(SELECT 1 FROM followers WHERE follower_id = ? AND followed_id = ? AND status = 'accepted')",
+	err = db.QueryRow("SELECT EXISTS(SELECT 1 FROM followers WHERE follower_id = ? AND followed_id = ? AND status IN ('accepted', 'pending'))",
 		session.UserID, targetID).Scan(&isFollowing)
 	if err != nil {
 		log.Printf("Error checking follow status: %v", err)
@@ -621,78 +670,6 @@ func CheckFollowing(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success":     true,
 		"isFollowing": isFollowing,
-	})
-}
-
-// GetUserFollowers returns the list of users who follow the specified user
-func GetUserFollowers(w http.ResponseWriter, r *http.Request, db *sql.DB) {
-	w.Header().Set("Access-Control-Allow-Origin", "http://localhost:3000")
-	w.Header().Set("Access-Control-Allow-Credentials", "true")
-	w.Header().Set("Access-Control-Allow-Methods", "GET, OPTIONS")
-	w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
-
-	if r.Method == "OPTIONS" {
-		w.WriteHeader(http.StatusOK)
-		return
-	}
-
-	// Get user ID from query parameter
-	userIDStr := r.URL.Query().Get("id")
-	if userIDStr == "" {
-		http.Error(w, "User ID is required", http.StatusBadRequest)
-		return
-	}
-
-	userID, err := strconv.Atoi(userIDStr)
-	if err != nil {
-		http.Error(w, "Invalid user ID", http.StatusBadRequest)
-		return
-	}
-
-	// Get followers list
-	query := `
-		SELECT u.user_id, u.nickname as username, u.firstname, u.lastname, 
-		COALESCE(u.avatar, '/profile/avatar.png') as avatar
-		FROM followers f
-		JOIN users u ON f.follower_id = u.user_id
-		WHERE f.followed_id = ? AND f.status = 'accepted'
-		ORDER BY f.created_at DESC`
-
-	rows, err := db.Query(query, userID)
-	if err != nil {
-		log.Printf("Error querying followers: %v", err)
-		http.Error(w, "Database error", http.StatusInternalServerError)
-		return
-	}
-	defer rows.Close()
-
-	var followers []map[string]interface{}
-	for rows.Next() {
-		var follower struct {
-			UserID    string
-			Username  string
-			FirstName string
-			LastName  string
-			Avatar    string
-		}
-		err := rows.Scan(&follower.UserID, &follower.Username, &follower.FirstName, 
-			&follower.LastName, &follower.Avatar)
-		if err != nil {
-			log.Printf("Error scanning follower: %v", err)
-			continue
-		}
-		followers = append(followers, map[string]interface{}{
-			"userID":    follower.UserID,
-			"username":  follower.Username,
-			"firstName": follower.FirstName,
-			"lastName":  follower.LastName,
-			"avatar":    follower.Avatar,
-		})
-	}
-
-	json.NewEncoder(w).Encode(map[string]interface{}{
-		"success":   true,
-		"followers": followers,
 	})
 }
 
@@ -747,7 +724,7 @@ func GetUserFollowing(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			LastName  string
 			Avatar    string
 		}
-		err := rows.Scan(&followedUser.UserID, &followedUser.Username, &followedUser.FirstName, 
+		err := rows.Scan(&followedUser.UserID, &followedUser.Username, &followedUser.FirstName,
 			&followedUser.LastName, &followedUser.Avatar)
 		if err != nil {
 			log.Printf("Error scanning following: %v", err)
