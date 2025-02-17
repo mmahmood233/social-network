@@ -1,11 +1,11 @@
 'use client';
 
-import React from 'react';
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
 import styles from './profile.module.css';
+import followRequestStyles from './followRequests.module.css';
 import { BellIcon } from '@heroicons/react/24/solid';
 
 interface User {
@@ -55,7 +55,14 @@ interface Post {
 
 interface FollowRequest {
   id: number;
+  follower_id: number;
   nickname: string;
+  avatar?: string;
+  username: string;
+  first_name: string;
+  last_name: string;
+  status: string;
+  created_at: string;
 }
 
 const Modal = ({ isOpen, onClose, title, children }: { isOpen: boolean; onClose: () => void; title: string; children: React.ReactNode }) => {
@@ -112,13 +119,17 @@ export default function ProfilePage() {
   const [postComments, setPostComments] = useState<any[]>([]);
   const [currentUserId, setCurrentUserId] = useState<string>('');
   const [currentUserNickname, setCurrentUserNickname] = useState('');
-  const [showFollowRequests, setShowFollowRequests] = useState(false);
   const [followRequests, setFollowRequests] = useState<FollowRequest[]>([]);
+  const [showFollowRequests, setShowFollowRequests] = useState(false);
   const [followStatus, setFollowStatus] = useState<'pending' | 'accepted' | 'rejected'>('rejected');
+
+  const handleBellClick = () => {
+    setShowFollowRequests(!showFollowRequests);
+  };
 
   const handleAcceptRequest = async (requestId: number) => {
     try {
-      const response = await fetch('http://localhost:8080/api/follow/accept', {
+      const response = await fetch('http://localhost:8080/api/follow-request/accept', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -144,32 +155,9 @@ export default function ProfilePage() {
     }
   };
 
-  const fetchFollowRequests = async () => {
-    try {
-      const response = await fetch('http://localhost:8080/api/follow/requests', {
-        credentials: 'include'
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        if (data.success) {
-          setFollowRequests(data.requests || []);
-        }
-      }
-    } catch (error) {
-      console.error('Error fetching follow requests:', error);
-    }
-  };
-
-  useEffect(() => {
-    if (userProfile?.isCurrentUser) {
-      fetchFollowRequests();
-    }
-  }, [userProfile]);
-
   const handleRejectRequest = async (requestId: number) => {
     try {
-      const response = await fetch('http://localhost:8080/api/follow/reject', {
+      const response = await fetch('http://localhost:8080/api/follow-request/reject', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -194,6 +182,72 @@ export default function ProfilePage() {
       console.error('Error rejecting follow request:', error);
     }
   };
+
+  const fetchFollowRequests = async () => {
+    try {
+      console.log('Fetching follow requests...');
+      const response = await fetch('http://localhost:8080/api/follow-requests', {
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        if (response.status === 401) {
+          router.replace('/login');
+          return;
+        }
+        throw new Error('Failed to fetch follow requests');
+      }
+
+      const data = await response.json();
+      console.log('Follow requests response:', data);
+      if (data.success && Array.isArray(data.requests)) {
+        setFollowRequests(data.requests);
+      }
+    } catch (error) {
+      console.error('Error fetching follow requests:', error);
+    }
+  };
+
+  const handleFollowRequest = async (requestId: number, action: 'accept' | 'reject') => {
+    try {
+      console.log(`Handling follow request ${requestId} with action: ${action}`);
+      const response = await fetch(`http://localhost:8080/api/follow-request/${action}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({ requestId }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to ${action} follow request`);
+      }
+
+      const data = await response.json();
+      console.log(`Follow request ${action} response:`, data);
+      if (data.success) {
+        // Remove the request from the list
+        setFollowRequests(prev => prev.filter(req => req.id !== requestId));
+        // Refresh the follow requests list
+        fetchFollowRequests();
+      }
+    } catch (error) {
+      console.error(`Error ${action}ing follow request:`, error);
+    }
+  };
+
+  useEffect(() => {
+    fetchFollowRequests();
+    const interval = setInterval(fetchFollowRequests, 30000); // Fetch every 30 seconds
+    return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    if (userProfile?.isCurrentUser) {
+      fetchFollowRequests();
+    }
+  }, [userProfile]);
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -256,7 +310,7 @@ export default function ProfilePage() {
             avatar: data.profile.avatar || '',
             followersCount: data.profile.followersCount || 0,
             followingCount: data.profile.followingCount || 0,
-            isCurrentUser: true,
+            isCurrentUser: String(data.profile.userID) === String(userId),
             profileVisibility: data.profile.profileVisibility || 'public'
           };
           setUserProfile(profileData);
@@ -810,18 +864,112 @@ export default function ProfilePage() {
 
   return (
     <div className={styles.container}>
-      {userProfile?.isCurrentUser && followRequests.length > 0 && (
-        <div 
-          className={styles.notificationIcon}
-          onClick={() => setShowFollowRequests(true)}
-          title="View follow requests"
-        >
-          <BellIcon className="w-6 h-6" />
-          <span className={styles.notificationBadge}>
-            {followRequests.length}
-          </span>
+      {userProfile?.isCurrentUser && (
+        <div className="relative inline-block">
+          <button
+            onClick={() => setShowFollowRequests(true)}
+            className="fixed top-4 right-4 p-2 bg-white rounded-full shadow-lg hover:bg-gray-100 transition-colors"
+          >
+            <div className="relative">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                className="h-6 w-6 text-gray-600"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
+                />
+              </svg>
+              {followRequests.length > 0 && (
+                <span className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs">
+                  {followRequests.length}
+                </span>
+              )}
+            </div>
+          </button>
         </div>
       )}
+
+      {/* Follow Requests Modal */}
+      <Modal
+        isOpen={showFollowRequests}
+        onClose={() => setShowFollowRequests(false)}
+        title="Follow Requests"
+      >
+        <div className="space-y-4 max-h-[70vh] overflow-y-auto">
+          {followRequests.length === 0 ? (
+            <p className="text-gray-500 text-center py-4">No pending follow requests</p>
+          ) : (
+            followRequests.map((request) => (
+              <div
+                key={request.id}
+                className="flex items-center justify-between p-4 bg-white rounded-lg shadow hover:shadow-md transition-shadow"
+              >
+                <div className="flex items-center space-x-3">
+                  <div className="relative w-12 h-12">
+                    <Image
+                      src={getAvatarUrl(request.avatar)}
+                      alt={request.nickname}
+                      width={48}
+                      height={48}
+                      className="rounded-full object-cover"
+                    />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-gray-800">{request.nickname}</h3>
+                    <p className="text-sm text-gray-500">
+                      {request.first_name} {request.last_name}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex space-x-2">
+                  <button
+                    onClick={() => handleFollowRequest(request.id, 'accept')}
+                    className="p-2 bg-green-500 text-white rounded-full hover:bg-green-600 transition-colors"
+                    title="Accept"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      className="h-5 w-5"
+                      viewBox="0 0 20 20"
+                      fill="currentColor"
+                    >
+                      <path
+                        fillRule="evenodd"
+                        d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                        clipRule="evenodd"
+                      />
+                    </svg>
+                  </button>
+                  <button
+                    onClick={() => handleFollowRequest(request.id, 'reject')}
+                    className="p-2 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors"
+                    title="Reject"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      className="h-5 w-5"
+                      viewBox="0 0 20 20"
+                      fill="currentColor"
+                    >
+                      <path
+                        fillRule="evenodd"
+                        d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                        clipRule="evenodd"
+                      />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </Modal>
       <aside className={styles.sidebar}>
         <div className={styles.sidebarTitle}>Social Network</div>
         <nav className={styles.nav}>
@@ -941,30 +1089,6 @@ export default function ProfilePage() {
           </div>
         ) : null}
       </main>
-
-      {showFollowRequests && (
-        <Modal
-          isOpen={showFollowRequests}
-          onClose={() => setShowFollowRequests(false)}
-          title="Follow Requests"
-        >
-          <div className={styles.followRequestsList}>
-            {followRequests.length === 0 ? (
-              <p>No pending follow requests</p>
-            ) : (
-              followRequests.map((request) => (
-                <div key={request.id} className={styles.followRequest}>
-                  <span>{request.nickname}</span>
-                  <div>
-                    <button onClick={() => handleAcceptRequest(request.id)}>Accept</button>
-                    <button onClick={() => handleRejectRequest(request.id)}>Reject</button>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </Modal>
-      )}
 
       {showPostModal && selectedPost && (
         <div className={styles.modalOverlay} onClick={closePostModal}>

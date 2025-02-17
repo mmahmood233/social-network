@@ -330,28 +330,35 @@ export default function UserProfilePage() {
     }
   }, [username, router]);
 
-  useEffect(() => {
-    const checkFollowStatus = async () => {
-      if (!userProfile?.userID || !currentUserId) return;
+  const checkFollowStatus = async () => {
+    if (!userProfile?.userID) return;
 
-      try {
-        const response = await fetch(`http://localhost:8080/api/follow/status?followed_id=${userProfile.userID}`, {
-          credentials: 'include'
-        });
+    try {
+      const response = await fetch(`http://localhost:8080/api/follow/status?targetUserId=${userProfile.userID}`, {
+        method: 'GET',
+        credentials: 'include',
+        headers: {
+          'Accept': 'application/json',
+        },
+      });
 
-        if (response.ok) {
-          const data = await response.json();
-          if (data.success) {
-            setFollowStatus(data.status);
-          }
-        }
-      } catch (error) {
-        console.error('Error checking follow status:', error);
+      if (!response.ok) {
+        throw new Error('Failed to check follow status');
       }
-    };
 
+      const data = await response.json();
+      if (data.success) {
+        setFollowStatus(data.status || 'none');
+      }
+    } catch (error) {
+      console.error('Error checking follow status:', error);
+      setFollowStatus('none'); // Set to none on error
+    }
+  };
+
+  useEffect(() => {
     checkFollowStatus();
-  }, [userProfile?.userID, currentUserId]);
+  }, [userProfile?.userID]);
 
   useEffect(() => {
     const fetchCurrentUser = async () => {
@@ -397,10 +404,25 @@ export default function UserProfilePage() {
           credentials: 'include'
         });
 
-        const [followersData, followingData] = await Promise.all([
-          followersResponse.json(),
-          followingResponse.json()
-        ]);
+        if (!followersResponse.ok || !followingResponse.ok) {
+          throw new Error('Failed to fetch users data');
+        }
+
+        let followersData, followingData;
+        
+        try {
+          followersData = await followersResponse.json();
+        } catch (error) {
+          console.error('Error parsing followers response:', error);
+          followersData = { success: false, users: [] };
+        }
+
+        try {
+          followingData = await followingResponse.json();
+        } catch (error) {
+          console.error('Error parsing following response:', error);
+          followingData = { success: false, users: [] };
+        }
 
         if (followersData.success) {
           setFollowers(followersData.users || []);
@@ -410,6 +432,8 @@ export default function UserProfilePage() {
         }
       } catch (error) {
         console.error('Error fetching users:', error);
+        setFollowers([]);
+        setFollowing([]);
       }
     };
 
@@ -428,7 +452,7 @@ export default function UserProfilePage() {
     if (!userProfile?.userID) return;
     
     try {
-      setFollowError(null); // Clear any previous errors
+      setFollowError(null);
       const response = await fetch('http://localhost:8080/api/follow', {
         method: 'POST',
         headers: {
@@ -436,30 +460,36 @@ export default function UserProfilePage() {
         },
         credentials: 'include',
         body: JSON.stringify({
-          targetUserId: String(userProfile.userID), // Ensure it's a string
+          targetUserId: String(userProfile.userID),
         }),
       });
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error || 'Failed to follow user');
+        // Don't show error for already following/requested
+        if (errorData.error && !errorData.error.includes('Already following')) {
+          throw new Error(errorData.error);
+        }
+        // Update status if already following/requested
+        await checkFollowStatus();
+        return;
       }
 
       const data = await response.json();
       if (data.success) {
         setFollowStatus(data.status);
-        // Only increment follower count if status is 'accepted'
-        if (data.status === 'accepted') {
-          const updatedProfile = { ...userProfile };
-          updatedProfile.followersCount += 1;
-          setUserProfile(updatedProfile);
+        
+        // Only update follower count if the follow was accepted (public account)
+        if (data.status === 'accepted' && userProfile) {
+          setUserProfile({
+            ...userProfile,
+            followersCount: userProfile.followersCount + 1
+          });
         }
-      } else {
-        setFollowError(data.error || 'Failed to follow user');
       }
-    } catch (error) {
+    } catch (error: any) {
+      setFollowError(error.message || 'Failed to follow user');
       console.error('Error following user:', error);
-      setFollowError(error instanceof Error ? error.message : 'Failed to follow user');
     }
   };
 
@@ -467,7 +497,7 @@ export default function UserProfilePage() {
     if (!userProfile?.userID) return;
 
     try {
-      setFollowError(null); // Clear any previous errors
+      setFollowError(null);
       const response = await fetch('http://localhost:8080/api/unfollow', {
         method: 'POST',
         headers: {
@@ -475,7 +505,7 @@ export default function UserProfilePage() {
         },
         credentials: 'include',
         body: JSON.stringify({
-          targetUserId: String(userProfile.userID), // Ensure it's a string
+          targetUserId: String(userProfile.userID),
         }),
       });
 
@@ -568,6 +598,17 @@ export default function UserProfilePage() {
     }
   };
 
+  const getFollowButtonText = () => {
+    switch (followStatus) {
+      case 'pending':
+        return 'Requested';
+      case 'accepted':
+        return 'Following';
+      default:
+        return 'Follow';
+    }
+  };
+
   if (isLoading) {
     return <div className={styles.loading}>Loading...</div>;
   }
@@ -625,30 +666,20 @@ export default function UserProfilePage() {
                   </h1>
                   {!userProfile?.isCurrentUser && (
                     <div>
-                      {followStatus === 'accepted' ? (
-                        <button
-                          onClick={handleUnfollow}
-                          className="text-gray-600 hover:text-gray-800 text-sm px-4 py-1 border rounded-md"
-                        >
-                          Unfollow
-                        </button>
-                      ) : followStatus === 'pending' ? (
-                        <button
-                          onClick={handleUnfollow}
-                          className="text-gray-600 hover:text-gray-800 text-sm px-4 py-1 border rounded-md"
-                        >
-                          Cancel Request
-                        </button>
-                      ) : (
-                        <button
-                          onClick={handleFollow}
-                          className="text-gray-600 hover:text-gray-800 text-sm px-4 py-1 border rounded-md"
-                        >
-                          Follow
-                        </button>
-                      )}
-                      {followError && (
-                        <div className={styles.followError}>{followError}</div>
+                      <button
+                        className={`px-4 py-2 rounded-full font-semibold ${
+                          followStatus === 'none'
+                            ? 'bg-blue-500 text-white hover:bg-blue-600'
+                            : followStatus === 'pending'
+                            ? 'bg-gray-300 text-gray-600'
+                            : 'bg-gray-300 text-gray-600'
+                        }`}
+                        onClick={followStatus === 'none' ? handleFollow : handleUnfollow}
+                      >
+                        {getFollowButtonText()}
+                      </button>
+                      {followError && followStatus === 'none' && (
+                        <p className="text-sm text-gray-600 mt-2">{followError}</p>
                       )}
                     </div>
                   )}

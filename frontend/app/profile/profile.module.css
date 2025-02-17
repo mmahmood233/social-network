@@ -1025,3 +1025,28 @@
   color: #6b7280;
   padding: 2rem;
 }
+
+.bellButton {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0.5rem;
+  z-index: 100;
+}
+
+.bellIcon {
+  width: 1.5rem;
+  height: 1.5rem;
+  color: #eab308;
+}
+
+.bellButton:hover .bellIcon {
+  color: #ca8a04;
+}
+
+.bellButton:active .bellIcon {
+  transform: scale(0.95);
+}
