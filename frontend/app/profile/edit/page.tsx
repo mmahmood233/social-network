@@ -23,6 +23,7 @@ export default function EditProfilePage() {
   const [error, setError] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const [avatarUrl, setAvatarUrl] = useState<string>('');
 
   const [formData, setFormData] = useState({
     firstName: '',
@@ -75,10 +76,13 @@ export default function EditProfilePage() {
             bio: profileData.bio || '',
             isPrivate: typeof profileData.isPrivate === 'boolean' ? profileData.isPrivate : false,
           });
+          
+          // Set the avatar URL
+          setAvatarUrl(profileData.avatar || 'http://localhost:8080/uploads/avatars/avatar.png');
         }
-      } catch (error) {
-        console.error('Error fetching profile:', error);
+      } catch (err) {
         setError('Failed to load profile');
+        setIsLoading(false);
       } finally {
         setIsLoading(false);
       }
@@ -87,14 +91,29 @@ export default function EditProfilePage() {
     fetchProfile();
   }, [router]);
 
-  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+  const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setSelectedImage(reader.result as string);
-      };
-      reader.readAsDataURL(file);
+      const formData = new FormData();
+      formData.append('avatar', file);
+
+      try {
+        const response = await fetch('http://localhost:8080/api/upload-avatar', {
+          method: 'POST',
+          credentials: 'include',
+          body: formData,
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          if (data.success) {
+            setAvatarUrl(data.avatarUrl);
+            setSelectedImage(URL.createObjectURL(file));
+          }
+        }
+      } catch (error) {
+        console.error('Error uploading avatar:', error);
+      }
     }
   };
 
@@ -175,13 +194,7 @@ export default function EditProfilePage() {
       <main className={styles.main}>
         <div className={styles.avatarSection}>
           <Image
-            src={selectedImage || 
-              (profile?.avatar 
-                ? profile.avatar.startsWith('http') 
-                  ? profile.avatar 
-                  : `http://localhost:8080${profile.avatar}`
-                : 'http://localhost:8080/uploads/avatars/avatar.png')
-            }
+            src={selectedImage || avatarUrl}
             alt="Profile Picture"
             width={80}
             height={80}
@@ -203,7 +216,7 @@ export default function EditProfilePage() {
             ref={fileInputRef}
             type="file"
             accept="image/*"
-            onChange={handleFileSelect}
+            onChange={handleImageChange}
             style={{ display: 'none' }}
           />
         </div>

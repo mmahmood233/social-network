@@ -27,6 +27,18 @@ type UserFollowInfo struct {
 	Avatar    string `json:"avatar"`
 }
 
+// ErrorResponse represents a JSON error response
+type ErrorResponse struct {
+	Error string `json:"error"`
+}
+
+// sendJSONError sends an error response in JSON format
+func sendJSONError(w http.ResponseWriter, message string, status int) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	json.NewEncoder(w).Encode(ErrorResponse{Error: message})
+}
+
 func GetUserID(r *http.Request, db *sql.DB) (int, error) {
 	cookie, err := r.Cookie("session_id")
 	if err != nil {
@@ -51,471 +63,153 @@ func GetUserID(r *http.Request, db *sql.DB) (int, error) {
 
 func HandleFollow(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	if r.Method != http.MethodPost {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		sendJSONError(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 
-	// Set response headers early
-	w.Header().Set("Content-Type", "application/json")
-
-	var data struct {
+	var req struct {
 		TargetUserId string `json:"targetUserId"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&data); err != nil {
-		fmt.Printf("Error decoding request body: %v\n", err)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"success": false,
-			"error":   "Invalid request body",
-		})
+
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		log.Printf("Error decoding request body: %v", err)
+		sendJSONError(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
-	fmt.Printf("Received follow request for targetUserId: %s\n", data.TargetUserId)
-
-	followerID, err := GetUserID(r, db)
+	targetUserId, err := strconv.Atoi(req.TargetUserId)
 	if err != nil {
-		fmt.Printf("Error getting user ID from session: %v\n", err)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"success": false,
-			"error":   "Unauthorized",
-		})
+		log.Printf("Invalid target user ID: %v", err)
+		sendJSONError(w, "Invalid target user ID", http.StatusBadRequest)
 		return
 	}
 
-	fmt.Printf("Follower ID from session: %d\n", followerID)
-
-	followedID, err := strconv.Atoi(data.TargetUserId)
+	userId, err := GetUserID(r, db)
 	if err != nil {
-		fmt.Printf("Error converting targetUserId to int: %v\n", err)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"success": false,
-			"error":   "Invalid target user ID",
-		})
+		log.Printf("Error getting user ID: %v", err)
+		sendJSONError(w, err.Error(), http.StatusUnauthorized)
 		return
 	}
 
-	// Check if trying to follow self
-	if followerID == followedID {
-		fmt.Printf("User trying to follow themselves\n")
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"success": false,
-			"error":   "Cannot follow yourself",
-		})
+	if userId == targetUserId {
+		log.Printf("User %d attempted to follow themselves", userId)
+		sendJSONError(w, "Cannot follow yourself", http.StatusBadRequest)
 		return
 	}
 
-	fmt.Printf("Converted followed ID: %d\n", followedID)
-
-	// Check if follow_requests table exists, create if not
-	_, err = db.Exec(`
-		CREATE TABLE IF NOT EXISTS follow_requests (
-			id INTEGER PRIMARY KEY AUTOINCREMENT,
-			follower_id INTEGER NOT NULL,
-			followed_id INTEGER NOT NULL,
-			status TEXT NOT NULL DEFAULT 'pending',
-			created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-			FOREIGN KEY (follower_id) REFERENCES users(user_id),
-			FOREIGN KEY (followed_id) REFERENCES users(user_id)
-		)
-	`)
-	if err != nil {
-		fmt.Printf("Error creating follow_requests table: %v\n", err)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"success": false,
-			"error":   "Database error",
-		})
-		return
-	}
-
-	// Check if followers table exists, create if not
-	_, err = db.Exec(`
-		CREATE TABLE IF NOT EXISTS followers (
-			id INTEGER PRIMARY KEY AUTOINCREMENT,
-			follower_id INTEGER NOT NULL,
-			followed_id INTEGER NOT NULL,
-			created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-			FOREIGN KEY (follower_id) REFERENCES users(user_id),
-			FOREIGN KEY (followed_id) REFERENCES users(user_id),
-			UNIQUE(follower_id, followed_id)
-		)
-	`)
-	if err != nil {
-		fmt.Printf("Error creating followers table: %v\n", err)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"success": false,
-			"error":   "Database error",
-		})
-		return
-	}
-
-	// Check if target user exists
-	var userExists bool
-	err = db.QueryRow("SELECT EXISTS(SELECT 1 FROM users WHERE user_id = ?)", followedID).Scan(&userExists)
-	if err != nil {
-		fmt.Printf("Error checking if user exists: %v\n", err)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"success": false,
-			"error":   "Database error",
-		})
-		return
-	}
-
-	if !userExists {
-		fmt.Printf("Target user does not exist\n")
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"success": false,
-			"error":   "User not found",
-		})
-		return
-	}
-
-	// Check if a follow request already exists
-	var existingStatus string
-	query := `
-		SELECT status FROM follow_requests 
-		WHERE follower_id = ? AND followed_id = ?
-		ORDER BY id DESC LIMIT 1
-	`
-	fmt.Printf("Checking existing follow request with query: %s\n", query)
-	fmt.Printf("Parameters: followerID=%d, followedID=%d\n", followerID, followedID)
-
-	err = db.QueryRow(query, followerID, followedID).Scan(&existingStatus)
-	if err == nil {
-		fmt.Printf("Found existing follow request with status: %s\n", existingStatus)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"success": true,
-			"status":  existingStatus,
-		})
-		return
-	} else if err != sql.ErrNoRows {
-		fmt.Printf("Error checking existing follow request: %v\n", err)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"success": false,
-			"error":   "Database error",
-		})
-		return
-	}
-
-	fmt.Printf("No existing follow request found\n")
-
-	// Check if the user is private
+	// Check if target user exists and get their profile visibility
 	var profileVisibility string
-	query = "SELECT COALESCE(profile_visibility, 'public') FROM users WHERE user_id = ?"
-	fmt.Printf("Checking profile visibility with query: %s\n", query)
-	fmt.Printf("Parameter: followedID=%d\n", followedID)
-
-	err = db.QueryRow(query, followedID).Scan(&profileVisibility)
+	err = db.QueryRow("SELECT profile_visibility FROM users WHERE user_id = ?", targetUserId).Scan(&profileVisibility)
 	if err != nil {
-		fmt.Printf("Error checking profile visibility: %v\n", err)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"success": false,
-			"error":   "User not found",
-		})
+		if err == sql.ErrNoRows {
+			log.Printf("Target user %d not found", targetUserId)
+			sendJSONError(w, "Target user not found", http.StatusNotFound)
+		} else {
+			log.Printf("Error checking target user: %v", err)
+			sendJSONError(w, err.Error(), http.StatusInternalServerError)
+		}
 		return
 	}
+	log.Printf("Target user %d profile visibility: %s", targetUserId, profileVisibility)
 
-	fmt.Printf("Profile visibility: %s\n", profileVisibility)
-
-	// Set status based on profile visibility
+	// Determine follow status based on profile visibility
 	status := "accepted"
-	if strings.ToLower(profileVisibility) == "private" {
+	if profileVisibility == "private" {
 		status = "pending"
+		log.Printf("Setting follow status to pending for private profile")
 	}
 
-	fmt.Printf("Setting follow request status to: %s\n", status)
-
-	// Insert into follow_requests table
-	query = `
-		INSERT INTO follow_requests (follower_id, followed_id, status)
-		VALUES (?, ?, ?)
-	`
-	fmt.Printf("Inserting follow request with query: %s\n", query)
-	fmt.Printf("Parameters: followerID=%d, followedID=%d, status=%s\n", followerID, followedID, status)
-
-	result, err := db.Exec(query, followerID, followedID, status)
+	// Check if already following
+	var exists bool
+	var existingStatus string
+	err = db.QueryRow("SELECT EXISTS(SELECT 1 FROM followers WHERE follower_id = ? AND followed_id = ?), COALESCE((SELECT status FROM followers WHERE follower_id = ? AND followed_id = ?), '') as status",
+		userId, targetUserId, userId, targetUserId).Scan(&exists, &existingStatus)
 	if err != nil {
-		fmt.Printf("Error inserting follow request: %v\n", err)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"success": false,
-			"error":   "Failed to create follow request",
-		})
+		log.Printf("Error checking existing follow: %v", err)
+		sendJSONError(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
-	// Check if the insert was successful
-	rowsAffected, err := result.RowsAffected()
-	if err != nil || rowsAffected == 0 {
-		fmt.Printf("No rows affected when inserting follow request\n")
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"success": false,
-			"error":   "Failed to create follow request",
-		})
+	if exists {
+		log.Printf("Already following or requested. Current status: %s", existingStatus)
+		sendJSONError(w, "Already following or requested", http.StatusBadRequest)
 		return
 	}
 
-	fmt.Printf("Successfully inserted follow request\n")
-
-	// If status is accepted, also insert into followers table
-	if status == "accepted" {
-		query = `
-			INSERT INTO followers (follower_id, followed_id)
-			VALUES (?, ?)
-		`
-		fmt.Printf("Inserting into followers table with query: %s\n", query)
-		fmt.Printf("Parameters: followerID=%d, followedID=%d\n", followerID, followedID)
-
-		result, err := db.Exec(query, followerID, followedID)
-		if err != nil {
-			fmt.Printf("Error inserting into followers table: %v\n", err)
-			json.NewEncoder(w).Encode(map[string]interface{}{
-				"success": false,
-				"error":   "Failed to update followers",
-			})
-			return
-		}
-
-		// Check if the insert was successful
-		rowsAffected, err := result.RowsAffected()
-		if err != nil || rowsAffected == 0 {
-			fmt.Printf("No rows affected when inserting into followers table\n")
-			json.NewEncoder(w).Encode(map[string]interface{}{
-				"success": false,
-				"error":   "Failed to update followers",
-			})
-			return
-		}
-		fmt.Printf("Successfully inserted into followers table\n")
+	// Insert into followers table with appropriate status
+	result, err := db.Exec("INSERT INTO followers (follower_id, followed_id, status) VALUES (?, ?, ?)",
+		userId, targetUserId, status)
+	if err != nil {
+		log.Printf("Error inserting follow record: %v", err)
+		sendJSONError(w, err.Error(), http.StatusInternalServerError)
+		return
 	}
+
+	rowsAffected, _ := result.RowsAffected()
+	log.Printf("Follow record inserted. Status: %s, Rows affected: %d", status, rowsAffected)
 
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
 		"status":  status,
 	})
-	fmt.Printf("Successfully completed follow request with status: %s\n", status)
 }
 
 func GetFollowStatus(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	if r.Method != http.MethodGet {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		sendJSONError(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 
-	// Get the target user ID from query parameters
-	targetUserIDStr := r.URL.Query().Get("id")
-	targetUserID, err := strconv.Atoi(targetUserIDStr)
+	// Support both targetUserId and followed_id for backward compatibility
+	targetUserIdStr := r.URL.Query().Get("targetUserId")
+	if targetUserIdStr == "" {
+		targetUserIdStr = r.URL.Query().Get("followed_id")
+	}
+
+	targetUserId, err := strconv.Atoi(targetUserIdStr)
 	if err != nil {
-		http.Error(w, "Invalid user ID", http.StatusBadRequest)
+		log.Printf("Invalid user ID: %v", err)
+		sendJSONError(w, "Invalid user ID", http.StatusBadRequest)
 		return
 	}
 
-	// Get the current user's ID from the session
-	currentUserID, err := GetUserID(r, db)
+	currentUserId, err := GetUserID(r, db)
 	if err != nil {
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		log.Printf("Error getting current user ID: %v", err)
+		sendJSONError(w, err.Error(), http.StatusUnauthorized)
 		return
 	}
 
-	// First check for any follow request status (pending or accepted)
+	if currentUserId == targetUserId {
+		log.Printf("User %d attempted to check follow status for themselves", currentUserId)
+		sendJSONError(w, "Cannot check follow status for yourself", http.StatusBadRequest)
+		return
+	}
+
 	var status string
-	query := `
-		SELECT status FROM follow_requests 
-		WHERE follower_id = ? AND followed_id = ?
-		ORDER BY id DESC LIMIT 1
-	`
-	fmt.Printf("Executing follow request query: %s with currentUserID: %d, targetUserID: %d\n", query, currentUserID, targetUserID)
-	err = db.QueryRow(query, currentUserID, targetUserID).Scan(&status)
-
-	if err != nil && err != sql.ErrNoRows {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-
-	if err == nil {
-		// If we found a status, return it
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"success": true,
-			"status":  status,
-		})
-		return
-	}
-
-	// If no follow request found, check if following directly
-	var isFollowing bool
-	query = `
-		SELECT EXISTS(
-			SELECT 1 FROM followers 
-			WHERE follower_id = ? AND followed_id = ?
-		)
-	`
-	fmt.Printf("Executing following query: %s with currentUserID: %d, targetUserID: %d\n", query, currentUserID, targetUserID)
-	err = db.QueryRow(query, currentUserID, targetUserID).Scan(&isFollowing)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-
-	if isFollowing {
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"success": true,
-			"status":  "accepted",
-		})
-		return
-	}
-
-	// If neither following nor any request found
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]interface{}{
-		"success": true,
-		"status":  "none",
-	})
-}
-
-func GetFollowRequests(w http.ResponseWriter, r *http.Request, db *sql.DB) {
-	if r.Method != http.MethodGet {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
-	userID, err := GetUserID(r, db)
-	if err != nil {
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
-		return
-	}
-
-	// Check if follow_requests table exists, create if not
-	_, err = db.Exec(`
-		CREATE TABLE IF NOT EXISTS follow_requests (
-			id INTEGER PRIMARY KEY AUTOINCREMENT,
-			follower_id INTEGER NOT NULL,
-			followed_id INTEGER NOT NULL,
-			status TEXT NOT NULL DEFAULT 'pending',
-			created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-			FOREIGN KEY (follower_id) REFERENCES users(user_id),
-			FOREIGN KEY (followed_id) REFERENCES users(user_id)
-		)
-	`)
-	if err != nil {
-		http.Error(w, "Error creating follow_requests table", http.StatusInternalServerError)
-		return
-	}
-
-	query := `
-		SELECT fr.id, fr.follower_id, fr.status, u.nickname, u.avatar
-		FROM follow_requests fr
-		JOIN users u ON fr.follower_id = u.id
-		WHERE fr.followed_id = ? AND fr.status = 'pending'
-	`
-	fmt.Printf("Executing follow requests query: %s with userID: %d\n", query, userID)
-
-	rows, err := db.Query(query, userID)
-	if err != nil {
-		fmt.Printf("Error executing follow requests query: %v\n", err)
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-	defer rows.Close()
-
-	var requests []FollowRequest
-	for rows.Next() {
-		var request FollowRequest
-		err := rows.Scan(&request.ID, &request.FollowerID, &request.Status, &request.FollowerNickname, &request.FollowerAvatar)
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
-		}
-		requests = append(requests, request)
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]interface{}{
-		"success":  true,
-		"requests": requests,
-	})
-}
-
-func GetUserFollowers(w http.ResponseWriter, r *http.Request, db *sql.DB) {
-	if r.Method != http.MethodGet {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
-	// Extract username from URL path
-	username := r.URL.Query().Get("username")
-	if username == "" {
-		http.Error(w, "Username is required", http.StatusBadRequest)
-		return
-	}
-
-	// Get user ID from username
-	var userID int
-	query := "SELECT id FROM users WHERE username = ?"
-	fmt.Printf("Executing user ID query: %s with username: %s\n", query, username)
-	err := db.QueryRow(query, username).Scan(&userID)
+	err = db.QueryRow("SELECT status FROM followers WHERE follower_id = ? AND followed_id = ?",
+		currentUserId, targetUserId).Scan(&status)
 	if err != nil {
 		if err == sql.ErrNoRows {
-			http.Error(w, "User not found", http.StatusNotFound)
+			status = "none"
+		} else {
+			log.Printf("Error querying follow status: %v", err)
+			sendJSONError(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
 	}
 
-	// Check if followers table exists, create if not
-	_, err = db.Exec(`
-		CREATE TABLE IF NOT EXISTS followers (
-			id INTEGER PRIMARY KEY AUTOINCREMENT,
-			follower_id INTEGER NOT NULL,
-			followed_id INTEGER NOT NULL,
-			created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-			FOREIGN KEY (follower_id) REFERENCES users(user_id),
-			FOREIGN KEY (followed_id) REFERENCES users(user_id),
-			UNIQUE(follower_id, followed_id)
-		)
-	`)
-	if err != nil {
-		http.Error(w, "Error creating followers table", http.StatusInternalServerError)
-		return
-	}
-
-	query = `
-		SELECT u.user_id, u.nickname, u.firstname, u.lastname, u.avatar
-		FROM followers f
-		JOIN users u ON f.follower_id = u.user_id
-		WHERE f.followed_id = ? AND f.status = 'accepted'
-	`
-	fmt.Printf("Executing followers query: %s with userID: %d\n", query, userID)
-
-	rows, err := db.Query(query, userID)
-	if err != nil {
-		fmt.Printf("Error executing followers query: %v\n", err)
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-	defer rows.Close()
-
-	var followers []UserFollowInfo
-	for rows.Next() {
-		var follower UserFollowInfo
-		err := rows.Scan(&follower.ID, &follower.Username, &follower.FirstName, &follower.LastName, &follower.Avatar)
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
-		}
-		followers = append(followers, follower)
-	}
-
+	log.Printf("Follow status for user %d -> %d: %s", currentUserId, targetUserId, status)
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
-		"users":   followers,
+		"status":  status,
 	})
 }
 
 func GetFollowing(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	if r.Method != http.MethodGet {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		sendJSONError(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 
@@ -523,7 +217,7 @@ func GetFollowing(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	userIDStr := r.URL.Query().Get("userId")
 	userID, err := strconv.Atoi(userIDStr)
 	if err != nil {
-		http.Error(w, "Invalid user ID", http.StatusBadRequest)
+		sendJSONError(w, "Invalid user ID", http.StatusBadRequest)
 		return
 	}
 
@@ -533,6 +227,7 @@ func GetFollowing(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			id INTEGER PRIMARY KEY AUTOINCREMENT,
 			follower_id INTEGER NOT NULL,
 			followed_id INTEGER NOT NULL,
+			status TEXT NOT NULL,
 			created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 			FOREIGN KEY (follower_id) REFERENCES users(user_id),
 			FOREIGN KEY (followed_id) REFERENCES users(user_id),
@@ -540,7 +235,7 @@ func GetFollowing(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		)
 	`)
 	if err != nil {
-		http.Error(w, "Error creating followers table", http.StatusInternalServerError)
+		sendJSONError(w, "Error creating followers table", http.StatusInternalServerError)
 		return
 	}
 
@@ -549,13 +244,14 @@ func GetFollowing(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		FROM followers f
 		JOIN users u ON f.followed_id = u.user_id
 		WHERE f.follower_id = ? AND f.status = 'accepted'
+		ORDER BY f.created_at DESC
 	`
 	fmt.Printf("Executing following query: %s with userID: %d\n", query, userID)
 
 	rows, err := db.Query(query, userID)
 	if err != nil {
 		fmt.Printf("Error executing following query: %v\n", err)
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		sendJSONError(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 	defer rows.Close()
@@ -572,7 +268,7 @@ func GetFollowing(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		err := rows.Scan(&user.ID, &user.Username, &user.FirstName, &user.LastName, &user.Avatar)
 		if err != nil {
 			fmt.Printf("Error scanning following row: %v\n", err)
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			sendJSONError(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
 
@@ -599,7 +295,373 @@ func GetFollowing(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	fmt.Printf("Total following found: %d\n", len(following))
 
 	json.NewEncoder(w).Encode(map[string]interface{}{
-		"success":   true,
-		"following": following,
+		"success": true,
+		"users":   following,
+	})
+}
+
+func GetUserFollowers(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+	if r.Method != http.MethodGet {
+		sendJSONError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	// Get user ID from query parameters
+	userIDStr := r.URL.Query().Get("userId")
+	userID, err := strconv.Atoi(userIDStr)
+	if err != nil {
+		sendJSONError(w, "Invalid user ID", http.StatusBadRequest)
+		return
+	}
+
+	query := `
+		SELECT u.user_id, u.nickname, u.firstname, u.lastname, u.avatar
+		FROM followers f
+		JOIN users u ON f.follower_id = u.user_id
+		WHERE f.followed_id = ? AND f.status = 'accepted'
+		ORDER BY f.created_at DESC
+	`
+
+	rows, err := db.Query(query, userID)
+	if err != nil {
+		fmt.Printf("Error executing followers query: %v\n", err)
+		sendJSONError(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	defer rows.Close()
+
+	followers := []map[string]interface{}{} // Initialize as empty array
+	for rows.Next() {
+		var user struct {
+			ID        int
+			Username  string
+			FirstName sql.NullString
+			LastName  sql.NullString
+			Avatar    sql.NullString
+		}
+		err := rows.Scan(&user.ID, &user.Username, &user.FirstName, &user.LastName, &user.Avatar)
+		if err != nil {
+			fmt.Printf("Error scanning follower row: %v\n", err)
+			sendJSONError(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+
+		fmt.Printf("Found follower: ID=%d, Username=%s\n", user.ID, user.Username)
+
+		// Clean up avatar path to avoid double paths
+		avatarPath := ""
+		if user.Avatar.Valid && user.Avatar.String != "" {
+			// Remove any leading /uploads/avatars if present
+			avatarPath = strings.TrimPrefix(user.Avatar.String, "/uploads/avatars")
+			// Ensure the path starts with /uploads/avatars
+			avatarPath = "/uploads/avatars" + avatarPath
+		}
+
+		followers = append(followers, map[string]interface{}{
+			"id":        user.ID,
+			"username":  user.Username,
+			"firstName": user.FirstName.String,
+			"lastName":  user.LastName.String,
+			"avatar":    avatarPath,
+		})
+	}
+
+	fmt.Printf("Total followers found: %d\n", len(followers))
+
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+		"users":   followers,
+	})
+}
+
+// GetFollowRequests returns all pending follow requests for the current user
+func GetFollowRequests(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+	if r.Method != http.MethodGet {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Method not allowed",
+		})
+		return
+	}
+
+	userId, err := GetUserID(r, db)
+	if err != nil {
+		log.Printf("Error getting user ID: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   err.Error(),
+		})
+		return
+	}
+	log.Printf("Fetching follow requests for user ID: %d", userId)
+
+	// First check if there are any pending requests
+	var pendingCount int
+	err = db.QueryRow("SELECT COUNT(*) FROM followers WHERE followed_id = ? AND status = 'pending'", userId).Scan(&pendingCount)
+	if err != nil {
+		log.Printf("Error counting pending requests: %v", err)
+	} else {
+		log.Printf("Found %d pending requests in followers table", pendingCount)
+	}
+
+	// Check all requests for this user
+	rows, err := db.Query("SELECT follower_id, status FROM followers WHERE followed_id = ?", userId)
+	if err != nil {
+		log.Printf("Error checking all requests: %v", err)
+	} else {
+		defer rows.Close()
+		for rows.Next() {
+			var followerId int
+			var status string
+			if err := rows.Scan(&followerId, &status); err != nil {
+				log.Printf("Error scanning row: %v", err)
+				continue
+			}
+			log.Printf("Found follow record: follower_id=%d, status=%s", followerId, status)
+		}
+	}
+
+	// Query to get all pending follow requests from followers table
+	query := `
+        SELECT 
+            f.id,
+            f.follower_id,
+            u.nickname,
+            u.avatar,
+            u.username,
+            u.first_name,
+            u.last_name,
+            f.status,
+            f.created_at
+        FROM followers f
+        JOIN users u ON f.follower_id = u.user_id
+        WHERE f.followed_id = ? AND f.status = 'pending'
+        ORDER BY f.created_at DESC
+    `
+	log.Printf("Executing query: %s with userId: %d", query, userId)
+	
+	rows, err = db.Query(query, userId)
+	if err != nil {
+		log.Printf("Error querying follow requests: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Failed to fetch follow requests",
+		})
+		return
+	}
+	defer rows.Close()
+
+	var requests []map[string]interface{}
+	for rows.Next() {
+		var request struct {
+			ID        int
+			FollowerID int
+			Nickname  string
+			Avatar   sql.NullString
+			Username sql.NullString
+			FirstName sql.NullString
+			LastName  sql.NullString
+			Status    string
+			CreatedAt string
+		}
+
+		err := rows.Scan(
+			&request.ID,
+			&request.FollowerID,
+			&request.Nickname,
+			&request.Avatar,
+			&request.Username,
+			&request.FirstName,
+			&request.LastName,
+			&request.Status,
+			&request.CreatedAt,
+		)
+		if err != nil {
+			log.Printf("Error scanning follow request: %v", err)
+			continue
+		}
+		log.Printf("Found follow request from user: %s (ID: %d)", request.Nickname, request.FollowerID)
+
+		// Clean up avatar path to avoid double paths
+		avatarPath := ""
+		if request.Avatar.Valid && request.Avatar.String != "" {
+			// Remove any leading /uploads/avatars if present
+			avatarPath = strings.TrimPrefix(request.Avatar.String, "/uploads/avatars")
+			// Ensure the path starts with /uploads/avatars
+			avatarPath = "/uploads/avatars" + avatarPath
+		}
+
+		requests = append(requests, map[string]interface{}{
+			"id":           request.ID,
+			"follower_id":  request.FollowerID,
+			"nickname":     request.Nickname,
+			"avatar":       avatarPath,
+			"username":     request.Username.String,
+			"first_name":   request.FirstName.String,
+			"last_name":    request.LastName.String,
+			"status":       request.Status,
+			"created_at":   request.CreatedAt,
+		})
+	}
+
+	if err = rows.Err(); err != nil {
+		log.Printf("Error iterating follow requests: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Error processing follow requests",
+		})
+		return
+	}
+
+	log.Printf("Returning %d follow requests", len(requests))
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success":  true,
+		"requests": requests,
+	})
+}
+
+func GetUnreadNotificationsCount(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+	if r.Method != http.MethodGet {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Method not allowed",
+		})
+		return
+	}
+
+	userId, err := GetUserID(r, db)
+	if err != nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   err.Error(),
+		})
+		return
+	}
+
+	var count int
+	err = db.QueryRow(`
+		SELECT COUNT(*) 
+		FROM notifications 
+		WHERE user_id = ? AND read = false AND type = 'follow_request'
+	`, userId).Scan(&count)
+	if err != nil {
+		log.Printf("Error getting unread notification count: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Failed to get notification count",
+		})
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+		"count":   count,
+	})
+}
+
+// HandleAcceptFollowRequest handles accepting a follow request
+func HandleAcceptFollowRequest(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+	if r.Method != http.MethodPost {
+		sendJSONError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	// Get the current user's ID
+	userId, err := GetUserID(r, db)
+	if err != nil {
+		sendJSONError(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	// Parse request body
+	var requestData struct {
+		RequestID int `json:"requestId"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&requestData); err != nil {
+		sendJSONError(w, "Invalid request data", http.StatusBadRequest)
+		return
+	}
+
+	// Update the follow request status to accepted
+	result, err := db.Exec(`
+		UPDATE followers 
+		SET status = 'accepted' 
+		WHERE id = ? AND followed_id = ? AND status = 'pending'
+	`, requestData.RequestID, userId)
+	if err != nil {
+		log.Printf("Error accepting follow request: %v", err)
+		sendJSONError(w, "Failed to accept follow request", http.StatusInternalServerError)
+		return
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		log.Printf("Error getting rows affected: %v", err)
+		sendJSONError(w, "Failed to accept follow request", http.StatusInternalServerError)
+		return
+	}
+
+	if rowsAffected == 0 {
+		sendJSONError(w, "Follow request not found or already processed", http.StatusNotFound)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+	})
+}
+
+// HandleRejectFollowRequest handles rejecting a follow request
+func HandleRejectFollowRequest(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+	if r.Method != http.MethodPost {
+		sendJSONError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	// Get the current user's ID
+	userId, err := GetUserID(r, db)
+	if err != nil {
+		sendJSONError(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	// Parse request body
+	var requestData struct {
+		RequestID int `json:"requestId"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&requestData); err != nil {
+		sendJSONError(w, "Invalid request data", http.StatusBadRequest)
+		return
+	}
+
+	// Delete the follow request
+	result, err := db.Exec(`
+		DELETE FROM followers 
+		WHERE id = ? AND followed_id = ? AND status = 'pending'
+	`, requestData.RequestID, userId)
+	if err != nil {
+		log.Printf("Error rejecting follow request: %v", err)
+		sendJSONError(w, "Failed to reject follow request", http.StatusInternalServerError)
+		return
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		log.Printf("Error getting rows affected: %v", err)
+		sendJSONError(w, "Failed to reject follow request", http.StatusInternalServerError)
+		return
+	}
+
+	if rowsAffected == 0 {
+		sendJSONError(w, "Follow request not found or already processed", http.StatusNotFound)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
 	})
 }

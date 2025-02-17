@@ -124,10 +124,6 @@ func main() {
 		forum.GetNotifications(w, r, database)
 	})))
 
-	http.HandleFunc("/api/notifications/mark-read", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.MarkNotificationAsRead(w, r, database)
-	})))
-
 	http.HandleFunc("/api/user", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		session, err := forum.GetSession(r, database)
 		if err != nil {
@@ -155,16 +151,20 @@ func main() {
 		forum.HandleFollow(w, r, database)
 	})))
 
-	http.HandleFunc("/api/follow/request", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.HandleFollowRequest(w, r, database)
-	})))
-
 	http.HandleFunc("/api/follow/status", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.GetFollowStatus(w, r, database)
 	})))
 
-	http.HandleFunc("/api/follow/requests", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+	http.HandleFunc("/api/follow-requests", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.GetFollowRequests(w, r, database)
+	})))
+
+	http.HandleFunc("/api/follow-request/accept", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.HandleAcceptFollowRequest(w, r, database)
+	})))
+
+	http.HandleFunc("/api/follow-request/reject", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.HandleRejectFollowRequest(w, r, database)
 	})))
 
 	http.HandleFunc("/api/users/followers", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
@@ -177,18 +177,6 @@ func main() {
 
 	http.HandleFunc("/api/following", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.GetFollowing(w, r, database)
-	})))
-
-	http.HandleFunc("/api/follow/check", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.GetFollowStatus(w, r, database)
-	})))
-
-	http.HandleFunc("/api/follow/accept", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.HandleAcceptFollowRequest(w, r, database)
-	})))
-
-	http.HandleFunc("/api/follow/reject", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.HandleRejectFollowRequest(w, r, database)
 	})))
 
 	http.HandleFunc("/api/profile/visibility", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
@@ -205,10 +193,6 @@ func main() {
 
 	http.HandleFunc("/api/users/search", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.SearchUsers(w, r, database)
-	})))
-
-	http.HandleFunc("/api/follow-notifications", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.GetFollowNotifications(w, r, database)
 	})))
 
 	http.HandleFunc("/api/groups", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
@@ -293,8 +277,6 @@ func main() {
 		forum.GetUserList(w, r, database)
 	})))
 
-
-
 	http.HandleFunc("/api/users/", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasSuffix(r.URL.Path, "/followers") {
 			username := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/api/users/"), "/followers")
@@ -305,8 +287,12 @@ func main() {
 		// Handle other user routes...
 	})))
 
-	http.HandleFunc("/api/unfollow", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.HandleUnfollow(w, r, database)
+	http.HandleFunc("/api/profile", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "GET" {
+			forum.GetUserProfile(w, r, database)
+		} else if r.Method == "PUT" {
+			forum.UpdateProfile(w, r, database)
+		}
 	})))
 
 	fmt.Println("Server is running on http://localhost:8080")
