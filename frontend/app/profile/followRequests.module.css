@@ -1,23 +1,21 @@
-.followRequestsContainer {
-  max-height: 70vh;
+.requestsContainer {
+  max-height: 400px;
   overflow-y: auto;
   padding: 1rem;
 }
 
-.followRequestItem {
+.requestItem {
   display: flex;
-  align-items: center;
   justify-content: space-between;
+  align-items: center;
   padding: 1rem;
-  margin-bottom: 1rem;
-  background-color: white;
-  border-radius: 0.5rem;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-  transition: box-shadow 0.2s ease-in-out;
+  border-bottom: 1px solid #eee;
+  margin-bottom: 0.5rem;
 }
 
-.followRequestItem:hover {
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+.requestItem:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
 }
 
 .userInfo {
@@ -27,59 +25,65 @@
 }
 
 .avatar {
-  width: 48px;
-  height: 48px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   object-fit: cover;
 }
 
-.userDetails {
-  display: flex;
-  flex-direction: column;
-}
-
-.nickname {
-  font-weight: 600;
-  color: #1a1a1a;
-}
-
 .username {
-  font-size: 0.875rem;
-  color: #666;
+  font-weight: 500;
+  color: #333;
+  text-decoration: none;
 }
 
-.actionButtons {
+.username:hover {
+  text-decoration: underline;
+}
+
+.actions {
   display: flex;
   gap: 0.5rem;
 }
 
-.iconButton {
-  padding: 0.5rem;
-  border-radius: 9999px;
+.acceptButton, .rejectButton {
+  padding: 0.5rem 1rem;
   border: none;
+  border-radius: 4px;
   cursor: pointer;
-  transition: background-color 0.2s ease-in-out;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  font-weight: 500;
+  transition: background-color 0.2s;
 }
 
 .acceptButton {
-  background-color: #22c55e;
+  background-color: #4CAF50;
   color: white;
 }
 
 .acceptButton:hover {
-  background-color: #16a34a;
+  background-color: #45a049;
 }
 
 .rejectButton {
-  background-color: #ef4444;
+  background-color: #f44336;
   color: white;
 }
 
 .rejectButton:hover {
-  background-color: #dc2626;
+  background-color: #da190b;
+}
+
+.notificationBadge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  background-color: #f44336;
+  color: white;
+  border-radius: 50%;
+  padding: 2px 6px;
+  font-size: 12px;
+  min-width: 18px;
+  text-align: center;
 }
 
 .noRequests {
@@ -110,22 +114,4 @@
   width: 24px;
   height: 24px;
   color: #4B5563;
-}
-
-.notificationBadge {
-  position: absolute;
-  top: 0;
-  right: 0;
-  background-color: #EF4444;
-  color: white;
-  border-radius: 9999px;
-  padding: 0.125rem 0.375rem;
-  font-size: 0.75rem;
-  font-weight: 500;
-  min-width: 18px;
-  height: 18px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transform: translate(25%, -25%);
 }

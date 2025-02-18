@@ -3,6 +3,51 @@
   min-height: 100vh;
   position: relative;
 }
+/* rej and acc for /[username] */
+.followRequestBanner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background-color: #f8f9fa;
+  padding: 10px 20px;
+  margin-bottom: 20px;
+  border-radius: 4px;
+  border: 1px solid #e9ecef;
+}
+
+.followRequestActions {
+  display: flex;
+  gap: 10px;
+}
+
+.acceptButton,
+.rejectButton {
+  padding: 5px 10px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 16px;
+  transition: background-color 0.2s;
+}
+
+.acceptButton {
+  background-color: #28a745;
+  color: white;
+}
+
+.acceptButton:hover {
+  background-color: #218838;
+}
+
+.rejectButton {
+  background-color: #dc3545;
+  color: white;
+}
+
+.rejectButton:hover {
+  background-color: #c82333;
+}
+/* end of rej and acc for /[username] */
 
 .sidebar {
   width: 240px;
