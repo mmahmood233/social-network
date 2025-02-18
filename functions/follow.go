@@ -246,7 +246,7 @@ func GetFollowing(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		WHERE f.follower_id = ? AND f.status = 'accepted'
 		ORDER BY f.created_at DESC
 	`
-	fmt.Printf("Executing following query: %s with userID: %d\n", query, userID)
+	// fmt.Printf("Executing following query: %s with userID: %d\n", query, userID)
 
 	rows, err := db.Query(query, userID)
 	if err != nil {
@@ -292,7 +292,7 @@ func GetFollowing(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		})
 	}
 
-	fmt.Printf("Total following found: %d\n", len(following))
+	// fmt.Printf("Total following found: %d\n", len(following))
 
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
@@ -366,7 +366,7 @@ func GetUserFollowers(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		})
 	}
 
-	fmt.Printf("Total followers found: %d\n", len(followers))
+	// fmt.Printf("Total followers found: %d\n", len(followers))
 
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
@@ -428,9 +428,8 @@ func GetFollowRequests(w http.ResponseWriter, r *http.Request, db *sql.DB) {
             f.follower_id,
             u.nickname,
             u.avatar,
-            u.username,
-            u.first_name,
-            u.last_name,
+            u.firstname,
+            u.lastname,
             f.status,
             f.created_at
         FROM followers f
@@ -438,8 +437,8 @@ func GetFollowRequests(w http.ResponseWriter, r *http.Request, db *sql.DB) {
         WHERE f.followed_id = ? AND f.status = 'pending'
         ORDER BY f.created_at DESC
     `
-	log.Printf("Executing query: %s with userId: %d", query, userId)
-	
+	// log.Printf("Executing query: %s with userId: %d", query, userId)
+
 	rows, err = db.Query(query, userId)
 	if err != nil {
 		log.Printf("Error querying follow requests: %v", err)
@@ -454,11 +453,10 @@ func GetFollowRequests(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	var requests []map[string]interface{}
 	for rows.Next() {
 		var request struct {
-			ID        int
+			ID         int
 			FollowerID int
-			Nickname  string
-			Avatar   sql.NullString
-			Username sql.NullString
+			Nickname   string
+			Avatar    sql.NullString
 			FirstName sql.NullString
 			LastName  sql.NullString
 			Status    string
@@ -470,7 +468,6 @@ func GetFollowRequests(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			&request.FollowerID,
 			&request.Nickname,
 			&request.Avatar,
-			&request.Username,
 			&request.FirstName,
 			&request.LastName,
 			&request.Status,
@@ -482,38 +479,25 @@ func GetFollowRequests(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		}
 		log.Printf("Found follow request from user: %s (ID: %d)", request.Nickname, request.FollowerID)
 
-		// Clean up avatar path to avoid double paths
+		// Clean up avatar path
 		avatarPath := ""
-		if request.Avatar.Valid && request.Avatar.String != "" {
-			// Remove any leading /uploads/avatars if present
-			avatarPath = strings.TrimPrefix(request.Avatar.String, "/uploads/avatars")
-			// Ensure the path starts with /uploads/avatars
-			avatarPath = "/uploads/avatars" + avatarPath
+		if request.Avatar.Valid {
+			avatarPath = request.Avatar.String
+			log.Printf("Original avatar path: %s", avatarPath)
 		}
 
 		requests = append(requests, map[string]interface{}{
-			"id":           request.ID,
-			"follower_id":  request.FollowerID,
-			"nickname":     request.Nickname,
-			"avatar":       avatarPath,
-			"username":     request.Username.String,
-			"first_name":   request.FirstName.String,
-			"last_name":    request.LastName.String,
-			"status":       request.Status,
-			"created_at":   request.CreatedAt,
+			"id":          request.ID,
+			"follower_id": request.FollowerID,
+			"nickname":    request.Nickname,
+			"avatar":      avatarPath,
+			"first_name":  request.FirstName.String,
+			"last_name":   request.LastName.String,
+			"status":      request.Status,
+			"created_at":  request.CreatedAt,
 		})
 	}
 
-	if err = rows.Err(); err != nil {
-		log.Printf("Error iterating follow requests: %v", err)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"success": false,
-			"error":   "Error processing follow requests",
-		})
-		return
-	}
-
-	log.Printf("Returning %d follow requests", len(requests))
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success":  true,

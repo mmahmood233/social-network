@@ -368,15 +368,14 @@ func GetFollowingList(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	// Query to get users being followed
 	query := `
         SELECT u.user_id, u.nickname, u.firstname, u.lastname, u.avatar
-        FROM users u
-        INNER JOIN followers f ON u.user_id = f.followed_id
+        FROM followers f
+        JOIN users u ON f.followed_id = u.user_id
         WHERE f.follower_id = ? AND f.status = 'accepted'
         ORDER BY f.created_at DESC
     `
 
 	rows, err := db.Query(query, userID)
 	if err != nil {
-		log.Printf("Database query error: %v", err)
 		respondJSON(w, http.StatusInternalServerError, map[string]interface{}{
 			"success": false,
 			"error":   "Failed to fetch following list",
@@ -396,21 +395,26 @@ func GetFollowingList(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		}
 
 		if err := rows.Scan(&user.ID, &user.Nickname, &user.FirstName, &user.LastName, &user.Avatar); err != nil {
-			log.Printf("Error scanning row: %v", err)
 			continue
 		}
 
-		users = append(users, map[string]interface{}{
+		// Create a map for this user
+		userMap := map[string]interface{}{
 			"id":        user.ID,
 			"nickname":  user.Nickname,
 			"firstName": user.FirstName,
 			"lastName":  user.LastName,
-			"avatar":    user.Avatar.String,
-		})
+			"avatar":    nil,
+		}
+
+		if user.Avatar.Valid {
+			userMap["avatar"] = user.Avatar.String
+		}
+
+		users = append(users, userMap)
 	}
 
 	if err = rows.Err(); err != nil {
-		log.Printf("Error iterating rows: %v", err)
 		respondJSON(w, http.StatusInternalServerError, map[string]interface{}{
 			"success": false,
 			"error":   "Error processing results",
