@@ -47,8 +47,11 @@
 
 .container {
   width: 100vw;
-  min-height: 100vh;
+  height: 100vh;
   background-color: white;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .header {
@@ -92,15 +95,17 @@
 }
 
 .main {
-  max-width: 935px;
-  margin: 32px auto;
-  padding: 0 20px;
+  flex: 1;
+  padding: 2rem;
+  overflow-y: auto;
 }
 
 .avatarSection {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  margin-bottom: 32px;
+  gap: 12px;
+  margin-bottom: 24px;
   padding: 0 calc((100vw - 935px) / 2);
 }
 
@@ -108,18 +113,22 @@
   width: 80px;
   height: 80px;
   border-radius: 50%;
-  margin-right: 32px;
   object-fit: cover;
+  margin-right: 0;
 }
 
 .changePhotoButton {
-  color: #0095f6;
-  font-weight: 600;
   background: none;
   border: none;
-  padding: 0;
+  color: #0095f6;
+  font-weight: 500;
   cursor: pointer;
+  padding: 4px 8px;
   font-size: 14px;
+}
+
+.changePhotoButton:hover {
+  color: #00376b;
 }
 
 .photoOptions {
@@ -385,35 +394,67 @@
   margin-bottom: 8px;
 }
 
-.visibilityControl {
+.toggleContainer {
   display: flex;
   align-items: center;
-  gap: 12px;
+  margin-top: 8px;
 }
 
-.lockButton {
-  background: none;
-  border: none;
-  padding: 8px;
+.toggleWrapper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.toggleOption {
+  font-size: 14px;
+  color: #666;
+  transition: color 0.3s;
+}
+
+.toggleOption.active {
+  color: #262626;
+  font-weight: 500;
+}
+
+.toggleInput {
+  position: relative;
+  width: 50px;
+  height: 24px;
+  margin: 0;
+  opacity: 0;
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 0.2s ease;
 }
 
-.lockButton:hover {
-  transform: scale(1.1);
+.toggleLabel {
+  position: relative;
+  width: 50px;
+  height: 24px;
+  background-color: #ccc;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background-color 0.3s;
+  margin: 0 4px;
 }
 
-.lockIcon {
-  font-size: 20px;
-  color: #262626;
+.toggleLabel:after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  background-color: white;
+  border-radius: 50%;
+  transition: transform 0.3s;
 }
 
-.visibilityText {
-  font-size: 16px;
-  color: #262626;
+.toggleInput:checked + .toggleLabel {
+  background-color: #4CAF50;
+}
+
+.toggleInput:checked + .toggleLabel:after {
+  transform: translateX(26px);
 }
 
 .content {

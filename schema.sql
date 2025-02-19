@@ -129,8 +129,6 @@ CREATE TABLE IF NOT EXISTS user_last_messages (
     FOREIGN KEY (other_user_id) REFERENCES users(user_id)
 );
 
-DROP TABLE IF EXISTS followers;
-
 CREATE TABLE IF NOT EXISTS followers (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     follower_id INTEGER NOT NULL,
@@ -237,3 +235,13 @@ CREATE TABLE IF NOT EXISTS post_privacy_users (
     FOREIGN KEY (allowed_user_id) REFERENCES users(user_id),
     UNIQUE(post_id, allowed_user_id)
 );
+
+-- CREATE TABLE IF NOT EXISTS follow_requests (
+--     id INTEGER PRIMARY KEY AUTOINCREMENT,
+--     follower_id INTEGER NOT NULL,
+--     followed_id INTEGER NOT NULL,
+--     status TEXT NOT NULL DEFAULT 'pending', -- 'pending', 'accepted', 'rejected'
+--     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+--     FOREIGN KEY (follower_id) REFERENCES users(user_id),
+--     FOREIGN KEY (followed_id) REFERENCES users(user_id)
+-- );

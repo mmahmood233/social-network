@@ -101,16 +101,17 @@ export default function RegisterPage() {
       const response = await fetch('http://localhost:8080/api/register', {
         method: 'POST',
         body: formDataToSend,
-        credentials: 'include',
       })
 
-      if (response.ok) {
-        router.push('/')
+      const data = await response.json()
+      
+      if (data.success) {
+        router.push('/login')
       } else {
-        const data = await response.json()
-        setError(data.message || 'Registration failed')
+        setError(data.error || 'Registration failed')
       }
     } catch (err) {
+      console.error('Registration error:', err)
       setError('An error occurred during registration')
     } finally {
       setIsLoading(false)

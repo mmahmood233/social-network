@@ -2,10 +2,10 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { Button, Input, Card, CardBody, CardHeader, Modal, ModalContent, ModalHeader, ModalBody, ModalFooter } from "@nextui-org/react"
+import { Button, Input, Card, CardBody, Modal, ModalContent, ModalHeader, ModalBody, ModalFooter } from "@nextui-org/react"
 import axios from 'axios'
 import GroupInfoModal from './components/GroupInfoModal'
-import GroupInvitations from './components/GroupInvitations'
+// import GroupInvitations from './components/GroupInvitations'
 
 // Configure axios defaults
 axios.defaults.withCredentials = true
@@ -188,133 +188,76 @@ const handleGroupClick = (group: Group) => {
   }
 
   return (
-    <div className="flex h-screen bg-gray-100">
-      {/* Left sidebar */}
-      <div className="w-1/4 bg-white border-r flex flex-col">
-        <div className="p-4 border-b flex justify-between items-center">
-          <h1 className="text-xl font-bold">Groups</h1>
-          <Button color="primary" size="sm" onClick={onOpen}>
-            New Group
+    <div className="container mx-auto p-6">
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-2xl font-bold">Groups</h1>
+        <Button 
+          color="primary"
+          onClick={onOpen}
+        >
+          Create Group
+        </Button>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {groups.map((group) => (
+          <Card 
+            key={group.id} 
+            isPressable 
+            onPress={() => handleGroupClick(group)}
+            className="hover:shadow-lg transition-shadow"
+          >
+            <CardBody className="p-4">
+              <div className="flex items-center space-x-4">
+                <div className="w-16 h-16 rounded-full bg-gray-200 overflow-hidden">
+                  {group.avatar && (
+                    <img 
+                      src={group.avatar} 
+                      alt={group.title}
+                      className="w-full h-full object-cover"
+                    />
+                  )}
+                </div>
+                <div className="flex-1">
+                  <h3 className="text-lg font-semibold">{group.title}</h3>
+                  <p className="text-sm text-gray-500 line-clamp-2">{group.description}</p>
+                  <div className="flex justify-between items-center mt-2">
+                    <p className="text-xs text-gray-400">{group.members} members</p>
+                    {!group.isMember && (
+                      <Button 
+                        color="primary" 
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleJoinRequest(group.id);
+                        }}
+                      >
+                        Join
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </CardBody>
+          </Card>
+        ))}
+      </div>
+
+      {groups.length === 0 && (
+        <div className="text-center py-12">
+          <p className="text-gray-500">No groups found</p>
+          <Button 
+            color="primary" 
+            variant="flat"
+            className="mt-4"
+            onClick={onOpen}
+          >
+            Create Your First Group
           </Button>
         </div>
-        
-        {/* Group Invitations */}
-        <div className="p-4 border-b">
-          <GroupInvitations onInvitationAccepted={() => fetchGroups()} />
-        </div>
-        
-        {/* Groups list */}
-        <div className="flex-1 overflow-y-auto">
-          {groups.map((group) => (
-            <div
-              key={group.id}
-              className={`p-4 border-b hover:bg-gray-50 cursor-pointer ${
-                selectedGroup?.id === group.id ? 'bg-gray-100' : ''
-              }`}
-              onClick={() => handleGroupClick(group)}
-            >
-              <div className="flex justify-between items-start">
-                <div>
-                  <h3 className="font-semibold">{group.title}</h3>
-                  <p className="text-sm text-gray-600 line-clamp-2">{group.description}</p>
-                </div>
-                {!group.isMember ? (
-                  <Button 
-                    color="primary" 
-                    size="sm"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleJoinRequest(group.id);
-                    }}
-                    className="ml-2"
-                  >
-                    Join
-                  </Button>
-                ) : (
-                  <span className="text-sm text-green-500 ml-2">
-                    Member
-                  </span>
-                )}
-              </div>
-              <div className="mt-2 text-xs text-gray-500">
-                {group.members} members
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-  
-      {/* Right side - Chat interface or welcome screen */}
-      <div className="flex-1 flex flex-col">
-        {selectedGroup ? (
-          <>
-            {/* Chat header */}
-            <div className="bg-white p-4 border-b flex items-center justify-between">
-              <div className="flex items-center space-x-4">
-                <div>
-                  <h2 className="font-semibold">{selectedGroup.title}</h2>
-                  <p className="text-sm text-gray-500">{selectedGroup.members} members</p>
-                </div>
-              </div>
-              <Button
-                color="primary"
-                variant="light"
-                size="sm"
-                onPress={() => setShowGroupInfo(true)}
-              >
-                Group Info
-              </Button>
-            </div>
-
-            {/* Chat messages area */}
-            <div className="flex-1 bg-[#e5ded8] p-4 overflow-y-auto">
-              {/* You can add messages here later */}
-              <div className="flex justify-center items-center h-full text-gray-500">
-                <div className="text-center">
-                  <p className="mb-2">Messages are end-to-end encrypted</p>
-                  <p>No messages yet</p>
-                </div>
-              </div>
-            </div>
-  
-            {/* Message input */}
-            <div className="bg-white p-4 flex items-center space-x-4">
-              <div className="flex-1">
-                <input
-                  type="text"
-                  placeholder="Type a message"
-                  className="w-full px-4 py-2 border rounded-full focus:outline-none focus:border-primary"
-                  disabled
-                />
-              </div>
-              <button className="p-2 rounded-full bg-primary text-white">
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                </svg>
-              </button>
-            </div>
-          </>
-        ) : (
-          <div className="flex-1 flex items-center justify-center bg-gray-50">
-            <div className="text-center text-gray-500">
-              <h2 className="text-xl font-semibold mb-2">Welcome to Groups</h2>
-              <p>Select a group to start chatting</p>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Add GroupInfoModal */}
-      {selectedGroup && currentUserId && (
-        <GroupInfoModal
-          isOpen={showGroupInfo}
-          onClose={() => setShowGroupInfo(false)}
-          group={selectedGroup}
-          currentUserId={currentUserId}
-        />
       )}
 
-      {/* Create Group Modal - Keep your existing Modal code */}
+      {/* Create Group Modal */}
       <Modal 
         isOpen={isOpen} 
         onClose={onClose}
@@ -346,7 +289,6 @@ const handleGroupClick = (group: Group) => {
               <Button 
                 color="danger" 
                 variant="light" 
-                type="button" 
                 onClick={onClose}
               >
                 Cancel
@@ -362,6 +304,16 @@ const handleGroupClick = (group: Group) => {
           </form>
         </ModalContent>
       </Modal>
+
+      {/* Group Info Modal */}
+      {selectedGroup && currentUserId && (
+        <GroupInfoModal
+          isOpen={showGroupInfo}
+          onClose={() => setShowGroupInfo(false)}
+          group={selectedGroup}
+          currentUserId={currentUserId}
+        />
+      )}
     </div>
   )
 }

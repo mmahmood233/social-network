@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react'
 import {
   Modal,
   ModalContent,
+  ModalHeader,
+  ModalBody,
   Button,
   Avatar,
   Input,
@@ -141,115 +143,104 @@ export default function GroupInfoModal({ isOpen, onClose, group, currentUserId }
   )
 
   return (
-    <div className={`fixed top-0 right-0 h-full w-[400px] bg-white shadow-lg transform transition-transform duration-300 ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}>
-      <div className="flex flex-col h-full">
-        {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b">
-          <h2 className="text-xl font-semibold">Group Info</h2>
-          <Button isIconOnly variant="light" onClick={onClose}>
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="18" y1="6" x2="6" y2="18"></line>
-              <line x1="6" y1="6" x2="18" y2="18"></line>
-            </svg>
-          </Button>
-        </div>
-
-        {/* Group Info Section */}
-        <div className="p-4 border-b">
-          <div className="flex items-center space-x-4">
-            <Avatar
-              src={group.avatar || "https://via.placeholder.com/150"}
-              className="w-16 h-16"
-            />
-            <div>
-              <h3 className="text-lg font-semibold">{group.title}</h3>
-              <p className="text-sm text-gray-500">{members.length} members</p>
-            </div>
-          </div>
-        </div>
-
-        {/* Search Bar */}
-        <div className="p-4 border-b">
-          <Input
-            type="text"
-            placeholder="Search members"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full"
+    <Modal 
+      isOpen={isOpen} 
+      onClose={onClose}
+      size="2xl"
+      scrollBehavior="inside"
+    >
+      <ModalContent>
+        <ModalHeader className="flex items-center space-x-4">
+          <Avatar
+            src={group.avatar || "https://via.placeholder.com/150"}
+            className="w-16 h-16"
           />
-        </div>
-
-        {/* Members List */}
-        <div className="flex-1 overflow-y-auto">
-          <div className="p-4">
-            <h4 className="text-sm font-semibold text-gray-500 mb-3">
-              {members.length} MEMBERS
-            </h4>
-            <div className="space-y-3">
-              {isLoading ? (
-                <div className="flex justify-center items-center h-32">
-                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-                </div>
-              ) : (
-                filteredMembers.map((member) => (
-                  <div key={member.id} className="flex items-center justify-between">
-                    <div className="flex items-center space-x-3">
-                      <Avatar
-                        src={member.avatar || "https://via.placeholder.com/150"}
-                        className="w-10 h-10"
-                        alt={member.nickname}
-                      />
-                      <div>
-                        <p className="font-medium">
-                          {member.nickname}
-                          {member.id === currentUserId && " (You)"}
-                        </p>
-                        {member.role === 'admin' && (
-                          <span className="text-sm text-green-600">Group admin</span>
-                        )}
-                      </div>
-                    </div>
-                    {group.creatorId === currentUserId && member.id !== currentUserId && (
-                      <Button
-                        size="sm"
-                        color="danger"
-                        variant="light"
-                        isLoading={isLoading}
-                        onPress={() => handleRemoveMember(member.id)}
-                      >
-                        Remove
-                      </Button>
-                    )}
-                  </div>
-                ))
-              )}
-            </div>
+          <div>
+            <h2 className="text-xl font-bold">{group.title}</h2>
+            <p className="text-sm text-gray-500">{members.length} members</p>
           </div>
-        </div>
+        </ModalHeader>
+        
+        <ModalBody>
+          <div className="space-y-6">
+            {/* Description */}
+            <div>
+              <h3 className="text-lg font-semibold mb-2">About</h3>
+              <p className="text-gray-600">{group.description}</p>
+            </div>
 
-        {/* Add Members Section */}
-        {group.creatorId === currentUserId && (
-          <div className="p-4 border-t">
-            <div className="space-y-4">
+            <Divider />
+
+            {/* Members Section */}
+            <div>
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="text-lg font-semibold">Members</h3>
+                {members.find(m => m.id === currentUserId)?.role === 'admin' && (
+                  <Button
+                    color="primary"
+                    onClick={() => setInviteEmail('')}
+                    size="sm"
+                  >
+                    Invite Members
+                  </Button>
+                )}
+              </div>
+
+              {/* Search Members */}
               <Input
-                type="email"
-                label="Invite Member"
-                placeholder="Enter email address"
-                value={inviteEmail}
-                onChange={(e) => setInviteEmail(e.target.value)}
+                type="text"
+                placeholder="Search members"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="mb-4"
               />
-              <Button 
-                className="w-full"
-                color="primary"
-                isLoading={isInviting}
-                onClick={handleInviteMember}
-              >
-                Send Invitation
-              </Button>
+
+              {/* Members List */}
+              <div className="space-y-4">
+                {isLoading ? (
+                  <div className="flex justify-center py-4">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                  </div>
+                ) : (
+                  filteredMembers.map((member) => (
+                    <div key={member.id} className="flex items-center justify-between p-2 rounded-lg hover:bg-gray-50">
+                      <div className="flex items-center space-x-3">
+                        <Avatar
+                          src={member.avatar || "https://via.placeholder.com/150"}
+                          className="w-10 h-10"
+                        />
+                        <div>
+                          <p className="font-medium">{member.nickname}</p>
+                          <p className="text-xs text-gray-500">
+                            {member.role === 'admin' ? 'Admin' : 'Member'}
+                          </p>
+                        </div>
+                      </div>
+                      {members.find(m => m.id === currentUserId)?.role === 'admin' && 
+                       member.id !== currentUserId && (
+                        <Button
+                          color="danger"
+                          variant="light"
+                          size="sm"
+                          onClick={() => handleRemoveMember(member.id)}
+                        >
+                          Remove
+                        </Button>
+                      )}
+                    </div>
+                  ))
+                )}
+
+                {!isLoading && filteredMembers.length === 0 && (
+                  <div className="text-center py-4 text-gray-500">
+                    No members found
+                  </div>
+                )}
+              </div>
             </div>
           </div>
-        )}
-      </div>
-    </div>
+        </ModalBody>
+      </ModalContent>
+    </Modal>
   )
 }

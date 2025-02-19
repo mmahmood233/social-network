@@ -13,6 +13,7 @@ interface UserProfile {
   bio: string;
   gender: string;
   avatar?: string;
+  isPrivate: boolean;
 }
 
 export default function EditProfilePage() {
@@ -22,12 +23,14 @@ export default function EditProfilePage() {
   const [error, setError] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const [avatarUrl, setAvatarUrl] = useState<string>('');
 
   const [formData, setFormData] = useState({
     firstName: '',
     lastName: '',
     username: '',
     bio: '',
+    isPrivate: false,
   });
 
   useEffect(() => {
@@ -64,17 +67,22 @@ export default function EditProfilePage() {
 
         const data = await response.json();
         if (data.success) {
-          setProfile(data.profile);
+          const profileData = data.profile;
+          setProfile(profileData);
           setFormData({
-            firstName: data.profile.firstName || '',
-            lastName: data.profile.lastName || '',
-            username: data.profile.username || '',
-            bio: data.profile.bio || '',
+            firstName: profileData.firstName || '',
+            lastName: profileData.lastName || '',
+            username: profileData.username || '',
+            bio: profileData.bio || '',
+            isPrivate: typeof profileData.isPrivate === 'boolean' ? profileData.isPrivate : false,
           });
+          
+          // Set the avatar URL
+          setAvatarUrl(profileData.avatar || 'http://localhost:8080/uploads/avatars/avatar.png');
         }
-      } catch (error) {
-        console.error('Error fetching profile:', error);
+      } catch (err) {
         setError('Failed to load profile');
+        setIsLoading(false);
       } finally {
         setIsLoading(false);
       }
@@ -83,14 +91,29 @@ export default function EditProfilePage() {
     fetchProfile();
   }, [router]);
 
-  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+  const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setSelectedImage(reader.result as string);
-      };
-      reader.readAsDataURL(file);
+      const formData = new FormData();
+      formData.append('avatar', file);
+
+      try {
+        const response = await fetch('http://localhost:8080/api/upload-avatar', {
+          method: 'POST',
+          credentials: 'include',
+          body: formData,
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          if (data.success) {
+            setAvatarUrl(data.avatarUrl);
+            setSelectedImage(URL.createObjectURL(file));
+          }
+        }
+      } catch (error) {
+        console.error('Error uploading avatar:', error);
+      }
     }
   };
 
@@ -105,7 +128,8 @@ export default function EditProfilePage() {
         nickName: formData.username,
         aboutMe: formData.bio,
         gender: profile.gender,
-        avatar: selectedImage || profile.avatar || '/profile/avatar.png'
+        avatar: selectedImage || profile.avatar || '/profile/avatar.png',
+        isPrivate: formData.isPrivate
       });
 
       const response = await fetch('http://localhost:8080/api/user/update-profile', {
@@ -121,7 +145,8 @@ export default function EditProfilePage() {
           nickName: formData.username,
           aboutMe: formData.bio,
           gender: profile.gender,
-          avatar: selectedImage || profile.avatar || '/profile/avatar.png'
+          avatar: selectedImage || profile.avatar || '/profile/avatar.png',
+          isPrivate: formData.isPrivate
         })
       });
 
@@ -169,28 +194,31 @@ export default function EditProfilePage() {
       <main className={styles.main}>
         <div className={styles.avatarSection}>
           <Image
-            src={selectedImage || profile?.avatar || '/profile/avatar.png'}
+            src={selectedImage || avatarUrl}
             alt="Profile Picture"
             width={80}
             height={80}
             className={styles.avatar}
             priority
+            onError={(e) => {
+              console.log('Avatar load error, falling back to default');
+              // @ts-ignore
+              e.target.src = 'http://localhost:8080/uploads/avatars/avatar.png';
+            }}
           />
-          <div className={styles.photoOptions}>
-            <button 
-              className={styles.changePhotoButton}
-              onClick={() => fileInputRef.current?.click()}
-            >
-              Change profile photo
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              onChange={handleFileSelect}
-              style={{ display: 'none' }}
-            />
-          </div>
+          <button 
+            className={styles.changePhotoButton}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            Change profile photo
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handleImageChange}
+            style={{ display: 'none' }}
+          />
         </div>
 
         <div className={styles.formSection}>
@@ -250,6 +278,29 @@ export default function EditProfilePage() {
               className={styles.textarea}
               rows={3}
             />
+          </div>
+
+          <div className={styles.formGroup}>
+            <label>Privacy Setting</label>
+            <div className={styles.toggleContainer}>
+              <div className={styles.toggleWrapper}>
+                <span className={`${styles.toggleOption} ${!formData.isPrivate ? styles.active : ''}`}>
+                  Public
+                </span>
+                <input
+                  type="checkbox"
+                  name="isPrivate"
+                  checked={formData.isPrivate}
+                  onChange={(e) => setFormData(prev => ({ ...prev, isPrivate: e.target.checked }))}
+                  className={styles.toggleInput}
+                  id="privacyToggle"
+                />
+                <label htmlFor="privacyToggle" className={styles.toggleLabel} />
+                <span className={`${styles.toggleOption} ${formData.isPrivate ? styles.active : ''}`}>
+                  Private
+                </span>
+              </div>
+            </div>
           </div>
         </div>
       </main>
