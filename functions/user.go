@@ -237,7 +237,7 @@ func GetUserProfile(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
 	// Fix avatar URL format
 	if profile.Avatar != "" && !strings.HasPrefix(profile.Avatar, "http") {
-		profile.Avatar = "http://localhost:8800/" + strings.TrimPrefix(profile.Avatar, "/")
+		profile.Avatar = "http://localhost:8080/" + strings.TrimPrefix(profile.Avatar, "/")
 	}
 
 	log.Printf("Retrieved profile for user %s: %+v", profile.UserID, profile)
@@ -543,7 +543,7 @@ func UnfollowUser(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
-	// Remove follow relationship
+	// Remove follow relationship regardless of status
 	result, err := db.Exec("DELETE FROM followers WHERE follower_id = ? AND followed_id = ?",
 		session.UserID, targetID)
 	if err != nil {
