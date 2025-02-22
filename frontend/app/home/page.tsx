@@ -10,21 +10,20 @@ import { toast } from 'react-hot-toast'
 const BASE_URL = 'http://localhost:8080'
 
 interface Post {
-  postId: string;
+  postId: number;
+  userId: number;
   content: string;
-  userId: string;
-  createdAt: string;
-  likes?: number;
-  comments?: any[];
-  showComments?: boolean;
-  avatar?: string;
-  username?: string;
   imagePath?: string;
+  createdAt: string;
+  showComments?: boolean;
+  comments?: any[];
+  commentCount?: number;
   likeCount?: number;
   dislikeCount?: number;
   isLiked?: boolean;
   isDisliked?: boolean;
-  commentCount?: number;
+  avatar?: string;
+  username?: string;
   privacyLevel?: string;
 }
 
@@ -97,7 +96,7 @@ export default function Home() {
 
       if (response.data.success) {
         setPosts(posts.map(p => 
-          p.postId === postId
+          p.postId === parseInt(postId)
             ? { 
                 ...p, 
                 comments: response.data.comments,
@@ -225,19 +224,19 @@ export default function Home() {
                       <p className="text-gray-600">No posts yet. Create your first post!</p>
                     </div>
                   ) : (
-                    posts.map((post: Post) => (
+                    posts.map((post) => (
                       <div key={post.postId} className="bg-white rounded-lg shadow p-6">
                         <div className="flex items-center space-x-3 mb-4">
                           <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center">
                             {post.avatar ? (
                               <img
-                                src={post.avatar}
-                                alt={post.username || 'User'}
+                                src={`${BASE_URL}/${post.avatar}`}
+                                alt={post.username}
                                 className="w-10 h-10 rounded-full object-cover"
                               />
                             ) : (
                               <span className="text-xl">
-                                {post.username ? post.username.charAt(0).toUpperCase() : 'U'}
+                                {post.username?.charAt(0).toUpperCase()}
                               </span>
                             )}
                           </div>
@@ -341,7 +340,7 @@ export default function Home() {
                                 ));
                                 // Fetch comments if not already loaded
                                 if (!post.comments && !post.showComments) {
-                                  fetchComments(post.postId);
+                                  fetchComments(String(post.postId));
                                 }
                               }}
                               className="flex items-center space-x-1 hover:text-orange-500"
@@ -387,11 +386,9 @@ export default function Home() {
                                         if (p.postId === post.postId) {
                                           const updatedPost = { 
                                             ...p, 
-                                            comments: p.comments?.map((c: any) =>
-                                              c.commentId === response.data.comment.commentId
-                                                ? response.data.comment
-                                                : c
-                                            ) || [response.data.comment],
+                                            comments: p.comments 
+                                              ? [...p.comments, response.data.comment]
+                                              : [response.data.comment],
                                             commentCount: (p.commentCount || 0) + 1
                                           };
                                           console.log('Updated post:', updatedPost);
