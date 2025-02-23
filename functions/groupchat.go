@@ -63,7 +63,7 @@ func GetGroupMessages(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		FROM group_messages m
 		LEFT JOIN users u ON m.sender_id = u.user_id
 		WHERE m.group_id = ?
-		ORDER BY m.created_at DESC
+		ORDER BY m.created_at ASC
 		LIMIT 50
 	`, groupID)
 	if err != nil {
