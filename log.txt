@@ -12537,3 +12537,2087 @@
 2025/02/22 21:53:51 Fetching follow requests for user ID: 2
 2025/02/22 21:53:51 Found 0 pending requests in followers table
 2025/02/22 21:53:51 Found follow record: follower_id=1, status=accepted
+2025/02/22 21:56:44 GET /api/follow-requests
+2025/02/22 21:56:44 Fetching follow requests for user ID: 2
+2025/02/22 21:56:44 Found 0 pending requests in followers table
+2025/02/22 21:56:44 Found follow record: follower_id=1, status=accepted
+2025/02/22 21:56:46 GET /api/follow-requests
+2025/02/22 21:56:46 Fetching follow requests for user ID: 1
+2025/02/22 21:56:46 Found 0 pending requests in followers table
+2025/02/22 21:56:47 GET /api/follow-requests
+2025/02/22 21:56:47 Fetching follow requests for user ID: 2
+2025/02/22 21:56:47 Found 0 pending requests in followers table
+2025/02/22 21:56:47 Found follow record: follower_id=1, status=accepted
+2025/02/22 21:57:16 GET /api/follow-requests
+2025/02/22 21:57:16 Fetching follow requests for user ID: 1
+2025/02/22 21:57:16 Found 0 pending requests in followers table
+2025/02/22 21:57:16 GET /api/follow-requests
+2025/02/22 21:57:16 Fetching follow requests for user ID: 2
+2025/02/22 21:57:16 Found 0 pending requests in followers table
+2025/02/22 21:57:16 Found follow record: follower_id=1, status=accepted
+2025/02/22 21:57:16 GET /api/session
+2025/02/22 21:57:16 GET /api/follow-requests
+2025/02/22 21:57:16 Fetching follow requests for user ID: 2
+2025/02/22 21:57:16 Found 0 pending requests in followers table
+2025/02/22 21:57:16 Found follow record: follower_id=1, status=accepted
+2025/02/22 21:57:16 GET /api/user/profile
+2025/02/22 21:57:16 Received profile request - userID: 2, requesterID: 2
+2025/02/22 21:57:16 GET /api/user/profile
+2025/02/22 21:57:16 Received profile request - userID: 2, requesterID: 2
+2025/02/22 21:57:16 GET /api/posts
+2025/02/22 21:57:16 GET /api/follow-requests
+2025/02/22 21:57:16 Fetching follow requests for user ID: 2
+2025/02/22 21:57:16 Found 0 pending requests in followers table
+2025/02/22 21:57:16 GET /api/follow/status
+2025/02/22 21:57:16 Found follow record: follower_id=1, status=accepted
+2025/02/22 21:57:16 User 2 attempted to check follow status for themselves
+2025/02/22 21:57:55 GET /api/follow-requests
+2025/02/22 21:57:55 Fetching follow requests for user ID: 2
+2025/02/22 21:57:55 Found 0 pending requests in followers table
+2025/02/22 21:57:55 Found follow record: follower_id=1, status=accepted
+2025/02/22 21:58:03 GET /api/follow-requests
+2025/02/22 21:58:03 Fetching follow requests for user ID: 1
+2025/02/22 21:58:03 Found 0 pending requests in followers table
+2025/02/22 21:58:13 GET /api/followers
+2025/02/22 21:58:13 GET /api/following
+2025/02/22 21:58:16 GET /api/follow-requests
+2025/02/22 21:58:16 Fetching follow requests for user ID: 2
+2025/02/22 21:58:16 Found 0 pending requests in followers table
+2025/02/22 21:58:16 Found follow record: follower_id=1, status=accepted
+2025/02/22 21:58:18 GET /api/follow-requests
+2025/02/22 21:58:18 Fetching follow requests for user ID: 1
+2025/02/22 21:58:18 Found 0 pending requests in followers table
+2025/02/22 21:58:25 GET /api/session
+2025/02/22 21:58:25 GET /api/session
+2025/02/22 21:58:25 GET /api/users/search
+2025/02/22 21:58:25 GET /api/session
+2025/02/22 21:58:25 GET /api/session
+2025/02/22 21:58:25 GET /api/users/search
+2025/02/22 21:58:46 GET /api/follow-requests
+2025/02/22 21:58:46 Fetching follow requests for user ID: 1
+2025/02/22 21:58:46 Found 0 pending requests in followers table
+2025/02/22 21:59:16 GET /api/follow-requests
+2025/02/22 21:59:16 Fetching follow requests for user ID: 1
+2025/02/22 21:59:16 Found 0 pending requests in followers table
+2025/02/22 21:59:35 GET /api/follow-requests
+2025/02/22 21:59:35 Fetching follow requests for user ID: 2
+2025/02/22 21:59:35 Found 0 pending requests in followers table
+2025/02/22 21:59:35 Found follow record: follower_id=1, status=accepted
+2025/02/22 21:59:35 GET /api/session
+2025/02/22 21:59:35 GET /api/follow-requests
+2025/02/22 21:59:35 Fetching follow requests for user ID: 2
+2025/02/22 21:59:35 Found 0 pending requests in followers table
+2025/02/22 21:59:35 Found follow record: follower_id=1, status=accepted
+2025/02/22 21:59:35 GET /api/session
+2025/02/22 21:59:35 GET /api/user/profile
+2025/02/22 21:59:35 Received profile request - userID: 2, requesterID: 2
+2025/02/22 21:59:35 GET /api/follow-requests
+2025/02/22 21:59:35 Fetching follow requests for user ID: 2
+2025/02/22 21:59:35 Found 0 pending requests in followers table
+2025/02/22 21:59:35 Found follow record: follower_id=1, status=accepted
+2025/02/22 21:59:35 GET /api/user/profile
+2025/02/22 21:59:35 Received profile request - userID: 2, requesterID: 2
+2025/02/22 21:59:35 GET /api/follow-requests
+2025/02/22 21:59:35 Fetching follow requests for user ID: 2
+2025/02/22 21:59:35 Found 0 pending requests in followers table
+2025/02/22 21:59:35 Found follow record: follower_id=1, status=accepted
+2025/02/22 21:59:35 GET /api/user/profile
+2025/02/22 21:59:35 Received profile request - userID: 2, requesterID: 2
+2025/02/22 21:59:35 GET /api/user/profile
+2025/02/22 21:59:35 Received profile request - userID: 2, requesterID: 2
+2025/02/22 21:59:35 GET /api/posts
+2025/02/22 21:59:35 GET /api/follow-requests
+2025/02/22 21:59:35 Fetching follow requests for user ID: 2
+2025/02/22 21:59:35 Found 0 pending requests in followers table
+2025/02/22 21:59:35 Found follow record: follower_id=1, status=accepted
+2025/02/22 21:59:35 GET /api/follow/status
+2025/02/22 21:59:35 User 2 attempted to check follow status for themselves
+2025/02/22 21:59:35 GET /api/posts
+2025/02/22 21:59:35 GET /api/follow-requests
+2025/02/22 21:59:35 Fetching follow requests for user ID: 2
+2025/02/22 21:59:35 Found 0 pending requests in followers table
+2025/02/22 21:59:35 Found follow record: follower_id=1, status=accepted
+2025/02/22 21:59:42 GET /api/user
+2025/02/22 21:59:42 GET /api/user
+2025/02/22 21:59:42 GET /api/userlist
+2025/02/22 21:59:42 GET /api/posts
+2025/02/22 21:59:45 GET /api/follow-requests
+2025/02/22 21:59:45 GET /api/session
+2025/02/22 21:59:45 Fetching follow requests for user ID: 2
+2025/02/22 21:59:45 Found 0 pending requests in followers table
+2025/02/22 21:59:45 Found follow record: follower_id=1, status=accepted
+2025/02/22 21:59:45 GET /api/session
+2025/02/22 21:59:45 GET /api/user/profile
+2025/02/22 21:59:45 Received profile request - userID: 2, requesterID: 2
+2025/02/22 21:59:45 GET /api/follow-requests
+2025/02/22 21:59:45 Fetching follow requests for user ID: 2
+2025/02/22 21:59:45 Found 0 pending requests in followers table
+2025/02/22 21:59:45 Found follow record: follower_id=1, status=accepted
+2025/02/22 21:59:45 GET /api/user/profile
+2025/02/22 21:59:45 Received profile request - userID: 2, requesterID: 2
+2025/02/22 21:59:45 GET /api/follow-requests
+2025/02/22 21:59:45 Fetching follow requests for user ID: 2
+2025/02/22 21:59:45 GET /api/user/profile
+2025/02/22 21:59:45 Received profile request - userID: 2, requesterID: 2
+2025/02/22 21:59:45 GET /api/user/profile
+2025/02/22 21:59:45 Received profile request - userID: 2, requesterID: 2
+2025/02/22 21:59:45 Found 0 pending requests in followers table
+2025/02/22 21:59:45 Found follow record: follower_id=1, status=accepted
+2025/02/22 21:59:45 GET /api/posts
+2025/02/22 21:59:45 GET /api/follow-requests
+2025/02/22 21:59:45 Fetching follow requests for user ID: 2
+2025/02/22 21:59:45 Found 0 pending requests in followers table
+2025/02/22 21:59:45 Found follow record: follower_id=1, status=accepted
+2025/02/22 21:59:45 GET /api/follow/status
+2025/02/22 21:59:45 User 2 attempted to check follow status for themselves
+2025/02/22 21:59:45 GET /api/follow-requests
+2025/02/22 21:59:45 Fetching follow requests for user ID: 2
+2025/02/22 21:59:45 Found 0 pending requests in followers table
+2025/02/22 21:59:45 Found follow record: follower_id=1, status=accepted
+2025/02/22 21:59:45 GET /api/posts
+2025/02/22 21:59:45 GET /api/follow-requests
+2025/02/22 21:59:45 Fetching follow requests for user ID: 2
+2025/02/22 21:59:45 Found 0 pending requests in followers table
+2025/02/22 21:59:45 Found follow record: follower_id=1, status=accepted
+2025/02/22 21:59:46 GET /api/follow-requests
+2025/02/22 21:59:46 Fetching follow requests for user ID: 1
+2025/02/22 21:59:46 Found 0 pending requests in followers table
+2025/02/22 21:59:47 GET /api/followers
+2025/02/22 21:59:47 GET /api/following
+2025/02/22 22:00:15 GET /api/follow-requests
+2025/02/22 22:00:15 Fetching follow requests for user ID: 2
+2025/02/22 22:00:15 Found 0 pending requests in followers table
+2025/02/22 22:00:15 Found follow record: follower_id=1, status=accepted
+2025/02/22 22:00:16 GET /api/follow-requests
+2025/02/22 22:00:16 Fetching follow requests for user ID: 1
+2025/02/22 22:00:16 Found 0 pending requests in followers table
+2025/02/22 22:00:45 GET /api/follow-requests
+2025/02/22 22:00:45 Fetching follow requests for user ID: 2
+2025/02/22 22:00:45 Found 0 pending requests in followers table
+2025/02/22 22:00:45 Found follow record: follower_id=1, status=accepted
+2025/02/22 22:01:07 GET /api/follow-requests
+2025/02/22 22:01:07 Fetching follow requests for user ID: 2
+2025/02/22 22:01:07 Found 0 pending requests in followers table
+2025/02/22 22:01:07 Found follow record: follower_id=1, status=accepted
+2025/02/22 22:01:07 GET /api/session
+2025/02/22 22:01:07 GET /api/follow-requests
+2025/02/22 22:01:07 Fetching follow requests for user ID: 2
+2025/02/22 22:01:07 Found 0 pending requests in followers table
+2025/02/22 22:01:07 Found follow record: follower_id=1, status=accepted
+2025/02/22 22:01:07 GET /api/user/profile
+2025/02/22 22:01:07 Received profile request - userID: 2, requesterID: 2
+2025/02/22 22:01:07 GET /api/user/profile
+2025/02/22 22:01:07 Received profile request - userID: 2, requesterID: 2
+2025/02/22 22:01:07 GET /api/posts
+2025/02/22 22:01:07 GET /api/follow-requests
+2025/02/22 22:01:07 GET /api/follow/status
+2025/02/22 22:01:07 Fetching follow requests for user ID: 2
+2025/02/22 22:01:07 User 2 attempted to check follow status for themselves
+2025/02/22 22:01:07 Found 0 pending requests in followers table
+2025/02/22 22:01:07 Found follow record: follower_id=1, status=accepted
+2025/02/22 22:01:07 GET /api/follow-requests
+2025/02/22 22:01:07 Fetching follow requests for user ID: 1
+2025/02/22 22:01:07 Found 0 pending requests in followers table
+2025/02/22 22:01:16 GET /api/followers
+2025/02/22 22:01:16 GET /api/following
+2025/02/22 22:01:18 GET /api/session
+2025/02/22 22:01:18 GET /api/session
+2025/02/22 22:01:18 GET /api/users/search
+2025/02/22 22:01:18 GET /api/session
+2025/02/22 22:01:18 GET /api/session
+2025/02/22 22:01:18 GET /api/users/search
+2025/02/22 22:01:23 GET /api/follow-requests
+2025/02/22 22:01:23 Fetching follow requests for user ID: 1
+2025/02/22 22:01:23 Found 0 pending requests in followers table
+2025/02/22 22:01:38 GET /api/session
+2025/02/22 22:01:38 GET /api/session
+2025/02/22 22:01:39 GET /api/session
+2025/02/22 22:01:39 GET /api/users/search
+2025/02/22 22:01:46 GET /api/follow-requests
+2025/02/22 22:01:46 Fetching follow requests for user ID: 1
+2025/02/22 22:01:46 Found 0 pending requests in followers table
+2025/02/22 22:01:59 GET /api/follow-requests
+2025/02/22 22:01:59 Fetching follow requests for user ID: 2
+2025/02/22 22:01:59 Found 0 pending requests in followers table
+2025/02/22 22:01:59 Found follow record: follower_id=1, status=accepted
+2025/02/22 22:01:59 GET /api/session
+2025/02/22 22:01:59 GET /api/follow-requests
+2025/02/22 22:01:59 Fetching follow requests for user ID: 2
+2025/02/22 22:01:59 Found 0 pending requests in followers table
+2025/02/22 22:01:59 Found follow record: follower_id=1, status=accepted
+2025/02/22 22:01:59 GET /api/session
+2025/02/22 22:01:59 GET /api/user/profile
+2025/02/22 22:01:59 Received profile request - userID: 2, requesterID: 2
+2025/02/22 22:01:59 GET /api/follow-requests
+2025/02/22 22:01:59 Fetching follow requests for user ID: 2
+2025/02/22 22:01:59 Found 0 pending requests in followers table
+2025/02/22 22:01:59 Found follow record: follower_id=1, status=accepted
+2025/02/22 22:01:59 GET /api/user/profile
+2025/02/22 22:01:59 Received profile request - userID: 2, requesterID: 2
+2025/02/22 22:01:59 GET /api/follow-requests
+2025/02/22 22:01:59 Fetching follow requests for user ID: 2
+2025/02/22 22:01:59 Found 0 pending requests in followers table
+2025/02/22 22:01:59 Found follow record: follower_id=1, status=accepted
+2025/02/22 22:01:59 GET /api/user/profile
+2025/02/22 22:01:59 Received profile request - userID: 2, requesterID: 2
+2025/02/22 22:01:59 GET /api/user/profile
+2025/02/22 22:01:59 Received profile request - userID: 2, requesterID: 2
+2025/02/22 22:01:59 GET /api/posts
+2025/02/22 22:01:59 GET /api/follow-requests
+2025/02/22 22:01:59 Fetching follow requests for user ID: 2
+2025/02/22 22:01:59 Found 0 pending requests in followers table
+2025/02/22 22:01:59 Found follow record: follower_id=1, status=accepted
+2025/02/22 22:02:00 GET /api/follow/status
+2025/02/22 22:02:00 User 2 attempted to check follow status for themselves
+2025/02/22 22:02:00 GET /api/posts
+2025/02/22 22:02:00 GET /api/follow-requests
+2025/02/22 22:02:00 Fetching follow requests for user ID: 2
+2025/02/22 22:02:00 Found 0 pending requests in followers table
+2025/02/22 22:02:00 Found follow record: follower_id=1, status=accepted
+2025/02/22 22:02:01 GET /api/followers
+2025/02/22 22:02:01 GET /api/following
+2025/02/22 22:02:03 GET /api/session
+2025/02/22 22:02:03 GET /api/session
+2025/02/22 22:02:03 GET /api/users/search
+2025/02/22 22:02:03 GET /api/session
+2025/02/22 22:02:03 GET /api/session
+2025/02/22 22:02:03 GET /api/session
+2025/02/22 22:02:03 GET /api/users/search
+2025/02/22 22:02:03 GET /api/session
+2025/02/22 22:02:16 GET /api/follow-requests
+2025/02/22 22:02:16 Fetching follow requests for user ID: 1
+2025/02/22 22:02:16 Found 0 pending requests in followers table
+2025/02/22 22:02:46 GET /api/follow-requests
+2025/02/22 22:02:46 Fetching follow requests for user ID: 1
+2025/02/22 22:02:46 Found 0 pending requests in followers table
+2025/02/22 22:03:11 GET /api/followers
+2025/02/22 22:03:11 GET /api/following
+2025/02/22 22:03:12 GET /api/session
+2025/02/22 22:03:12 GET /api/session
+2025/02/22 22:03:12 GET /api/session
+2025/02/22 22:03:12 GET /api/session
+2025/02/22 22:03:12 GET /api/users/search
+2025/02/22 22:03:12 GET /api/users/search
+2025/02/22 22:03:17 GET /api/session
+2025/02/22 22:03:17 GET /api/session
+2025/02/22 22:03:17 GET /api/users/search
+2025/02/22 22:03:17 GET /api/session
+2025/02/22 22:03:17 GET /api/user/profile
+2025/02/22 22:03:17 Received profile request - userID: 2, requesterID: 1
+2025/02/22 22:03:17 GET /api/follow-requests
+2025/02/22 22:03:17 Fetching follow requests for user ID: 1
+2025/02/22 22:03:17 Found 0 pending requests in followers table
+2025/02/22 22:03:17 GET /api/followers
+2025/02/22 22:03:17 GET /api/session
+2025/02/22 22:03:17 GET /api/follow/status
+2025/02/22 22:03:17 Follow status for user 1 -> 2: accepted
+2025/02/22 22:03:17 GET /api/following
+2025/02/22 22:03:17 GET /api/posts/user/2
+2025/02/22 22:03:26 GET /api/session
+2025/02/22 22:03:26 GET /api/session
+2025/02/22 22:03:26 GET /api/session
+2025/02/22 22:03:26 GET /api/users/search
+2025/02/22 22:03:26 GET /api/user/profile
+2025/02/22 22:03:26 Received profile request - userID: 2, requesterID: 1
+2025/02/22 22:03:26 GET /api/follow/status
+2025/02/22 22:03:26 Follow status for user 1 -> 2: accepted
+2025/02/22 22:03:26 GET /api/followers
+2025/02/22 22:03:26 GET /api/session
+2025/02/22 22:03:26 GET /api/follow-requests
+2025/02/22 22:03:26 Fetching follow requests for user ID: 1
+2025/02/22 22:03:26 Found 0 pending requests in followers table
+2025/02/22 22:03:26 GET /api/following
+2025/02/22 22:03:26 GET /api/posts/user/2
+2025/02/22 22:06:00 GET /api/session
+2025/02/22 22:06:00 GET /api/follow-requests
+2025/02/22 22:06:00 Fetching follow requests for user ID: 2
+2025/02/22 22:06:00 Found 0 pending requests in followers table
+2025/02/22 22:06:00 Found follow record: follower_id=1, status=accepted
+2025/02/22 22:06:00 GET /api/follow-requests
+2025/02/22 22:06:00 Fetching follow requests for user ID: 2
+2025/02/22 22:06:00 Found 0 pending requests in followers table
+2025/02/22 22:06:00 Found follow record: follower_id=1, status=accepted
+2025/02/22 22:06:00 GET /api/user/profile
+2025/02/22 22:06:00 Received profile request - userID: 2, requesterID: 2
+2025/02/22 22:06:00 GET /api/user/profile
+2025/02/22 22:06:00 Received profile request - userID: 2, requesterID: 2
+2025/02/22 22:06:00 GET /api/posts
+2025/02/22 22:06:00 GET /api/follow-requests
+2025/02/22 22:06:00 Fetching follow requests for user ID: 2
+2025/02/22 22:06:00 Found 0 pending requests in followers table
+2025/02/22 22:06:00 Found follow record: follower_id=1, status=accepted
+2025/02/22 22:06:00 GET /api/follow/status
+2025/02/22 22:06:00 User 2 attempted to check follow status for themselves
+2025/02/22 22:06:03 GET /api/followers
+2025/02/22 22:06:03 GET /api/following
+2025/02/22 22:06:05 GET /api/session
+2025/02/22 22:06:05 GET /api/session
+2025/02/22 22:06:05 GET /api/users/search
+2025/02/22 22:06:05 GET /api/session
+2025/02/22 22:06:05 GET /api/session
+2025/02/22 22:06:05 GET /api/user/profile
+2025/02/22 22:06:05 Received profile request - userID: 1, requesterID: 2
+2025/02/22 22:06:05 GET /api/session
+2025/02/22 22:06:05 GET /api/users/search
+2025/02/22 22:06:05 GET /api/session
+2025/02/22 22:06:05 GET /api/session
+2025/02/22 22:06:05 GET /api/follow/status
+2025/02/22 22:06:05 Follow status for user 2 -> 1: none
+2025/02/22 22:06:05 GET /api/followers
+2025/02/22 22:06:05 GET /api/follow-requests
+2025/02/22 22:06:05 Fetching follow requests for user ID: 2
+2025/02/22 22:06:05 Found 0 pending requests in followers table
+2025/02/22 22:06:05 Found follow record: follower_id=1, status=accepted
+2025/02/22 22:06:05 GET /api/user/profile
+2025/02/22 22:06:05 Received profile request - userID: 1, requesterID: 2
+2025/02/22 22:06:05 GET /api/following
+2025/02/22 22:06:05 GET /api/posts/user/1
+2025/02/22 22:06:05 GET /api/session
+2025/02/22 22:06:05 GET /api/follow-requests
+2025/02/22 22:06:05 Fetching follow requests for user ID: 2
+2025/02/22 22:06:05 Found 0 pending requests in followers table
+2025/02/22 22:06:05 Found follow record: follower_id=1, status=accepted
+2025/02/22 22:06:05 GET /api/posts/user/1
+2025/02/22 22:07:20 GET /api/follow-requests
+2025/02/22 22:07:20 Fetching follow requests for user ID: 1
+2025/02/22 22:07:20 Found 0 pending requests in followers table
+2025/02/22 22:07:20 GET /api/follow-requests
+2025/02/22 22:07:20 Fetching follow requests for user ID: 1
+2025/02/22 22:07:20 Found 0 pending requests in followers table
+2025/02/22 22:07:20 GET /api/session
+2025/02/22 22:07:20 GET /api/session
+2025/02/22 22:07:20 GET /api/follow-requests
+2025/02/22 22:07:20 Fetching follow requests for user ID: 1
+2025/02/22 22:07:20 Found 0 pending requests in followers table
+2025/02/22 22:07:20 GET /api/follow-requests
+2025/02/22 22:07:20 Fetching follow requests for user ID: 1
+2025/02/22 22:07:20 Found 0 pending requests in followers table
+2025/02/22 22:07:20 GET /api/user/profile
+2025/02/22 22:07:20 Received profile request - userID: 1, requesterID: 1
+2025/02/22 22:07:20 GET /api/user/profile
+2025/02/22 22:07:20 Received profile request - userID: 1, requesterID: 1
+2025/02/22 22:07:20 GET /api/user/profile
+2025/02/22 22:07:20 Received profile request - userID: 1, requesterID: 1
+2025/02/22 22:07:20 GET /api/user/profile
+2025/02/22 22:07:20 Received profile request - userID: 1, requesterID: 1
+2025/02/22 22:07:20 GET /api/posts
+2025/02/22 22:07:20 GET /api/follow-requests
+2025/02/22 22:07:20 Fetching follow requests for user ID: 1
+2025/02/22 22:07:20 Found 0 pending requests in followers table
+2025/02/22 22:07:20 GET /api/follow/status
+2025/02/22 22:07:20 User 1 attempted to check follow status for themselves
+2025/02/22 22:07:20 GET /api/posts
+2025/02/22 22:07:21 GET /api/follow-requests
+2025/02/22 22:07:21 Fetching follow requests for user ID: 1
+2025/02/22 22:07:21 Found 0 pending requests in followers table
+2025/02/22 22:07:52 GET /api/follow-requests
+2025/02/22 22:07:52 Fetching follow requests for user ID: 1
+2025/02/22 22:07:52 Found 0 pending requests in followers table
+2025/02/22 22:08:21 GET /api/follow-requests
+2025/02/22 22:08:21 Fetching follow requests for user ID: 1
+2025/02/22 22:08:21 Found 0 pending requests in followers table
+2025/02/22 22:08:22 GET /api/session
+2025/02/22 22:08:22 GET /api/session
+2025/02/22 22:08:22 GET /api/users/search
+2025/02/22 22:08:22 GET /api/session
+2025/02/22 22:08:22 GET /api/user/profile
+2025/02/22 22:08:22 Received profile request - userID: 1, requesterID: 2
+2025/02/22 22:08:22 GET /api/follow/status
+2025/02/22 22:08:22 Follow status for user 2 -> 1: none
+2025/02/22 22:08:22 GET /api/session
+2025/02/22 22:08:22 GET /api/followers
+2025/02/22 22:08:22 GET /api/follow-requests
+2025/02/22 22:08:22 Fetching follow requests for user ID: 2
+2025/02/22 22:08:22 Found 0 pending requests in followers table
+2025/02/22 22:08:22 Found follow record: follower_id=1, status=accepted
+2025/02/22 22:08:22 GET /api/following
+2025/02/22 22:08:22 GET /api/posts/user/1
+2025/02/22 22:08:52 GET /api/follow-requests
+2025/02/22 22:08:52 Fetching follow requests for user ID: 1
+2025/02/22 22:08:52 Found 0 pending requests in followers table
+2025/02/22 22:09:21 GET /api/follow-requests
+2025/02/22 22:09:21 Fetching follow requests for user ID: 1
+2025/02/22 22:09:21 Found 0 pending requests in followers table
+2025/02/22 22:09:33 GET /api/session
+2025/02/22 22:09:33 GET /api/session
+2025/02/22 22:09:33 GET /api/users/search
+2025/02/22 22:09:33 GET /api/session
+2025/02/22 22:09:34 GET /api/user/profile
+2025/02/22 22:09:34 Received profile request - userID: 1, requesterID: 2
+2025/02/22 22:09:34 GET /api/follow/status
+2025/02/22 22:09:34 Follow status for user 2 -> 1: none
+2025/02/22 22:09:34 GET /api/session
+2025/02/22 22:09:34 GET /api/followers
+2025/02/22 22:09:34 GET /api/follow-requests
+2025/02/22 22:09:34 Fetching follow requests for user ID: 2
+2025/02/22 22:09:34 Found 0 pending requests in followers table
+2025/02/22 22:09:34 Found follow record: follower_id=1, status=accepted
+2025/02/22 22:09:34 GET /api/following
+2025/02/22 22:09:34 GET /api/posts/user/1
+2025/02/22 22:09:51 GET /api/follow-requests
+2025/02/22 22:09:51 Fetching follow requests for user ID: 1
+2025/02/22 22:09:51 Found 0 pending requests in followers table
+2025/02/22 22:10:26 GET /api/follow-requests
+2025/02/22 22:10:26 Fetching follow requests for user ID: 1
+2025/02/22 22:10:26 Found 0 pending requests in followers table
+2025/02/22 22:11:03 GET /api/follow-requests
+2025/02/22 22:11:03 Fetching follow requests for user ID: 1
+2025/02/22 22:11:03 Found 0 pending requests in followers table
+2025/02/22 22:12:03 GET /api/follow-requests
+2025/02/22 22:12:03 Fetching follow requests for user ID: 1
+2025/02/22 22:12:03 Found 0 pending requests in followers table
+2025/02/22 22:13:03 GET /api/follow-requests
+2025/02/22 22:13:03 Fetching follow requests for user ID: 1
+2025/02/22 22:13:03 Found 0 pending requests in followers table
+2025/02/22 22:13:12 GET /api/session
+2025/02/22 22:13:12 GET /api/session
+2025/02/22 22:13:12 GET /api/users/search
+2025/02/22 22:13:12 GET /api/session
+2025/02/22 22:13:12 GET /api/user/profile
+2025/02/22 22:13:12 Received profile request - userID: 1, requesterID: 2
+2025/02/22 22:13:12 GET /api/follow/status
+2025/02/22 22:13:12 Follow status for user 2 -> 1: none
+2025/02/22 22:13:12 GET /api/posts/user/1
+2025/02/22 22:13:12 GET /api/followers
+2025/02/22 22:13:12 GET /api/follow-requests
+2025/02/22 22:13:12 Fetching follow requests for user ID: 2
+2025/02/22 22:13:12 Found 0 pending requests in followers table
+2025/02/22 22:13:12 Found follow record: follower_id=1, status=accepted
+2025/02/22 22:13:12 GET /api/following
+2025/02/22 22:13:21 GET /api/follow-requests
+2025/02/22 22:13:21 Fetching follow requests for user ID: 1
+2025/02/22 22:13:21 Found 0 pending requests in followers table
+2025/02/22 22:13:51 GET /api/follow-requests
+2025/02/22 22:13:51 Fetching follow requests for user ID: 1
+2025/02/22 22:13:51 Found 0 pending requests in followers table
+2025/02/22 22:14:17 GET /api/session
+2025/02/22 22:14:17 GET /api/session
+2025/02/22 22:14:17 GET /api/session
+2025/02/22 22:14:17 GET /api/users/search
+2025/02/22 22:14:17 GET /api/user/profile
+2025/02/22 22:14:17 Received profile request - userID: 1, requesterID: 2
+2025/02/22 22:14:17 GET /api/follow/status
+2025/02/22 22:14:17 Follow status for user 2 -> 1: none
+2025/02/22 22:14:17 GET /api/posts/user/1
+2025/02/22 22:14:17 GET /api/followers
+2025/02/22 22:14:17 GET /api/follow-requests
+2025/02/22 22:14:17 Fetching follow requests for user ID: 2
+2025/02/22 22:14:17 Found 0 pending requests in followers table
+2025/02/22 22:14:17 Found follow record: follower_id=1, status=accepted
+2025/02/22 22:14:17 GET /api/following
+2025/02/22 22:14:21 GET /api/follow-requests
+2025/02/22 22:14:21 Fetching follow requests for user ID: 1
+2025/02/22 22:14:21 Found 0 pending requests in followers table
+2025/02/22 22:14:51 GET /api/follow-requests
+2025/02/22 22:14:51 Fetching follow requests for user ID: 1
+2025/02/22 22:14:51 Found 0 pending requests in followers table
+2025/02/22 22:14:59 GET /api/follow-requests
+2025/02/22 22:14:59 Fetching follow requests for user ID: 1
+2025/02/22 22:14:59 Found 0 pending requests in followers table
+2025/02/22 22:14:59 GET /api/follow-requests
+2025/02/22 22:14:59 Fetching follow requests for user ID: 1
+2025/02/22 22:14:59 Found 0 pending requests in followers table
+2025/02/22 22:14:59 GET /api/session
+2025/02/22 22:14:59 GET /api/user/profile
+2025/02/22 22:14:59 Received profile request - userID: 1, requesterID: 1
+2025/02/22 22:14:59 GET /api/user/profile
+2025/02/22 22:14:59 Received profile request - userID: 1, requesterID: 1
+2025/02/22 22:14:59 GET /api/posts
+2025/02/22 22:14:59 GET /api/follow-requests
+2025/02/22 22:14:59 GET /api/follow/status
+2025/02/22 22:14:59 User 1 attempted to check follow status for themselves
+2025/02/22 22:14:59 Fetching follow requests for user ID: 1
+2025/02/22 22:14:59 Found 0 pending requests in followers table
+2025/02/22 22:15:29 GET /api/follow-requests
+2025/02/22 22:15:29 Fetching follow requests for user ID: 1
+2025/02/22 22:15:29 Found 0 pending requests in followers table
+2025/02/22 22:15:59 GET /api/follow-requests
+2025/02/22 22:15:59 Fetching follow requests for user ID: 1
+2025/02/22 22:15:59 Found 0 pending requests in followers table
+2025/02/22 22:16:29 GET /api/follow-requests
+2025/02/22 22:16:29 Fetching follow requests for user ID: 1
+2025/02/22 22:16:29 Found 0 pending requests in followers table
+2025/02/22 22:16:54 GET /api/session
+2025/02/22 22:16:54 GET /api/session
+2025/02/22 22:16:54 GET /api/users/search
+2025/02/22 22:16:54 GET /api/session
+2025/02/22 22:16:54 GET /api/user/profile
+2025/02/22 22:16:54 Received profile request - userID: 1, requesterID: 2
+2025/02/22 22:16:54 GET /api/follow/status
+2025/02/22 22:16:54 Follow status for user 2 -> 1: none
+2025/02/22 22:16:54 GET /api/posts/user/1
+2025/02/22 22:16:54 GET /api/follow-requests
+2025/02/22 22:16:54 GET /api/followers
+2025/02/22 22:16:54 Fetching follow requests for user ID: 2
+2025/02/22 22:16:54 Found 0 pending requests in followers table
+2025/02/22 22:16:54 Found follow record: follower_id=1, status=accepted
+2025/02/22 22:16:54 GET /api/following
+2025/02/22 22:16:59 GET /api/follow-requests
+2025/02/22 22:16:59 Fetching follow requests for user ID: 1
+2025/02/22 22:16:59 Found 0 pending requests in followers table
+2025/02/22 22:16:59 GET /api/session
+2025/02/22 22:16:59 GET /api/follow-requests
+2025/02/22 22:16:59 Fetching follow requests for user ID: 1
+2025/02/22 22:16:59 Found 0 pending requests in followers table
+2025/02/22 22:17:00 GET /api/user/profile
+2025/02/22 22:17:00 Received profile request - userID: 1, requesterID: 1
+2025/02/22 22:17:00 GET /api/user/profile
+2025/02/22 22:17:00 Received profile request - userID: 1, requesterID: 1
+2025/02/22 22:17:00 GET /api/posts
+2025/02/22 22:17:00 GET /api/follow/status
+2025/02/22 22:17:00 User 1 attempted to check follow status for themselves
+2025/02/22 22:17:00 GET /api/follow-requests
+2025/02/22 22:17:00 Fetching follow requests for user ID: 1
+2025/02/22 22:17:00 Found 0 pending requests in followers table
+2025/02/22 22:17:30 GET /api/follow-requests
+2025/02/22 22:17:30 Fetching follow requests for user ID: 1
+2025/02/22 22:17:30 Found 0 pending requests in followers table
+2025/02/22 22:18:00 GET /api/follow-requests
+2025/02/22 22:18:00 Fetching follow requests for user ID: 1
+2025/02/22 22:18:00 Found 0 pending requests in followers table
+2025/02/22 22:18:30 GET /api/follow-requests
+2025/02/22 22:18:30 Fetching follow requests for user ID: 1
+2025/02/22 22:18:30 Found 0 pending requests in followers table
+2025/02/22 22:19:06 GET /api/follow-requests
+2025/02/22 22:19:06 Fetching follow requests for user ID: 1
+2025/02/22 22:19:06 Found 0 pending requests in followers table
+2025/02/22 22:19:47 GET /api/follow-requests
+2025/02/22 22:19:47 Fetching follow requests for user ID: 1
+2025/02/22 22:19:47 Found 0 pending requests in followers table
+2025/02/22 22:20:05 GET /api/follow-requests
+2025/02/22 22:20:05 Fetching follow requests for user ID: 1
+2025/02/22 22:20:05 Found 0 pending requests in followers table
+2025/02/22 22:20:10 GET /api/session
+2025/02/22 22:20:10 GET /api/users/search
+2025/02/22 22:20:10 GET /api/session
+2025/02/22 22:20:10 GET /api/session
+2025/02/22 22:20:15 GET /api/user/profile
+2025/02/22 22:20:15 Received profile request - userID: 1, requesterID: 2
+2025/02/22 22:20:15 GET /api/follow-requests
+2025/02/22 22:20:15 Fetching follow requests for user ID: 2
+2025/02/22 22:20:15 Found 0 pending requests in followers table
+2025/02/22 22:20:15 Found follow record: follower_id=1, status=accepted
+2025/02/22 22:20:15 GET /api/followers
+2025/02/22 22:20:15 GET /api/session
+2025/02/22 22:20:15 GET /api/follow/status
+2025/02/22 22:20:15 Follow status for user 2 -> 1: none
+2025/02/22 22:20:15 GET /api/following
+2025/02/22 22:20:15 GET /api/posts/user/1/
+2025/02/22 22:20:24 GET /api/follow-requests
+2025/02/22 22:20:24 Fetching follow requests for user ID: 1
+2025/02/22 22:20:24 Found 0 pending requests in followers table
+2025/02/22 22:20:24 GET /api/session
+2025/02/22 22:20:24 GET /api/follow-requests
+2025/02/22 22:20:24 Fetching follow requests for user ID: 1
+2025/02/22 22:20:24 Found 0 pending requests in followers table
+2025/02/22 22:20:24 GET /api/user/profile
+2025/02/22 22:20:24 Received profile request - userID: 1, requesterID: 1
+2025/02/22 22:20:24 GET /api/user/profile
+2025/02/22 22:20:24 Received profile request - userID: 1, requesterID: 1
+2025/02/22 22:20:24 GET /api/posts
+2025/02/22 22:20:24 GET /api/follow-requests
+2025/02/22 22:20:24 Fetching follow requests for user ID: 1
+2025/02/22 22:20:24 GET /api/follow/status
+2025/02/22 22:20:24 Found 0 pending requests in followers table
+2025/02/22 22:20:24 User 1 attempted to check follow status for themselves
+2025/02/22 22:20:24 GET /api/posts/user/1
+2025/02/22 22:20:55 GET /api/follow-requests
+2025/02/22 22:20:55 Fetching follow requests for user ID: 1
+2025/02/22 22:20:55 Found 0 pending requests in followers table
+2025/02/22 22:21:20 GET /api/session
+2025/02/22 22:21:20 GET /api/session
+2025/02/22 22:21:20 GET /api/session
+2025/02/22 22:21:20 GET /api/users/search
+2025/02/22 22:21:20 GET /api/user/profile
+2025/02/22 22:21:20 Received profile request - userID: 1, requesterID: 2
+2025/02/22 22:21:20 GET /api/follow/status
+2025/02/22 22:21:20 Follow status for user 2 -> 1: none
+2025/02/22 22:21:20 GET /api/session
+2025/02/22 22:21:20 GET /api/followers
+2025/02/22 22:21:20 GET /api/follow-requests
+2025/02/22 22:21:20 Fetching follow requests for user ID: 2
+2025/02/22 22:21:20 Found 0 pending requests in followers table
+2025/02/22 22:21:20 Found follow record: follower_id=1, status=accepted
+2025/02/22 22:21:21 GET /api/following
+2025/02/22 22:21:21 GET /api/posts/user/1/
+2025/02/22 22:21:25 GET /api/follow-requests
+2025/02/22 22:21:25 Fetching follow requests for user ID: 1
+2025/02/22 22:21:25 Found 0 pending requests in followers table
+2025/02/22 22:21:55 GET /api/follow-requests
+2025/02/22 22:21:55 Fetching follow requests for user ID: 1
+2025/02/22 22:21:55 Found 0 pending requests in followers table
+2025/02/22 22:22:25 GET /api/follow-requests
+2025/02/22 22:22:25 Fetching follow requests for user ID: 1
+2025/02/22 22:22:25 Found 0 pending requests in followers table
+2025/02/22 22:22:55 GET /api/follow-requests
+2025/02/22 22:22:55 Fetching follow requests for user ID: 1
+2025/02/22 22:22:55 Found 0 pending requests in followers table
+2025/02/22 22:23:25 GET /api/follow-requests
+2025/02/22 22:23:25 Fetching follow requests for user ID: 1
+2025/02/22 22:23:25 Found 0 pending requests in followers table
+2025/02/22 22:23:55 GET /api/follow-requests
+2025/02/22 22:23:55 Fetching follow requests for user ID: 1
+2025/02/22 22:23:55 Found 0 pending requests in followers table
+2025/02/22 22:24:33 GET /api/follow-requests
+2025/02/22 22:24:33 Fetching follow requests for user ID: 1
+2025/02/22 22:24:33 Found 0 pending requests in followers table
+2025/02/22 22:24:46 GET /api/session
+2025/02/22 22:24:46 GET /api/session
+2025/02/22 22:24:46 GET /api/users/search
+2025/02/22 22:24:46 GET /api/session
+2025/02/22 22:24:46 GET /api/user/profile
+2025/02/22 22:24:46 Received profile request - userID: 1, requesterID: 2
+2025/02/22 22:24:46 GET /api/follow/status
+2025/02/22 22:24:46 Follow status for user 2 -> 1: none
+2025/02/22 22:24:46 GET /api/session
+2025/02/22 22:24:46 GET /api/followers
+2025/02/22 22:24:46 GET /api/follow-requests
+2025/02/22 22:24:46 Fetching follow requests for user ID: 2
+2025/02/22 22:24:46 Found 0 pending requests in followers table
+2025/02/22 22:24:46 Found follow record: follower_id=1, status=accepted
+2025/02/22 22:24:46 GET /api/following
+2025/02/22 22:24:46 GET /api/posts/user/1/
+2025/02/22 22:24:54 GET /api/follow-requests
+2025/02/22 22:24:54 Fetching follow requests for user ID: 1
+2025/02/22 22:24:54 Found 0 pending requests in followers table
+2025/02/22 22:25:07 GET /api/session
+2025/02/22 22:25:07 GET /api/follow-requests
+2025/02/22 22:25:07 Fetching follow requests for user ID: 1
+2025/02/22 22:25:07 Found 0 pending requests in followers table
+2025/02/22 22:25:07 GET /api/follow-requests
+2025/02/22 22:25:07 Fetching follow requests for user ID: 1
+2025/02/22 22:25:07 Found 0 pending requests in followers table
+2025/02/22 22:25:07 GET /api/user/profile
+2025/02/22 22:25:07 Received profile request - userID: 1, requesterID: 1
+2025/02/22 22:25:07 GET /api/user/profile
+2025/02/22 22:25:07 Received profile request - userID: 1, requesterID: 1
+2025/02/22 22:25:07 GET /api/posts
+2025/02/22 22:25:07 GET /api/follow/status
+2025/02/22 22:25:07 User 1 attempted to check follow status for themselves
+2025/02/22 22:25:07 GET /api/follow-requests
+2025/02/22 22:25:07 Fetching follow requests for user ID: 1
+2025/02/22 22:25:07 Found 0 pending requests in followers table
+2025/02/22 22:25:07 GET /api/posts/user/1
+2025/02/22 22:25:38 GET /api/follow-requests
+2025/02/22 22:25:38 Fetching follow requests for user ID: 1
+2025/02/22 22:25:38 Found 0 pending requests in followers table
+2025/02/22 22:26:08 GET /api/follow-requests
+2025/02/22 22:26:08 Fetching follow requests for user ID: 1
+2025/02/22 22:26:08 Found 0 pending requests in followers table
+2025/02/22 22:26:39 GET /api/follow-requests
+2025/02/22 22:26:39 Fetching follow requests for user ID: 1
+2025/02/22 22:26:39 Found 0 pending requests in followers table
+2025/02/22 22:26:39 GET /api/posts/user/1
+2025/02/22 22:26:40 GET /api/session
+2025/02/22 22:26:42 GET /api/users/search
+2025/02/22 22:26:42 GET /api/user/profile
+2025/02/22 22:26:42 Received profile request - userID: 1, requesterID: 2
+2025/02/22 22:26:42 GET /api/posts/user/1
+2025/02/22 22:26:42 GET /api/follow-requests
+2025/02/22 22:26:42 Fetching follow requests for user ID: 2
+2025/02/22 22:26:42 Found 0 pending requests in followers table
+2025/02/22 22:26:42 Found follow record: follower_id=1, status=accepted
+2025/02/22 22:27:08 GET /api/follow-requests
+2025/02/22 22:27:08 Fetching follow requests for user ID: 1
+2025/02/22 22:27:08 Found 0 pending requests in followers table
+2025/02/22 22:27:57 GET /api/follow-requests
+2025/02/22 22:27:57 Fetching follow requests for user ID: 1
+2025/02/22 22:27:57 Found 0 pending requests in followers table
+2025/02/22 22:28:01 GET /api/session
+2025/02/22 22:28:01 GET /api/session
+2025/02/22 22:28:01 GET /api/users/search
+2025/02/22 22:28:01 GET /api/session
+2025/02/22 22:28:01 GET /api/user/profile
+2025/02/22 22:28:01 Received profile request - userID: 1, requesterID: 2
+2025/02/22 22:28:01 GET /api/posts/user/1
+2025/02/22 22:28:01 GET /api/follow/status
+2025/02/22 22:28:01 Follow status for user 2 -> 1: none
+2025/02/22 22:28:01 GET /api/followers
+2025/02/22 22:28:01 GET /api/follow-requests
+2025/02/22 22:28:01 Fetching follow requests for user ID: 2
+2025/02/22 22:28:01 Found 0 pending requests in followers table
+2025/02/22 22:28:01 Found follow record: follower_id=1, status=accepted
+2025/02/22 22:28:01 GET /api/following
+2025/02/22 22:28:06 GET /api/follow-requests
+2025/02/22 22:28:06 Fetching follow requests for user ID: 1
+2025/02/22 22:28:06 GET /api/session
+2025/02/22 22:28:06 Found 0 pending requests in followers table
+2025/02/22 22:28:06 GET /api/follow-requests
+2025/02/22 22:28:06 Fetching follow requests for user ID: 1
+2025/02/22 22:28:06 Found 0 pending requests in followers table
+2025/02/22 22:28:06 GET /api/user/profile
+2025/02/22 22:28:06 Received profile request - userID: 1, requesterID: 1
+2025/02/22 22:28:06 GET /api/user/profile
+2025/02/22 22:28:06 Received profile request - userID: 1, requesterID: 1
+2025/02/22 22:28:06 GET /api/posts/user/1
+2025/02/22 22:28:06 GET /api/follow-requests
+2025/02/22 22:28:06 Fetching follow requests for user ID: 1
+2025/02/22 22:28:06 Found 0 pending requests in followers table
+2025/02/22 22:28:06 GET /api/follow/status
+2025/02/22 22:28:06 User 1 attempted to check follow status for themselves
+2025/02/22 22:28:06 GET /api/posts/user/1
+2025/02/22 22:28:37 GET /api/follow-requests
+2025/02/22 22:28:37 Fetching follow requests for user ID: 1
+2025/02/22 22:28:37 Found 0 pending requests in followers table
+2025/02/22 22:29:07 GET /api/follow-requests
+2025/02/22 22:29:07 Fetching follow requests for user ID: 1
+2025/02/22 22:29:07 Found 0 pending requests in followers table
+2025/02/22 22:29:15 GET /api/session
+2025/02/22 22:29:15 GET /api/session
+2025/02/22 22:29:15 GET /api/users/search
+2025/02/22 22:29:15 GET /api/session
+2025/02/22 22:29:15 GET /api/user/profile
+2025/02/22 22:29:15 Received profile request - userID: 1, requesterID: 2
+2025/02/22 22:29:15 GET /api/posts/user/1
+2025/02/22 22:29:15 GET /api/follow/status
+2025/02/22 22:29:15 Follow status for user 2 -> 1: none
+2025/02/22 22:29:15 GET /api/followers
+2025/02/22 22:29:15 GET /api/follow-requests
+2025/02/22 22:29:15 Fetching follow requests for user ID: 2
+2025/02/22 22:29:15 Found 0 pending requests in followers table
+2025/02/22 22:29:15 Found follow record: follower_id=1, status=accepted
+2025/02/22 22:29:15 GET /api/following
+2025/02/22 22:29:34 GET /api/follow-requests
+2025/02/22 22:29:34 Fetching follow requests for user ID: 1
+2025/02/22 22:29:34 Found 0 pending requests in followers table
+2025/02/22 22:29:34 GET /api/follow-requests
+2025/02/22 22:29:34 Fetching follow requests for user ID: 1
+2025/02/22 22:29:34 Found 0 pending requests in followers table
+2025/02/22 22:29:34 GET /api/session
+2025/02/22 22:29:34 GET /api/user/profile
+2025/02/22 22:29:34 Received profile request - userID: 1, requesterID: 1
+2025/02/22 22:29:34 GET /api/user/profile
+2025/02/22 22:29:34 Received profile request - userID: 1, requesterID: 1
+2025/02/22 22:29:34 GET /api/posts/user/1
+2025/02/22 22:29:34 GET /api/follow-requests
+2025/02/22 22:29:34 GET /api/follow/status
+2025/02/22 22:29:34 Fetching follow requests for user ID: 1
+2025/02/22 22:29:34 Found 0 pending requests in followers table
+2025/02/22 22:29:34 User 1 attempted to check follow status for themselves
+2025/02/22 22:29:34 GET /api/posts/user/1
+2025/02/22 22:30:04 GET /api/follow-requests
+2025/02/22 22:30:04 Fetching follow requests for user ID: 1
+2025/02/22 22:30:04 Found 0 pending requests in followers table
+2025/02/22 22:30:34 GET /api/follow-requests
+2025/02/22 22:30:34 Fetching follow requests for user ID: 1
+2025/02/22 22:30:34 Found 0 pending requests in followers table
+2025/02/22 22:31:09 GET /api/follow-requests
+2025/02/22 22:31:09 Fetching follow requests for user ID: 1
+2025/02/22 22:31:09 Found 0 pending requests in followers table
+2025/02/22 22:31:34 GET /api/follow-requests
+2025/02/22 22:31:34 Fetching follow requests for user ID: 1
+2025/02/22 22:31:34 Found 0 pending requests in followers table
+2025/02/22 22:32:07 GET /api/follow-requests
+2025/02/22 22:32:07 Fetching follow requests for user ID: 1
+2025/02/22 22:32:07 Found 0 pending requests in followers table
+2025/02/22 22:32:42 GET /api/follow-requests
+2025/02/22 22:32:42 Fetching follow requests for user ID: 1
+2025/02/22 22:32:42 Found 0 pending requests in followers table
+2025/02/22 22:32:49 GET /api/session
+2025/02/22 22:32:49 GET /api/session
+2025/02/22 22:32:49 GET /api/users/search
+2025/02/22 22:32:49 GET /api/session
+2025/02/22 22:32:54 GET /api/user/profile
+2025/02/22 22:32:54 Received profile request - userID: 1, requesterID: 2
+2025/02/22 22:32:54 GET /api/followers
+2025/02/22 22:32:54 GET /api/follow/status
+2025/02/22 22:32:54 Follow status for user 2 -> 1: none
+2025/02/22 22:32:54 GET /api/posts/user/1
+2025/02/22 22:32:54 GET /api/following
+2025/02/22 22:32:54 GET /api/follow-requests
+2025/02/22 22:32:54 Fetching follow requests for user ID: 2
+2025/02/22 22:32:54 Found 0 pending requests in followers table
+2025/02/22 22:32:54 Found follow record: follower_id=1, status=accepted
+2025/02/22 22:33:01 GET /api/session
+2025/02/22 22:33:01 GET /api/session
+2025/02/22 22:33:01 GET /api/session
+2025/02/22 22:33:01 GET /api/users/search
+2025/02/22 22:33:01 GET /api/user/profile
+2025/02/22 22:33:01 Received profile request - userID: 1, requesterID: 2
+2025/02/22 22:33:01 GET /api/follow-requests
+2025/02/22 22:33:01 Fetching follow requests for user ID: 2
+2025/02/22 22:33:01 Found 0 pending requests in followers table
+2025/02/22 22:33:01 Found follow record: follower_id=1, status=accepted
+2025/02/22 22:33:01 GET /api/followers
+2025/02/22 22:33:01 GET /api/follow/status
+2025/02/22 22:33:01 Follow status for user 2 -> 1: none
+2025/02/22 22:33:01 GET /api/posts/user/1
+2025/02/22 22:33:09 GET /api/following
+2025/02/22 22:33:09 GET /api/follow-requests
+2025/02/22 22:33:09 Fetching follow requests for user ID: 1
+2025/02/22 22:33:09 Found 0 pending requests in followers table
+2025/02/22 22:33:21 GET /api/session
+2025/02/22 22:33:21 GET /api/users/search
+2025/02/22 22:33:21 GET /api/session
+2025/02/22 22:33:21 GET /api/user/profile
+2025/02/22 22:33:21 Received profile request - userID: 1, requesterID: 2
+2025/02/22 22:33:21 GET /api/session
+2025/02/22 22:33:21 GET /api/follow-requests
+2025/02/22 22:33:21 Fetching follow requests for user ID: 2
+2025/02/22 22:33:21 Found 0 pending requests in followers table
+2025/02/22 22:33:21 Found follow record: follower_id=1, status=accepted
+2025/02/22 22:33:21 GET /api/followers
+2025/02/22 22:33:21 GET /api/follow/status
+2025/02/22 22:33:21 Follow status for user 2 -> 1: none
+2025/02/22 22:33:21 GET /api/posts/user/1
+2025/02/22 22:33:26 GET /api/following
+2025/02/22 22:33:34 GET /api/follow-requests
+2025/02/22 22:33:34 Fetching follow requests for user ID: 1
+2025/02/22 22:33:34 Found 0 pending requests in followers table
+2025/02/22 22:34:06 GET /api/follow-requests
+2025/02/22 22:34:06 Fetching follow requests for user ID: 1
+2025/02/22 22:34:06 Found 0 pending requests in followers table
+2025/02/22 22:35:06 GET /api/follow-requests
+2025/02/22 22:35:06 Fetching follow requests for user ID: 1
+2025/02/22 22:35:06 Found 0 pending requests in followers table
+2025/02/22 22:36:03 GET /api/follow-requests
+2025/02/22 22:36:03 Fetching follow requests for user ID: 1
+2025/02/22 22:36:03 Found 0 pending requests in followers table
+2025/02/22 22:36:53 GET /api/follow-requests
+2025/02/22 22:36:53 Fetching follow requests for user ID: 1
+2025/02/22 22:36:53 Found 0 pending requests in followers table
+2025/02/22 22:37:04 GET /api/follow-requests
+2025/02/22 22:37:04 Fetching follow requests for user ID: 1
+2025/02/22 22:37:04 Found 0 pending requests in followers table
+2025/02/22 22:37:34 GET /api/follow-requests
+2025/02/22 22:37:34 Fetching follow requests for user ID: 1
+2025/02/22 22:37:34 Found 0 pending requests in followers table
+2025/02/22 22:38:33 GET /api/follow-requests
+2025/02/22 22:38:33 Fetching follow requests for user ID: 1
+2025/02/22 22:38:33 Found 0 pending requests in followers table
+2025/02/22 22:38:37 GET /api/session
+2025/02/22 22:38:37 GET /api/session
+2025/02/22 22:38:37 GET /api/users/search
+2025/02/22 22:38:37 GET /api/session
+2025/02/22 22:38:37 GET /api/user/profile
+2025/02/22 22:38:37 Received profile request - userID: 1, requesterID: 2
+2025/02/22 22:38:37 GET /api/posts/user/1
+2025/02/22 22:38:37 GET /api/follow/status
+2025/02/22 22:38:37 Follow status for user 2 -> 1: none
+2025/02/22 22:38:37 GET /api/followers
+2025/02/22 22:38:37 GET /api/follow-requests
+2025/02/22 22:38:37 Fetching follow requests for user ID: 2
+2025/02/22 22:38:37 Found 0 pending requests in followers table
+2025/02/22 22:38:37 Found follow record: follower_id=1, status=accepted
+2025/02/22 22:38:37 GET /api/following
+2025/02/22 22:38:46 GET /api/session
+2025/02/22 22:38:46 GET /api/session
+2025/02/22 22:38:46 GET /api/users/search
+2025/02/22 22:38:46 GET /api/session
+2025/02/22 22:38:46 GET /api/user/profile
+2025/02/22 22:38:46 Received profile request - userID: 1, requesterID: 2
+2025/02/22 22:38:47 GET /api/posts/user/1
+2025/02/22 22:38:47 GET /api/followers
+2025/02/22 22:38:47 GET /api/follow/status
+2025/02/22 22:38:47 GET /api/follow-requests
+2025/02/22 22:38:47 Follow status for user 2 -> 1: none
+2025/02/22 22:38:47 Fetching follow requests for user ID: 2
+2025/02/22 22:38:47 Found 0 pending requests in followers table
+2025/02/22 22:38:47 Found follow record: follower_id=1, status=accepted
+2025/02/22 22:38:47 GET /api/following
+2025/02/22 22:39:04 GET /api/follow-requests
+2025/02/22 22:39:04 Fetching follow requests for user ID: 1
+2025/02/22 22:39:04 Found 0 pending requests in followers table
+2025/02/22 22:39:11 GET /api/follow-requests
+2025/02/22 22:39:11 Fetching follow requests for user ID: 1
+2025/02/22 22:39:11 Found 0 pending requests in followers table
+2025/02/22 22:39:11 GET /api/session
+2025/02/22 22:39:11 GET /api/follow-requests
+2025/02/22 22:39:11 Fetching follow requests for user ID: 1
+2025/02/22 22:39:11 Found 0 pending requests in followers table
+2025/02/22 22:39:11 GET /api/user/profile
+2025/02/22 22:39:11 Received profile request - userID: 1, requesterID: 1
+2025/02/22 22:39:11 GET /api/user/profile
+2025/02/22 22:39:11 Received profile request - userID: 1, requesterID: 1
+2025/02/22 22:39:11 GET /api/posts/user/1
+2025/02/22 22:39:11 GET /api/follow/status
+2025/02/22 22:39:11 GET /api/follow-requests
+2025/02/22 22:39:11 User 1 attempted to check follow status for themselves
+2025/02/22 22:39:11 Fetching follow requests for user ID: 1
+2025/02/22 22:39:11 Found 0 pending requests in followers table
+2025/02/22 22:39:11 GET /api/posts/user/1
+2025/02/22 22:39:42 GET /api/follow-requests
+2025/02/22 22:39:42 Fetching follow requests for user ID: 1
+2025/02/22 22:39:42 Found 0 pending requests in followers table
+2025/02/22 22:40:12 GET /api/follow-requests
+2025/02/22 22:40:12 Fetching follow requests for user ID: 1
+2025/02/22 22:40:12 Found 0 pending requests in followers table
+2025/02/22 22:40:53 GET /api/follow-requests
+2025/02/22 22:40:53 Fetching follow requests for user ID: 1
+2025/02/22 22:40:53 Found 0 pending requests in followers table
+2025/02/22 22:41:15 GET /api/follow-requests
+2025/02/22 22:41:15 Fetching follow requests for user ID: 1
+2025/02/22 22:41:15 Found 0 pending requests in followers table
+2025/02/22 22:41:47 GET /api/follow-requests
+2025/02/22 22:41:47 Fetching follow requests for user ID: 1
+2025/02/22 22:41:47 Found 0 pending requests in followers table
+2025/02/22 22:41:50 GET /api/session
+2025/02/22 22:41:50 GET /api/session
+2025/02/22 22:41:50 GET /api/session
+2025/02/22 22:41:50 GET /api/users/search
+2025/02/22 22:41:50 GET /api/user/profile
+2025/02/22 22:41:50 Received profile request - userID: 1, requesterID: 2
+2025/02/22 22:41:50 GET /api/follow-requests
+2025/02/22 22:41:50 Fetching follow requests for user ID: 2
+2025/02/22 22:41:50 Found 0 pending requests in followers table
+2025/02/22 22:41:50 Found follow record: follower_id=1, status=accepted
+2025/02/22 22:41:50 GET /api/followers
+2025/02/22 22:41:50 GET /api/follow/status
+2025/02/22 22:41:50 Follow status for user 2 -> 1: none
+2025/02/22 22:41:50 GET /api/posts/user/1
+2025/02/22 22:41:50 GET /api/following
+2025/02/22 22:42:12 GET /api/follow-requests
+2025/02/22 22:42:12 Fetching follow requests for user ID: 1
+2025/02/22 22:42:12 Found 0 pending requests in followers table
+2025/02/22 22:42:42 GET /api/follow-requests
+2025/02/22 22:42:42 Fetching follow requests for user ID: 1
+2025/02/22 22:42:42 Found 0 pending requests in followers table
+2025/02/22 22:44:03 GET /api/follow-requests
+2025/02/22 22:44:03 Fetching follow requests for user ID: 1
+2025/02/22 22:44:03 Found 0 pending requests in followers table
+2025/02/22 22:44:12 GET /api/follow-requests
+2025/02/22 22:44:12 Fetching follow requests for user ID: 1
+2025/02/22 22:44:12 Found 0 pending requests in followers table
+2025/02/23 18:13:10 GET /api/follow-requests
+2025/02/23 18:13:10 Fetching follow requests for user ID: 1
+2025/02/23 18:13:10 Found 0 pending requests in followers table
+2025/02/23 18:13:13 GET /api/session
+2025/02/23 18:13:13 Session check failed: no session cookie: http: named cookie not present
+2025/02/23 18:13:13 GET /api/session
+2025/02/23 18:13:13 Session check failed: no session cookie: http: named cookie not present
+2025/02/23 18:13:13 GET /api/session
+2025/02/23 18:13:13 Session check failed: no session cookie: http: named cookie not present
+2025/02/23 18:13:33 GET /api/follow-requests
+2025/02/23 18:13:33 Fetching follow requests for user ID: 1
+2025/02/23 18:13:33 Found 0 pending requests in followers table
+2025/02/23 18:13:47 OPTIONS /api/login
+2025/02/23 18:13:47 POST /api/login
+2025/02/23 18:13:47 Login attempt for username: m@gmail.com
+2025/02/23 18:13:47 Attempting to find user by email or username: m@gmail.com
+2025/02/23 18:13:47 User found with ID: 2, Email: m@gmail.com
+2025/02/23 18:13:47 User retrieved: &{UserID:2 NickName:meme DateOfBirth: Gender: FirstName:m LastName:f Email:m@gmail.com Password:$2a$10$40IP48dM9EQXsNvp4atMr.qMUyAdGNzci8qh/XnmvME6Z7LOo034C Avatar:/uploads/avatars/1739730023444488300_Screenshot 2023-12-08 210623.png AboutMe:yryryryryryr Status: LastMessageTimestamp: ProfileVisibility:private}
+2025/02/23 18:13:47 Starting session creation for user ID: 2
+2025/02/23 18:13:47 Generated session ID: JDJhJDEwJGhRVzZLakMxVmFoUEw5bzZGYkgxMnVhMllZMEsxbHdCTS9LbWFkaTU4Vy42MmZ3VVVZZlFt
+2025/02/23 18:13:47 Set session cookie for user ID: 2 with session ID: JDJhJDEwJGhRVzZLakMxVmFoUEw5bzZGYkgxMnVhMllZMEsxbHdCTS9LbWFkaTU4Vy42MmZ3VVVZZlFt
+2025/02/23 18:13:47 Inserting session with ID: JDJhJDEwJGhRVzZLakMxVmFoUEw5bzZGYkgxMnVhMllZMEsxbHdCTS9LbWFkaTU4Vy42MmZ3VVVZZlFt, user ID: 2, expires at: 2025-02-24 18:13:47
+2025/02/23 18:13:56 GET /api/follow-requests
+2025/02/23 18:13:56 Fetching follow requests for user ID: 2
+2025/02/23 18:13:56 Found 0 pending requests in followers table
+2025/02/23 18:13:56 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:13:56 GET /api/session
+2025/02/23 18:13:56 GET /api/follow-requests
+2025/02/23 18:13:56 Fetching follow requests for user ID: 2
+2025/02/23 18:13:56 Found 0 pending requests in followers table
+2025/02/23 18:13:56 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:13:56 GET /api/session
+2025/02/23 18:13:56 GET /api/follow-requests
+2025/02/23 18:13:56 Fetching follow requests for user ID: 2
+2025/02/23 18:13:56 GET /api/user/profile
+2025/02/23 18:13:56 Found 0 pending requests in followers table
+2025/02/23 18:13:56 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:13:56 Received profile request - userID: 2, requesterID: 2
+2025/02/23 18:13:56 GET /api/follow-requests
+2025/02/23 18:13:56 Fetching follow requests for user ID: 2
+2025/02/23 18:13:56 Found 0 pending requests in followers table
+2025/02/23 18:13:56 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:13:56 GET /api/user/profile
+2025/02/23 18:13:56 Received profile request - userID: 2, requesterID: 2
+2025/02/23 18:13:56 GET /api/user/profile
+2025/02/23 18:13:56 Received profile request - userID: 2, requesterID: 2
+2025/02/23 18:13:56 GET /api/user/profile
+2025/02/23 18:13:56 Received profile request - userID: 2, requesterID: 2
+2025/02/23 18:13:56 GET /api/posts/user/2
+2025/02/23 18:13:56 GET /api/follow/status
+2025/02/23 18:13:56 User 2 attempted to check follow status for themselves
+2025/02/23 18:13:56 GET /api/follow-requests
+2025/02/23 18:13:56 Fetching follow requests for user ID: 2
+2025/02/23 18:13:56 Found 0 pending requests in followers table
+2025/02/23 18:13:56 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:13:56 GET /api/posts/user/2
+2025/02/23 18:13:56 GET /api/follow-requests
+2025/02/23 18:13:56 Fetching follow requests for user ID: 2
+2025/02/23 18:13:56 Found 0 pending requests in followers table
+2025/02/23 18:13:56 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:13:56 GET /api/posts/user/2
+2025/02/23 18:14:03 GET /api/follow-requests
+2025/02/23 18:14:03 Fetching follow requests for user ID: 1
+2025/02/23 18:14:03 Found 0 pending requests in followers table
+2025/02/23 18:14:05 GET /api/posts/liked/2
+2025/02/23 18:14:05 GET /api/followers
+2025/02/23 18:14:05 GET /api/following
+2025/02/23 18:14:07 GET /api/session
+2025/02/23 18:14:07 GET /api/session
+2025/02/23 18:14:07 GET /api/users/search
+2025/02/23 18:14:07 GET /api/session
+2025/02/23 18:14:07 GET /api/session
+2025/02/23 18:14:07 GET /api/user/profile
+2025/02/23 18:14:07 Received profile request - userID: 1, requesterID: 2
+2025/02/23 18:14:07 GET /api/session
+2025/02/23 18:14:07 GET /api/users/search
+2025/02/23 18:14:07 GET /api/session
+2025/02/23 18:14:07 GET /api/posts/user/1
+2025/02/23 18:14:07 GET /api/follow/status
+2025/02/23 18:14:07 Follow status for user 2 -> 1: none
+2025/02/23 18:14:07 GET /api/followers
+2025/02/23 18:14:07 GET /api/follow-requests
+2025/02/23 18:14:07 Fetching follow requests for user ID: 2
+2025/02/23 18:14:07 Found 0 pending requests in followers table
+2025/02/23 18:14:07 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:14:07 GET /api/user/profile
+2025/02/23 18:14:07 Received profile request - userID: 1, requesterID: 2
+2025/02/23 18:14:07 GET /api/following
+2025/02/23 18:14:07 GET /api/posts/user/1
+2025/02/23 18:14:07 GET /api/follow-requests
+2025/02/23 18:14:07 Fetching follow requests for user ID: 2
+2025/02/23 18:14:07 Found 0 pending requests in followers table
+2025/02/23 18:14:07 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:14:33 GET /api/follow-requests
+2025/02/23 18:14:33 Fetching follow requests for user ID: 1
+2025/02/23 18:14:33 Found 0 pending requests in followers table
+2025/02/23 18:15:03 GET /api/follow-requests
+2025/02/23 18:15:03 Fetching follow requests for user ID: 1
+2025/02/23 18:15:03 Found 0 pending requests in followers table
+2025/02/23 18:15:34 GET /api/follow-requests
+2025/02/23 18:15:34 Fetching follow requests for user ID: 1
+2025/02/23 18:15:34 Found 0 pending requests in followers table
+2025/02/23 18:16:04 GET /api/follow-requests
+2025/02/23 18:16:04 Fetching follow requests for user ID: 1
+2025/02/23 18:16:04 Found 0 pending requests in followers table
+2025/02/23 18:16:55 GET /api/follow-requests
+2025/02/23 18:16:55 Fetching follow requests for user ID: 1
+2025/02/23 18:16:55 Found 0 pending requests in followers table
+2025/02/23 18:17:55 GET /api/follow-requests
+2025/02/23 18:17:55 Fetching follow requests for user ID: 1
+2025/02/23 18:17:55 Found 0 pending requests in followers table
+2025/02/23 18:18:55 GET /api/follow-requests
+2025/02/23 18:18:55 Fetching follow requests for user ID: 1
+2025/02/23 18:18:55 Found 0 pending requests in followers table
+2025/02/23 18:19:33 GET /api/posts/user/1
+2025/02/23 18:19:40 GET /api/follow-requests
+2025/02/23 18:19:40 Fetching follow requests for user ID: 1
+2025/02/23 18:19:40 Found 0 pending requests in followers table
+2025/02/23 18:19:43 GET /api/follow-requests
+2025/02/23 18:19:43 Fetching follow requests for user ID: 1
+2025/02/23 18:19:43 Found 0 pending requests in followers table
+2025/02/23 18:19:43 GET /api/follow-requests
+2025/02/23 18:19:43 Fetching follow requests for user ID: 1
+2025/02/23 18:19:43 Found 0 pending requests in followers table
+2025/02/23 18:19:43 GET /api/session
+2025/02/23 18:19:43 GET /api/user/profile
+2025/02/23 18:19:43 Received profile request - userID: 1, requesterID: 1
+2025/02/23 18:19:43 GET /api/user/profile
+2025/02/23 18:19:43 Received profile request - userID: 1, requesterID: 1
+2025/02/23 18:19:43 GET /api/posts/user/1
+2025/02/23 18:19:43 GET /api/follow-requests
+2025/02/23 18:19:43 GET /api/follow/status
+2025/02/23 18:19:43 Fetching follow requests for user ID: 1
+2025/02/23 18:19:43 Found 0 pending requests in followers table
+2025/02/23 18:19:43 User 1 attempted to check follow status for themselves
+2025/02/23 18:19:43 GET /api/posts/user/1
+2025/02/23 18:19:49 GET /api/session
+2025/02/23 18:19:49 GET /api/session
+2025/02/23 18:19:49 GET /api/users/search
+2025/02/23 18:19:49 GET /api/session
+2025/02/23 18:19:49 GET /api/user/profile
+2025/02/23 18:19:49 Received profile request - userID: 1, requesterID: 2
+2025/02/23 18:19:50 GET /api/posts/user/1
+2025/02/23 18:19:50 GET /api/followers
+2025/02/23 18:19:50 GET /api/follow/status
+2025/02/23 18:19:50 Follow status for user 2 -> 1: none
+2025/02/23 18:19:50 GET /api/follow-requests
+2025/02/23 18:19:50 Fetching follow requests for user ID: 2
+2025/02/23 18:19:50 Found 0 pending requests in followers table
+2025/02/23 18:19:50 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:19:50 GET /api/following
+2025/02/23 18:20:13 GET /api/follow-requests
+2025/02/23 18:20:13 Fetching follow requests for user ID: 1
+2025/02/23 18:20:13 Found 0 pending requests in followers table
+2025/02/23 18:20:43 GET /api/follow-requests
+2025/02/23 18:20:43 Fetching follow requests for user ID: 1
+2025/02/23 18:20:43 Found 0 pending requests in followers table
+2025/02/23 18:21:13 GET /api/follow-requests
+2025/02/23 18:21:13 Fetching follow requests for user ID: 1
+2025/02/23 18:21:13 Found 0 pending requests in followers table
+2025/02/23 18:21:49 GET /api/follow-requests
+2025/02/23 18:21:49 Fetching follow requests for user ID: 1
+2025/02/23 18:21:49 Found 0 pending requests in followers table
+2025/02/23 18:22:15 GET /api/follow-requests
+2025/02/23 18:22:15 Fetching follow requests for user ID: 1
+2025/02/23 18:22:15 Found 0 pending requests in followers table
+2025/02/23 18:22:46 GET /api/follow-requests
+2025/02/23 18:22:46 Fetching follow requests for user ID: 1
+2025/02/23 18:22:46 Found 0 pending requests in followers table
+2025/02/23 18:22:53 GET /api/session
+2025/02/23 18:22:53 GET /api/users/search
+2025/02/23 18:22:53 GET /api/session
+2025/02/23 18:22:53 GET /api/user/profile
+2025/02/23 18:22:53 Received profile request - userID: 1, requesterID: 2
+2025/02/23 18:22:53 GET /api/session
+2025/02/23 18:22:53 GET /api/follow/status
+2025/02/23 18:22:53 Follow status for user 2 -> 1: none
+2025/02/23 18:22:53 GET /api/posts/user/1
+2025/02/23 18:22:53 GET /api/follow-requests
+2025/02/23 18:22:53 GET /api/followers
+2025/02/23 18:22:53 Fetching follow requests for user ID: 2
+2025/02/23 18:22:53 Found 0 pending requests in followers table
+2025/02/23 18:22:53 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:23:00 GET /api/following
+2025/02/23 18:24:13 GET /api/follow-requests
+2025/02/23 18:24:13 Fetching follow requests for user ID: 1
+2025/02/23 18:24:13 Found 0 pending requests in followers table
+2025/02/23 18:24:43 GET /api/follow-requests
+2025/02/23 18:24:43 Fetching follow requests for user ID: 1
+2025/02/23 18:24:43 Found 0 pending requests in followers table
+2025/02/23 18:24:51 GET /api/session
+2025/02/23 18:24:51 GET /api/users/search
+2025/02/23 18:24:51 GET /api/session
+2025/02/23 18:24:51 GET /api/session
+2025/02/23 18:24:51 GET /api/user/profile
+2025/02/23 18:24:51 Received profile request - userID: 1, requesterID: 2
+2025/02/23 18:24:51 GET /api/followers
+2025/02/23 18:24:51 GET /api/follow/status
+2025/02/23 18:24:51 Follow status for user 2 -> 1: none
+2025/02/23 18:24:51 GET /api/follow-requests
+2025/02/23 18:24:51 Fetching follow requests for user ID: 2
+2025/02/23 18:24:51 Found 0 pending requests in followers table
+2025/02/23 18:24:51 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:24:51 GET /api/posts/user/1
+2025/02/23 18:24:51 GET /api/following
+2025/02/23 18:24:55 OPTIONS /api/follow
+2025/02/23 18:24:55 POST /api/follow
+2025/02/23 18:24:55 Target user 1 profile visibility: 
+2025/02/23 18:24:55 Follow record inserted. Status: accepted, Rows affected: 1
+2025/02/23 18:24:55 GET /api/follow-requests
+2025/02/23 18:24:55 Fetching follow requests for user ID: 2
+2025/02/23 18:24:55 Found 0 pending requests in followers table
+2025/02/23 18:24:55 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:25:00 GET /api/session
+2025/02/23 18:25:00 GET /api/session
+2025/02/23 18:25:00 GET /api/session
+2025/02/23 18:25:00 GET /api/users/search
+2025/02/23 18:25:00 GET /api/user/profile
+2025/02/23 18:25:00 Received profile request - userID: 1, requesterID: 2
+2025/02/23 18:25:00 GET /api/posts/user/1
+2025/02/23 18:25:00 GET /api/follow/status
+2025/02/23 18:25:00 Follow status for user 2 -> 1: accepted
+2025/02/23 18:25:00 GET /api/followers
+2025/02/23 18:25:00 GET /api/follow-requests
+2025/02/23 18:25:00 Fetching follow requests for user ID: 2
+2025/02/23 18:25:00 Found 0 pending requests in followers table
+2025/02/23 18:25:00 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:25:00 GET /api/following
+2025/02/23 18:25:03 OPTIONS /api/unfollow
+2025/02/23 18:25:03 POST /api/unfollow
+2025/02/23 18:25:03 Successfully unfollowed user 1
+2025/02/23 18:25:03 GET /api/follow-requests
+2025/02/23 18:25:03 Fetching follow requests for user ID: 2
+2025/02/23 18:25:03 Found 0 pending requests in followers table
+2025/02/23 18:25:03 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:25:05 GET /api/session
+2025/02/23 18:25:05 GET /api/session
+2025/02/23 18:25:05 GET /api/session
+2025/02/23 18:25:05 GET /api/users/search
+2025/02/23 18:25:05 GET /api/user/profile
+2025/02/23 18:25:05 Received profile request - userID: 1, requesterID: 2
+2025/02/23 18:25:05 GET /api/posts/user/1
+2025/02/23 18:25:05 GET /api/follow/status
+2025/02/23 18:25:05 Follow status for user 2 -> 1: none
+2025/02/23 18:25:05 GET /api/followers
+2025/02/23 18:25:05 GET /api/follow-requests
+2025/02/23 18:25:05 Fetching follow requests for user ID: 2
+2025/02/23 18:25:05 Found 0 pending requests in followers table
+2025/02/23 18:25:05 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:25:05 GET /api/following
+2025/02/23 18:25:13 GET /api/follow-requests
+2025/02/23 18:25:13 Fetching follow requests for user ID: 1
+2025/02/23 18:25:13 Found 0 pending requests in followers table
+2025/02/23 18:25:27 GET /api/user
+2025/02/23 18:25:27 GET /api/user
+2025/02/23 18:25:27 GET /api/userlist
+2025/02/23 18:25:27 GET /api/posts
+2025/02/23 18:25:43 GET /api/follow-requests
+2025/02/23 18:25:43 Fetching follow requests for user ID: 1
+2025/02/23 18:25:43 Found 0 pending requests in followers table
+2025/02/23 18:26:10 GET /api/follow-requests
+2025/02/23 18:26:10 Fetching follow requests for user ID: 2
+2025/02/23 18:26:10 Found 0 pending requests in followers table
+2025/02/23 18:26:10 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:26:10 GET /api/session
+2025/02/23 18:26:10 GET /api/follow-requests
+2025/02/23 18:26:10 Fetching follow requests for user ID: 2
+2025/02/23 18:26:10 Found 0 pending requests in followers table
+2025/02/23 18:26:10 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:26:10 GET /api/session
+2025/02/23 18:26:10 GET /api/user/profile
+2025/02/23 18:26:10 Received profile request - userID: 2, requesterID: 2
+2025/02/23 18:26:10 GET /api/follow-requests
+2025/02/23 18:26:10 Fetching follow requests for user ID: 2
+2025/02/23 18:26:10 Found 0 pending requests in followers table
+2025/02/23 18:26:10 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:26:10 GET /api/user/profile
+2025/02/23 18:26:10 Received profile request - userID: 2, requesterID: 2
+2025/02/23 18:26:10 GET /api/follow-requests
+2025/02/23 18:26:10 Fetching follow requests for user ID: 2
+2025/02/23 18:26:10 Found 0 pending requests in followers table
+2025/02/23 18:26:10 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:26:10 GET /api/user/profile
+2025/02/23 18:26:10 Received profile request - userID: 2, requesterID: 2
+2025/02/23 18:26:10 GET /api/user/profile
+2025/02/23 18:26:10 Received profile request - userID: 2, requesterID: 2
+2025/02/23 18:26:10 GET /api/posts/user/2
+2025/02/23 18:26:10 GET /api/follow-requests
+2025/02/23 18:26:10 Fetching follow requests for user ID: 2
+2025/02/23 18:26:10 Found 0 pending requests in followers table
+2025/02/23 18:26:10 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:26:10 GET /api/follow/status
+2025/02/23 18:26:10 User 2 attempted to check follow status for themselves
+2025/02/23 18:26:10 GET /api/posts/user/2
+2025/02/23 18:26:10 GET /api/follow-requests
+2025/02/23 18:26:10 Fetching follow requests for user ID: 2
+2025/02/23 18:26:10 Found 0 pending requests in followers table
+2025/02/23 18:26:10 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:26:10 GET /api/posts/user/2
+2025/02/23 18:26:12 GET /api/posts/liked/2
+2025/02/23 18:26:12 GET /api/followers
+2025/02/23 18:26:12 GET /api/following
+2025/02/23 18:26:13 GET /api/follow-requests
+2025/02/23 18:26:13 Fetching follow requests for user ID: 1
+2025/02/23 18:26:13 Found 0 pending requests in followers table
+2025/02/23 18:26:14 GET /api/session
+2025/02/23 18:26:14 GET /api/session
+2025/02/23 18:26:14 GET /api/users/search
+2025/02/23 18:26:14 GET /api/session
+2025/02/23 18:26:14 GET /api/session
+2025/02/23 18:26:14 GET /api/user/profile
+2025/02/23 18:26:14 Received profile request - userID: 1, requesterID: 2
+2025/02/23 18:26:14 GET /api/session
+2025/02/23 18:26:14 GET /api/users/search
+2025/02/23 18:26:14 GET /api/posts/user/1
+2025/02/23 18:26:14 GET /api/follow/status
+2025/02/23 18:26:14 Follow status for user 2 -> 1: none
+2025/02/23 18:26:14 GET /api/followers
+2025/02/23 18:26:14 GET /api/follow-requests
+2025/02/23 18:26:14 Fetching follow requests for user ID: 2
+2025/02/23 18:26:14 Found 0 pending requests in followers table
+2025/02/23 18:26:14 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:26:14 GET /api/session
+2025/02/23 18:26:14 GET /api/following
+2025/02/23 18:26:14 GET /api/user/profile
+2025/02/23 18:26:14 Received profile request - userID: 1, requesterID: 2
+2025/02/23 18:26:14 GET /api/follow-requests
+2025/02/23 18:26:14 Fetching follow requests for user ID: 2
+2025/02/23 18:26:14 Found 0 pending requests in followers table
+2025/02/23 18:26:14 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:26:25 OPTIONS /api/follow
+2025/02/23 18:26:25 POST /api/follow
+2025/02/23 18:26:25 Target user 1 profile visibility: 
+2025/02/23 18:26:25 Follow record inserted. Status: accepted, Rows affected: 1
+2025/02/23 18:26:25 GET /api/follow-requests
+2025/02/23 18:26:25 Fetching follow requests for user ID: 2
+2025/02/23 18:26:25 Found 0 pending requests in followers table
+2025/02/23 18:26:25 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:26:29 GET /api/session
+2025/02/23 18:26:29 GET /api/session
+2025/02/23 18:26:29 GET /api/users/search
+2025/02/23 18:26:29 GET /api/session
+2025/02/23 18:26:29 GET /api/user/profile
+2025/02/23 18:26:29 Received profile request - userID: 1, requesterID: 2
+2025/02/23 18:26:29 GET /api/posts/user/1
+2025/02/23 18:26:29 GET /api/follow/status
+2025/02/23 18:26:29 Follow status for user 2 -> 1: accepted
+2025/02/23 18:26:29 GET /api/followers
+2025/02/23 18:26:29 GET /api/follow-requests
+2025/02/23 18:26:29 Fetching follow requests for user ID: 2
+2025/02/23 18:26:29 Found 0 pending requests in followers table
+2025/02/23 18:26:29 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:26:29 GET /api/following
+2025/02/23 18:26:43 GET /api/follow-requests
+2025/02/23 18:26:43 Fetching follow requests for user ID: 1
+2025/02/23 18:26:43 Found 0 pending requests in followers table
+2025/02/23 18:26:43 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:27:13 GET /api/follow-requests
+2025/02/23 18:27:13 Fetching follow requests for user ID: 1
+2025/02/23 18:27:13 Found 0 pending requests in followers table
+2025/02/23 18:27:13 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:27:43 GET /api/follow-requests
+2025/02/23 18:27:43 Fetching follow requests for user ID: 1
+2025/02/23 18:27:43 Found 0 pending requests in followers table
+2025/02/23 18:27:43 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:28:54 GET /api/follow-requests
+2025/02/23 18:28:54 Fetching follow requests for user ID: 1
+2025/02/23 18:28:54 Found 0 pending requests in followers table
+2025/02/23 18:28:54 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:29:43 GET /api/follow-requests
+2025/02/23 18:29:43 Fetching follow requests for user ID: 1
+2025/02/23 18:29:43 Found 0 pending requests in followers table
+2025/02/23 18:29:43 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:29:46 GET /api/user
+2025/02/23 18:29:46 GET /api/user
+2025/02/23 18:29:46 GET /api/userlist
+2025/02/23 18:29:46 GET /api/posts
+2025/02/23 18:30:10 GET /api/session
+2025/02/23 18:30:10 GET /api/session
+2025/02/23 18:30:10 GET /api/users/search
+2025/02/23 18:30:10 GET /api/session
+2025/02/23 18:30:10 GET /api/user/profile
+2025/02/23 18:30:10 Received profile request - userID: 1, requesterID: 2
+2025/02/23 18:30:10 GET /api/posts/user/1
+2025/02/23 18:30:10 GET /api/follow/status
+2025/02/23 18:30:10 Follow status for user 2 -> 1: accepted
+2025/02/23 18:30:10 GET /api/followers
+2025/02/23 18:30:10 GET /api/follow-requests
+2025/02/23 18:30:10 Fetching follow requests for user ID: 2
+2025/02/23 18:30:10 Found 0 pending requests in followers table
+2025/02/23 18:30:10 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:30:10 GET /api/following
+2025/02/23 18:30:13 GET /api/follow-requests
+2025/02/23 18:30:13 Fetching follow requests for user ID: 1
+2025/02/23 18:30:13 Found 0 pending requests in followers table
+2025/02/23 18:30:13 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:30:43 GET /api/follow-requests
+2025/02/23 18:30:43 Fetching follow requests for user ID: 1
+2025/02/23 18:30:43 Found 0 pending requests in followers table
+2025/02/23 18:30:43 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:31:59 GET /api/follow-requests
+2025/02/23 18:31:59 Fetching follow requests for user ID: 1
+2025/02/23 18:31:59 Found 0 pending requests in followers table
+2025/02/23 18:31:59 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:32:07 GET /api/session
+2025/02/23 18:32:07 GET /api/session
+2025/02/23 18:32:07 GET /api/session
+2025/02/23 18:32:07 GET /api/users/search
+2025/02/23 18:32:07 GET /api/user/profile
+2025/02/23 18:32:07 Received profile request - userID: 1, requesterID: 2
+2025/02/23 18:32:07 GET /api/posts/user/1
+2025/02/23 18:32:07 GET /api/follow/status
+2025/02/23 18:32:07 Follow status for user 2 -> 1: accepted
+2025/02/23 18:32:07 GET /api/followers
+2025/02/23 18:32:07 GET /api/follow-requests
+2025/02/23 18:32:07 Fetching follow requests for user ID: 2
+2025/02/23 18:32:07 Found 0 pending requests in followers table
+2025/02/23 18:32:07 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:32:07 GET /api/following
+2025/02/23 18:32:36 GET /api/follow-requests
+2025/02/23 18:32:36 Fetching follow requests for user ID: 1
+2025/02/23 18:32:36 Found 0 pending requests in followers table
+2025/02/23 18:32:36 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:32:41 GET /api/session
+2025/02/23 18:32:41 GET /api/session
+2025/02/23 18:32:41 GET /api/users/search
+2025/02/23 18:32:41 GET /api/session
+2025/02/23 18:32:41 GET /api/user/profile
+2025/02/23 18:32:41 Received profile request - userID: 1, requesterID: 2
+2025/02/23 18:32:41 GET /api/posts/user/1
+2025/02/23 18:32:41 GET /api/follow/status
+2025/02/23 18:32:41 Follow status for user 2 -> 1: accepted
+2025/02/23 18:32:41 GET /api/followers
+2025/02/23 18:32:41 GET /api/follow-requests
+2025/02/23 18:32:41 Fetching follow requests for user ID: 2
+2025/02/23 18:32:41 Found 0 pending requests in followers table
+2025/02/23 18:32:41 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:32:41 GET /api/following
+2025/02/23 18:32:43 GET /api/follow-requests
+2025/02/23 18:32:43 Fetching follow requests for user ID: 1
+2025/02/23 18:32:43 Found 0 pending requests in followers table
+2025/02/23 18:32:43 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:33:13 GET /api/follow-requests
+2025/02/23 18:33:13 Fetching follow requests for user ID: 1
+2025/02/23 18:33:13 Found 0 pending requests in followers table
+2025/02/23 18:33:13 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:33:43 GET /api/follow-requests
+2025/02/23 18:33:43 Fetching follow requests for user ID: 1
+2025/02/23 18:33:43 Found 0 pending requests in followers table
+2025/02/23 18:33:43 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:34:11 GET /api/session
+2025/02/23 18:34:11 GET /api/session
+2025/02/23 18:34:11 GET /api/session
+2025/02/23 18:34:11 GET /api/users/search
+2025/02/23 18:34:15 GET /api/user/profile
+2025/02/23 18:34:15 Received profile request - userID: 1, requesterID: 2
+2025/02/23 18:34:15 GET /api/posts/user/1
+2025/02/23 18:34:15 GET /api/follow/status
+2025/02/23 18:34:15 Follow status for user 2 -> 1: accepted
+2025/02/23 18:34:15 GET /api/followers
+2025/02/23 18:34:15 GET /api/follow-requests
+2025/02/23 18:34:15 Fetching follow requests for user ID: 2
+2025/02/23 18:34:15 Found 0 pending requests in followers table
+2025/02/23 18:34:15 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:34:15 GET /api/following
+2025/02/23 18:34:16 GET /api/session
+2025/02/23 18:34:17 GET /api/session
+2025/02/23 18:34:17 GET /api/session
+2025/02/23 18:34:17 GET /api/users/search
+2025/02/23 18:34:17 GET /api/user/profile
+2025/02/23 18:34:17 Received profile request - userID: 1, requesterID: 2
+2025/02/23 18:34:17 GET /api/posts/user/1
+2025/02/23 18:34:17 GET /api/follow/status
+2025/02/23 18:34:17 Follow status for user 2 -> 1: accepted
+2025/02/23 18:34:17 GET /api/followers
+2025/02/23 18:34:17 GET /api/follow-requests
+2025/02/23 18:34:17 Fetching follow requests for user ID: 2
+2025/02/23 18:34:17 Found 0 pending requests in followers table
+2025/02/23 18:34:17 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:34:17 GET /api/following
+2025/02/23 18:34:55 GET /api/follow-requests
+2025/02/23 18:34:55 Fetching follow requests for user ID: 1
+2025/02/23 18:34:55 Found 0 pending requests in followers table
+2025/02/23 18:34:55 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:35:55 GET /api/follow-requests
+2025/02/23 18:35:55 Fetching follow requests for user ID: 1
+2025/02/23 18:35:55 Found 0 pending requests in followers table
+2025/02/23 18:35:55 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:36:55 GET /api/follow-requests
+2025/02/23 18:36:55 Fetching follow requests for user ID: 1
+2025/02/23 18:36:55 Found 0 pending requests in followers table
+2025/02/23 18:36:55 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:37:32 GET /api/follow-requests
+2025/02/23 18:37:32 Fetching follow requests for user ID: 1
+2025/02/23 18:37:32 Found 0 pending requests in followers table
+2025/02/23 18:37:32 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:37:37 GET /api/session
+2025/02/23 18:37:37 GET /api/session
+2025/02/23 18:37:37 GET /api/users/search
+2025/02/23 18:37:37 GET /api/session
+2025/02/23 18:37:37 GET /api/user/profile
+2025/02/23 18:37:37 Received profile request - userID: 1, requesterID: 2
+2025/02/23 18:37:37 GET /api/posts/user/1
+2025/02/23 18:37:37 GET /api/follow/status
+2025/02/23 18:37:37 Follow status for user 2 -> 1: accepted
+2025/02/23 18:37:37 GET /api/followers
+2025/02/23 18:37:37 GET /api/follow-requests
+2025/02/23 18:37:37 Fetching follow requests for user ID: 2
+2025/02/23 18:37:37 Found 0 pending requests in followers table
+2025/02/23 18:37:37 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:37:37 GET /api/following
+2025/02/23 18:37:43 GET /api/follow-requests
+2025/02/23 18:37:43 Fetching follow requests for user ID: 1
+2025/02/23 18:37:43 Found 0 pending requests in followers table
+2025/02/23 18:37:43 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:38:13 GET /api/follow-requests
+2025/02/23 18:38:13 Fetching follow requests for user ID: 1
+2025/02/23 18:38:13 Found 0 pending requests in followers table
+2025/02/23 18:38:13 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:38:43 GET /api/follow-requests
+2025/02/23 18:38:43 Fetching follow requests for user ID: 1
+2025/02/23 18:38:43 Found 0 pending requests in followers table
+2025/02/23 18:38:43 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:39:29 GET /api/follow-requests
+2025/02/23 18:39:29 Fetching follow requests for user ID: 1
+2025/02/23 18:39:29 Found 0 pending requests in followers table
+2025/02/23 18:39:29 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:39:43 GET /api/follow-requests
+2025/02/23 18:39:43 Fetching follow requests for user ID: 1
+2025/02/23 18:39:43 Found 0 pending requests in followers table
+2025/02/23 18:39:43 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:39:51 GET /api/session
+2025/02/23 18:39:51 GET /api/users/search
+2025/02/23 18:39:51 GET /api/session
+2025/02/23 18:39:51 GET /api/user/profile
+2025/02/23 18:39:51 Received profile request - userID: 1, requesterID: 2
+2025/02/23 18:39:51 GET /api/session
+2025/02/23 18:39:51 GET /api/posts/user/1
+2025/02/23 18:39:51 GET /api/follow-requests
+2025/02/23 18:39:51 Fetching follow requests for user ID: 2
+2025/02/23 18:39:51 Found 0 pending requests in followers table
+2025/02/23 18:39:51 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:39:51 GET /api/followers
+2025/02/23 18:39:51 GET /api/follow/status
+2025/02/23 18:39:51 Follow status for user 2 -> 1: accepted
+2025/02/23 18:40:17 GET /api/follow-requests
+2025/02/23 18:40:17 Fetching follow requests for user ID: 1
+2025/02/23 18:40:17 Found 0 pending requests in followers table
+2025/02/23 18:40:17 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:40:17 GET /api/following
+2025/02/23 18:40:44 GET /api/session
+2025/02/23 18:40:44 GET /api/session
+2025/02/23 18:40:44 GET /api/session
+2025/02/23 18:40:44 GET /api/follow-requests
+2025/02/23 18:40:44 Fetching follow requests for user ID: 1
+2025/02/23 18:40:44 Found 0 pending requests in followers table
+2025/02/23 18:40:44 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:40:44 GET /api/users/search
+2025/02/23 18:40:44 GET /api/user/profile
+2025/02/23 18:40:44 Received profile request - userID: 1, requesterID: 2
+2025/02/23 18:40:44 GET /api/posts/user/1
+2025/02/23 18:40:44 GET /api/follow-requests
+2025/02/23 18:40:44 Fetching follow requests for user ID: 2
+2025/02/23 18:40:44 Found 0 pending requests in followers table
+2025/02/23 18:40:44 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:40:44 GET /api/followers
+2025/02/23 18:40:44 GET /api/follow/status
+2025/02/23 18:40:44 Follow status for user 2 -> 1: accepted
+2025/02/23 18:40:44 GET /api/following
+2025/02/23 18:41:17 GET /api/follow-requests
+2025/02/23 18:41:17 Fetching follow requests for user ID: 1
+2025/02/23 18:41:17 Found 0 pending requests in followers table
+2025/02/23 18:41:17 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:41:49 GET /api/follow-requests
+2025/02/23 18:41:49 Fetching follow requests for user ID: 1
+2025/02/23 18:41:49 Found 0 pending requests in followers table
+2025/02/23 18:41:49 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:42:15 GET /api/follow-requests
+2025/02/23 18:42:15 Fetching follow requests for user ID: 1
+2025/02/23 18:42:15 Found 0 pending requests in followers table
+2025/02/23 18:42:15 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:42:43 GET /api/follow-requests
+2025/02/23 18:42:43 Fetching follow requests for user ID: 1
+2025/02/23 18:42:43 Found 0 pending requests in followers table
+2025/02/23 18:42:43 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:43:55 GET /api/follow-requests
+2025/02/23 18:43:55 Fetching follow requests for user ID: 1
+2025/02/23 18:43:55 Found 0 pending requests in followers table
+2025/02/23 18:43:55 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:44:39 GET /api/follow-requests
+2025/02/23 18:44:39 Fetching follow requests for user ID: 1
+2025/02/23 18:44:39 Found 0 pending requests in followers table
+2025/02/23 18:44:39 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:44:43 GET /api/follow-requests
+2025/02/23 18:44:43 Fetching follow requests for user ID: 1
+2025/02/23 18:44:43 Found 0 pending requests in followers table
+2025/02/23 18:44:43 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:44:50 GET /api/follow-requests
+2025/02/23 18:44:50 Fetching follow requests for user ID: 2
+2025/02/23 18:44:50 Found 0 pending requests in followers table
+2025/02/23 18:44:50 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:44:50 GET /api/session
+2025/02/23 18:44:50 GET /api/follow-requests
+2025/02/23 18:44:50 Fetching follow requests for user ID: 2
+2025/02/23 18:44:50 Found 0 pending requests in followers table
+2025/02/23 18:44:50 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:44:50 GET /api/session
+2025/02/23 18:44:50 GET /api/user/profile
+2025/02/23 18:44:50 Received profile request - userID: 2, requesterID: 2
+2025/02/23 18:44:50 GET /api/follow-requests
+2025/02/23 18:44:50 Fetching follow requests for user ID: 2
+2025/02/23 18:44:50 Found 0 pending requests in followers table
+2025/02/23 18:44:50 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:44:50 GET /api/follow-requests
+2025/02/23 18:44:50 Fetching follow requests for user ID: 2
+2025/02/23 18:44:50 Found 0 pending requests in followers table
+2025/02/23 18:44:50 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:44:50 GET /api/user/profile
+2025/02/23 18:44:50 Received profile request - userID: 2, requesterID: 2
+2025/02/23 18:44:50 GET /api/user/profile
+2025/02/23 18:44:50 Received profile request - userID: 2, requesterID: 2
+2025/02/23 18:44:50 GET /api/user/profile
+2025/02/23 18:44:50 Received profile request - userID: 2, requesterID: 2
+2025/02/23 18:44:50 GET /api/posts/user/2
+2025/02/23 18:44:50 GET /api/follow-requests
+2025/02/23 18:44:50 Fetching follow requests for user ID: 2
+2025/02/23 18:44:50 Found 0 pending requests in followers table
+2025/02/23 18:44:50 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:44:50 GET /api/follow/status
+2025/02/23 18:44:50 User 2 attempted to check follow status for themselves
+2025/02/23 18:44:50 GET /api/posts/user/2
+2025/02/23 18:44:50 GET /api/follow-requests
+2025/02/23 18:44:50 Fetching follow requests for user ID: 2
+2025/02/23 18:44:50 Found 0 pending requests in followers table
+2025/02/23 18:44:50 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:44:50 GET /api/posts/user/2
+2025/02/23 18:44:50 GET /api/posts/user/2
+2025/02/23 18:44:52 GET /api/posts/liked/2
+2025/02/23 18:44:52 GET /api/followers
+2025/02/23 18:44:52 GET /api/following
+2025/02/23 18:45:13 GET /api/follow-requests
+2025/02/23 18:45:13 Fetching follow requests for user ID: 1
+2025/02/23 18:45:13 Found 0 pending requests in followers table
+2025/02/23 18:45:13 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:45:21 GET /api/follow-requests
+2025/02/23 18:45:21 Fetching follow requests for user ID: 2
+2025/02/23 18:45:21 Found 0 pending requests in followers table
+2025/02/23 18:45:21 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:45:43 GET /api/follow-requests
+2025/02/23 18:45:43 Fetching follow requests for user ID: 1
+2025/02/23 18:45:43 Found 0 pending requests in followers table
+2025/02/23 18:45:43 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:45:51 GET /api/follow-requests
+2025/02/23 18:45:51 Fetching follow requests for user ID: 2
+2025/02/23 18:45:51 Found 0 pending requests in followers table
+2025/02/23 18:45:51 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:46:21 GET /api/follow-requests
+2025/02/23 18:46:21 Fetching follow requests for user ID: 2
+2025/02/23 18:46:21 Found 0 pending requests in followers table
+2025/02/23 18:46:21 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:46:51 GET /api/follow-requests
+2025/02/23 18:46:51 Fetching follow requests for user ID: 2
+2025/02/23 18:46:51 Found 0 pending requests in followers table
+2025/02/23 18:46:51 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:46:55 GET /api/follow-requests
+2025/02/23 18:46:55 Fetching follow requests for user ID: 1
+2025/02/23 18:46:55 Found 0 pending requests in followers table
+2025/02/23 18:46:55 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:47:55 GET /api/follow-requests
+2025/02/23 18:47:55 Fetching follow requests for user ID: 1
+2025/02/23 18:47:55 Found 0 pending requests in followers table
+2025/02/23 18:47:55 GET /api/follow-requests
+2025/02/23 18:47:55 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:47:55 Fetching follow requests for user ID: 2
+2025/02/23 18:47:55 Found 0 pending requests in followers table
+2025/02/23 18:47:55 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:48:55 GET /api/follow-requests
+2025/02/23 18:48:55 Fetching follow requests for user ID: 1
+2025/02/23 18:48:55 Found 0 pending requests in followers table
+2025/02/23 18:48:55 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:48:55 GET /api/follow-requests
+2025/02/23 18:48:55 Fetching follow requests for user ID: 2
+2025/02/23 18:48:55 Found 0 pending requests in followers table
+2025/02/23 18:48:55 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:49:55 GET /api/follow-requests
+2025/02/23 18:49:55 Fetching follow requests for user ID: 1
+2025/02/23 18:49:55 Found 0 pending requests in followers table
+2025/02/23 18:49:55 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:49:55 GET /api/follow-requests
+2025/02/23 18:49:55 Fetching follow requests for user ID: 2
+2025/02/23 18:49:55 Found 0 pending requests in followers table
+2025/02/23 18:49:55 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:50:55 GET /api/follow-requests
+2025/02/23 18:50:55 Fetching follow requests for user ID: 1
+2025/02/23 18:50:55 Found 0 pending requests in followers table
+2025/02/23 18:50:55 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:50:55 GET /api/follow-requests
+2025/02/23 18:50:55 Fetching follow requests for user ID: 2
+2025/02/23 18:50:55 Found 0 pending requests in followers table
+2025/02/23 18:50:55 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:51:55 GET /api/follow-requests
+2025/02/23 18:51:55 Fetching follow requests for user ID: 1
+2025/02/23 18:51:55 Found 0 pending requests in followers table
+2025/02/23 18:51:55 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:51:55 GET /api/follow-requests
+2025/02/23 18:51:55 Fetching follow requests for user ID: 2
+2025/02/23 18:51:55 Found 0 pending requests in followers table
+2025/02/23 18:51:55 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:52:55 GET /api/follow-requests
+2025/02/23 18:52:55 Fetching follow requests for user ID: 1
+2025/02/23 18:52:55 Found 0 pending requests in followers table
+2025/02/23 18:52:55 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:52:55 GET /api/follow-requests
+2025/02/23 18:52:55 Fetching follow requests for user ID: 2
+2025/02/23 18:52:55 Found 0 pending requests in followers table
+2025/02/23 18:52:55 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:53:44 GET /api/follow-requests
+2025/02/23 18:53:44 Fetching follow requests for user ID: 2
+2025/02/23 18:53:44 Found 0 pending requests in followers table
+2025/02/23 18:53:44 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:53:46 GET /api/follow-requests
+2025/02/23 18:53:46 Fetching follow requests for user ID: 1
+2025/02/23 18:53:46 Found 0 pending requests in followers table
+2025/02/23 18:53:46 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:53:51 GET /api/follow-requests
+2025/02/23 18:53:51 Fetching follow requests for user ID: 2
+2025/02/23 18:53:51 Found 0 pending requests in followers table
+2025/02/23 18:53:51 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:54:13 GET /api/follow-requests
+2025/02/23 18:54:13 Fetching follow requests for user ID: 1
+2025/02/23 18:54:13 Found 0 pending requests in followers table
+2025/02/23 18:54:13 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:54:21 GET /api/follow-requests
+2025/02/23 18:54:21 Fetching follow requests for user ID: 2
+2025/02/23 18:54:21 Found 0 pending requests in followers table
+2025/02/23 18:54:21 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:54:43 GET /api/follow-requests
+2025/02/23 18:54:43 Fetching follow requests for user ID: 1
+2025/02/23 18:54:43 Found 0 pending requests in followers table
+2025/02/23 18:54:43 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:54:50 GET /api/follow-requests
+2025/02/23 18:54:50 Fetching follow requests for user ID: 2
+2025/02/23 18:54:50 Found 0 pending requests in followers table
+2025/02/23 18:54:50 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:55:13 GET /api/follow-requests
+2025/02/23 18:55:13 Fetching follow requests for user ID: 1
+2025/02/23 18:55:13 Found 0 pending requests in followers table
+2025/02/23 18:55:13 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:55:21 GET /api/follow-requests
+2025/02/23 18:55:21 Fetching follow requests for user ID: 2
+2025/02/23 18:55:21 Found 0 pending requests in followers table
+2025/02/23 18:55:21 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:55:43 GET /api/follow-requests
+2025/02/23 18:55:43 Fetching follow requests for user ID: 1
+2025/02/23 18:55:43 Found 0 pending requests in followers table
+2025/02/23 18:55:43 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:55:51 GET /api/follow-requests
+2025/02/23 18:55:51 Fetching follow requests for user ID: 2
+2025/02/23 18:55:51 Found 0 pending requests in followers table
+2025/02/23 18:55:51 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:56:13 GET /api/follow-requests
+2025/02/23 18:56:13 Fetching follow requests for user ID: 1
+2025/02/23 18:56:13 Found 0 pending requests in followers table
+2025/02/23 18:56:13 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:56:55 GET /api/follow-requests
+2025/02/23 18:56:55 Fetching follow requests for user ID: 1
+2025/02/23 18:56:55 Found 0 pending requests in followers table
+2025/02/23 18:56:55 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:56:55 GET /api/follow-requests
+2025/02/23 18:56:55 Fetching follow requests for user ID: 2
+2025/02/23 18:56:55 Found 0 pending requests in followers table
+2025/02/23 18:56:55 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:56:59 GET /api/follow-requests
+2025/02/23 18:56:59 Fetching follow requests for user ID: 2
+2025/02/23 18:56:59 Found 0 pending requests in followers table
+2025/02/23 18:56:59 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:56:59 GET /api/session
+2025/02/23 18:56:59 GET /api/follow-requests
+2025/02/23 18:56:59 Fetching follow requests for user ID: 2
+2025/02/23 18:56:59 Found 0 pending requests in followers table
+2025/02/23 18:56:59 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:56:59 GET /api/user/profile
+2025/02/23 18:56:59 Received profile request - userID: 2, requesterID: 2
+2025/02/23 18:56:59 GET /api/user/profile
+2025/02/23 18:56:59 Received profile request - userID: 2, requesterID: 2
+2025/02/23 18:56:59 GET /api/posts/user/2
+2025/02/23 18:56:59 GET /api/follow-requests
+2025/02/23 18:56:59 Fetching follow requests for user ID: 2
+2025/02/23 18:56:59 Found 0 pending requests in followers table
+2025/02/23 18:56:59 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:56:59 GET /api/follow/status
+2025/02/23 18:56:59 User 2 attempted to check follow status for themselves
+2025/02/23 18:56:59 GET /api/posts/user/2
+2025/02/23 18:57:01 GET /api/posts/liked/2
+2025/02/23 18:57:01 GET /api/followers
+2025/02/23 18:57:01 GET /api/following
+2025/02/23 18:57:03 GET /api/session
+2025/02/23 18:57:03 GET /api/session
+2025/02/23 18:57:03 GET /api/users/search
+2025/02/23 18:57:03 GET /api/session
+2025/02/23 18:57:03 GET /api/session
+2025/02/23 18:57:03 GET /api/user/profile
+2025/02/23 18:57:03 Received profile request - userID: 1, requesterID: 2
+2025/02/23 18:57:03 GET /api/session
+2025/02/23 18:57:03 GET /api/users/search
+2025/02/23 18:57:03 GET /api/session
+2025/02/23 18:57:03 GET /api/posts/user/1
+2025/02/23 18:57:03 GET /api/follow/status
+2025/02/23 18:57:03 Follow status for user 2 -> 1: accepted
+2025/02/23 18:57:03 GET /api/followers
+2025/02/23 18:57:03 GET /api/follow-requests
+2025/02/23 18:57:03 Fetching follow requests for user ID: 2
+2025/02/23 18:57:03 Found 0 pending requests in followers table
+2025/02/23 18:57:03 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:57:03 GET /api/user/profile
+2025/02/23 18:57:03 Received profile request - userID: 1, requesterID: 2
+2025/02/23 18:57:03 GET /api/following
+2025/02/23 18:57:03 GET /api/follow-requests
+2025/02/23 18:57:03 Fetching follow requests for user ID: 2
+2025/02/23 18:57:03 Found 0 pending requests in followers table
+2025/02/23 18:57:03 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:57:13 GET /api/follow-requests
+2025/02/23 18:57:13 Fetching follow requests for user ID: 1
+2025/02/23 18:57:13 Found 0 pending requests in followers table
+2025/02/23 18:57:13 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:57:34 GET /api/follow-requests
+2025/02/23 18:57:34 Fetching follow requests for user ID: 2
+2025/02/23 18:57:34 Found 0 pending requests in followers table
+2025/02/23 18:57:34 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:57:34 GET /api/session
+2025/02/23 18:57:34 GET /api/follow-requests
+2025/02/23 18:57:34 Fetching follow requests for user ID: 2
+2025/02/23 18:57:34 Found 0 pending requests in followers table
+2025/02/23 18:57:34 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:57:34 GET /api/session
+2025/02/23 18:57:34 GET /api/user/profile
+2025/02/23 18:57:34 Received profile request - userID: 2, requesterID: 2
+2025/02/23 18:57:34 GET /api/follow-requests
+2025/02/23 18:57:34 Fetching follow requests for user ID: 2
+2025/02/23 18:57:34 Found 0 pending requests in followers table
+2025/02/23 18:57:34 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:57:34 GET /api/user/profile
+2025/02/23 18:57:34 Received profile request - userID: 2, requesterID: 2
+2025/02/23 18:57:34 GET /api/follow-requests
+2025/02/23 18:57:34 Fetching follow requests for user ID: 2
+2025/02/23 18:57:34 Found 0 pending requests in followers table
+2025/02/23 18:57:34 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:57:34 GET /api/user/profile
+2025/02/23 18:57:34 Received profile request - userID: 2, requesterID: 2
+2025/02/23 18:57:34 GET /api/user/profile
+2025/02/23 18:57:34 Received profile request - userID: 2, requesterID: 2
+2025/02/23 18:57:34 GET /api/posts/user/2
+2025/02/23 18:57:34 GET /api/follow-requests
+2025/02/23 18:57:34 Fetching follow requests for user ID: 2
+2025/02/23 18:57:34 Found 0 pending requests in followers table
+2025/02/23 18:57:34 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:57:34 GET /api/follow/status
+2025/02/23 18:57:34 User 2 attempted to check follow status for themselves
+2025/02/23 18:57:34 GET /api/posts/user/2
+2025/02/23 18:57:34 GET /api/follow-requests
+2025/02/23 18:57:34 Fetching follow requests for user ID: 2
+2025/02/23 18:57:34 Found 0 pending requests in followers table
+2025/02/23 18:57:34 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:57:34 GET /api/posts/user/2
+2025/02/23 18:57:36 GET /api/posts/liked/2
+2025/02/23 18:57:36 GET /api/followers
+2025/02/23 18:57:36 GET /api/following
+2025/02/23 18:57:38 GET /api/session
+2025/02/23 18:57:38 GET /api/session
+2025/02/23 18:57:38 GET /api/users/search
+2025/02/23 18:57:38 GET /api/session
+2025/02/23 18:57:38 GET /api/session
+2025/02/23 18:57:38 GET /api/user/profile
+2025/02/23 18:57:38 Received profile request - userID: 1, requesterID: 2
+2025/02/23 18:57:38 GET /api/session
+2025/02/23 18:57:38 GET /api/users/search
+2025/02/23 18:57:38 GET /api/session
+2025/02/23 18:57:38 GET /api/followers
+2025/02/23 18:57:38 GET /api/follow/status
+2025/02/23 18:57:38 Follow status for user 2 -> 1: accepted
+2025/02/23 18:57:38 GET /api/posts/user/1
+2025/02/23 18:57:38 GET /api/follow-requests
+2025/02/23 18:57:38 Fetching follow requests for user ID: 2
+2025/02/23 18:57:38 Found 0 pending requests in followers table
+2025/02/23 18:57:38 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:57:38 GET /api/user/profile
+2025/02/23 18:57:38 Received profile request - userID: 1, requesterID: 2
+2025/02/23 18:57:38 GET /api/following
+2025/02/23 18:57:38 GET /api/follow-requests
+2025/02/23 18:57:38 Fetching follow requests for user ID: 2
+2025/02/23 18:57:38 Found 0 pending requests in followers table
+2025/02/23 18:57:38 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:57:40 GET /api/follow-requests
+2025/02/23 18:57:40 GET /api/session
+2025/02/23 18:57:40 Fetching follow requests for user ID: 2
+2025/02/23 18:57:40 Found 0 pending requests in followers table
+2025/02/23 18:57:40 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:57:40 GET /api/follow-requests
+2025/02/23 18:57:40 Fetching follow requests for user ID: 2
+2025/02/23 18:57:40 Found 0 pending requests in followers table
+2025/02/23 18:57:40 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:57:40 GET /api/follow-requests
+2025/02/23 18:57:40 Fetching follow requests for user ID: 2
+2025/02/23 18:57:40 Found 0 pending requests in followers table
+2025/02/23 18:57:40 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:57:40 GET /api/follow-requests
+2025/02/23 18:57:40 Fetching follow requests for user ID: 2
+2025/02/23 18:57:40 Found 0 pending requests in followers table
+2025/02/23 18:57:40 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:57:40 GET /api/session
+2025/02/23 18:57:40 GET /api/user/profile
+2025/02/23 18:57:40 Received profile request - userID: 2, requesterID: 2
+2025/02/23 18:57:40 GET /api/user/profile
+2025/02/23 18:57:40 Received profile request - userID: 2, requesterID: 2
+2025/02/23 18:57:40 GET /api/user/profile
+2025/02/23 18:57:40 Received profile request - userID: 2, requesterID: 2
+2025/02/23 18:57:40 GET /api/user/profile
+2025/02/23 18:57:40 Received profile request - userID: 2, requesterID: 2
+2025/02/23 18:57:40 GET /api/posts/user/2
+2025/02/23 18:57:40 GET /api/follow-requests
+2025/02/23 18:57:40 Fetching follow requests for user ID: 2
+2025/02/23 18:57:40 Found 0 pending requests in followers table
+2025/02/23 18:57:40 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:57:40 GET /api/follow/status
+2025/02/23 18:57:40 User 2 attempted to check follow status for themselves
+2025/02/23 18:57:41 GET /api/posts/user/2
+2025/02/23 18:57:41 GET /api/follow-requests
+2025/02/23 18:57:41 Fetching follow requests for user ID: 2
+2025/02/23 18:57:41 Found 0 pending requests in followers table
+2025/02/23 18:57:41 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:57:41 GET /api/posts/user/2
+2025/02/23 18:57:43 GET /api/follow-requests
+2025/02/23 18:57:43 Fetching follow requests for user ID: 1
+2025/02/23 18:57:43 Found 0 pending requests in followers table
+2025/02/23 18:57:43 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:58:11 GET /api/follow-requests
+2025/02/23 18:58:11 Fetching follow requests for user ID: 2
+2025/02/23 18:58:11 Found 0 pending requests in followers table
+2025/02/23 18:58:11 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:58:13 GET /api/follow-requests
+2025/02/23 18:58:13 Fetching follow requests for user ID: 1
+2025/02/23 18:58:13 Found 0 pending requests in followers table
+2025/02/23 18:58:13 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:58:40 GET /api/follow-requests
+2025/02/23 18:58:40 Fetching follow requests for user ID: 2
+2025/02/23 18:58:40 Found 0 pending requests in followers table
+2025/02/23 18:58:40 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:58:42 GET /api/follow-requests
+2025/02/23 18:58:42 Fetching follow requests for user ID: 2
+2025/02/23 18:58:42 Found 0 pending requests in followers table
+2025/02/23 18:58:42 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:58:42 GET /api/session
+2025/02/23 18:58:42 GET /api/follow-requests
+2025/02/23 18:58:42 Fetching follow requests for user ID: 2
+2025/02/23 18:58:42 Found 0 pending requests in followers table
+2025/02/23 18:58:42 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:58:42 GET /api/user/profile
+2025/02/23 18:58:42 Received profile request - userID: 2, requesterID: 2
+2025/02/23 18:58:42 GET /api/user/profile
+2025/02/23 18:58:42 Received profile request - userID: 2, requesterID: 2
+2025/02/23 18:58:42 GET /api/posts/user/2
+2025/02/23 18:58:42 GET /api/follow/status
+2025/02/23 18:58:42 User 2 attempted to check follow status for themselves
+2025/02/23 18:58:42 GET /api/follow-requests
+2025/02/23 18:58:42 Fetching follow requests for user ID: 2
+2025/02/23 18:58:42 Found 0 pending requests in followers table
+2025/02/23 18:58:42 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:58:42 GET /api/posts/user/2
+2025/02/23 18:58:43 GET /api/follow-requests
+2025/02/23 18:58:43 Fetching follow requests for user ID: 1
+2025/02/23 18:58:43 Found 0 pending requests in followers table
+2025/02/23 18:58:43 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:58:43 GET /api/posts/liked/2
+2025/02/23 18:58:43 GET /api/followers
+2025/02/23 18:58:43 GET /api/following
+2025/02/23 18:58:45 GET /api/posts/user/2
+2025/02/23 18:58:46 GET /api/posts/liked/2
+2025/02/23 18:58:46 GET /api/followers
+2025/02/23 18:58:46 GET /api/following
+2025/02/23 18:58:48 GET /api/session
+2025/02/23 18:58:48 GET /api/session
+2025/02/23 18:58:48 GET /api/users/search
+2025/02/23 18:58:48 GET /api/session
+2025/02/23 18:58:48 GET /api/session
+2025/02/23 18:58:48 GET /api/user/profile
+2025/02/23 18:58:48 Received profile request - userID: 1, requesterID: 2
+2025/02/23 18:58:48 GET /api/session
+2025/02/23 18:58:48 GET /api/users/search
+2025/02/23 18:58:48 GET /api/session
+2025/02/23 18:58:48 GET /api/posts/user/1
+2025/02/23 18:58:48 GET /api/follow/status
+2025/02/23 18:58:48 Follow status for user 2 -> 1: accepted
+2025/02/23 18:58:48 GET /api/followers
+2025/02/23 18:58:48 GET /api/follow-requests
+2025/02/23 18:58:48 Fetching follow requests for user ID: 2
+2025/02/23 18:58:48 Found 0 pending requests in followers table
+2025/02/23 18:58:48 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:58:48 GET /api/user/profile
+2025/02/23 18:58:48 Received profile request - userID: 1, requesterID: 2
+2025/02/23 18:58:48 GET /api/following
+2025/02/23 18:58:48 GET /api/follow-requests
+2025/02/23 18:58:48 Fetching follow requests for user ID: 2
+2025/02/23 18:58:48 Found 0 pending requests in followers table
+2025/02/23 18:58:48 Found follow record: follower_id=1, status=accepted
+2025/02/23 18:58:53 GET /api/posts/liked/1
+2025/02/23 18:58:53 GET /api/posts/user/1
+2025/02/23 18:59:13 GET /api/follow-requests
+2025/02/23 18:59:13 Fetching follow requests for user ID: 1
+2025/02/23 18:59:13 Found 0 pending requests in followers table
+2025/02/23 18:59:13 Found follow record: follower_id=2, status=accepted
+2025/02/23 18:59:43 GET /api/follow-requests
+2025/02/23 18:59:43 Fetching follow requests for user ID: 1
+2025/02/23 18:59:43 Found 0 pending requests in followers table
+2025/02/23 18:59:43 Found follow record: follower_id=2, status=accepted
+2025/02/23 19:00:52 GET /api/follow-requests
+2025/02/23 19:00:52 Fetching follow requests for user ID: 1
+2025/02/23 19:00:52 Found 0 pending requests in followers table
+2025/02/23 19:00:52 Found follow record: follower_id=2, status=accepted
+2025/02/23 19:01:13 GET /api/follow-requests
+2025/02/23 19:01:13 Fetching follow requests for user ID: 1
+2025/02/23 19:01:13 Found 0 pending requests in followers table
+2025/02/23 19:01:13 Found follow record: follower_id=2, status=accepted
+2025/02/23 19:01:43 GET /api/follow-requests
+2025/02/23 19:01:43 Fetching follow requests for user ID: 1
+2025/02/23 19:01:43 Found 0 pending requests in followers table
+2025/02/23 19:01:43 Found follow record: follower_id=2, status=accepted
+2025/02/23 19:02:24 GET /api/follow-requests
+2025/02/23 19:02:24 Fetching follow requests for user ID: 1
+2025/02/23 19:02:24 Found 0 pending requests in followers table
+2025/02/23 19:02:24 Found follow record: follower_id=2, status=accepted
+2025/02/23 19:02:25 GET /api/session
+2025/02/23 19:02:25 GET /api/session
+2025/02/23 19:02:25 GET /api/users/search
+2025/02/23 19:02:25 GET /api/session
+2025/02/23 19:02:25 GET /api/user/profile
+2025/02/23 19:02:25 Received profile request - userID: 1, requesterID: 2
+2025/02/23 19:02:25 GET /api/posts/user/1
+2025/02/23 19:02:25 GET /api/follow/status
+2025/02/23 19:02:25 Follow status for user 2 -> 1: accepted
+2025/02/23 19:02:25 GET /api/followers
+2025/02/23 19:02:25 GET /api/follow-requests
+2025/02/23 19:02:25 Fetching follow requests for user ID: 2
+2025/02/23 19:02:25 Found 0 pending requests in followers table
+2025/02/23 19:02:25 Found follow record: follower_id=1, status=accepted
+2025/02/23 19:02:25 GET /api/following
+2025/02/23 19:02:43 GET /api/follow-requests
+2025/02/23 19:02:43 Fetching follow requests for user ID: 1
+2025/02/23 19:02:43 Found 0 pending requests in followers table
+2025/02/23 19:02:43 Found follow record: follower_id=2, status=accepted
+2025/02/23 19:03:13 GET /api/follow-requests
+2025/02/23 19:03:13 Fetching follow requests for user ID: 1
+2025/02/23 19:03:13 Found 0 pending requests in followers table
+2025/02/23 19:03:13 Found follow record: follower_id=2, status=accepted
+2025/02/23 19:03:14 GET /api/session
+2025/02/23 19:03:14 GET /api/session
+2025/02/23 19:03:14 GET /api/session
+2025/02/23 19:03:14 GET /api/users/search
+2025/02/23 19:03:14 GET /api/user/profile
+2025/02/23 19:03:14 Received profile request - userID: 1, requesterID: 2
+2025/02/23 19:03:14 GET /api/posts/user/1
+2025/02/23 19:03:14 GET /api/follow/status
+2025/02/23 19:03:14 Follow status for user 2 -> 1: accepted
+2025/02/23 19:03:14 GET /api/followers
+2025/02/23 19:03:14 GET /api/follow-requests
+2025/02/23 19:03:14 Fetching follow requests for user ID: 2
+2025/02/23 19:03:14 Found 0 pending requests in followers table
+2025/02/23 19:03:14 Found follow record: follower_id=1, status=accepted
+2025/02/23 19:03:14 GET /api/following
+2025/02/23 19:03:43 GET /api/follow-requests
+2025/02/23 19:03:43 Fetching follow requests for user ID: 1
+2025/02/23 19:03:43 Found 0 pending requests in followers table
+2025/02/23 19:03:43 Found follow record: follower_id=2, status=accepted
+2025/02/23 19:04:13 GET /api/follow-requests
+2025/02/23 19:04:13 Fetching follow requests for user ID: 1
+2025/02/23 19:04:13 Found 0 pending requests in followers table
+2025/02/23 19:04:13 Found follow record: follower_id=2, status=accepted
+2025/02/23 19:04:43 GET /api/follow-requests
+2025/02/23 19:04:43 Fetching follow requests for user ID: 1
+2025/02/23 19:04:43 Found 0 pending requests in followers table
+2025/02/23 19:04:43 Found follow record: follower_id=2, status=accepted
+2025/02/23 19:05:54 GET /api/follow-requests
+2025/02/23 19:05:54 Fetching follow requests for user ID: 1
+2025/02/23 19:05:54 Found 0 pending requests in followers table
+2025/02/23 19:05:54 Found follow record: follower_id=2, status=accepted
+2025/02/23 19:06:13 GET /api/follow-requests
+2025/02/23 19:06:13 Fetching follow requests for user ID: 1
+2025/02/23 19:06:13 Found 0 pending requests in followers table
+2025/02/23 19:06:13 Found follow record: follower_id=2, status=accepted
+2025/02/23 19:06:56 GET /api/follow-requests
+2025/02/23 19:06:56 Fetching follow requests for user ID: 1
+2025/02/23 19:06:56 Found 0 pending requests in followers table
+2025/02/23 19:06:56 Found follow record: follower_id=2, status=accepted
+2025/02/23 19:07:07 GET /api/session
+2025/02/23 19:07:09 GET /api/session
+2025/02/23 19:07:09 GET /api/session
+2025/02/23 19:07:09 GET /api/session
+2025/02/23 19:07:09 GET /api/users/search
+2025/02/23 19:07:09 GET /api/user/profile
+2025/02/23 19:07:09 Received profile request - userID: 1, requesterID: 2
+2025/02/23 19:07:09 GET /api/follow-requests
+2025/02/23 19:07:09 Fetching follow requests for user ID: 2
+2025/02/23 19:07:09 Found 0 pending requests in followers table
+2025/02/23 19:07:09 Found follow record: follower_id=1, status=accepted
+2025/02/23 19:07:09 GET /api/followers
+2025/02/23 19:07:09 GET /api/follow/status
+2025/02/23 19:07:09 Follow status for user 2 -> 1: accepted
+2025/02/23 19:07:09 GET /api/posts/user/1
+2025/02/23 19:07:09 GET /api/following
+2025/02/23 19:07:13 GET /api/follow-requests
+2025/02/23 19:07:13 Fetching follow requests for user ID: 1
+2025/02/23 19:07:13 Found 0 pending requests in followers table
+2025/02/23 19:07:13 Found follow record: follower_id=2, status=accepted
+2025/02/23 19:07:43 GET /api/follow-requests
+2025/02/23 19:07:43 Fetching follow requests for user ID: 1
+2025/02/23 19:07:43 Found 0 pending requests in followers table
+2025/02/23 19:07:43 Found follow record: follower_id=2, status=accepted
+2025/02/23 19:08:13 GET /api/follow-requests
+2025/02/23 19:08:13 Fetching follow requests for user ID: 1
+2025/02/23 19:08:13 Found 0 pending requests in followers table
+2025/02/23 19:08:13 Found follow record: follower_id=2, status=accepted
+2025/02/23 19:08:57 GET /api/follow-requests
+2025/02/23 19:08:57 Fetching follow requests for user ID: 1
+2025/02/23 19:08:57 Found 0 pending requests in followers table
+2025/02/23 19:08:57 Found follow record: follower_id=2, status=accepted
+2025/02/23 19:09:01 GET /api/session
+2025/02/23 19:09:01 GET /api/session
+2025/02/23 19:09:01 GET /api/session
+2025/02/23 19:09:01 GET /api/users/search
+2025/02/23 19:09:01 GET /api/user/profile
+2025/02/23 19:09:01 Received profile request - userID: 1, requesterID: 2
+2025/02/23 19:09:01 GET /api/posts/user/1
+2025/02/23 19:09:01 GET /api/follow/status
+2025/02/23 19:09:01 Follow status for user 2 -> 1: accepted
+2025/02/23 19:09:01 GET /api/followers
+2025/02/23 19:09:01 GET /api/follow-requests
+2025/02/23 19:09:01 Fetching follow requests for user ID: 2
+2025/02/23 19:09:01 Found 0 pending requests in followers table
+2025/02/23 19:09:01 Found follow record: follower_id=1, status=accepted
+2025/02/23 19:09:01 GET /api/following
+2025/02/23 19:09:13 GET /api/follow-requests
+2025/02/23 19:09:13 Fetching follow requests for user ID: 1
+2025/02/23 19:09:13 Found 0 pending requests in followers table
+2025/02/23 19:09:13 Found follow record: follower_id=2, status=accepted

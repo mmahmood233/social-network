@@ -230,6 +230,18 @@ func GetUserProfile(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
+	// Get post count
+	var postCount int
+	err = db.QueryRow(`
+		SELECT COUNT(*) 
+		FROM posts 
+		WHERE user_id = ?
+	`, targetID).Scan(&postCount)
+	if err != nil {
+		log.Printf("Error counting posts: %v", err)
+		postCount = 0
+	}
+
 	// Get followers count
 	err = db.QueryRow(`
 		SELECT COUNT(*) 
@@ -250,16 +262,6 @@ func GetUserProfile(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		profile.FollowingCount = 0
 	}
 
-	// Get posts count
-	err = db.QueryRow(`
-		SELECT COUNT(*) 
-		FROM posts 
-		WHERE user_id = ?`, targetID).Scan(&profile.PostsCount)
-	if err != nil {
-		log.Printf("Error counting posts: %v", err)
-		profile.PostsCount = 0
-	}
-
 	// Check if the profile belongs to the current user
 	isCurrentUser := session.UserID == targetID
 
@@ -276,7 +278,7 @@ func GetUserProfile(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			"avatar":            profile.Avatar,
 			"followersCount":    profile.FollowersCount,
 			"followingCount":    profile.FollowingCount,
-			"postsCount":        profile.PostsCount,
+			"postsCount":        postCount,
 			"isCurrentUser":     isCurrentUser,
 			"profileVisibility": profile.ProfileVisibility,
 		},

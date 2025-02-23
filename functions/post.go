@@ -401,54 +401,96 @@ func GetUserPosts(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
-	query := `
-		WITH post_images_latest AS (
-			SELECT post_id, image_path
-			FROM post_images
-			WHERE (post_id, created_at) IN (
-				SELECT post_id, MAX(created_at)
-				FROM post_images
-				GROUP BY post_id
-			)
-		)
-		SELECT 
-			p.post_id, 
-			p.user_id, 
-			p.post_content, 
-			p.post_created_at, 
-			p.privacy_level,
-			u.nickname,
-			u.avatar,
-			COALESCE(pl.like_count, 0) as like_count,
-			COALESCE(pd.dislike_count, 0) as dislike_count,
-			CASE WHEN ul.user_id IS NOT NULL THEN true ELSE false END as user_liked,
-			CASE WHEN ud.user_id IS NOT NULL THEN true ELSE false END as user_disliked,
-			pi.image_path
-		FROM posts p
-		JOIN users u ON p.user_id = u.user_id
-		LEFT JOIN post_images_latest pi ON p.post_id = pi.post_id
-		LEFT JOIN (
-			SELECT post_id, COUNT(*) as like_count
-			FROM post_likes
-			WHERE post_is_like = true
-			GROUP BY post_id
-		) pl ON p.post_id = pl.post_id
-		LEFT JOIN (
-			SELECT post_id, COUNT(*) as dislike_count
-			FROM post_likes
-			WHERE post_is_like = false
-			GROUP BY post_id
-		) pd ON p.post_id = pd.post_id
-		LEFT JOIN post_likes ul ON p.post_id = ul.post_id 
-			AND ul.user_id = ? 
-			AND ul.post_is_like = true
-		LEFT JOIN post_likes ud ON p.post_id = ud.post_id 
-			AND ud.user_id = ? 
-			AND ud.post_is_like = false
-		WHERE p.user_id = ?
-		ORDER BY p.post_created_at DESC`
+	// Check if the requester is viewing their own profile
+	isOwnProfile := fmt.Sprintf("%d", session.UserID) == userID
 
-	rows, err := db.Query(query, session.UserID, session.UserID, userID)
+	// Check follow status if not viewing own profile
+	var followStatus string
+	if !isOwnProfile {
+		var status sql.NullString
+		err := db.QueryRow(`
+            SELECT status 
+            FROM followers 
+            WHERE follower_id = ? AND followed_id = ?
+        `, session.UserID, userID).Scan(&status)
+		
+		if err != nil && err != sql.ErrNoRows {
+			log.Printf("Error checking follow status: %v", err)
+			json.NewEncoder(w).Encode(map[string]interface{}{
+				"success": false,
+				"error":   "Failed to check follow status",
+			})
+			return
+		}
+		
+		if status.Valid {
+			followStatus = status.String
+		}
+	}
+
+	query := `
+        WITH post_images_latest AS (
+            SELECT post_id, image_path
+            FROM post_images
+            WHERE (post_id, created_at) IN (
+                SELECT post_id, MAX(created_at)
+                FROM post_images
+                GROUP BY post_id
+            )
+        )
+        SELECT 
+            p.post_id, 
+            p.user_id, 
+            p.post_content, 
+            p.post_created_at, 
+            p.privacy_level,
+            u.nickname,
+            u.avatar,
+            COALESCE(pl.like_count, 0) as like_count,
+            COALESCE(pd.dislike_count, 0) as dislike_count,
+            CASE WHEN ul.user_id IS NOT NULL THEN true ELSE false END as user_liked,
+            CASE WHEN ud.user_id IS NOT NULL THEN true ELSE false END as user_disliked,
+            pi.image_path
+        FROM posts p
+        JOIN users u ON p.user_id = u.user_id
+        LEFT JOIN post_images_latest pi ON p.post_id = pi.post_id
+        LEFT JOIN (
+            SELECT post_id, COUNT(*) as like_count
+            FROM post_likes
+            WHERE post_is_like = true
+            GROUP BY post_id
+        ) pl ON p.post_id = pl.post_id
+        LEFT JOIN (
+            SELECT post_id, COUNT(*) as dislike_count
+            FROM post_likes
+            WHERE post_is_like = false
+            GROUP BY post_id
+        ) pd ON p.post_id = pd.post_id
+        LEFT JOIN post_likes ul ON p.post_id = ul.post_id 
+            AND ul.user_id = ? 
+            AND ul.post_is_like = true
+        LEFT JOIN post_likes ud ON p.post_id = ud.post_id 
+            AND ud.user_id = ? 
+            AND ud.post_is_like = false
+        WHERE p.user_id = ?
+        AND (
+            ? = true  -- isOwnProfile
+            OR (? = 'accepted' AND (
+                p.privacy_level = 'public' 
+                OR p.privacy_level = 'private'
+                OR p.privacy_level = 'almost-private'
+            ))  -- followStatus for followers
+            OR (? != 'accepted' AND (
+                p.privacy_level = 'public'
+                OR (p.privacy_level = 'almost-private' AND EXISTS (
+                    SELECT 1 FROM followers 
+                    WHERE follower_id = ? AND followed_id = ? AND status = 'accepted'
+                ))
+            ))  -- non-followers can see public posts and almost-private posts if they follow
+        )
+        ORDER BY p.post_created_at DESC`
+
+	rows, err := db.Query(query, session.UserID, session.UserID, userID, isOwnProfile, followStatus, followStatus, session.UserID, userID)
 	if err != nil {
 		log.Printf("Error querying posts: %v", err)
 		json.NewEncoder(w).Encode(map[string]interface{}{
@@ -503,8 +545,8 @@ func GetUserPosts(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			"privacy_level":   post.Privacy,
 			"nickname":        post.Nickname,
 			"avatar":          post.Avatar,
-			"likes":           post.Likes,
-			"dislikes":        post.Dislikes,
+			"like_count":      post.Likes,
+			"dislike_count":   post.Dislikes,
 			"user_liked":      post.UserLiked,
 			"user_disliked":   post.UserDisliked,
 		}
