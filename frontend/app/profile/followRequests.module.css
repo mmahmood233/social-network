@@ -21,7 +21,34 @@
 .userInfo {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: 12px;
+  flex: 1;
+}
+
+.userLink {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: inherit;
+  flex: 1;
+  padding: 8px;
+  border-radius: 8px;
+  transition: background-color 0.2s;
+}
+
+.userLink:hover {
+  background-color: rgba(0, 0, 0, 0.05);
+}
+
+.userImageContainer {
+  flex-shrink: 0;
+}
+
+.userTextInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .avatar {
@@ -32,13 +59,15 @@
 }
 
 .username {
-  font-weight: 500;
+  font-weight: 600;
   color: #333;
-  text-decoration: none;
+  display: block;
 }
 
-.username:hover {
-  text-decoration: underline;
+.fullName {
+  font-size: 0.9em;
+  color: #666;
+  display: block;
 }
 
 .actions {

@@ -11,6 +11,12 @@ import (
 	"time"
 )
 
+type Session struct {
+	SessionID string
+	UserID    int
+	ExpiresAt string
+}
+
 var sessionData = make(map[string]*Session)
 
 func GetSessionID() string {

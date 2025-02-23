@@ -5,6 +5,7 @@ import (
 	"log"
 	"net/http"
 	"encoding/json"
+	"fmt"
 )
 
 // CreateNotification inserts a new notification into the database
@@ -25,9 +26,43 @@ func NotifyNewFollowRequest(db *sql.DB, followerID, followedID int) error {
 }
 
 // NotifyFollowAccepted creates a notification when a follow request is accepted
-func NotifyFollowAccepted(db *sql.DB, followerID, followedID int) error {
-    message := "Your follow request was accepted"
-    return CreateFollowNotification(db, followerID, followedID, "follow_accept", message)
+func NotifyFollowAccepted(executor interface{}, followerID, followedID int) error {
+    // Get followed user's username for the notification message
+    var followedUsername string
+    var err error
+
+    switch e := executor.(type) {
+    case *sql.DB:
+        err = e.QueryRow("SELECT username FROM users WHERE user_id = ?", followedID).Scan(&followedUsername)
+    case *sql.Tx:
+        err = e.QueryRow("SELECT username FROM users WHERE user_id = ?", followedID).Scan(&followedUsername)
+    default:
+        return fmt.Errorf("invalid executor type: must be *sql.DB or *sql.Tx")
+    }
+
+    if err != nil {
+        return fmt.Errorf("error getting followed username: %v", err)
+    }
+
+    // Create notification
+    query := `
+        INSERT INTO notifications (user_id, type, content, related_user_id, created_at)
+        VALUES (?, 'follow_accepted', ?, ?, CURRENT_TIMESTAMP)
+    `
+    
+    var execErr error
+    switch e := executor.(type) {
+    case *sql.DB:
+        _, execErr = e.Exec(query, followerID, fmt.Sprintf("%s has accepted your follow request", followedUsername), followedID)
+    case *sql.Tx:
+        _, execErr = e.Exec(query, followerID, fmt.Sprintf("%s has accepted your follow request", followedUsername), followedID)
+    }
+
+    if execErr != nil {
+        return fmt.Errorf("error creating notification: %v", execErr)
+    }
+
+    return nil
 }
 
 func GetFollowNotifications(w http.ResponseWriter, r *http.Request, db *sql.DB) {

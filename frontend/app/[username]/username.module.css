@@ -49,12 +49,14 @@
   margin-left: 240px;
   background: #fafafa;
   min-height: 100vh;
+  position: relative;
+  padding: 0;
 }
 
 .profileContainer {
   max-width: 935px;
   margin: 0 auto;
-  padding: 30px 20px;
+  padding: 20px;
 }
 
 .profileHeader {
@@ -229,8 +231,36 @@
 
 .postActions {
   display: flex;
+  align-items: center;
   gap: 16px;
-  margin-top: 12px;
+  padding: 8px 16px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.actionButton {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: 14px;
+  color: #666;
+  transition: all 0.2s;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.actionButton:hover {
+  background-color: #f3f4f6;
+}
+
+.actionButton.liked {
+  color: #ef4444;
+}
+
+.actionButton.disliked {
+  color: #6b7280;
 }
 
 .postStats {
@@ -249,8 +279,8 @@
 
 .postDate {
   font-size: 12px;
-  color: #8e8e8e;
-  padding: 0 14px 14px;
+  color: #9ca3af;
+  padding: 0 16px 8px;
 }
 
 .followButton {
@@ -259,25 +289,28 @@
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
-  background-color: #0095f6;
+  transition: all 0.2s;
+  background-color: #4b5563;
   color: white;
   border: none;
 }
 
 .followButton:hover {
-  background-color: #1877f2;
+  background-color: #374151;
+}
+
+.followButton:disabled {
+  background-color: #9ca3af;
+  cursor: not-allowed;
 }
 
 .followButton.following {
-  background-color: #efefef;
-  color: #262626;
-  border: 1px solid #dbdbdb;
+  background-color: #e5e7eb;
+  color: #4b5563;
 }
 
 .followButton.following:hover {
-  background-color: #dbdbdb;
-  border-color: #dbdbdb;
+  background-color: #f3f4f6;
 }
 
 .followButton.pending {
@@ -293,47 +326,161 @@
 }
 
 .followRequestBanner {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  width: 100%;
+  background-color: #fff;
+  border-bottom: 1px solid #dbdbdb;
+  padding: 16px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.followRequestContent {
+  max-width: 600px;
+  margin: 0 auto;
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  background-color: #f8f9fa;
-  padding: 10px 20px;
-  margin-bottom: 20px;
-  border-radius: 4px;
-  border: 1px solid #e9ecef;
+  justify-content: space-between;
+}
+
+.followRequestContent span {
+  font-size: 14px;
+  color: #262626;
+  font-weight: 500;
 }
 
 .followRequestActions {
   display: flex;
-  gap: 10px;
-}
-
-.acceptButton,
-.rejectButton {
-  padding: 5px 10px;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 16px;
-  transition: background-color 0.2s;
+  gap: 8px;
 }
 
 .acceptButton {
-  background-color: #28a745;
+  padding: 6px 16px;
+  background-color: #0095f6;
   color: white;
+  border: none;
+  border-radius: 4px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  font-size: 14px;
 }
 
 .acceptButton:hover {
-  background-color: #218838;
+  background-color: #0081d6;
 }
 
 .rejectButton {
-  background-color: #dc3545;
-  color: white;
+  padding: 6px 16px;
+  background-color: #dbdbdb;
+  color: #262626;
+  border: none;
+  border-radius: 4px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  font-size: 14px;
 }
 
 .rejectButton:hover {
-  background-color: #c82333;
+  background-color: #c7c7c7;
+}
+
+.followRequestsButton {
+  background-color: #1a73e8;
+  color: white;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 14px;
+  margin-top: 16px;
+  transition: background-color 0.2s;
+}
+
+.followRequestsButton:hover {
+  background-color: #1557b0;
+}
+
+.followRequestsContainer {
+  padding: 16px;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.followRequestItem {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+  margin-bottom: 8px;
+}
+
+.followRequestItem:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+}
+
+.requestUserInfo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.requestAvatar {
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.requestUserDetails {
+  display: flex;
+  flex-direction: column;
+}
+
+.requestUsername {
+  font-weight: 600;
+  color: #333;
+}
+
+.requestName {
+  font-size: 14px;
+  color: #666;
+}
+
+.requestActions {
+  display: flex;
+  gap: 8px;
+}
+
+.requestButton {
+  padding: 6px 12px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: opacity 0.2s;
+}
+
+.requestButton:hover {
+  opacity: 0.8;
+}
+
+.acceptButton {
+  background-color: #34a853;
+  color: white;
+}
+
+.rejectButton {
+  background-color: #ea4335;
+  color: white;
+}
+
+.noRequests {
+  text-align: center;
+  color: #666;
+  padding: 16px;
 }
 
 /* Modal styles */

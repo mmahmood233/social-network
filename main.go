@@ -4,11 +4,11 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	forum "forum/functions"
 	"log"
 	"net/http"
 	"os"
 	"strings"
+	forum "forum/functions"
 
 	_ "github.com/mattn/go-sqlite3"
 )
@@ -65,14 +65,6 @@ func main() {
 		forum.GetPosts(w, r, database)
 	})))
 
-	http.HandleFunc("/api/posts/create", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.CreatePost(w, r, database)
-	})))
-
-	http.HandleFunc("/api/posts/upload-image", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.HandlePostImageUpload(w, r, database)
-	})))
-
 	http.HandleFunc("/api/posts/user/", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		userId := strings.TrimPrefix(r.URL.Path, "/api/posts/user/")
 		r.URL.Query().Set("userId", userId)
@@ -83,6 +75,14 @@ func main() {
 		userId := strings.TrimPrefix(r.URL.Path, "/api/posts/liked/")
 		r.URL.Query().Set("userId", userId)
 		forum.GetLikedPosts(w, r, database)
+	})))
+
+	http.HandleFunc("/api/posts/create", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.CreatePost(w, r, database)
+	})))
+
+	http.HandleFunc("/api/posts/upload-image", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.HandlePostImageUpload(w, r, database)
 	})))
 
 	http.HandleFunc("/api/comments", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
@@ -151,6 +151,10 @@ func main() {
 		forum.HandleFollow(w, r, database)
 	})))
 
+	http.HandleFunc("/api/unfollow", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.HandleUnfollow(w, r, database)
+	})))
+
 	http.HandleFunc("/api/follow/status", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.GetFollowStatus(w, r, database)
 	})))
@@ -159,21 +163,23 @@ func main() {
 		forum.GetFollowRequests(w, r, database)
 	})))
 
-	http.HandleFunc("/api/follow-request/accept", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.HandleAcceptFollowRequest(w, r, database)
-	})))
-
-	http.HandleFunc("/api/follow-request/reject", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.HandleRejectFollowRequest(w, r, database)
-	})))
-
-	http.HandleFunc("/api/users/followers", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.GetUserFollowers(w, r, database)
+	http.HandleFunc("/api/follow-request/", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		// Extract action from URL path
+		action := strings.TrimPrefix(r.URL.Path, "/api/follow-request/")
+		if action != "accept" && action != "reject" {
+			http.Error(w, "Invalid action", http.StatusBadRequest)
+			return
+		}
+		forum.HandleFollowRequestResponse(w, r, database)
 	})))
 
 	http.HandleFunc("/api/followers", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.GetFollowersList(w, r, database)
+		forum.GetUserFollowers(w, r, database)
 	})))
+
+	// http.HandleFunc("/api/followers", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+	// 	forum.GetFollowersList(w, r, database)
+	// })))
 
 	http.HandleFunc("/api/following", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.GetFollowing(w, r, database)
