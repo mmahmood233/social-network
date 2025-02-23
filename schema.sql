@@ -145,19 +145,20 @@ CREATE TABLE IF NOT EXISTS groups (
     title TEXT NOT NULL,
     description TEXT,
     creator_id INTEGER NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    avatar TEXT DEFAULT NULL,
+    members INTEGER DEFAULT 1,
+    avatar TEXT,
+    created_at DATETIME DEFAULT (DATETIME('now')),
     FOREIGN KEY (creator_id) REFERENCES users(user_id)
 );
 
 CREATE TABLE IF NOT EXISTS group_memberships (
-    membership_id INTEGER PRIMARY KEY AUTOINCREMENT,
     group_id INTEGER NOT NULL,
     user_id INTEGER NOT NULL,
-    status TEXT DEFAULT 'invited', -- 'invited', 'accepted', 'requested'
-    FOREIGN KEY (group_id) REFERENCES groups(group_id),
+    status TEXT NOT NULL DEFAULT 'accepted',
+    joined_at DATETIME DEFAULT (DATETIME('now')),
+    FOREIGN KEY (group_id) REFERENCES groups(group_id) ON DELETE CASCADE,
     FOREIGN KEY (user_id) REFERENCES users(user_id),
-    UNIQUE(group_id, user_id) -- Add unique constraint
+    PRIMARY KEY (group_id, user_id)
 );
 
 CREATE TABLE IF NOT EXISTS group_posts (
@@ -198,9 +199,22 @@ CREATE TABLE IF NOT EXISTS event_responses (
     user_id INTEGER NOT NULL,
     response_status TEXT NOT NULL CHECK (response_status IN ('going', 'not_going')),
     updated_at DATETIME NOT NULL,
-    FOREIGN KEY (event_id) REFERENCES group_events(event_id) ON DELETE CASCADE,
-    FOREIGN KEY (user_id) REFERENCES users(user_id),
-    UNIQUE(event_id, user_id)
+    FOREIGN KEY (event_id) REFERENCES group_events(event_id),
+    FOREIGN KEY (user_id) REFERENCES users(user_id)
+);
+
+CREATE TABLE IF NOT EXISTS group_invitations (
+    invitation_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    group_id INTEGER NOT NULL,
+    inviter_id INTEGER NOT NULL,
+    invitee_id INTEGER NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',
+    created_at DATETIME DEFAULT (DATETIME('now')),
+    responded_at DATETIME,
+    FOREIGN KEY (group_id) REFERENCES groups(group_id) ON DELETE CASCADE,
+    FOREIGN KEY (inviter_id) REFERENCES users(user_id),
+    FOREIGN KEY (invitee_id) REFERENCES users(user_id),
+    UNIQUE(group_id, invitee_id)
 );
 
 CREATE TABLE IF NOT EXISTS group_messages (
@@ -214,17 +228,15 @@ CREATE TABLE IF NOT EXISTS group_messages (
     FOREIGN KEY (sender_id) REFERENCES users(user_id)
 );
 
-CREATE TABLE IF NOT EXISTS group_invitations (
-    invitation_id INTEGER PRIMARY KEY AUTOINCREMENT,
+CREATE TABLE IF NOT EXISTS group_join_requests (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     group_id INTEGER NOT NULL,
-    inviter_id INTEGER NOT NULL,
-    invitee_id INTEGER NOT NULL,
-    status TEXT NOT NULL DEFAULT 'pending', -- e.g., 'pending', 'accepted', 'declined'
-    type TEXT NOT NULL, -- 'invitation' or 'join_request'
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (group_id) REFERENCES groups(group_id),
-    FOREIGN KEY (inviter_id) REFERENCES users(user_id),
-    FOREIGN KEY (invitee_id) REFERENCES users(user_id)
+    user_id INTEGER NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',
+    created_at DATETIME DEFAULT (DATETIME('now')),
+    FOREIGN KEY (group_id) REFERENCES groups(group_id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(user_id),
+    UNIQUE(group_id, user_id)
 );
 
 CREATE TABLE IF NOT EXISTS post_privacy_users (

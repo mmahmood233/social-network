@@ -15,6 +15,7 @@ import AddMemberModal from './components/AddMemberModal'
 import GroupInvitations from './components/GroupInvitations'
 import CreateEventModal from './components/CreateEventModal'
 import GroupEvents from './components/GroupEvents'
+import GroupJoinRequests from './components/GroupJoinRequests'
 
 // Configure axios defaults
 axios.defaults.withCredentials = true
@@ -121,13 +122,27 @@ export default function GroupPage() {
 
   const handleJoinRequest = async (groupId: number) => {
     try {
-      const response = await axios.post(`${BASE_URL}/api/groups/${groupId}/join`)
+      const response = await axios.post(`${BASE_URL}/api/groups/join`, {
+        groupId: groupId
+      }, {
+        withCredentials: true
+      })
+      
       if (response.data.success) {
         fetchGroups()
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error sending join request:', err)
+      if (err.response?.data?.message) {
+        // Handle specific error messages
+        console.log(err.response.data.message)
+      }
     }
+  }
+
+  const handleOpenChat = (groupId: number) => {
+    if (!groupId) return
+    router.push(`/chat/group/${groupId}`)
   }
 
   const onOpen = () => setIsOpen(true)
@@ -184,15 +199,37 @@ export default function GroupPage() {
             >
               Create Event
             </Button>
-            <Button
-              color="primary"
-              variant="bordered"
-              startContent={<ChatBubbleLeftIcon className="w-4 h-4" />}
-              onPress={() => router.push(`/chat/group/${selectedGroup.id}`)}
-            >
-              Open Chat
-            </Button>
+            {selectedGroup && !selectedGroup.isMember && (
+              <Button
+                color="primary"
+                variant="bordered"
+                onPress={() => handleJoinRequest(selectedGroup.id)}
+              >
+                Request to Join
+              </Button>
+            )}
+            {selectedGroup?.isMember && (
+              <Button
+                color="primary"
+                variant="bordered"
+                startContent={<ChatBubbleLeftIcon className="w-4 h-4" />}
+                onPress={() => handleOpenChat(selectedGroup.id)}
+              >
+                {selectedGroup?.isMember ? 'Open Chat' : 'Join group to chat'}
+              </Button>
+            )}
           </div>
+
+          {/* Join Requests - Only visible to group creator */}
+          {selectedGroup && selectedGroup.creatorId === currentUserId && (
+            <GroupJoinRequests 
+              groupId={selectedGroup.id} 
+              onRequestHandled={() => {
+                fetchGroups()
+                fetchMembers()
+              }}
+            />
+          )}
 
           {/* Members Section */}
           <Card>

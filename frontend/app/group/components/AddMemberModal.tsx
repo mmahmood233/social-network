@@ -87,7 +87,7 @@ export default function AddMemberModal({ isOpen, onClose, groupId, onMemberAdded
     try {
       const response = await axios.post(`${BASE_URL}/api/groups/invite`, {
         groupId,
-        userId
+        inviteeId: userId
       }, {
         withCredentials: true
       })

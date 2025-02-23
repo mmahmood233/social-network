@@ -231,22 +231,46 @@ func main() {
 		forum.RespondToEvent(w, r, database)
 	})))
 
+	// Group routes
 	http.HandleFunc("/api/groups", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			forum.CreateGroup(w, r, database)
+			return
+		}
 		forum.GetGroups(w, r, database)
 	})))
 
-	http.HandleFunc("/api/groups/", func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasSuffix(r.URL.Path, "/members") {
-			forum.GetGroupMembers(w, r, database)
-		} else if strings.Contains(r.URL.Path, "/members/") {
-			forum.RemoveGroupMember(w, r, database)
-		} else {
-			forum.GetGroupDetails(w, r, database)
-		}
-	})
+	http.HandleFunc("/api/groups/join", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.RequestToJoinGroup(w, r, database)
+	})))
 
-	http.HandleFunc("/api/groups/create", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.CreateGroup(w, r, database)
+	http.HandleFunc("/api/groups/requests", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			forum.GetGroupJoinRequests(w, r, database)
+			return
+		}
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	})))
+
+	http.HandleFunc("/api/groups/requests/accept", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.AcceptJoinRequest(w, r, database)
+	})))
+
+	http.HandleFunc("/api/groups/requests/reject", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.RejectJoinRequest(w, r, database)
+	})))
+
+	http.HandleFunc("/api/groups/", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		// Extract the group ID and action from the URL path
+		path := strings.TrimPrefix(r.URL.Path, "/api/groups/")
+		parts := strings.Split(path, "/")
+		
+		if len(parts) >= 2 && parts[1] == "members" {
+			forum.GetGroupMembers(w, r, database)
+			return
+		}
+		
+		http.NotFound(w, r)
 	})))
 
 	http.HandleFunc("/api/groups/invite", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
@@ -259,26 +283,6 @@ func main() {
 
 	http.HandleFunc("/api/groups/invitations/respond", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.RespondToInvitation(w, r, database)
-	})))
-
-	http.HandleFunc("/api/groups/invite/accept", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.AcceptGroupInvite(w, r, database)
-	})))
-
-	http.HandleFunc("/api/groups/join/request", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.RequestToJoinGroup(w, r, database)
-	})))
-
-	http.HandleFunc("/api/groups/join/accept", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.AcceptJoinRequest(w, r, database)
-	})))
-
-	http.HandleFunc("/api/groups/invite/reject", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.RejectGroupInvite(w, r, database)
-	})))
-
-	http.HandleFunc("/api/groups/request/reject", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.RejectJoinRequest(w, r, database)
 	})))
 
 	http.HandleFunc("/api/groups/posts/create", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
