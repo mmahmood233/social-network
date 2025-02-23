@@ -192,6 +192,17 @@ CREATE TABLE IF NOT EXISTS group_events (
     FOREIGN KEY (creator_id) REFERENCES users(user_id)
 );
 
+CREATE TABLE IF NOT EXISTS group_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    group_id INTEGER NOT NULL,
+    sender_id INTEGER NOT NULL,
+    content TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    sender_name TEXT NOT NULL,
+    FOREIGN KEY (group_id) REFERENCES groups(group_id),
+    FOREIGN KEY (sender_id) REFERENCES users(user_id)
+);
+
 CREATE TABLE IF NOT EXISTS event_responses (
     event_id INTEGER NOT NULL,
     user_id INTEGER NOT NULL,
@@ -200,17 +211,6 @@ CREATE TABLE IF NOT EXISTS event_responses (
     PRIMARY KEY (event_id, user_id),
     FOREIGN KEY (event_id) REFERENCES group_events(event_id),
     FOREIGN KEY (user_id) REFERENCES users(user_id)
-);
-
-CREATE TABLE IF NOT EXISTS group_messages (
-    message_id INTEGER PRIMARY KEY AUTOINCREMENT,
-    group_id INTEGER NOT NULL,
-    sender_id INTEGER NOT NULL,
-    content TEXT NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    sender_name TEXT NOT NULL,
-    FOREIGN KEY (group_id) REFERENCES groups(group_id),
-    FOREIGN KEY (sender_id) REFERENCES users(user_id)
 );
 
 CREATE TABLE IF NOT EXISTS group_invitations (

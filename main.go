@@ -283,6 +283,28 @@ func main() {
 		forum.GetGroupEvents(w, r, database)
 	})))
 
+	// Group chat endpoints
+	http.HandleFunc("/api/chat/group/", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		log.Printf("Group chat request received: %s %s", r.Method, r.URL.Path)
+		
+		// Extract group ID and check if it's a messages endpoint
+		pathParts := strings.Split(strings.TrimPrefix(r.URL.Path, "/api/chat/group/"), "/")
+		log.Printf("Path parts after trim: %v", pathParts)
+		
+		if len(pathParts) >= 2 && pathParts[1] == "messages" {
+			if r.Method == "GET" {
+				forum.GetGroupMessages(w, r, database)
+			} else if r.Method == "POST" {
+				forum.SendGroupMessage(w, r, database)
+			} else {
+				w.WriteHeader(http.StatusMethodNotAllowed)
+			}
+		} else {
+			log.Printf("Invalid group chat path: %s", r.URL.Path)
+			http.NotFound(w, r)
+		}
+	})))
+
 	http.HandleFunc("/api/userlist", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.GetUserList(w, r, database)
 	})))

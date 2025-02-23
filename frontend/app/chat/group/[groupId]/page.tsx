@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { Button, Input } from "@nextui-org/react"
 import { 
@@ -33,20 +33,41 @@ const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'
 export default function GroupChatPage() {
   const router = useRouter()
   const params = useParams()
-  const groupId = params.groupId
+  const groupId = params.groupId as string
   const [messages, setMessages] = useState<Message[]>([])
   const [newMessage, setNewMessage] = useState('')
   const [groupDetails, setGroupDetails] = useState<GroupDetails | null>(null)
+  const messagesEndRef = useRef<HTMLDivElement>(null)
+  const pollingInterval = useRef<NodeJS.Timeout>()
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })
+  }
+
+  useEffect(() => {
+    scrollToBottom()
+  }, [messages])
 
   useEffect(() => {
     if (groupId) {
+      console.log('Group ID:', groupId)
       fetchGroupDetails()
       fetchMessages()
+      
+      // Start polling for new messages
+      pollingInterval.current = setInterval(fetchMessages, 3000)
+    }
+
+    return () => {
+      if (pollingInterval.current) {
+        clearInterval(pollingInterval.current)
+      }
     }
   }, [groupId])
 
   const fetchGroupDetails = async () => {
     try {
+      console.log('Fetching group details for group:', groupId)
       const response = await axios.get(`${BASE_URL}/api/groups/${groupId}`, {
         withCredentials: true
       })
@@ -60,9 +81,11 @@ export default function GroupChatPage() {
 
   const fetchMessages = async () => {
     try {
+      console.log('Fetching messages for group:', groupId)
       const response = await axios.get(`${BASE_URL}/api/chat/group/${groupId}/messages`, {
         withCredentials: true
       })
+      console.log('Messages response:', response.data)
       if (response.data.success) {
         setMessages(response.data.messages || [])
       }
@@ -75,15 +98,17 @@ export default function GroupChatPage() {
     if (!newMessage.trim()) return
 
     try {
+      console.log('Sending message to group:', groupId)
       const response = await axios.post(`${BASE_URL}/api/chat/group/${groupId}/messages`, {
         content: newMessage
       }, {
         withCredentials: true
       })
+      console.log('Send message response:', response.data)
 
       if (response.data.success) {
         setNewMessage('')
-        fetchMessages() // Refresh messages
+        fetchMessages() // Refresh messages immediately
       }
     } catch (error) {
       console.error('Error sending message:', error)
@@ -153,6 +178,7 @@ export default function GroupChatPage() {
                   No messages yet. Start the conversation!
                 </div>
               )}
+              <div ref={messagesEndRef} />
             </div>
           </div>
 
