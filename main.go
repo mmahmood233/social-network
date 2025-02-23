@@ -181,10 +181,6 @@ func main() {
 		forum.GetUserFollowers(w, r, database)
 	})))
 
-	// http.HandleFunc("/api/followers", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-	// 	forum.GetFollowersList(w, r, database)
-	// })))
-
 	http.HandleFunc("/api/following", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.GetFollowing(w, r, database)
 	})))
@@ -193,16 +189,46 @@ func main() {
 		forum.GetProfileVisibility(w, r, database)
 	})))
 
-	http.HandleFunc("/api/user/update-profile", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.UpdateProfile(w, r, database)
+	http.HandleFunc("/api/userlist", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.GetUserList(w, r, database)
+	})))
+
+	http.HandleFunc("/api/users/", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/followers") {
+			username := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/api/users/"), "/followers")
+			r.URL.Query().Set("username", username)
+			forum.GetUserFollowers(w, r, database)
+			return
+		}
+		// Handle other user routes...
+	})))
+
+	http.HandleFunc("/api/profile", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "GET" {
+			forum.GetUserProfile(w, r, database)
+		} else if r.Method == "PUT" {
+			forum.UpdateProfile(w, r, database)
+		}
 	})))
 
 	http.HandleFunc("/api/user/profile", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.GetUserProfile(w, r, database)
 	})))
 
-	http.HandleFunc("/api/users/search", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.SearchUsers(w, r, database)
+	http.HandleFunc("/api/user/update-profile", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.UpdateProfile(w, r, database)
+	})))
+
+	http.HandleFunc("/api/group/events", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.GetGroupEvents(w, r, database)
+	})))
+
+	http.HandleFunc("/api/group/events/create", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.CreateGroupEvent(w, r, database)
+	})))
+
+	http.HandleFunc("/api/group/events/respond", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.RespondToEvent(w, r, database)
 	})))
 
 	http.HandleFunc("/api/groups", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
@@ -302,28 +328,6 @@ func main() {
 		} else {
 			log.Printf("Invalid group chat path: %s", r.URL.Path)
 			http.NotFound(w, r)
-		}
-	})))
-
-	http.HandleFunc("/api/userlist", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.GetUserList(w, r, database)
-	})))
-
-	http.HandleFunc("/api/users/", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasSuffix(r.URL.Path, "/followers") {
-			username := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/api/users/"), "/followers")
-			r.URL.Query().Set("username", username)
-			forum.GetUserFollowers(w, r, database)
-			return
-		}
-		// Handle other user routes...
-	})))
-
-	http.HandleFunc("/api/profile", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == "GET" {
-			forum.GetUserProfile(w, r, database)
-		} else if r.Method == "PUT" {
-			forum.UpdateProfile(w, r, database)
 		}
 	})))
 

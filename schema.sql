@@ -192,6 +192,17 @@ CREATE TABLE IF NOT EXISTS group_events (
     FOREIGN KEY (creator_id) REFERENCES users(user_id)
 );
 
+CREATE TABLE IF NOT EXISTS event_responses (
+    response_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    event_id INTEGER NOT NULL,
+    user_id INTEGER NOT NULL,
+    response_status TEXT NOT NULL CHECK (response_status IN ('going', 'not_going')),
+    updated_at DATETIME NOT NULL,
+    FOREIGN KEY (event_id) REFERENCES group_events(event_id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(user_id),
+    UNIQUE(event_id, user_id)
+);
+
 CREATE TABLE IF NOT EXISTS group_messages (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     group_id INTEGER NOT NULL,
@@ -201,16 +212,6 @@ CREATE TABLE IF NOT EXISTS group_messages (
     sender_name TEXT NOT NULL,
     FOREIGN KEY (group_id) REFERENCES groups(group_id),
     FOREIGN KEY (sender_id) REFERENCES users(user_id)
-);
-
-CREATE TABLE IF NOT EXISTS event_responses (
-    event_id INTEGER NOT NULL,
-    user_id INTEGER NOT NULL,
-    response_status TEXT NOT NULL,
-    updated_at DATETIME NOT NULL,
-    PRIMARY KEY (event_id, user_id),
-    FOREIGN KEY (event_id) REFERENCES group_events(event_id),
-    FOREIGN KEY (user_id) REFERENCES users(user_id)
 );
 
 CREATE TABLE IF NOT EXISTS group_invitations (
