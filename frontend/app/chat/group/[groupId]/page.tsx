@@ -1,0 +1,187 @@
+'use client'
+
+import { useState, useEffect } from 'react'
+import { useParams, useRouter } from 'next/navigation'
+import { Button, Input } from "@nextui-org/react"
+import { 
+  PhoneIcon, 
+  VideoCameraIcon, 
+  PaperClipIcon, 
+  PaperAirplaneIcon,
+  ArrowLeftIcon
+} from "@heroicons/react/24/outline"
+import axios from 'axios'
+
+interface Message {
+  id: number
+  senderId: number
+  content: string
+  timestamp: string
+  senderName: string
+  senderAvatar?: string
+}
+
+interface GroupDetails {
+  id: number
+  title: string
+  description: string
+  members: number
+}
+
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'
+
+export default function GroupChatPage() {
+  const router = useRouter()
+  const params = useParams()
+  const groupId = params.groupId
+  const [messages, setMessages] = useState<Message[]>([])
+  const [newMessage, setNewMessage] = useState('')
+  const [groupDetails, setGroupDetails] = useState<GroupDetails | null>(null)
+
+  useEffect(() => {
+    if (groupId) {
+      fetchGroupDetails()
+      fetchMessages()
+    }
+  }, [groupId])
+
+  const fetchGroupDetails = async () => {
+    try {
+      const response = await axios.get(`${BASE_URL}/api/groups/${groupId}`, {
+        withCredentials: true
+      })
+      if (response.data.success) {
+        setGroupDetails(response.data.group)
+      }
+    } catch (error) {
+      console.error('Error fetching group details:', error)
+    }
+  }
+
+  const fetchMessages = async () => {
+    try {
+      const response = await axios.get(`${BASE_URL}/api/chat/group/${groupId}/messages`, {
+        withCredentials: true
+      })
+      if (response.data.success) {
+        setMessages(response.data.messages || [])
+      }
+    } catch (error) {
+      console.error('Error fetching messages:', error)
+    }
+  }
+
+  const handleSendMessage = async () => {
+    if (!newMessage.trim()) return
+
+    try {
+      const response = await axios.post(`${BASE_URL}/api/chat/group/${groupId}/messages`, {
+        content: newMessage
+      }, {
+        withCredentials: true
+      })
+
+      if (response.data.success) {
+        setNewMessage('')
+        fetchMessages() // Refresh messages
+      }
+    } catch (error) {
+      console.error('Error sending message:', error)
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-[#f5f5f5]">
+      {/* Header */}
+      <div className="bg-white border-b">
+        <div className="container mx-auto px-4 py-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-4">
+              <Button 
+                isIconOnly
+                variant="light"
+                onClick={() => router.back()}
+              >
+                <ArrowLeftIcon className="w-5 h-5" />
+              </Button>
+              <div>
+                <h1 className="text-lg font-semibold">{groupDetails?.title}</h1>
+                <p className="text-sm text-gray-500">{groupDetails?.members} members</p>
+              </div>
+            </div>
+            <div className="flex items-center space-x-2">
+              <Button isIconOnly variant="light">
+                <PhoneIcon className="w-5 h-5" />
+              </Button>
+              <Button isIconOnly variant="light">
+                <VideoCameraIcon className="w-5 h-5" />
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Chat Area */}
+      <div className="container mx-auto p-4">
+        <div className="bg-white rounded-lg border shadow-sm">
+          {/* Messages */}
+          <div className="h-[calc(100vh-280px)] overflow-y-auto p-4">
+            <div className="flex flex-col space-y-4">
+              {messages.length > 0 ? (
+                messages.map((message) => (
+                  <div key={message.id} className="flex items-start space-x-3">
+                    <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center">
+                      {message.senderAvatar ? (
+                        <img src={message.senderAvatar} alt={message.senderName} className="w-full h-full rounded-full" />
+                      ) : (
+                        <span className="text-sm">{message.senderName[0].toUpperCase()}</span>
+                      )}
+                    </div>
+                    <div>
+                      <div className="flex items-baseline space-x-2">
+                        <span className="font-medium">{message.senderName}</span>
+                        <span className="text-xs text-gray-500">
+                          {new Date(message.timestamp).toLocaleTimeString()}
+                        </span>
+                      </div>
+                      <p className="text-gray-800 mt-1">{message.content}</p>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="text-center text-gray-500 py-4">
+                  No messages yet. Start the conversation!
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Input Area */}
+          <div className="border-t p-4">
+            <div className="flex items-center space-x-2">
+              <Button isIconOnly variant="light">
+                <PaperClipIcon className="w-5 h-5" />
+              </Button>
+              <Input
+                placeholder="Type a message..."
+                value={newMessage}
+                onChange={(e) => setNewMessage(e.target.value)}
+                onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
+                endContent={
+                  <Button 
+                    isIconOnly 
+                    size="sm" 
+                    color="primary"
+                    onClick={handleSendMessage}
+                  >
+                    <PaperAirplaneIcon className="w-4 h-4" />
+                  </Button>
+                }
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
