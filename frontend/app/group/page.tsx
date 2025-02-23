@@ -13,10 +13,10 @@ import {
   PaperClipIcon,
   PaperAirplaneIcon,
   CalendarIcon
-} from "@heroicons/react/24/outline";
+} from "@heroicons/react/24/outline"
 import axios from 'axios'
 import GroupInfoModal from './components/GroupInfoModal'
-// import GroupInvitations from './components/GroupInvitations'
+import GroupInvitations from './components/GroupInvitations'
 
 // Configure axios defaults
 axios.defaults.withCredentials = true
@@ -49,18 +49,15 @@ export default function GroupPage() {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
   const [newGroup, setNewGroup] = useState({ title: '', description: '' })
-  const [selectedGroup, setSelectedGroup] = useState<Group | null>(null);
+  const [selectedGroup, setSelectedGroup] = useState<Group | null>(null)
   const [showGroupInfo, setShowGroupInfo] = useState(false)
   const [currentUserId, setCurrentUserId] = useState<number | null>(null)
   const [members, setMembers] = useState<Member[]>([])
 
-// Add the click handler
-const handleGroupClick = (group: Group) => {
-  if (group.isMember) {
-    setSelectedGroup(group);
-    setShowGroupInfo(true);
+  // Add the click handler
+  const handleGroupClick = (group: Group) => {
+    setSelectedGroup(group)
   }
-};
 
   const onOpen = () => setIsOpen(true)
   const onClose = () => {
@@ -84,105 +81,29 @@ const handleGroupClick = (group: Group) => {
 
   const fetchGroups = async () => {
     try {
-      console.log('Starting fetchGroups...');
-      console.log('Using BASE_URL:', BASE_URL);
-      
-      const response = await axios.get(`${BASE_URL}/api/groups`, {
-        withCredentials: true,
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        }
-      });
-      
-      console.log('Full response:', {
-        status: response.status,
-        statusText: response.statusText,
-        headers: response.headers,
-        data: response.data
-      });
-      
+      const response = await axios.get(`${BASE_URL}/api/groups`)
       if (response.data.success) {
-        console.log('Setting groups:', response.data.groups);
-        setGroups(response.data.groups || []);
-      } else {
-        console.error('Failed to fetch groups:', {
-          error: response.data.error,
-          details: response.data.details
-        });
-        setGroups([]);
+        setGroups(response.data.groups)
       }
     } catch (err) {
-      if (axios.isAxiosError(err)) {
-        console.error('Axios error:', {
-          message: err.message,
-          response: {
-            data: err.response?.data,
-            status: err.response?.status,
-            statusText: err.response?.statusText,
-            headers: err.response?.headers
-          },
-          request: {
-            url: err.config?.url,
-            method: err.config?.method,
-            withCredentials: err.config?.withCredentials,
-            headers: err.config?.headers
-          }
-        });
-      } else {
-        console.error('Error in fetchGroups:', err);
-      }
-      setGroups([]);
+      console.error('Error fetching groups:', err)
     }
-  };
+  }
 
   const handleCreateGroup = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
     setError('')
 
-    if (!newGroup.title || !newGroup.description) {
-      setError('Please fill in all fields')
-      setIsLoading(false)
-      return
-    }
-
     try {
-      console.log('Creating group:', newGroup)
-      const response = await axios.post(`${BASE_URL}/api/groups/create`, newGroup, {
-        withCredentials: true,
-        headers: {
-          'Content-Type': 'application/json'
-        }
-      })
-
-      console.log('Create group response:', {
-        status: response.status,
-        statusText: response.statusText,
-        data: response.data
-      })
-
-      if (response.data && response.data.success) {
+      const response = await axios.post(`${BASE_URL}/api/groups/create`, newGroup)
+      if (response.data.success) {
         onClose()
-        await fetchGroups() // Refresh the groups list
-        setNewGroup({ title: '', description: '' })
-      } else {
-        setError(response.data.error || response.data.details || 'Failed to create group')
+        await fetchGroups()
       }
     } catch (err) {
-      console.error('Error creating group:', {
-        error: err,
-        response: axios.isAxiosError(err) ? {
-          status: err.response?.status,
-          data: err.response?.data,
-          headers: err.response?.headers
-        } : null
-      })
-      if (axios.isAxiosError(err)) {
-        setError(err.response?.data?.error || err.response?.data?.details || 'Network error. Please try again.')
-      } else {
-        setError('An unexpected error occurred')
-      }
+      console.error('Error creating group:', err)
+      setError('Failed to create group')
     } finally {
       setIsLoading(false)
     }
@@ -191,13 +112,9 @@ const handleGroupClick = (group: Group) => {
   const handleJoinRequest = async (groupId: number) => {
     try {
       const response = await axios.post(`${BASE_URL}/api/groups/join/request`, {
-        groupId: groupId
-      }, {
-        withCredentials: true,
-        headers: {
-          'Content-Type': 'application/json'
-        }
+        groupId
       })
+      
       if (response.data && response.data.success) {
         await fetchGroups()
       }
@@ -258,6 +175,7 @@ const handleGroupClick = (group: Group) => {
                 color="primary"
                 variant="bordered"
                 startContent={<UserPlusIcon className="w-4 h-4" />}
+                onClick={() => setShowGroupInfo(true)}
               >
                 Invite Members
               </Button>
@@ -299,22 +217,8 @@ const handleGroupClick = (group: Group) => {
                         </div>
                       ))
                     ) : (
-                      <div className="text-center text-gray-500 py-4">
-                        No members found
-                      </div>
+                      <p className="text-gray-500 text-sm">No members yet</p>
                     )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Events Section */}
-              <div className="md:col-span-2">
-                <div className="bg-white rounded-lg border p-4">
-                  <h2 className="font-semibold mb-4">Upcoming Events</h2>
-                  <div className="space-y-4">
-                    <div className="text-center text-gray-500 py-4">
-                      No upcoming events
-                    </div>
                   </div>
                 </div>
               </div>
@@ -326,28 +230,29 @@ const handleGroupClick = (group: Group) => {
         <div className="container mx-auto p-4">
           <div className="flex justify-between items-center mb-6">
             <h1 className="text-2xl font-semibold">Groups</h1>
-            <Button 
+            <Button
               color="primary"
               onClick={onOpen}
-              startContent={
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                </svg>
-              }
+              startContent={<PlusIcon className="w-4 h-4" />}
             >
               Create Group
             </Button>
           </div>
 
+          {/* Add Group Invitations Component */}
+          <div className="mb-8">
+            <GroupInvitations onInvitationAccepted={fetchGroups} />
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {groups.map((group) => (
+            {groups.map(group => (
               <div 
                 key={group.id}
-                className="bg-white rounded-lg border shadow-sm hover:shadow-md transition-shadow cursor-pointer"
+                className="bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow cursor-pointer"
                 onClick={() => handleGroupClick(group)}
               >
                 <div className="p-4">
-                  <div className="flex items-center justify-between mb-3">
+                  <div className="flex justify-between items-center mb-3">
                     <h3 className="font-semibold">{group.title}</h3>
                     {group.isMember ? (
                       <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">Joined</span>
@@ -357,8 +262,8 @@ const handleGroupClick = (group: Group) => {
                         color="primary"
                         variant="flat"
                         onClick={(e) => {
-                          e.stopPropagation();
-                          handleJoinRequest(group.id);
+                          e.stopPropagation()
+                          handleJoinRequest(group.id)
                         }}
                       >
                         Request to Join
@@ -425,6 +330,16 @@ const handleGroupClick = (group: Group) => {
           </form>
         </ModalContent>
       </Modal>
+
+      {/* Group Info Modal */}
+      {selectedGroup && (
+        <GroupInfoModal
+          isOpen={showGroupInfo}
+          onClose={() => setShowGroupInfo(false)}
+          group={selectedGroup}
+          currentUserId={currentUserId}
+        />
+      )}
     </div>
-  );
+  )
 }
