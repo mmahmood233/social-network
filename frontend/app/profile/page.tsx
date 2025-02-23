@@ -7,6 +7,7 @@ import Link from 'next/link';
 import styles from './profile.module.css';
 import followRequestStyles from './followRequests.module.css';
 import { BellIcon } from '@heroicons/react/24/solid';
+import toast from 'react-hot-toast';
 
 interface User {
   id: number;
@@ -173,29 +174,34 @@ export default function ProfilePage() {
   }, []);
 
   // Handle accept/reject follow request
-  const handleFollowRequest = async (followerId: number, action: 'accept' | 'reject') => {
+  const handleFollowRequest = async (requestId: number, action: 'accept' | 'reject') => {
     try {
-      console.log(`Handling follow request from ${followerId} with action: ${action}`);
       const response = await fetch(`http://localhost:8080/api/follow-request/${action}`, {
         method: 'POST',
-        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
         },
+        credentials: 'include',
         body: JSON.stringify({
-          follower_id: followerId,
+          requestId
         }),
       });
 
       if (!response.ok) {
-        console.error(`Failed to ${action} follow request:`, response.status);
-        return;
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to process follow request');
       }
 
-      // Refresh follow requests
-      fetchFollowRequests();
+      const data = await response.json();
+      if (data.success) {
+        // Refresh the follow requests list
+        fetchFollowRequests();
+        // Show success message
+        toast.success(`Follow request ${action}ed successfully`);
+      }
     } catch (error) {
-      console.error(`Error ${action}ing follow request:`, error);
+      console.error('Error handling follow request:', error);
+      toast.error(error instanceof Error ? error.message : 'Failed to process follow request');
     }
   };
 
@@ -812,14 +818,16 @@ export default function ProfilePage() {
                       />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-gray-900 truncate">{request.nickname}</p>
-                      <p className="text-sm text-gray-500 truncate">
-                        {request.first_name} {request.last_name}
-                      </p>
+                      <Link href={`/${request.nickname}`} className="hover:underline">
+                        <p className="font-semibold text-gray-900 truncate">{request.nickname}</p>
+                        <p className="text-sm text-gray-500 truncate">
+                          {request.first_name} {request.last_name}
+                        </p>
+                      </Link>
                     </div>
                     <div className="flex space-x-2">
                       <button 
-                        onClick={() => handleFollowRequest(request.follower_id, 'reject')}
+                        onClick={() => handleFollowRequest(request.id, 'reject')}
                         className="p-2 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors"
                         title="Reject"
                       >
@@ -828,7 +836,7 @@ export default function ProfilePage() {
                         </svg>
                       </button>
                       <button 
-                        onClick={() => handleFollowRequest(request.follower_id, 'accept')}
+                        onClick={() => handleFollowRequest(request.id, 'accept')}
                         className="p-2 bg-green-500 text-white rounded-full hover:bg-green-600 transition-colors"
                         title="Accept"
                       >
@@ -858,27 +866,33 @@ export default function ProfilePage() {
             followRequests.map((request) => (
               <div key={request.id} className={followRequestStyles.requestItem}>
                 <div className={followRequestStyles.userInfo}>
-                  <Image
-                    src={getAvatarUrl(request.avatar)}
-                    alt={`${request.nickname}'s avatar`}
-                    width={40}
-                    height={40}
-                    className={followRequestStyles.avatar}
-                  />
-                  <span className={followRequestStyles.username}>{request.nickname}</span>
-                  <span className={followRequestStyles.fullName}>
-                    {request.first_name} {request.last_name}
-                  </span>
+                  <Link href={`/${request.nickname}`} className={followRequestStyles.userLink}>
+                    <div className={followRequestStyles.userImageContainer}>
+                      <Image
+                        src={getAvatarUrl(request.avatar)}
+                        alt={`${request.nickname}'s avatar`}
+                        width={40}
+                        height={40}
+                        className={followRequestStyles.avatar}
+                      />
+                    </div>
+                    <div className={followRequestStyles.userTextInfo}>
+                      <span className={followRequestStyles.username}>{request.nickname}</span>
+                      <span className={followRequestStyles.fullName}>
+                        {request.first_name} {request.last_name}
+                      </span>
+                    </div>
+                  </Link>
                 </div>
                 <div className={followRequestStyles.actions}>
                   <button
-                    onClick={() => handleFollowRequest(request.follower_id, 'reject')}
+                    onClick={() => handleFollowRequest(request.id, 'reject')}
                     className={followRequestStyles.rejectButton}
                   >
                     Reject
                   </button>
                   <button
-                    onClick={() => handleFollowRequest(request.follower_id, 'accept')}
+                    onClick={() => handleFollowRequest(request.id, 'accept')}
                     className={followRequestStyles.acceptButton}
                   >
                     Accept
