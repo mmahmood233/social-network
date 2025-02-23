@@ -221,21 +221,44 @@ func GetFollowing(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
-	// Check if followers table exists, create if not
-	_, err = db.Exec(`
-		CREATE TABLE IF NOT EXISTS followers (
-			id INTEGER PRIMARY KEY AUTOINCREMENT,
-			follower_id INTEGER NOT NULL,
-			followed_id INTEGER NOT NULL,
-			status TEXT NOT NULL,
-			created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-			FOREIGN KEY (follower_id) REFERENCES users(user_id),
-			FOREIGN KEY (followed_id) REFERENCES users(user_id),
-			UNIQUE(follower_id, followed_id)
-		)
-	`)
+	// Get the requesting user's ID from session
+	requestingUserID, err := GetUserID(r, db)
 	if err != nil {
-		sendJSONError(w, "Error creating followers table", http.StatusInternalServerError)
+		sendJSONError(w, "Not authenticated", http.StatusUnauthorized)
+		return
+	}
+
+	// Check if the requesting user is viewing their own profile
+	isOwnProfile := requestingUserID == userID
+
+	// Get the target user's profile visibility and follow status
+	var profileVisibility string
+	var followStatus sql.NullString
+
+	err = db.QueryRow(`
+		SELECT u.profile_visibility, f.status
+		FROM users u
+		LEFT JOIN followers f ON f.follower_id = ? AND f.followed_id = ?
+		WHERE u.user_id = ?
+	`, requestingUserID, userID, userID).Scan(&profileVisibility, &followStatus)
+
+	if err != nil {
+		if err == sql.ErrNoRows {
+			sendJSONError(w, "User not found", http.StatusNotFound)
+			return
+		}
+		sendJSONError(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	// Check if the user can view the following list
+	canView := isOwnProfile || 
+		profileVisibility == "public" || 
+		(profileVisibility == "almost-private" && followStatus.Valid && followStatus.String == "accepted") ||
+		(profileVisibility == "private" && followStatus.Valid && followStatus.String == "accepted")
+
+	if !canView {
+		sendJSONError(w, "Not authorized to view following list", http.StatusForbidden)
 		return
 	}
 
@@ -246,7 +269,6 @@ func GetFollowing(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		WHERE f.follower_id = ? AND f.status = 'accepted'
 		ORDER BY f.created_at DESC
 	`
-	// fmt.Printf("Executing following query: %s with userID: %d\n", query, userID)
 
 	rows, err := db.Query(query, userID)
 	if err != nil {
@@ -324,6 +346,47 @@ func GetUserFollowers(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			sendJSONError(w, "Not authenticated", http.StatusUnauthorized)
 			return
 		}
+	}
+
+	// Get the requesting user's ID from session
+	requestingUserID, err := GetUserID(r, db)
+	if err != nil {
+		sendJSONError(w, "Not authenticated", http.StatusUnauthorized)
+		return
+	}
+
+	// Check if the requesting user is viewing their own profile
+	isOwnProfile := requestingUserID == userID
+
+	// Get the target user's profile visibility and follow status
+	var profileVisibility string
+	var followStatus sql.NullString
+
+	err = db.QueryRow(`
+		SELECT u.profile_visibility, f.status
+		FROM users u
+		LEFT JOIN followers f ON f.follower_id = ? AND f.followed_id = ?
+		WHERE u.user_id = ?
+	`, requestingUserID, userID, userID).Scan(&profileVisibility, &followStatus)
+
+	if err != nil {
+		if err == sql.ErrNoRows {
+			sendJSONError(w, "User not found", http.StatusNotFound)
+			return
+		}
+		sendJSONError(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	// Check if the user can view the followers list
+	canView := isOwnProfile || 
+		profileVisibility == "public" || 
+		(profileVisibility == "almost-private" && followStatus.Valid && followStatus.String == "accepted") ||
+		(profileVisibility == "private" && followStatus.Valid && followStatus.String == "accepted")
+
+	if !canView {
+		sendJSONError(w, "Not authorized to view followers list", http.StatusForbidden)
+		return
 	}
 
 	query := `

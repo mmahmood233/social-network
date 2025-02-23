@@ -67,13 +67,17 @@ func main() {
 
 	http.HandleFunc("/api/posts/user/", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		userId := strings.TrimPrefix(r.URL.Path, "/api/posts/user/")
-		r.URL.Query().Set("userId", userId)
+		q := r.URL.Query()
+		q.Set("userId", userId)
+		r.URL.RawQuery = q.Encode()
 		forum.GetUserPosts(w, r, database)
 	})))
 
 	http.HandleFunc("/api/posts/liked/", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		userId := strings.TrimPrefix(r.URL.Path, "/api/posts/liked/")
-		r.URL.Query().Set("userId", userId)
+		q := r.URL.Query()
+		q.Set("userId", userId)
+		r.URL.RawQuery = q.Encode()
 		forum.GetLikedPosts(w, r, database)
 	})))
 
