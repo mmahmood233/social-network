@@ -3,6 +3,17 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button, Input, Card, CardBody, Modal, ModalContent, ModalHeader, ModalBody, ModalFooter } from "@nextui-org/react"
+import { 
+  PlusIcon, 
+  UserPlusIcon, 
+  ChatBubbleLeftIcon,
+  PhoneIcon,
+  VideoCameraIcon,
+  EllipsisHorizontalIcon,
+  PaperClipIcon,
+  PaperAirplaneIcon,
+  CalendarIcon
+} from "@heroicons/react/24/outline";
 import axios from 'axios'
 import GroupInfoModal from './components/GroupInfoModal'
 // import GroupInvitations from './components/GroupInvitations'
@@ -24,6 +35,12 @@ interface Group {
   avatar?: string
 }
 
+interface Member {
+  id: number
+  nickname: string
+  avatar?: string
+  role: string
+}
 
 export default function GroupPage() {
   const router = useRouter()
@@ -35,11 +52,13 @@ export default function GroupPage() {
   const [selectedGroup, setSelectedGroup] = useState<Group | null>(null);
   const [showGroupInfo, setShowGroupInfo] = useState(false)
   const [currentUserId, setCurrentUserId] = useState<number | null>(null)
+  const [members, setMembers] = useState<Member[]>([])
 
 // Add the click handler
 const handleGroupClick = (group: Group) => {
   if (group.isMember) {
     setSelectedGroup(group);
+    setShowGroupInfo(true);
   }
 };
 
@@ -188,72 +207,175 @@ const handleGroupClick = (group: Group) => {
   }
 
   return (
-    <div className="container mx-auto p-6">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold">Groups</h1>
-        <Button 
-          color="primary"
-          onClick={onOpen}
-        >
-          Create Group
-        </Button>
+    <div className="min-h-screen bg-[#f5f5f5]">
+      {/* Header */}
+      <div className="bg-white border-b">
+        <div className="container mx-auto px-4 py-3">
+          <nav className="flex items-center space-x-2 text-sm text-gray-600">
+            <button onClick={() => router.push('/')} className="hover:text-gray-900">Home</button>
+            <span>/</span>
+            <button onClick={() => setSelectedGroup(null)} className="hover:text-gray-900">Groups</button>
+            {selectedGroup && (
+              <>
+                <span>/</span>
+                <span className="text-gray-900">{selectedGroup.title}</span>
+              </>
+            )}
+          </nav>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {groups.map((group) => (
-          <Card 
-            key={group.id} 
-            isPressable 
-            onPress={() => handleGroupClick(group)}
-            className="hover:shadow-lg transition-shadow"
-          >
-            <CardBody className="p-4">
-              <div className="flex items-center space-x-4">
-                <div className="w-16 h-16 rounded-full bg-gray-200 overflow-hidden">
-                  {group.avatar && (
-                    <img 
-                      src={group.avatar} 
-                      alt={group.title}
-                      className="w-full h-full object-cover"
-                    />
-                  )}
+      {selectedGroup ? (
+        // Group Detail View
+        <div className="container mx-auto p-4">
+          <div className="bg-white rounded-lg shadow-sm p-6">
+            <h1 className="text-2xl font-semibold mb-2">{selectedGroup.title}</h1>
+            <p className="text-gray-600 mb-4">{selectedGroup.description}</p>
+            
+            <div className="flex items-center text-sm text-gray-500 space-x-4 mb-6">
+              <div className="flex items-center">
+                <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                </svg>
+                <span>{selectedGroup.members} members</span>
+              </div>
+              <div className="flex items-center">
+                <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+                <span>Created on {new Date(selectedGroup.createdAt).toLocaleDateString()}</span>
+              </div>
+            </div>
+
+            <div className="flex space-x-3 mb-8">
+              <Button 
+                color="primary"
+                startContent={<PlusIcon className="w-4 h-4" />}
+              >
+                Create Post
+              </Button>
+              <Button 
+                color="primary"
+                variant="bordered"
+                startContent={<UserPlusIcon className="w-4 h-4" />}
+              >
+                Invite Members
+              </Button>
+              <Button 
+                color="primary"
+                variant="bordered"
+                startContent={<CalendarIcon className="w-4 h-4" />}
+              >
+                Create Event
+              </Button>
+              <Button
+                color="primary"
+                variant="bordered"
+                startContent={<ChatBubbleLeftIcon className="w-4 h-4" />}
+                onClick={() => router.push(`/chat/group/${selectedGroup?.id}`)}
+              >
+                Open Group Chat
+              </Button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {/* Members Section */}
+              <div>
+                <div className="bg-white rounded-lg border p-4">
+                  <h2 className="font-semibold mb-4">Members</h2>
+                  <div className="space-y-3">
+                    {members.length > 0 ? (
+                      members.map((member) => (
+                        <div key={member.id} className="flex items-center space-x-3">
+                          <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center">
+                            {member.avatar ? (
+                              <img src={member.avatar} alt={member.nickname} className="w-full h-full rounded-full" />
+                            ) : (
+                              <span className="text-sm">{member.nickname[0].toUpperCase()}</span>
+                            )}
+                          </div>
+                          <span className="flex-1">{member.nickname}</span>
+                          <span className="text-xs text-gray-500">{member.role}</span>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="text-center text-gray-500 py-4">
+                        No members found
+                      </div>
+                    )}
+                  </div>
                 </div>
-                <div className="flex-1">
-                  <h3 className="text-lg font-semibold">{group.title}</h3>
-                  <p className="text-sm text-gray-500 line-clamp-2">{group.description}</p>
-                  <div className="flex justify-between items-center mt-2">
-                    <p className="text-xs text-gray-400">{group.members} members</p>
-                    {!group.isMember && (
-                      <Button 
-                        color="primary" 
+              </div>
+
+              {/* Events Section */}
+              <div className="md:col-span-2">
+                <div className="bg-white rounded-lg border p-4">
+                  <h2 className="font-semibold mb-4">Upcoming Events</h2>
+                  <div className="space-y-4">
+                    <div className="text-center text-gray-500 py-4">
+                      No upcoming events
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        // Groups List View
+        <div className="container mx-auto p-4">
+          <div className="flex justify-between items-center mb-6">
+            <h1 className="text-2xl font-semibold">Groups</h1>
+            <Button 
+              color="primary"
+              onClick={onOpen}
+              startContent={
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                </svg>
+              }
+            >
+              Create Group
+            </Button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {groups.map((group) => (
+              <div 
+                key={group.id}
+                className="bg-white rounded-lg border shadow-sm hover:shadow-md transition-shadow cursor-pointer"
+                onClick={() => handleGroupClick(group)}
+              >
+                <div className="p-4">
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="font-semibold">{group.title}</h3>
+                    {group.isMember ? (
+                      <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">Joined</span>
+                    ) : (
+                      <Button
                         size="sm"
+                        color="primary"
+                        variant="flat"
                         onClick={(e) => {
                           e.stopPropagation();
                           handleJoinRequest(group.id);
                         }}
                       >
-                        Join
+                        Request to Join
                       </Button>
                     )}
                   </div>
+                  <p className="text-sm text-gray-600 mb-3">{group.description}</p>
+                  <div className="flex items-center text-sm text-gray-500">
+                    <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                    </svg>
+                    <span>{group.members} members</span>
+                  </div>
                 </div>
               </div>
-            </CardBody>
-          </Card>
-        ))}
-      </div>
-
-      {groups.length === 0 && (
-        <div className="text-center py-12">
-          <p className="text-gray-500">No groups found</p>
-          <Button 
-            color="primary" 
-            variant="flat"
-            className="mt-4"
-            onClick={onOpen}
-          >
-            Create Your First Group
-          </Button>
+            ))}
+          </div>
         </div>
       )}
 
@@ -261,7 +383,6 @@ const handleGroupClick = (group: Group) => {
       <Modal 
         isOpen={isOpen} 
         onClose={onClose}
-        scrollBehavior="inside"
       >
         <ModalContent>
           <form onSubmit={handleCreateGroup}>
@@ -304,16 +425,6 @@ const handleGroupClick = (group: Group) => {
           </form>
         </ModalContent>
       </Modal>
-
-      {/* Group Info Modal */}
-      {selectedGroup && currentUserId && (
-        <GroupInfoModal
-          isOpen={showGroupInfo}
-          onClose={() => setShowGroupInfo(false)}
-          group={selectedGroup}
-          currentUserId={currentUserId}
-        />
-      )}
     </div>
-  )
+  );
 }
