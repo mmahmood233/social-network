@@ -5,6 +5,8 @@ import { Card, CardBody, Button, Spinner } from "@nextui-org/react"
 import axios from 'axios'
 import { toast } from 'react-hot-toast'
 
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'
+
 interface GroupInvitation {
   id: number
   groupId: number
@@ -22,6 +24,7 @@ export default function GroupInvitations({ onInvitationAccepted }: Props) {
   const [invitations, setInvitations] = useState<GroupInvitation[]>([])
   const [loading, setLoading] = useState(true)
   const [responding, setResponding] = useState<Record<number, boolean>>({})
+  const [error, setError] = useState('')
 
   useEffect(() => {
     fetchInvitations()
@@ -30,16 +33,19 @@ export default function GroupInvitations({ onInvitationAccepted }: Props) {
   const fetchInvitations = async () => {
     try {
       setLoading(true)
-      const response = await axios.get('http://localhost:8080/api/groups/invitations', {
+      setError('')
+      const response = await axios.get(`${BASE_URL}/api/groups/invitations`, {
         withCredentials: true
       })
       
       if (response.data.success) {
         setInvitations(response.data.invitations || [])
+      } else {
+        setError(response.data.error || 'Failed to fetch invitations')
       }
     } catch (err) {
       console.error('Error fetching invitations:', err)
-      toast.error('Failed to fetch invitations')
+      setError('Failed to fetch invitations')
     } finally {
       setLoading(false)
     }
@@ -50,7 +56,7 @@ export default function GroupInvitations({ onInvitationAccepted }: Props) {
       setResponding(prev => ({ ...prev, [invitationId]: true }))
       
       const res = await axios.post(
-        'http://localhost:8080/api/groups/invitations/respond',
+        `${BASE_URL}/api/groups/invitations/respond`,
         {
           invitationId,
           response
@@ -64,6 +70,8 @@ export default function GroupInvitations({ onInvitationAccepted }: Props) {
         if (response === 'accept' && onInvitationAccepted) {
           onInvitationAccepted()
         }
+      } else {
+        toast.error(res.data.error || `Failed to ${response} invitation`)
       }
     } catch (err) {
       console.error('Error responding to invitation:', err)
@@ -77,6 +85,23 @@ export default function GroupInvitations({ onInvitationAccepted }: Props) {
     return (
       <div className="flex justify-center p-4">
         <Spinner />
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="text-center p-4 text-danger">
+        <p>{error}</p>
+        <Button 
+          color="primary"
+          variant="light"
+          size="sm"
+          className="mt-2"
+          onClick={fetchInvitations}
+        >
+          Retry
+        </Button>
       </div>
     )
   }

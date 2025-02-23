@@ -185,7 +185,7 @@ func InviteToGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
 	// Check if inviter is admin of the group
 	var isAdmin bool
-	err := db.QueryRow("SELECT EXISTS(SELECT 1 FROM group_members WHERE group_id = ? AND user_id = ? AND role = 'admin')", 
+	err := db.QueryRow("SELECT EXISTS(SELECT 1 FROM group_memberships WHERE group_id = ? AND user_id = ? AND status = 'accepted')", 
 		inviteData.GroupID, inviterID).Scan(&isAdmin)
 	if err != nil {
 		json.NewEncoder(w).Encode(map[string]interface{}{
@@ -222,7 +222,7 @@ func InviteToGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
 	// Check if user is already a member
 	var isMember bool
-	err = db.QueryRow("SELECT EXISTS(SELECT 1 FROM group_members WHERE group_id = ? AND user_id = ?)", 
+	err = db.QueryRow("SELECT EXISTS(SELECT 1 FROM group_memberships WHERE group_id = ? AND user_id = ?)", 
 		inviteData.GroupID, inviteeID).Scan(&isMember)
 	if err != nil {
 		json.NewEncoder(w).Encode(map[string]interface{}{
@@ -289,9 +289,12 @@ func GetUserInvitations(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	// Get user ID from session
 	userID := GetUserIDFromSession(r, db)
 	if userID == 0 {
+		log.Printf("GetUserInvitations: No valid session found")
 		http.Error(w, "Unauthorized", http.StatusUnauthorized)
 		return
 	}
+
+	log.Printf("GetUserInvitations: Fetching invitations for user %d", userID)
 
 	rows, err := db.Query(`
 		SELECT 
@@ -302,11 +305,12 @@ func GetUserInvitations(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			u.nickname as inviter_nickname,
 			gi.created_at
 		FROM group_invitations gi
-		JOIN groups g ON gi.group_id = g.id
+		JOIN groups g ON gi.group_id = g.group_id
 		JOIN users u ON gi.inviter_id = u.user_id
 		WHERE gi.invitee_id = ? AND gi.status = 'pending'`,
 		userID)
 	if err != nil {
+		log.Printf("GetUserInvitations: Error querying invitations: %v", err)
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -324,6 +328,7 @@ func GetUserInvitations(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		}
 		if err := rows.Scan(&inv.ID, &inv.GroupID, &inv.GroupTitle, &inv.InviterID, 
 			&inv.InviterNickname, &inv.CreatedAt); err != nil {
+			log.Printf("GetUserInvitations: Error scanning row: %v", err)
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
@@ -336,6 +341,8 @@ func GetUserInvitations(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			"createdAt":       inv.CreatedAt,
 		})
 	}
+
+	log.Printf("GetUserInvitations: Found %d invitations for user %d", len(invitations), userID)
 
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success":     true,
@@ -394,8 +401,8 @@ func RespondToInvitation(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		status = "accepted"
 		// Add user to group
 		_, err = tx.Exec(`
-			INSERT INTO group_members (group_id, user_id, role)
-			VALUES (?, ?, 'member')`,
+			INSERT INTO group_memberships (group_id, user_id, status)
+			VALUES (?, ?, 'accepted')`,
 			groupID, userID)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
