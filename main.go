@@ -78,7 +78,7 @@ func main() {
 		q := r.URL.Query()
 		q.Set("userId", userId)
 		r.URL.RawQuery = q.Encode()
-		forum.GetLikedPosts(w, r, database)
+		forum.HandleLikePost(w, r, database)
 	})))
 
 	http.HandleFunc("/api/posts/create", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
