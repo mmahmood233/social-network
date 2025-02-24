@@ -132,7 +132,7 @@ func GetGroupPosts(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     }
 
     rows, err := db.Query(`
-        SELECT gp.post_id, gp.user_id, gp.content, gp.created_at, u.nickname
+        SELECT gp.post_id, gp.user_id, gp.content, gp.created_at, u.nickname as username
         FROM group_posts gp
         JOIN users u ON gp.user_id = u.user_id
         WHERE gp.group_id = ?

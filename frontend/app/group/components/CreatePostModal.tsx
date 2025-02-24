@@ -1,0 +1,93 @@
+'use client'
+
+import { useState } from 'react'
+import { Modal, ModalContent, ModalHeader, ModalBody, ModalFooter, Button, Textarea } from "@nextui-org/react"
+import axios from 'axios'
+
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'
+
+interface CreatePostModalProps {
+    isOpen: boolean
+    onClose: () => void
+    groupId: number
+    onPostCreated: () => void
+}
+
+export default function CreatePostModal({ isOpen, onClose, groupId, onPostCreated }: CreatePostModalProps) {
+    const [content, setContent] = useState('')
+    const [isLoading, setIsLoading] = useState(false)
+
+    const handleSubmit = async () => {
+        if (!content.trim()) return
+
+        setIsLoading(true)
+        try {
+            const response = await axios.post(`${BASE_URL}/api/groups/posts/create`, {
+                groupId: groupId,
+                content: content.trim()
+            }, {
+                withCredentials: true,
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            })
+
+            if (response.data.success) {
+                setContent('')
+                onPostCreated()
+                onClose()
+            } else {
+                console.error('Error creating post:', response.data.error)
+            }
+        } catch (error) {
+            console.error('Error creating post:', error)
+        } finally {
+            setIsLoading(false)
+        }
+    };
+
+    const handleClose = () => {
+        setContent('')
+        onClose()
+    }
+
+    return (
+        <Modal 
+            isOpen={isOpen} 
+            onClose={handleClose}
+            size="lg"
+        >
+            <ModalContent>
+                <ModalHeader>
+                    <h2 className="text-xl">Create Post</h2>
+                </ModalHeader>
+                <ModalBody>
+                    <Textarea
+                        placeholder="What's on your mind?"
+                        value={content}
+                        onChange={(e) => setContent(e.target.value)}
+                        minRows={3}
+                        size="lg"
+                    />
+                </ModalBody>
+                <ModalFooter>
+                    <Button
+                        color="danger"
+                        variant="light"
+                        onPress={handleClose}
+                    >
+                        Cancel
+                    </Button>
+                    <Button
+                        color="primary"
+                        onPress={handleSubmit}
+                        isLoading={isLoading}
+                        isDisabled={!content.trim()}
+                    >
+                        Post
+                    </Button>
+                </ModalFooter>
+            </ModalContent>
+        </Modal>
+    )
+}
