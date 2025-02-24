@@ -16,6 +16,8 @@ import GroupInvitations from './components/GroupInvitations'
 import CreateEventModal from './components/CreateEventModal'
 import GroupEvents from './components/GroupEvents'
 import GroupJoinRequests from './components/GroupJoinRequests'
+import CreatePostModal from './components/CreatePostModal'
+import GroupPosts from './components/GroupPosts'
 
 // Configure axios defaults
 axios.defaults.withCredentials = true
@@ -54,6 +56,8 @@ export default function GroupPage() {
   const [currentUserId, setCurrentUserId] = useState<number | null>(null)
   const [members, setMembers] = useState<Member[]>([])
   const [showAddMember, setShowAddMember] = useState(false)
+  const [isPostModalOpen, setIsPostModalOpen] = useState(false)
+  const [posts, setPosts] = useState([])
 
   useEffect(() => {
     fetchGroups()
@@ -71,8 +75,15 @@ export default function GroupPage() {
   useEffect(() => {
     if (selectedGroup) {
       fetchMembers()
+      fetchPosts()
     }
   }, [selectedGroup])
+
+  useEffect(() => {
+    if (selectedGroup) {
+      fetchPosts();
+    }
+  }, [selectedGroup]);
 
   const fetchGroups = async () => {
     try {
@@ -102,6 +113,27 @@ export default function GroupPage() {
       console.error('Error fetching members:', err)
     }
   }
+
+  const fetchPosts = async () => {
+    if (!selectedGroup) return
+    
+    try {
+      const response = await axios.get(`${BASE_URL}/api/groups/posts`, {
+        params: { groupId: selectedGroup.id },
+        withCredentials: true,
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      })
+      
+      if (response.data.success) {
+        setPosts(response.data.posts || [])
+      }
+    } catch (err) {
+      console.error('Error fetching posts:', err)
+      setPosts([])
+    }
+  };
 
   const handleCreateGroup = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -152,6 +184,11 @@ export default function GroupPage() {
     setNewGroup({ title: '', description: '' })
   }
 
+  const handlePostModalClose = () => {
+    setIsPostModalOpen(false);
+    fetchPosts(); // Refetch posts when modal closes
+  };
+
   return (
     <div className="container mx-auto px-4 py-8">
       {selectedGroup ? (
@@ -188,6 +225,7 @@ export default function GroupPage() {
             <Button
               color="primary"
               startContent={<PlusIcon className="w-4 h-4" />}
+              onPress={() => setIsPostModalOpen(true)}
             >
               Create Post
             </Button>
@@ -268,10 +306,24 @@ export default function GroupPage() {
           </Card>
 
           {/* Events Section */}
-          <Card>
+          <Card className="mt-4">
             <CardBody>
-              <h2 className="text-lg font-semibold mb-4">Events</h2>
               <GroupEvents groupId={selectedGroup.id} refreshTrigger={refreshEvents} />
+            </CardBody>
+          </Card>
+
+          {/* Posts Section */}
+          <Card className="mt-4">
+            <CardBody>
+              {selectedGroup && (
+                <div className="space-y-4">
+                  <GroupPosts 
+                    posts={posts} 
+                    groupId={selectedGroup.id}
+                    fetchPosts={fetchPosts}
+                  />
+                </div>
+              )}
             </CardBody>
           </Card>
         </div>
@@ -295,7 +347,7 @@ export default function GroupPage() {
             {isLoading ? (
               <div className="col-span-full text-center py-8">Loading groups...</div>
             ) : groups === null ? (
-              <div className="col-span-full text-center py-8">Error loading groups</div>
+              <div className="col-span-full text-center py-8">No groups yet</div>
             ) : groups.length === 0 ? (
               <div className="col-span-full text-center py-8">No groups found. Create one to get started!</div>
             ) : (
@@ -376,6 +428,16 @@ export default function GroupPage() {
           onClose={() => setIsEventModalOpen(false)}
           groupId={selectedGroup.id}
           onEventCreated={() => setRefreshEvents(prev => prev + 1)}
+        />
+      )}
+
+      {/* Create Post Modal */}
+      {selectedGroup && (
+        <CreatePostModal
+          isOpen={isPostModalOpen}
+          onClose={handlePostModalClose}
+          groupId={selectedGroup.id}
+          onPostCreated={fetchPosts}
         />
       )}
 
