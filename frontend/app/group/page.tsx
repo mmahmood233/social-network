@@ -2,10 +2,20 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { Button, Input, Card, CardBody, Modal, ModalContent, ModalHeader, ModalBody, ModalFooter } from "@nextui-org/react"
+import { Button, Input, Card, CardBody, Modal, ModalContent, ModalHeader, ModalBody, ModalFooter, Divider } from "@nextui-org/react"
+import { 
+  PlusIcon, 
+  UserPlusIcon, 
+  ChatBubbleLeftIcon,
+  CalendarIcon,
+  UserGroupIcon
+} from "@heroicons/react/24/outline"
 import axios from 'axios'
-import GroupInfoModal from './components/GroupInfoModal'
-// import GroupInvitations from './components/GroupInvitations'
+import AddMemberModal from './components/AddMemberModal'
+import GroupInvitations from './components/GroupInvitations'
+import CreateEventModal from './components/CreateEventModal'
+import GroupEvents from './components/GroupEvents'
+import GroupJoinRequests from './components/GroupJoinRequests'
 
 // Configure axios defaults
 axios.defaults.withCredentials = true
@@ -24,31 +34,26 @@ interface Group {
   avatar?: string
 }
 
+interface Member {
+  id: number
+  nickname: string
+  avatar?: string
+  role: string
+}
 
 export default function GroupPage() {
   const router = useRouter()
-  const [groups, setGroups] = useState<Group[]>([])
+  const [groups, setGroups] = useState<Group[] | null>(null)
   const [isOpen, setIsOpen] = useState(false)
-  const [isLoading, setIsLoading] = useState(false)
+  const [isEventModalOpen, setIsEventModalOpen] = useState(false)
+  const [selectedGroup, setSelectedGroup] = useState<Group | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState('')
   const [newGroup, setNewGroup] = useState({ title: '', description: '' })
-  const [selectedGroup, setSelectedGroup] = useState<Group | null>(null);
-  const [showGroupInfo, setShowGroupInfo] = useState(false)
+  const [refreshEvents, setRefreshEvents] = useState(0)
   const [currentUserId, setCurrentUserId] = useState<number | null>(null)
-
-// Add the click handler
-const handleGroupClick = (group: Group) => {
-  if (group.isMember) {
-    setSelectedGroup(group);
-  }
-};
-
-  const onOpen = () => setIsOpen(true)
-  const onClose = () => {
-    setIsOpen(false)
-    setError('')
-    setNewGroup({ title: '', description: '' })
-  }
+  const [members, setMembers] = useState<Member[]>([])
+  const [showAddMember, setShowAddMember] = useState(false)
 
   useEffect(() => {
     fetchGroups()
@@ -63,255 +68,328 @@ const handleGroupClick = (group: Group) => {
     .catch(err => console.error('Error fetching user:', err))
   }, [])
 
+  useEffect(() => {
+    if (selectedGroup) {
+      fetchMembers()
+    }
+  }, [selectedGroup])
+
   const fetchGroups = async () => {
     try {
-      console.log('Starting fetchGroups...');
-      console.log('Using BASE_URL:', BASE_URL);
-      
-      const response = await axios.get(`${BASE_URL}/api/groups`, {
-        withCredentials: true,
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        }
-      });
-      
-      console.log('Full response:', {
-        status: response.status,
-        statusText: response.statusText,
-        headers: response.headers,
-        data: response.data
-      });
-      
+      const response = await axios.get(`${BASE_URL}/api/groups`)
       if (response.data.success) {
-        console.log('Setting groups:', response.data.groups);
-        setGroups(response.data.groups || []);
-      } else {
-        console.error('Failed to fetch groups:', {
-          error: response.data.error,
-          details: response.data.details
-        });
-        setGroups([]);
+        setGroups(response.data.groups)
       }
     } catch (err) {
-      if (axios.isAxiosError(err)) {
-        console.error('Axios error:', {
-          message: err.message,
-          response: {
-            data: err.response?.data,
-            status: err.response?.status,
-            statusText: err.response?.statusText,
-            headers: err.response?.headers
-          },
-          request: {
-            url: err.config?.url,
-            method: err.config?.method,
-            withCredentials: err.config?.withCredentials,
-            headers: err.config?.headers
-          }
-        });
-      } else {
-        console.error('Error in fetchGroups:', err);
-      }
-      setGroups([]);
-    }
-  };
-
-  const handleCreateGroup = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setIsLoading(true)
-    setError('')
-
-    if (!newGroup.title || !newGroup.description) {
-      setError('Please fill in all fields')
-      setIsLoading(false)
-      return
-    }
-
-    try {
-      console.log('Creating group:', newGroup)
-      const response = await axios.post(`${BASE_URL}/api/groups/create`, newGroup, {
-        withCredentials: true,
-        headers: {
-          'Content-Type': 'application/json'
-        }
-      })
-
-      console.log('Create group response:', {
-        status: response.status,
-        statusText: response.statusText,
-        data: response.data
-      })
-
-      if (response.data && response.data.success) {
-        onClose()
-        await fetchGroups() // Refresh the groups list
-        setNewGroup({ title: '', description: '' })
-      } else {
-        setError(response.data.error || response.data.details || 'Failed to create group')
-      }
-    } catch (err) {
-      console.error('Error creating group:', {
-        error: err,
-        response: axios.isAxiosError(err) ? {
-          status: err.response?.status,
-          data: err.response?.data,
-          headers: err.response?.headers
-        } : null
-      })
-      if (axios.isAxiosError(err)) {
-        setError(err.response?.data?.error || err.response?.data?.details || 'Network error. Please try again.')
-      } else {
-        setError('An unexpected error occurred')
-      }
+      console.error('Error fetching groups:', err)
     } finally {
       setIsLoading(false)
     }
   }
 
-  const handleJoinRequest = async (groupId: number) => {
+  const fetchMembers = async () => {
+    if (!selectedGroup) return
+    
     try {
-      const response = await axios.post(`${BASE_URL}/api/groups/join/request`, {
-        groupId: groupId
-      }, {
-        withCredentials: true,
-        headers: {
-          'Content-Type': 'application/json'
-        }
+      const response = await axios.get(`${BASE_URL}/api/groups/${selectedGroup.id}/members`, {
+        withCredentials: true
       })
-      if (response.data && response.data.success) {
-        await fetchGroups()
+      
+      if (response.data.success) {
+        setMembers(response.data.members)
       }
     } catch (err) {
-      console.error('Error requesting to join group:', err)
+      console.error('Error fetching members:', err)
     }
   }
 
-  return (
-    <div className="container mx-auto p-6">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold">Groups</h1>
-        <Button 
-          color="primary"
-          onClick={onOpen}
-        >
-          Create Group
-        </Button>
-      </div>
+  const handleCreateGroup = async (e: React.FormEvent) => {
+    e.preventDefault()
+    
+    try {
+      const response = await axios.post(`${BASE_URL}/api/groups`, newGroup)
+      if (response.data.success) {
+        onClose()
+        fetchGroups()
+      } else {
+        setError(response.data.error || 'Failed to create group')
+      }
+    } catch (err) {
+      console.error('Error creating group:', err)
+      setError('Failed to create group')
+    }
+  }
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {groups.map((group) => (
-          <Card 
-            key={group.id} 
-            isPressable 
-            onPress={() => handleGroupClick(group)}
-            className="hover:shadow-lg transition-shadow"
-          >
-            <CardBody className="p-4">
-              <div className="flex items-center space-x-4">
-                <div className="w-16 h-16 rounded-full bg-gray-200 overflow-hidden">
-                  {group.avatar && (
-                    <img 
-                      src={group.avatar} 
-                      alt={group.title}
-                      className="w-full h-full object-cover"
-                    />
-                  )}
+  const handleJoinRequest = async (groupId: number) => {
+    try {
+      const response = await axios.post(`${BASE_URL}/api/groups/join`, {
+        groupId: groupId
+      }, {
+        withCredentials: true
+      })
+      
+      if (response.data.success) {
+        fetchGroups()
+      }
+    } catch (err: any) {
+      console.error('Error sending join request:', err)
+      if (err.response?.data?.message) {
+        // Handle specific error messages
+        console.log(err.response.data.message)
+      }
+    }
+  }
+
+  const handleOpenChat = (groupId: number) => {
+    if (!groupId) return
+    router.push(`/chat/group/${groupId}`)
+  }
+
+  const onOpen = () => setIsOpen(true)
+  const onClose = () => {
+    setIsOpen(false)
+    setError('')
+    setNewGroup({ title: '', description: '' })
+  }
+
+  return (
+    <div className="container mx-auto px-4 py-8">
+      {selectedGroup ? (
+        <div className="space-y-6">
+          {/* Group Header */}
+          <div>
+            <div className="flex items-center gap-4 mb-2">
+              <Button
+                isIconOnly
+                variant="light"
+                onClick={() => setSelectedGroup(null)}
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+                </svg>
+              </Button>
+              <div>
+                <h1 className="text-2xl font-bold">{selectedGroup.title}</h1>
+                <p className="text-gray-500">{selectedGroup.description}</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 text-sm text-gray-500">
+              <span className="flex items-center gap-1">
+                <UserGroupIcon className="w-4 h-4" />
+                {selectedGroup.members} members
+              </span>
+              <span>•</span>
+              <span>Created on {new Date(selectedGroup.createdAt).toLocaleDateString()}</span>
+            </div>
+          </div>
+
+          {/* Action Buttons */}
+          <div className="flex gap-2">
+            <Button
+              color="primary"
+              startContent={<PlusIcon className="w-4 h-4" />}
+            >
+              Create Post
+            </Button>
+            <Button
+              color="primary"
+              variant="bordered"
+              startContent={<UserPlusIcon className="w-4 h-4" />}
+              onPress={() => setIsEventModalOpen(true)}
+            >
+              Create Event
+            </Button>
+            {selectedGroup && !selectedGroup.isMember && (
+              <Button
+                color="primary"
+                variant="bordered"
+                onPress={() => handleJoinRequest(selectedGroup.id)}
+              >
+                Request to Join
+              </Button>
+            )}
+            {selectedGroup?.isMember && (
+              <Button
+                color="primary"
+                variant="bordered"
+                startContent={<ChatBubbleLeftIcon className="w-4 h-4" />}
+                onPress={() => handleOpenChat(selectedGroup.id)}
+              >
+                {selectedGroup?.isMember ? 'Open Chat' : 'Join group to chat'}
+              </Button>
+            )}
+          </div>
+
+          {/* Join Requests - Only visible to group creator */}
+          {selectedGroup && selectedGroup.creatorId === currentUserId && (
+            <GroupJoinRequests 
+              groupId={selectedGroup.id} 
+              onRequestHandled={() => {
+                fetchGroups()
+                fetchMembers()
+              }}
+            />
+          )}
+
+          {/* Members Section */}
+          <Card>
+            <CardBody>
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-lg font-semibold">Members</h2>
+                {selectedGroup.creatorId === currentUserId && (
+                  <Button
+                    color="primary"
+                    variant="light"
+                    startContent={<UserPlusIcon className="w-4 h-4" />}
+                    onPress={() => setShowAddMember(true)}
+                  >
+                    Invite Members
+                  </Button>
+                )}
+              </div>
+              {members.length === 0 ? (
+                <div className="text-gray-500">No members yet</div>
+              ) : (
+                <div className="space-y-3">
+                  {members.map(member => (
+                    <div key={member.id} className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-full bg-gray-200" />
+                        <div>
+                          <p className="font-medium">{member.nickname}</p>
+                          <p className="text-xs text-gray-500">{member.role}</p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-                <div className="flex-1">
-                  <h3 className="text-lg font-semibold">{group.title}</h3>
-                  <p className="text-sm text-gray-500 line-clamp-2">{group.description}</p>
-                  <div className="flex justify-between items-center mt-2">
-                    <p className="text-xs text-gray-400">{group.members} members</p>
+              )}
+            </CardBody>
+          </Card>
+
+          {/* Events Section */}
+          <Card>
+            <CardBody>
+              <h2 className="text-lg font-semibold mb-4">Events</h2>
+              <GroupEvents groupId={selectedGroup.id} refreshTrigger={refreshEvents} />
+            </CardBody>
+          </Card>
+        </div>
+      ) : (
+        <>
+          <div className="flex justify-between items-center mb-6">
+            <h1 className="text-2xl font-bold">Groups</h1>
+            <Button
+              onPress={onOpen}
+              color="primary"
+              endContent={<PlusIcon className="w-4 h-4" />}
+            >
+              Create Group
+            </Button>
+          </div>
+
+          <GroupInvitations />
+
+          {/* Group Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
+            {isLoading ? (
+              <div className="col-span-full text-center py-8">Loading groups...</div>
+            ) : groups === null ? (
+              <div className="col-span-full text-center py-8">Error loading groups</div>
+            ) : groups.length === 0 ? (
+              <div className="col-span-full text-center py-8">No groups found. Create one to get started!</div>
+            ) : (
+              groups.map((group) => (
+                <Card 
+                  key={group.id} 
+                  className="w-full cursor-pointer hover:shadow-lg transition-shadow"
+                  isPressable
+                  onPress={() => setSelectedGroup(group)}
+                >
+                  <CardBody>
+                    <div className="flex justify-between items-start mb-4">
+                      <div>
+                        <h3 className="text-lg font-semibold">{group.title}</h3>
+                        <p className="text-sm text-gray-500">{group.description}</p>
+                        <p className="text-xs text-gray-400 mt-1">{group.members} members</p>
+                      </div>
+                    </div>
                     {!group.isMember && (
-                      <Button 
-                        color="primary" 
+                      <Button
+                        color="primary"
+                        variant="flat"
                         size="sm"
-                        onClick={(e) => {
-                          e.stopPropagation();
+                        onPress={(e) => {
                           handleJoinRequest(group.id);
                         }}
                       >
-                        Join
+                        Request to Join
                       </Button>
                     )}
-                  </div>
-                </div>
-              </div>
-            </CardBody>
-          </Card>
-        ))}
-      </div>
-
-      {groups.length === 0 && (
-        <div className="text-center py-12">
-          <p className="text-gray-500">No groups found</p>
-          <Button 
-            color="primary" 
-            variant="flat"
-            className="mt-4"
-            onClick={onOpen}
-          >
-            Create Your First Group
-          </Button>
-        </div>
+                  </CardBody>
+                </Card>
+              ))
+            )}
+          </div>
+        </>
       )}
 
       {/* Create Group Modal */}
-      <Modal 
-        isOpen={isOpen} 
-        onClose={onClose}
-        scrollBehavior="inside"
-      >
+      <Modal isOpen={isOpen} onClose={onClose}>
         <ModalContent>
           <form onSubmit={handleCreateGroup}>
-            <ModalHeader>Create New Group</ModalHeader>
+            <ModalHeader>Create Group</ModalHeader>
             <ModalBody>
+              {error && (
+                <div className="text-red-500 mb-4">{error}</div>
+              )}
               <div className="space-y-4">
                 <Input
                   label="Title"
-                  placeholder="Enter group title"
                   value={newGroup.title}
                   onChange={(e) => setNewGroup({ ...newGroup, title: e.target.value })}
-                  required
+                  isRequired
                 />
                 <Input
                   label="Description"
-                  placeholder="Enter group description"
                   value={newGroup.description}
                   onChange={(e) => setNewGroup({ ...newGroup, description: e.target.value })}
-                  required
                 />
-                {error && <p className="text-red-500 text-sm">{error}</p>}
               </div>
             </ModalBody>
             <ModalFooter>
-              <Button 
-                color="danger" 
-                variant="light" 
-                onClick={onClose}
-              >
+              <Button color="danger" variant="light" onPress={onClose}>
                 Cancel
               </Button>
-              <Button 
-                color="primary" 
-                type="submit"
-                isLoading={isLoading}
-              >
-                Create Group
+              <Button color="primary" type="submit">
+                Create
               </Button>
             </ModalFooter>
           </form>
         </ModalContent>
       </Modal>
 
-      {/* Group Info Modal */}
-      {selectedGroup && currentUserId && (
-        <GroupInfoModal
-          isOpen={showGroupInfo}
-          onClose={() => setShowGroupInfo(false)}
-          group={selectedGroup}
-          currentUserId={currentUserId}
+      {/* Create Event Modal */}
+      {selectedGroup && (
+        <CreateEventModal
+          isOpen={isEventModalOpen}
+          onClose={() => setIsEventModalOpen(false)}
+          groupId={selectedGroup.id}
+          onEventCreated={() => setRefreshEvents(prev => prev + 1)}
+        />
+      )}
+
+      {/* Add Member Modal */}
+      {selectedGroup && (
+        <AddMemberModal
+          isOpen={showAddMember}
+          onClose={() => setShowAddMember(false)}
+          groupId={selectedGroup.id}
+          onMemberAdded={() => {
+            fetchMembers();
+            fetchGroups();
+            setShowAddMember(false);
+          }}
         />
       )}
     </div>

@@ -197,20 +197,26 @@ func GetUserProfile(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		Avatar            string `json:"avatar"`
 		Bio               string `json:"bio"`
 		ProfileVisibility string `json:"profileVisibility"`
+		Nickname          string `json:"nickname"`
+		FollowersCount    int    `json:"followersCount"`
+		FollowingCount    int    `json:"followingCount"`
+		PostsCount        int    `json:"postsCount"`
 	}
 
-	query := `
-		SELECT user_id, nickname as username, firstname, lastname,
-		COALESCE(avatar, '/profile/avatar.png') as avatar,
-		COALESCE(about_me, '') as bio,
-		COALESCE(profile_visibility, 'public') as profile_visibility
-		FROM users WHERE user_id = ?`
-
-	log.Printf("Executing query: %s with userID: %d", query, targetID)
-
-	err = db.QueryRow(query, targetID).Scan(
+	// Get user profile info
+	err = db.QueryRow(`
+		SELECT 
+			user_id,
+			nickname,
+			firstname,
+			lastname,
+			avatar,
+			about_me,
+			profile_visibility
+		FROM users 
+		WHERE user_id = ?`, targetID).Scan(
 		&profile.UserID,
-		&profile.Username,
+		&profile.Nickname,
 		&profile.FirstName,
 		&profile.LastName,
 		&profile.Avatar,
@@ -219,103 +225,68 @@ func GetUserProfile(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	)
 
 	if err != nil {
-		if err == sql.ErrNoRows {
-			log.Printf("User not found in database with ID: %d", targetID)
-			json.NewEncoder(w).Encode(map[string]interface{}{
-				"success": false,
-				"error":   fmt.Sprintf("User with ID %d not found", targetID),
-			})
-			return
-		}
-		log.Printf("Database error when fetching user %d: %v", targetID, err)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"success": false,
-			"error":   fmt.Sprintf("Database error: %v", err),
-		})
+		log.Printf("Error fetching user profile: %v", err)
+		http.Error(w, "User not found", http.StatusNotFound)
 		return
 	}
 
-	// Fix avatar URL format
-	if profile.Avatar != "" && !strings.HasPrefix(profile.Avatar, "http") {
-		profile.Avatar = "http://localhost:8080/" + strings.TrimPrefix(profile.Avatar, "/")
-	}
-
-	log.Printf("Retrieved profile for user %s: %+v", profile.UserID, profile)
-
-	// Check if the profile is private and if the requester has access
-	if profile.ProfileVisibility == "private" && profile.UserID != fmt.Sprintf("%d", session.UserID) {
-		// Check if the requester is following this user
-		var isFollowing bool
-		followQuery := `
-			SELECT EXISTS(
-				SELECT 1 FROM followers 
-				WHERE follower_id = ? AND followed_id = ? AND status = 'accepted'
-			)`
-		err = db.QueryRow(followQuery, session.UserID, targetID).Scan(&isFollowing)
-		if err != nil {
-			log.Printf("Error checking follow status: %v", err)
-		}
-
-		if !isFollowing {
-			// Return limited profile information
-			log.Printf("Returning limited profile for private user %s", profile.UserID)
-			json.NewEncoder(w).Encode(map[string]interface{}{
-				"success": true,
-				"profile": map[string]interface{}{
-					"userID":            profile.UserID,
-					"username":          profile.Username,
-					"avatar":            profile.Avatar,
-					"profileVisibility": profile.ProfileVisibility,
-				},
-				"isPrivate": true,
-			})
-			return
-		}
-	}
-
-	// Get following count
-	var followingCount int
-	followingQuery := `SELECT COUNT(*) FROM followers WHERE follower_id = ? AND status = 'accepted'`
-	err = db.QueryRow(followingQuery, targetID).Scan(&followingCount)
+	// Get post count
+	var postCount int
+	err = db.QueryRow(`
+		SELECT COUNT(*) 
+		FROM posts 
+		WHERE user_id = ?
+	`, targetID).Scan(&postCount)
 	if err != nil {
-		log.Printf("Error getting following count: %v", err)
-		followingCount = 0
+		log.Printf("Error counting posts: %v", err)
+		postCount = 0
 	}
 
 	// Get followers count
-	var followersCount int
-	followersQuery := `SELECT COUNT(*) FROM followers WHERE followed_id = ? AND status = 'accepted'`
-	err = db.QueryRow(followersQuery, targetID).Scan(&followersCount)
+	err = db.QueryRow(`
+		SELECT COUNT(*) 
+		FROM followers 
+		WHERE followed_id = ? AND status = 'accepted'`, targetID).Scan(&profile.FollowersCount)
 	if err != nil {
-		log.Printf("Error getting followers count: %v", err)
-		followersCount = 0
+		log.Printf("Error counting followers: %v", err)
+		profile.FollowersCount = 0
 	}
 
-	// Return full profile information
-	log.Printf("Returning full profile for user %s", profile.UserID)
+	// Get following count
+	err = db.QueryRow(`
+		SELECT COUNT(*) 
+		FROM followers 
+		WHERE follower_id = ? AND status = 'accepted'`, targetID).Scan(&profile.FollowingCount)
+	if err != nil {
+		log.Printf("Error counting following: %v", err)
+		profile.FollowingCount = 0
+	}
 
+	// Check if the profile belongs to the current user
+	isCurrentUser := session.UserID == targetID
+
+	// Prepare the response
 	response := map[string]interface{}{
 		"success": true,
 		"profile": map[string]interface{}{
 			"userID":            profile.UserID,
-			"username":          profile.Username,
+			"username":          profile.Nickname,
+			"nickname":          profile.Nickname,
 			"firstName":         profile.FirstName,
 			"lastName":          profile.LastName,
-			"avatar":            profile.Avatar,
 			"bio":               profile.Bio,
+			"avatar":            profile.Avatar,
+			"followersCount":    profile.FollowersCount,
+			"followingCount":    profile.FollowingCount,
+			"postsCount":        postCount,
+			"isCurrentUser":     isCurrentUser,
 			"profileVisibility": profile.ProfileVisibility,
-			"followingCount":    followingCount,
-			"followersCount":    followersCount,
-			"isCurrentUser":     profile.UserID == fmt.Sprintf("%d", session.UserID),
 		},
 	}
 
-	log.Printf("Sending response: %+v", response)
-	if err := json.NewEncoder(w).Encode(response); err != nil {
-		log.Printf("Error encoding profile response: %v", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
-		return
-	}
+	// Send the response
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(response)
 }
 
 func SearchUsers(w http.ResponseWriter, r *http.Request, db *sql.DB) {

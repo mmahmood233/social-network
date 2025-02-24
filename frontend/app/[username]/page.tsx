@@ -36,14 +36,14 @@ interface UserProfile {
   followingCount: number;
   postsCount: number;
   isCurrentUser: boolean;
-  profileVisibility: 'public' | 'private';
+  profileVisibility: 'public' | 'private' | 'almost-private';
 }
 
 interface Post {
   post_id: number;
   user_id: number;
   post_content: string;
-  post_created_at: string;
+  created_at: string;
   privacy_level: string;
   nickname: string;
   avatar: string;
@@ -54,11 +54,24 @@ interface Post {
   image_path: string | null;
 }
 
-const Modal = ({ isOpen, onClose, post, children }: { 
+interface FollowRequest {
+  id: number;
+  follower_id: number;
+  nickname: string;
+  avatar?: string;
+  username: string;
+  first_name: string;
+  last_name: string;
+  status: string;
+  created_at: string;
+}
+
+const Modal = ({ isOpen, onClose, post, children, title }: { 
   isOpen: boolean; 
   onClose: () => void; 
-  post: Post;
+  post?: Post;
   children: React.ReactNode;
+  title?: string;
 }) => {
   if (!isOpen) return null;
 
@@ -66,50 +79,56 @@ const Modal = ({ isOpen, onClose, post, children }: {
     <div className={styles.modalOverlay} onClick={onClose}>
       <div className={styles.modalContent} onClick={e => e.stopPropagation()}>
         <div className={styles.modalHeader}>
+          {title && <h2 className={styles.modalTitle}>{title}</h2>}
           <button className={styles.closeButton} onClick={onClose}>&times;</button>
         </div>
         <div className={styles.modalBody}>
-          <div className={styles.modalImageSection}>
-            {post.image_path && (
-              <Image
-                src={post.image_path}
-                alt="Post"
-                width={600}
-                height={600}
-                className={styles.modalImage}
-              />
-            )}
-          </div>
-          <div className={styles.modalContentSection}>
-            <div className={styles.modalPostHeader}>
-              <Image
-                src={post.avatar || "http://localhost:8080/uploads/avatars/avatar.png"}
-                alt={post.nickname}
-                width={32}
-                height={32}
-                className={styles.modalPostAvatar}
-              />
-              <span>{post.nickname}</span>
-            </div>
-            <div className={styles.modalPostContent}>
-              <p>{post.post_content}</p>
-              <div className={styles.modalPostStats}>
-                <span className={styles.modalPostStat}>
-                  <span>❤️</span> {post.like_count}
-                </span>
-                <span className={styles.modalPostStat}>
-                  <span>👎</span> {post.dislike_count}
-                </span>
+          {post ? (
+            <>
+              <div className={styles.modalImageSection}>
+                {post.image_path && (
+                  <Image
+                    src={post.image_path}
+                    alt="Post"
+                    width={600}
+                    height={600}
+                    className={styles.modalImage}
+                  />
+                )}
               </div>
-              <div className={styles.modalPostDate}>
-                {new Date(post.post_created_at).toLocaleDateString()}
+              <div className={styles.modalContentSection}>
+                <div className={styles.modalPostHeader}>
+                  <Image
+                    src={post.avatar || "http://localhost:8080/uploads/avatars/avatar.png"}
+                    alt={post.nickname}
+                    width={32}
+                    height={32}
+                    className={styles.modalPostAvatar}
+                  />
+                  <span>{post.nickname}</span>
+                </div>
+                <div className={styles.modalPostContent}>
+                  <p>{post.post_content}</p>
+                  <div className={styles.modalPostStats}>
+                    <span className={styles.modalPostStat}>
+                      <span>❤️</span> {post.like_count}
+                    </span>
+                    <span className={styles.modalPostStat}>
+                      <span>👎</span> {post.dislike_count}
+                    </span>
+                  </div>
+                  <div className={styles.modalPostDate}>
+                    {new Date(post.created_at).toLocaleDateString()}
+                  </div>
+                  <div className={styles.commentsSection}>
+                    <div className={styles.noComments}>No comments yet</div>
+                  </div>
+                </div>
               </div>
-              <div className={styles.commentsSection}>
-                <div className={styles.noComments}>No comments yet</div>
-              </div>
-            </div>
-          </div>
-          {children}
+            </>
+          ) : (
+            children
+          )}
         </div>
       </div>
     </div>
@@ -120,12 +139,22 @@ const DEFAULT_AVATAR = "http://localhost:8080/uploads/avatars/avatar.png";
   
 const getAvatarUrl = (avatarPath: string | null | undefined) => {
   if (!avatarPath) return DEFAULT_AVATAR;
-  // If the avatar path already contains http://, use it as is
-  if (avatarPath.startsWith('http://')) {
-    return avatarPath.replace('8800', '8080'); // Replace incorrect port if present
+  
+  // If it's already a full URL, return it as is
+  if (avatarPath.startsWith('http://') || avatarPath.startsWith('https://')) {
+    return avatarPath;
   }
-  // Otherwise, construct the full URL
-  return `http://localhost:8080/${avatarPath.startsWith('uploads') ? '' : 'uploads/avatars/'}${avatarPath}`;
+  
+  // Remove any leading slash
+  const cleanPath = avatarPath.startsWith('/') ? avatarPath.slice(1) : avatarPath;
+  
+  // If the path already includes 'uploads/avatars', don't add it again
+  if (cleanPath.includes('uploads/avatars')) {
+    return `http://localhost:8080/${cleanPath}`;
+  }
+  
+  // Otherwise, add the full path
+  return `http://localhost:8080/uploads/avatars/${cleanPath}`;
 };
 
 export default function UserProfilePage() {
@@ -145,6 +174,7 @@ export default function UserProfilePage() {
   const [currentUserNickname, setCurrentUserNickname] = useState<string | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [currentUserId, setCurrentUserId] = useState<string>('');
+  const [sessionUserId, setSessionUserId] = useState<string>('');
   const [showPostModal, setShowPostModal] = useState(false);
   const [selectedPost, setSelectedPost] = useState<Post | null>(null);
   const [postComments, setPostComments] = useState<any[]>([]);
@@ -152,96 +182,87 @@ export default function UserProfilePage() {
   const [pendingFollowRequest, setPendingFollowRequest] = useState(false);
   const [pendingRequest, setPendingRequest] = useState<any>(null);
   const [followerNickname, setFollowerNickname] = useState('');
+  const [followRequests, setFollowRequests] = useState<FollowRequest[]>([]);
+  const [showFollowRequests, setShowFollowRequests] = useState(false);
+  const [hasRequestedToFollow, setHasRequestedToFollow] = useState(false);
+  const [followRequestError, setFollowRequestError] = useState<string | null>(null);
+  const [showFollowersModal, setShowFollowersModal] = useState(false);
+  const [showFollowingModal, setShowFollowingModal] = useState(false);
+
+  const checkFollowStatus = async () => {
+    if (!userProfile?.userID) return;
+    
+    try {
+      const response = await fetch(`http://localhost:8080/api/follow/status?targetUserId=${userProfile.userID}`, {
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        if (response.status === 401) {
+          router.replace('/login');
+          return;
+        }
+        throw new Error('Failed to fetch follow status');
+      }
+
+      const data = await response.json();
+      if (data.success) {
+        setFollowStatus(data.status || 'none');
+      }
+    } catch (error) {
+      console.error('Error checking follow status:', error);
+    }
+  };
 
   const fetchPosts = async () => {
     if (!userProfile?.userID) return;
 
     try {
-      if (activeTab === 'posts') {
-        try {
-          const sessionResponse = await fetch('http://localhost:8080/api/session', {
-            credentials: 'include',
-          });
+      const endpoint = activeTab === 'posts' 
+        ? `http://localhost:8080/api/posts/user/${userProfile.userID}`
+        : `http://localhost:8080/api/posts/liked/${userProfile.userID}`;
 
-          if (!sessionResponse.ok) {
-            if (sessionResponse.status === 401) {
-              router.replace('/login');
-              return;
-            }
-            throw new Error('Session fetch failed');
-          }
+      const response = await fetch(endpoint, {
+        credentials: 'include'
+      });
 
-          const sessionData = await sessionResponse.json();
-          if (!sessionData.success || !sessionData.loggedIn) {
-            router.replace('/login');
-            return;
-          }
-
-          const userId = sessionData.user?.id || sessionData.userId || sessionData.userID;
-          if (!userId) {
-            router.replace('/login');
-            return;
-          }
-
-          const endpoint = `http://localhost:8080/api/posts?requesterId=${userId}&userId=${userProfile.userID}`;
-          const postsResponse = await fetch(endpoint, {
-            credentials: 'include',
-          });
-
-          if (!postsResponse.ok) {
-            if (postsResponse.status === 401) {
-              router.replace('/login');
-              return;
-            }
-            if (postsResponse.status === 404) {
-              setPosts([]);
-              setPostsError("No posts made yet");
-              return;
-            }
-            setPosts([]);
-            return;
-          }
-
-          const data = await postsResponse.json();
-          if (data.success && Array.isArray(data.posts)) {
-            setPosts(data.posts);
-            if (data.posts.length === 0) {
-              setPostsError("No posts made yet");
-            }
-          } else {
+      if (!response.ok) {
+        if (response.status === 401) {
+          router.replace('/login');
+          return;
+        }
+        if (response.status === 404) {
+          if (activeTab === 'posts') {
             setPosts([]);
             setPostsError("No posts made yet");
-          }
-        } catch (error) {
-          console.error('Error fetching posts:', error);
-          setPosts([]);
-          setPostsError("No posts made yet");
-        }
-      } else if (activeTab === 'liked') {
-        try {
-          const response = await fetch(`http://localhost:8080/api/posts/liked?userId=${userProfile.userID}`, {
-            credentials: 'include'
-          });
-
-          if (response.ok) {
-            const data = await response.json();
-            if (data.success && Array.isArray(data.posts)) {
-              setLikedPosts(data.posts);
-            } else {
-              setLikedPosts([]);
-            }
           } else {
             setLikedPosts([]);
           }
-        } catch (error) {
-          console.error('Error fetching liked posts:', error);
-          setLikedPosts([]);
+          return;
+        }
+        throw new Error(`Failed to fetch ${activeTab}`);
+      }
+
+      const data = await response.json();
+      if (data.success && Array.isArray(data.posts)) {
+        if (activeTab === 'posts') {
+          setPosts(data.posts);
+          if (data.posts.length === 0) {
+            setPostsError("No posts made yet");
+          }
+        } else {
+          setLikedPosts(data.posts);
         }
       }
     } catch (error) {
-      console.error('Error in fetchPosts:', error);
+      console.error(`Error fetching ${activeTab}:`, error);
+      setPostsError(`Failed to fetch ${activeTab}`);
     }
   };
+
+  useEffect(() => {
+    fetchPosts();
+  }, [userProfile?.userID, activeTab]);
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -332,32 +353,6 @@ export default function UserProfilePage() {
     }
   }, [username, router]);
 
-  const checkFollowStatus = async () => {
-    if (!userProfile?.userID) return;
-    
-    try {
-      const response = await fetch(`http://localhost:8080/api/follow/status?targetUserId=${userProfile.userID}`, {
-        credentials: 'include',
-      });
-
-      if (!response.ok) {
-        if (response.status === 401) {
-          router.replace('/login');
-          return;
-        }
-        throw new Error('Failed to fetch follow status');
-      }
-
-      const data = await response.json();
-      if (data.success) {
-        setFollowStatus(data.status || 'none');
-      }
-    } catch (error) {
-      console.error('Error checking follow status:', error);
-      setFollowError('Failed to check follow status');
-    }
-  };
-
   useEffect(() => {
     checkFollowStatus();
   }, [userProfile?.userID]);
@@ -427,10 +422,24 @@ export default function UserProfilePage() {
   }, [userProfile?.userID, userProfile?.isCurrentUser]);
 
   useEffect(() => {
-    if (!isLoading && userProfile) {
-      fetchPosts();
-    }
-  }, [userProfile, isLoading]);
+    const fetchSession = async () => {
+      try {
+        const response = await fetch('http://localhost:8080/api/session', {
+          credentials: 'include',
+        });
+        if (response.ok) {
+          const data = await response.json();
+          if (data.success && data.user?.id) {
+            setSessionUserId(data.user.id.toString());
+            sessionStorage.setItem('userId', data.user.id.toString());
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching session:', error);
+      }
+    };
+    fetchSession();
+  }, []);
 
   useEffect(() => {
     const fetchUsers = async () => {
@@ -485,10 +494,13 @@ export default function UserProfilePage() {
   }, [userProfile?.userID]);
 
   const handleUserClick = (user: User) => {
-    if (user.nickname === currentUserNickname) {
+    const sessionUserId = sessionStorage.getItem('userId');
+    // If the clicked user is the current logged-in user, go to /profile
+    if (user.id.toString() === sessionUserId) {
       router.push('/profile');
     } else {
-      router.push(`/${user.nickname}`);
+      // Otherwise go to their username page
+      router.push(`/${user.username || user.nickname}`);
     }
   };
 
@@ -561,15 +573,16 @@ export default function UserProfilePage() {
       const data = await response.json();
       if (data.success) {
         setFollowStatus('none');
-        const updatedProfile = { ...userProfile };
-        updatedProfile.followersCount = Math.max(0, updatedProfile.followersCount - 1);
-        setUserProfile(updatedProfile);
-      } else {
-        setFollowError(data.error || 'Failed to unfollow user');
+        if (userProfile) {
+          setUserProfile({
+            ...userProfile,
+            followersCount: Math.max(0, userProfile.followersCount - 1)
+          });
+        }
       }
-    } catch (error) {
+    } catch (error: any) {
+      setFollowError(error.message || 'Failed to unfollow user');
       console.error('Error unfollowing user:', error);
-      setFollowError(error instanceof Error ? error.message : 'Failed to unfollow user');
     }
   };
 
@@ -653,10 +666,9 @@ export default function UserProfilePage() {
     }
   };
 
-  const handleFollowRequestResponse = async (accept: boolean) => {
-    if (!userProfile?.userID) return;
-
+  const handleFollowRequestResponse = async (accept: boolean, requestId: number) => {
     try {
+      setFollowRequestError(null);
       const endpoint = accept ? 'accept' : 'reject';
       const response = await fetch(`http://localhost:8080/api/follow-request/${endpoint}`, {
         method: 'POST',
@@ -665,25 +677,319 @@ export default function UserProfilePage() {
         },
         credentials: 'include',
         body: JSON.stringify({
-          requestId: parseInt(userProfile.userID),
+          requestId: requestId,
         }),
       });
 
+      const data = await response.json();
+      
       if (!response.ok) {
-        console.error(`Failed to ${accept ? 'accept' : 'reject'} follow request:`, response.status);
-        return;
+        throw new Error(data.error || `Failed to ${accept ? 'accept' : 'reject'} follow request`);
       }
 
-      const data = await response.json();
       if (data.success) {
         setPendingFollowRequest(false);
         if (accept) {
           setFollowStatus('accepted');
         }
+        // Refresh the follow requests list
+        fetchFollowRequests();
+      }
+    } catch (error) {
+      setFollowRequestError(error instanceof Error ? error.message : 'Failed to process request');
+      console.error('Error handling follow request:', error);
+    }
+  };
+
+  const fetchFollowRequests = async () => {
+    if (!userProfile?.isCurrentUser) return;
+
+    try {
+      const response = await fetch('http://localhost:8080/api/follow-requests', {
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        if (response.status === 401) {
+          router.replace('/login');
+          return;
+        }
+        console.error('Failed to fetch follow requests:', response.status);
+        return;
+      }
+
+      const data = await response.json();
+      if (data.success && data.requests) {
+        setFollowRequests(data.requests);
+      }
+    } catch (error) {
+      console.error('Error fetching follow requests:', error);
+    }
+  };
+
+  const handleFollowRequest = async (requestId: number, action: 'accept' | 'reject') => {
+    try {
+      const response = await fetch(`http://localhost:8080/api/follow-request/${action}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          requestId
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to process follow request');
+      }
+
+      const data = await response.json();
+      if (data.success) {
+        // Refresh the follow requests list
+        fetchFollowRequests();
+        // Update followers count if accepted
+        if (action === 'accept' && userProfile) {
+          setUserProfile({
+            ...userProfile,
+            followersCount: userProfile.followersCount + 1
+          });
+        }
       }
     } catch (error) {
       console.error('Error handling follow request:', error);
     }
+  };
+
+  useEffect(() => {
+    if (userProfile?.isCurrentUser) {
+      fetchFollowRequests();
+      // Fetch follow requests periodically
+      const interval = setInterval(fetchFollowRequests, 30000);
+      return () => clearInterval(interval);
+    }
+  }, [userProfile]);
+
+  const handleAcceptFollow = async (requestId: number) => {
+    try {
+      const response = await fetch(`http://localhost:8080/api/follow-request/accept`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        credentials: 'include',
+        body: JSON.stringify({ requestId })
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to accept follow request');
+      }
+
+      const data = await response.json();
+      if (data.success) {
+        // Remove this request from the list
+        setFollowRequests(prev => prev.filter(r => r.id !== requestId));
+        setHasRequestedToFollow(false);
+        // Update followers count
+        if (userProfile) {
+          const updatedProfile = { ...userProfile };
+          updatedProfile.followersCount += 1;
+          setUserProfile(updatedProfile);
+        }
+      }
+    } catch (error) {
+      console.error('Error accepting follow request:', error);
+    }
+  };
+
+  const handleRejectFollow = async (requestId: number) => {
+    try {
+      const response = await fetch(`http://localhost:8080/api/follow-request/reject`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        credentials: 'include',
+        body: JSON.stringify({ requestId })
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to reject follow request');
+      }
+
+      const data = await response.json();
+      if (data.success) {
+        // Remove this request from the list
+        setFollowRequests(prev => prev.filter(r => r.id !== requestId));
+        setHasRequestedToFollow(false);
+      }
+    } catch (error) {
+      console.error('Error rejecting follow request:', error);
+    }
+  };
+
+  useEffect(() => {
+    const fetchFollowRequests = async () => {
+      try {
+        const response = await fetch('http://localhost:8080/api/follow-requests', {
+          credentials: 'include'
+        });
+        if (!response.ok) {
+          throw new Error('Failed to fetch follow requests');
+        }
+        const data = await response.json();
+        if (data.success && Array.isArray(data.requests)) {
+          setFollowRequests(data.requests);
+          setShowFollowRequests(data.requests.length > 0);
+        }
+      } catch (error) {
+        console.error('Error fetching follow requests:', error);
+      }
+    };
+
+    if (userProfile?.isCurrentUser) {
+      fetchFollowRequests();
+    }
+  }, [userProfile]);
+
+  useEffect(() => {
+    const checkFollowRequests = async () => {
+      try {
+        const response = await fetch('http://localhost:8080/api/follow-requests', {
+          credentials: 'include'
+        });
+        if (!response.ok) {
+          throw new Error('Failed to fetch follow requests');
+        }
+        const data = await response.json();
+        if (data.success && Array.isArray(data.requests)) {
+          setFollowRequests(data.requests);
+          // Check if this profile's user has requested to follow the logged-in user
+          const hasRequested = data.requests.some(
+            (request: FollowRequest) => request.nickname === userProfile?.nickname
+          );
+          setHasRequestedToFollow(hasRequested);
+        }
+      } catch (error) {
+        console.error('Error fetching follow requests:', error);
+      }
+    };
+
+    // Only check follow requests if this is not the logged-in user's profile
+    if (userProfile && !userProfile.isCurrentUser) {
+      checkFollowRequests();
+    }
+  }, [userProfile]);
+
+  const renderContent = () => {
+    if (!userProfile) return null;
+
+    return (
+      <>
+        {activeTab === 'posts' && (
+          <div className={styles.contentArea}>
+            <div className={styles.postsGrid}>
+              {posts.map((post) => (
+                <div key={post.post_id} className={styles.postCard}>
+                  <div className={styles.postHeader}>
+                    <Image
+                      src={getAvatarUrl(post.avatar)}
+                      alt={post.nickname}
+                      width={32}
+                      height={32}
+                      className={styles.postAvatar}
+                    />
+                    <span className={styles.postUsername}>{post.nickname}</span>
+                  </div>
+                  <div className={styles.postContent}>{post.post_content}</div>
+                  <div className={styles.postStats}>
+                    <span className={styles.postStat}>
+                      ❤️ {post.like_count}
+                    </span>
+                    <span className={styles.postStat}>
+                      ⚡ {post.dislike_count}
+                    </span>
+                  </div>
+                  <div className={styles.postDate}>
+                    {new Date(post.created_at).toLocaleDateString()}
+                  </div>
+                </div>
+              ))}
+              {posts.length === 0 && (
+                <div className={styles.noPostsMessage}>No posts yet</div>
+              )}
+            </div>
+          </div>
+        )}
+        {activeTab === 'liked' && (
+          <div className={styles.contentArea}>
+            <div className={styles.postsGrid}>
+              {likedPosts.map((post) => (
+                <div key={post.post_id} className={styles.postCard}>
+                  <div className={styles.postHeader}>
+                    <Image
+                      src={getAvatarUrl(post.avatar)}
+                      alt={post.nickname}
+                      width={32}
+                      height={32}
+                      className={styles.postAvatar}
+                    />
+                    <span className={styles.postUsername}>{post.nickname}</span>
+                  </div>
+                  <div className={styles.postContent}>{post.post_content}</div>
+                  <div className={styles.postStats}>
+                    <span className={styles.postStat}>
+                      ❤️ {post.like_count}
+                    </span>
+                    <span className={styles.postStat}>
+                      ⚡ {post.dislike_count}
+                    </span>
+                  </div>
+                  <div className={styles.postDate}>
+                    {new Date(post.created_at).toLocaleDateString()}
+                  </div>
+                </div>
+              ))}
+              {likedPosts.length === 0 && (
+                <div className={styles.noPostsMessage}>No liked posts yet</div>
+              )}
+            </div>
+          </div>
+        )}
+      </>
+    );
+  };
+
+  const renderModalContent = () => {
+    const users = showFollowersModal ? followers : following;
+    return (
+      <div className={styles.userList}>
+        {users.map((user) => (
+          <div key={user.id} className={styles.userItem} onClick={() => handleUserClick(user)}>
+            <div className={styles.userInfo}>
+              <Image
+                src={getAvatarUrl(user.avatar)}
+                alt={`${user.nickname}'s avatar`}
+                width={44}
+                height={44}
+                className={styles.avatar}
+              />
+              <div className={styles.userTextInfo}>
+                <span className={styles.userName}>{user.nickname}</span>
+                <span className={styles.userHandle}>@{user.username}</span>
+                <span className={styles.fullName}>{user.firstName} {user.lastName}</span>
+              </div>
+            </div>
+          </div>
+        ))}
+        {users.length === 0 && (
+          <div className={styles.noUsers}>
+            No {showFollowersModal ? 'followers' : 'following'} yet
+          </div>
+        )}
+      </div>
+    );
   };
 
   if (isLoading) {
@@ -699,360 +1005,357 @@ export default function UserProfilePage() {
   }
 
   return (
-    <div className={styles.container}>
-      {userProfile.isCurrentUser && pendingFollowRequest && (
-        <div className="mb-4 p-4 bg-blue-100 border border-blue-400 text-blue-700 rounded flex items-center justify-between">
-          <span>
-            <strong>{followerNickname}</strong> has requested to follow you
-          </span>
-          <div>
-            <button
-              onClick={async () => {
-                if (!pendingRequest) return;
-                try {
-                  const response = await fetch(`http://localhost:8080/api/follow-request/accept`, {
-                    method: 'POST',
-                    credentials: 'include',
-                    headers: {
-                      'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({
-                      follower_id: pendingRequest.follower_id,
-                    }),
-                  });
+    <div className="container mx-auto px-4">
+      <aside className={styles.sidebar}>
+        <div className={styles.sidebarTitle}>Social Network</div>
+        <nav className={styles.nav}>
+          <Link href="/home" className={styles.navItem}><span className={styles.icon}>🏠</span> Home</Link>
+          <Link href="/search" className={styles.navItem}><span className={styles.icon}>🔍</span> Search</Link>
+          <Link href="/chat" className={styles.navItem}><span className={styles.icon}>💬</span> Messages</Link>
+          <Link href="/notifications" className={styles.navItem}><span className={styles.icon}>❤️</span> Notifications</Link>
+          <Link href="/create" className={styles.navItem}><span className={styles.icon}>➕</span> Create</Link>
+          <Link href="/profile" className={styles.navItem}><span className={styles.icon}>👤</span> Profile</Link>
+          <Link href="/login" className={styles.navItem}><span className={styles.icon}>🚪</span> Logout</Link>
+        </nav>
+      </aside>
 
-                  if (response.ok) {
-                    setPendingFollowRequest(false);
-                    setPendingRequest(null);
-                    await checkFollowStatus();
-                  }
-                } catch (error) {
-                  console.error('Error accepting follow request:', error);
-                }
-              }}
-              className="bg-blue-500 text-white px-4 py-2 rounded mr-2 hover:bg-blue-600"
-            >
-              Accept
-            </button>
-            <button
-              onClick={async () => {
-                if (!pendingRequest) return;
-                try {
-                  const response = await fetch(`http://localhost:8080/api/follow-request/reject`, {
-                    method: 'POST',
-                    credentials: 'include',
-                    headers: {
-                      'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({
-                      follower_id: pendingRequest.follower_id,
-                    }),
-                  });
-
-                  if (response.ok) {
-                    setPendingFollowRequest(false);
-                    setPendingRequest(null);
-                  }
-                } catch (error) {
-                  console.error('Error rejecting follow request:', error);
-                }
-              }}
-              className="bg-gray-500 text-white px-4 py-2 rounded hover:bg-gray-600"
-            >
-              Reject
-            </button>
-          </div>
-        </div>
-      )}
-      {error ? (
-        <div className={styles.error}>{error}</div>
-      ) : isLoading ? (
-        <div className={styles.loading}>Loading...</div>
-      ) : userProfile ? (
-        <>
-          <aside className={styles.sidebar}>
-            <div className={styles.sidebarTitle}>Social Network</div>
-            <nav className={styles.nav}>
-              <Link href="/home" className={styles.navItem}><span className={styles.icon}>🏠</span> Home</Link>
-              <Link href="/search" className={styles.navItem}><span className={styles.icon}>🔍</span> Search</Link>
-              <Link href="/chat" className={styles.navItem}><span className={styles.icon}>💬</span> Messages</Link>
-              <Link href="/notifications" className={styles.navItem}><span className={styles.icon}>❤️</span> Notifications</Link>
-              <Link href="/create" className={styles.navItem}><span className={styles.icon}>➕</span> Create</Link>
-              <Link href="/profile" className={styles.navItem}><span className={styles.icon}>👤</span> Profile</Link>
-              <Link href="/login" className={styles.navItem}><span className={styles.icon}>🚪</span> Logout</Link>
-            </nav>
-          </aside>
-
-          <main className={styles.main}>
-            <div className={styles.profileContainer}>
-              <div className={styles.profileHeader}>
-                {userProfile?.isCurrentUser && (
-                  <Link href="/profile/notifications" className={styles.notificationIcon}>
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0" />
-                    </svg>
-                  </Link>
-                )}
-                
-                <div className="flex">
-                  <div className={styles.avatarSection}>
-                    <Image
-                      src={getAvatarUrl(userProfile?.avatar)}
-                      alt="Profile Picture"
-                      width={150}
-                      height={150}
-                      className={styles.profilePicture}
-                      priority
-                    />
-                  </div>
-
-                  <div className={styles.profileInfo}>
-                    <div className={styles.nameSection}>
-                      <h1 className={styles.profileName}>
-                        {userProfile?.nickname}
-                      </h1>
-                      {!userProfile?.isCurrentUser && (
-                        <div>
-                          <button
-                            className={`px-4 py-2 rounded-full font-semibold ${
-                              followStatus === 'none'
-                                ? 'bg-blue-500 text-white hover:bg-blue-600'
-                                : followStatus === 'pending'
-                                ? 'bg-gray-300 text-gray-600'
-                                : 'bg-gray-300 text-gray-600'
-                            }`}
-                            onClick={followStatus === 'none' ? handleFollow : handleUnfollow}
-                          >
-                            {getFollowButtonText()}
-                          </button>
-                          {followError && followStatus === 'none' && (
-                            <p className="text-sm text-gray-600 mt-2">{followError}</p>
-                          )}
-                        </div>
-                      )}
-                      {userProfile?.isCurrentUser && (
-                        <Link href="/profile" className="text-gray-600 hover:text-gray-800 text-sm px-4 py-1 border rounded-md">
-                          Edit Profile
-                        </Link>
-                      )}
-                    </div>
-
-                    <div className={styles.userStats}>
-                      <div className={styles.stat}>
-                        <span className={styles.statValue}>{userProfile?.postsCount || 0}</span>
-                        <span className={styles.statLabel}>posts</span>
-                      </div>
-                      <div className={styles.stat}>
-                        <span className={styles.statValue}>{userProfile?.followersCount || 0}</span>
-                        <span className={styles.statLabel}>followers</span>
-                      </div>
-                      <div className={styles.stat}>
-                        <span className={styles.statValue}>{userProfile?.followingCount || 0}</span>
-                        <span className={styles.statLabel}>following</span>
-                      </div>
-                    </div>
-
-                    <div className={styles.profileBio}>{userProfile?.bio}</div>
-                  </div>
-                </div>
+      <main className={styles.main}>
+        {/* Follow Request Banner - Only show for private accounts */}
+        {pendingFollowRequest && userProfile?.profileVisibility === 'private' && (
+          <div className={styles.followRequestBanner}>
+            <div className="flex items-center justify-between py-2 px-4">
+              <div className="flex items-center gap-2">
+                <Image
+                  src={getAvatarUrl(userProfile?.avatar)}
+                  alt={`${userProfile?.nickname}'s avatar`}
+                  width={24}
+                  height={24}
+                  className="rounded-full"
+                />
+                <span className="text-sm text-gray-700">
+                  <span className="font-medium">{userProfile?.nickname}</span> wants to follow you
+                </span>
               </div>
-
-              <div className={styles.tabsContainer}>
-                <div className={styles.tabs}>
-                  <button 
-                    className={`${styles.tab} ${activeTab === 'posts' ? styles.active : ''} ${!canViewProfile() ? styles.disabled : ''}`}
-                    onClick={() => setActiveTab('posts')}
-                    disabled={!canViewProfile()}
-                  >
-                    <span className={styles.tabIcon}>□</span> POSTS
-                  </button>
-                  <button 
-                    className={`${styles.tab} ${activeTab === 'liked' ? styles.active : ''} ${!canViewProfile() ? styles.disabled : ''}`}
-                    onClick={() => setActiveTab('liked')}
-                    disabled={!canViewProfile()}
-                  >
-                    <span className={styles.tabIcon}>❤️</span> LIKED
-                  </button>
-                </div>
-              </div>
-
-              <div className={styles.contentArea}>
-                {!canViewProfile() ? (
-                  <div className={styles.privateAccountMessage}>
-                    <h2>This Account is Private</h2>
-                    <p>Follow this account to see their posts and activity.</p>
-                  </div>
-                ) : (
-                  <>
-                    {activeTab === 'posts' && (
-                      <div className={styles.contentArea}>
-                        <div className={styles.postsGrid}>
-                          {posts.map((post) => (
-                            <div key={post.post_id} className={styles.postCard}>
-                              <div className={styles.postHeader}>
-                                <Image
-                                  src={post.avatar || DEFAULT_AVATAR}
-                                  alt={post.nickname}
-                                  width={40}
-                                  height={40}
-                                  className={styles.postAvatar}
-                                />
-                                <div className={styles.postUserInfo}>
-                                  <span className={styles.postUsername}>{post.nickname}</span>
-                                </div>
-                              </div>
-                              <div className={styles.postContent}>
-                                {post.post_content}
-                              </div>
-                              {post.image_path && (
-                                <div className={styles.postImageContainer}>
-                                  <Image
-                                    src={`http://localhost:8080/${post.image_path}`}
-                                    alt="Post"
-                                    width={1080}
-                                    height={1080}
-                                    className={styles.postImage}
-                                  />
-                                </div>
-                              )}
-                              <div className={styles.postActions}>
-                                <button
-                                  className={`${styles.actionButton} ${post.user_liked ? styles.liked : ''}`}
-                                  onClick={() => handleLikeDislike(post.post_id, 'like')}
-                                >
-                                  ❤️ {post.like_count}
-                                </button>
-                                <button
-                                  className={`${styles.actionButton} ${post.user_disliked ? styles.disliked : ''}`}
-                                  onClick={() => handleLikeDislike(post.post_id, 'dislike')}
-                                >
-                                  👎 {post.dislike_count}
-                                </button>
-                              </div>
-                              <div className={styles.postDate}>
-                                {new Date(post.post_created_at).toLocaleDateString()}
-                              </div>
-                            </div>
-                          ))}
-                          {posts.length === 0 && (
-                            <div className={styles.noPostsMessage}>No posts made yet</div>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                    {activeTab === 'liked' && (
-                      <div className={styles.contentArea}>
-                        <div className={styles.postsGrid}>
-                          {likedPosts.map((post) => (
-                            <div key={post.post_id} className={styles.postCard}>
-                              <div className={styles.postHeader}>
-                                <Image
-                                  src={post.avatar || DEFAULT_AVATAR}
-                                  alt={post.nickname}
-                                  width={40}
-                                  height={40}
-                                  className={styles.postAvatar}
-                                />
-                                <div className={styles.postUserInfo}>
-                                  <span className={styles.postUsername}>{post.nickname}</span>
-                                </div>
-                              </div>
-                              <div className={styles.postContent}>
-                                {post.post_content}
-                              </div>
-                              {post.image_path && (
-                                <div className={styles.postImageContainer}>
-                                  <Image
-                                    src={`http://localhost:8080/${post.image_path}`}
-                                    alt="Post"
-                                    width={1080}
-                                    height={1080}
-                                    className={styles.postImage}
-                                  />
-                                </div>
-                              )}
-                              <div className={styles.postActions}>
-                                <button
-                                  className={`${styles.actionButton} ${post.user_liked ? styles.liked : ''}`}
-                                  onClick={() => handleLikeDislike(post.post_id, 'like')}
-                                >
-                                  ❤️ {post.like_count}
-                                </button>
-                                <button
-                                  className={`${styles.actionButton} ${post.user_disliked ? styles.disliked : ''}`}
-                                  onClick={() => handleLikeDislike(post.post_id, 'dislike')}
-                                >
-                                  👎 {post.dislike_count}
-                                </button>
-                              </div>
-                              <div className={styles.postDate}>
-                                {new Date(post.post_created_at).toLocaleDateString()}
-                              </div>
-                            </div>
-                          ))}
-                          {likedPosts.length === 0 && (
-                            <div className={styles.noPostsMessage}>No liked posts yet</div>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </>
+              <div className="flex gap-2">
+                {followRequestError && (
+                  <span className="text-sm text-red-500 mr-2">{followRequestError}</span>
                 )}
+                <button
+                  onClick={() => pendingRequest && handleFollowRequestResponse(false, pendingRequest.id)} // for rejecting
+                  className="p-1 rounded-full hover:bg-red-50 text-red-500 transition-colors"
+                  aria-label="Reject follow request"
+                >
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+                <button
+                  onClick={() => pendingRequest && handleFollowRequestResponse(true, pendingRequest.id)} // for accepting
+                  className="p-1 rounded-full hover:bg-green-50 text-green-500 transition-colors"
+                  aria-label="Accept follow request"
+                >
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                  </svg>
+                </button>
               </div>
             </div>
-          </main>
-          {showPostModal && selectedPost && (
-            <Modal
-              isOpen={showPostModal}
-              onClose={closePostModal}
-              post={selectedPost}
-            >
-              <div className={styles.modalImageSection}>
-                {selectedPost.image_path && (
-                  <Image
-                    src={selectedPost.image_path}
-                    alt="Post"
-                    width={600}
-                    height={600}
-                    className={styles.modalImage}
-                  />
+          </div>
+        )}
+        {userProfile?.isCurrentUser && showFollowRequests && followRequests.length > 0 && (
+          <div className={styles.followRequestsBanner}>
+            <div className={styles.followRequestsContent}>
+              <h3>Follow Requests</h3>
+              {followRequests.map(request => (
+                <div key={request.id} className={styles.followRequestItem}>
+                  <div className={styles.userInfo}>
+                    <Image
+                      src={getAvatarUrl(request.avatar)}
+                      alt={request.nickname}
+                      width={32}
+                      height={32}
+                      className={styles.avatar}
+                    />
+                    <span>{request.nickname}</span>
+                  </div>
+                  <div className={styles.actions}>
+                    <button
+                      className={`${styles.requestButton} ${styles.acceptButton}`}
+                      onClick={() => handleAcceptFollow(request.id)}
+                    >
+                      Accept
+                    </button>
+                    <button
+                      className={`${styles.requestButton} ${styles.rejectButton}`}
+                      onClick={() => handleRejectFollow(request.id)}
+                    >
+                      Reject
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+        {hasRequestedToFollow && (
+          <div className={styles.followRequestBanner}>
+            <div className={styles.followRequestContent}>
+              <span>{userProfile?.nickname} requested to follow you</span>
+              <div className={styles.followRequestActions}>
+                <button
+                  onClick={() => handleAcceptFollow(followRequests.find(r => r.nickname === userProfile?.nickname)?.id || 0)}
+                  className={styles.acceptButton}
+                >
+                  Accept
+                </button>
+                <button
+                  onClick={() => handleRejectFollow(followRequests.find(r => r.nickname === userProfile?.nickname)?.id || 0)}
+                  className={styles.rejectButton}
+                >
+                  Reject
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+        <div className={styles.profileContainer}>
+          <div className={styles.profileHeader}>
+            {userProfile?.isCurrentUser && (
+              <Link href="/profile/notifications" className={styles.notificationIcon}>
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0" />
+                </svg>
+              </Link>
+            )}
+            
+            <div className="flex">
+              <div className={styles.avatarSection}>
+                <Image
+                  src={getAvatarUrl(userProfile?.avatar)}
+                  alt="Profile Picture"
+                  width={150}
+                  height={150}
+                  className={styles.profilePicture}
+                  priority
+                />
+              </div>
+
+              <div className={styles.profileInfo}>
+                <div className={styles.nameSection}>
+                  <h1 className={styles.profileName}>
+                    {userProfile?.nickname}
+                  </h1>
+                  {!userProfile?.isCurrentUser && (
+                    <div>
+                      <button
+                        className={`px-4 py-2 rounded-full font-semibold ${
+                          followStatus === 'none'
+                            ? 'bg-blue-500 text-white hover:bg-blue-600'
+                            : followStatus === 'pending'
+                            ? 'bg-gray-300 text-gray-600'
+                            : 'bg-gray-300 text-gray-600'
+                        }`}
+                        onClick={followStatus === 'none' ? handleFollow : handleUnfollow}
+                      >
+                        {getFollowButtonText()}
+                      </button>
+                      {followError && followStatus === 'none' && (
+                        <p className="text-sm text-gray-600 mt-2">{followError}</p>
+                      )}
+                    </div>
+                  )}
+                  {userProfile?.isCurrentUser && (
+                    <Link href="/profile" className="text-gray-600 hover:text-gray-800 text-sm px-4 py-1 border rounded-md">
+                      Edit Profile
+                    </Link>
+                  )}
+                </div>
+
+                <div className={styles.profileStats}>
+                  <div className={styles.statItem} onClick={() => setActiveTab('posts')}>
+                    <span className={styles.statValue}>{userProfile?.postsCount || 0}</span>
+                    <span className={styles.statLabel}> Posts</span>
+                  </div>
+                  <div 
+                    className={styles.statItem} 
+                    onClick={() => setShowFollowersModal(true)}
+                    style={{ cursor: 'pointer' }}
+                  >
+                    <span className={styles.statValue}>{userProfile?.followersCount || 0}</span>
+                    <span className={styles.statLabel}> Followers</span>
+                  </div>
+                  <div 
+                    className={styles.statItem}
+                    onClick={() => setShowFollowingModal(true)}
+                    style={{ cursor: 'pointer' }}
+                  >
+                    <span className={styles.statValue}>{userProfile?.followingCount || 0}</span>
+                    <span className={styles.statLabel}> Following</span>
+                  </div>
+                </div>
+
+                <div className={styles.profileBio}>{userProfile?.bio}</div>
+              </div>
+            </div>
+          </div>
+
+          <div className={styles.tabsContainer}>
+            <div className={styles.tabs}>
+              <button 
+                className={`${styles.tab} ${activeTab === 'posts' ? styles.active : ''}`}
+                onClick={() => setActiveTab('posts')}
+              >
+                POSTS
+              </button>
+              <button 
+                className={`${styles.tab} ${activeTab === 'liked' ? styles.active : ''}`}
+                onClick={() => setActiveTab('liked')}
+              >
+                LIKED
+              </button>
+            </div>
+          </div>
+
+          <div className={styles.contentArea}>
+            {activeTab === 'posts' && (
+              <div className={styles.postsGrid}>
+                {posts.map((post) => (
+                  <div key={post.post_id} className={styles.postCard}>
+                    <div className={styles.postHeader}>
+                      <Image
+                        src={getAvatarUrl(post.avatar)}
+                        alt={post.nickname}
+                        width={32}
+                        height={32}
+                        className={styles.postAvatar}
+                      />
+                      <span className={styles.postUsername}>{post.nickname}</span>
+                    </div>
+                    <div className={styles.postContent}>{post.post_content}</div>
+                    <div className={styles.postStats}>
+                      <span className={styles.postStat}>
+                        ❤️ {post.like_count}
+                      </span>
+                      <span className={styles.postStat}>
+                        ⚡ {post.dislike_count}
+                      </span>
+                    </div>
+                    <div className={styles.postDate}>
+                      {new Date(post.created_at).toLocaleDateString()}
+                    </div>
+                  </div>
+                ))}
+                {posts.length === 0 && (
+                  <div className={styles.noPostsMessage}>No posts yet</div>
                 )}
               </div>
-              <div className={styles.modalContentSection}>
-                <div className={styles.modalPostHeader}>
-                  <Image
-                    src={selectedPost.avatar || "http://localhost:8080/uploads/avatars/avatar.png"}
-                    alt={selectedPost.nickname}
-                    width={32}
-                    height={32}
-                    className={styles.modalPostAvatar}
-                  />
-                  <span>{selectedPost.nickname}</span>
-                </div>
-                <div className={styles.modalPostContent}>
-                  <p>{selectedPost.post_content}</p>
-                  <div className={styles.modalPostStats}>
-                    <span className={styles.modalPostStat}>
-                      <span>❤️</span> {selectedPost.like_count}
-                    </span>
-                    <span className={styles.modalPostStat}>
-                      <span>👎</span> {selectedPost.dislike_count}
-                    </span>
+            )}
+            {activeTab === 'liked' && (
+              <div className={styles.postsGrid}>
+                {likedPosts.map((post) => (
+                  <div key={post.post_id} className={styles.postCard}>
+                    <div className={styles.postHeader}>
+                      <Image
+                        src={getAvatarUrl(post.avatar)}
+                        alt={post.nickname}
+                        width={32}
+                        height={32}
+                        className={styles.postAvatar}
+                      />
+                      <span className={styles.postUsername}>{post.nickname}</span>
+                    </div>
+                    <div className={styles.postContent}>{post.post_content}</div>
+                    <div className={styles.postStats}>
+                      <span className={styles.postStat}>
+                        ❤️ {post.like_count}
+                      </span>
+                      <span className={styles.postStat}>
+                        ⚡ {post.dislike_count}
+                      </span>
+                    </div>
+                    <div className={styles.postDate}>
+                      {new Date(post.created_at).toLocaleDateString()}
+                    </div>
                   </div>
-                  <div className={styles.modalPostDate}>
-                    {new Date(selectedPost.post_created_at).toLocaleDateString()}
-                  </div>
-                  <div className={styles.commentsSection}>
-                    <div className={styles.noComments}>No comments yet</div>
-                  </div>
+                ))}
+                {likedPosts.length === 0 && (
+                  <div className={styles.noPostsMessage}>No liked posts yet</div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Followers Modal */}
+          <Modal
+            isOpen={showFollowersModal}
+            onClose={() => setShowFollowersModal(false)}
+            title="Followers"
+          >
+            {renderModalContent()}
+          </Modal>
+
+          {/* Following Modal */}
+          <Modal
+            isOpen={showFollowingModal}
+            onClose={() => setShowFollowingModal(false)}
+            title="Following"
+          >
+            {renderModalContent()}
+          </Modal>
+        </div>
+      </main>
+      {userProfile?.isCurrentUser && followRequests.length > 0 && (
+        <button
+          className={styles.followRequestsButton}
+          onClick={() => setShowFollowRequests(true)}
+        >
+          Follow Requests ({followRequests.length})
+        </button>
+      )}
+      <Modal
+        isOpen={showFollowRequests}
+        onClose={() => setShowFollowRequests(false)}
+        title="Follow Requests"
+      >
+        <div className={styles.followRequestsContainer}>
+          {followRequests.map((request) => (
+            <div key={request.id} className={styles.followRequestItem}>
+              <div className={styles.requestUserInfo}>
+                <Image
+                  src={request.avatar || DEFAULT_AVATAR}
+                  alt={request.nickname}
+                  width={40}
+                  height={40}
+                  className={styles.requestAvatar}
+                />
+                <div className={styles.requestUserDetails}>
+                  <span className={styles.requestUsername}>{request.nickname}</span>
+                  <span className={styles.requestName}>
+                    {request.first_name} {request.last_name}
+                  </span>
                 </div>
               </div>
-            </Modal>
+              <div className={styles.requestActions}>
+                <button
+                  className={`${styles.requestButton} ${styles.acceptButton}`}
+                  onClick={() => handleAcceptFollow(request.id)}
+                >
+                  Accept
+                </button>
+                <button
+                  className={`${styles.requestButton} ${styles.rejectButton}`}
+                  onClick={() => handleRejectFollow(request.id)}
+                >
+                  Reject
+                </button>
+              </div>
+            </div>
+          ))}
+          {followRequests.length === 0 && (
+            <p className={styles.noRequests}>No follow requests</p>
           )}
-        </>
-      ) : (
-        <div className={styles.error}>Profile not found</div>
-      )}
+        </div>
+      </Modal>
     </div>
   );
 }

@@ -7,6 +7,7 @@ import Link from 'next/link';
 import styles from './profile.module.css';
 import followRequestStyles from './followRequests.module.css';
 import { BellIcon } from '@heroicons/react/24/solid';
+import toast from 'react-hot-toast';
 
 interface User {
   id: number;
@@ -173,29 +174,34 @@ export default function ProfilePage() {
   }, []);
 
   // Handle accept/reject follow request
-  const handleFollowRequest = async (followerId: number, action: 'accept' | 'reject') => {
+  const handleFollowRequest = async (requestId: number, action: 'accept' | 'reject') => {
     try {
-      console.log(`Handling follow request from ${followerId} with action: ${action}`);
       const response = await fetch(`http://localhost:8080/api/follow-request/${action}`, {
         method: 'POST',
-        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
         },
+        credentials: 'include',
         body: JSON.stringify({
-          follower_id: followerId,
+          requestId
         }),
       });
 
       if (!response.ok) {
-        console.error(`Failed to ${action} follow request:`, response.status);
-        return;
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to process follow request');
       }
 
-      // Refresh follow requests
-      fetchFollowRequests();
+      const data = await response.json();
+      if (data.success) {
+        // Refresh the follow requests list
+        fetchFollowRequests();
+        // Show success message
+        toast.success(`Follow request ${action}ed successfully`);
+      }
     } catch (error) {
-      console.error(`Error ${action}ing follow request:`, error);
+      console.error('Error handling follow request:', error);
+      toast.error(error instanceof Error ? error.message : 'Failed to process follow request');
     }
   };
 
@@ -278,23 +284,33 @@ export default function ProfilePage() {
           setUserProfile(profileData);
 
           // Fetch posts immediately after setting profile
-          const postsEndpoint = `http://localhost:8080/api/posts?requesterId=${userId}&userId=${profileData.userID}`;
+          const postsEndpoint = `http://localhost:8080/api/posts/user/${profileData.userID}`;
           const postsResponse = await fetch(postsEndpoint, {
             credentials: 'include',
           });
 
-          if (postsResponse.ok) {
-            const postsData = await postsResponse.json();
-            if (postsData.success && Array.isArray(postsData.posts)) {
-              const userPosts = postsData.posts.filter((post: Post) => post.user_id === Number(profileData.userID));
-              setPosts(userPosts);
-              if (userPosts.length === 0) {
-                setPostsError("No posts made yet");
-              }
-            } else {
+          if (!postsResponse.ok) {
+            if (postsResponse.status === 401) {
+              router.replace('/login');
+              return;
+            }
+            if (postsResponse.status === 404) {
               setPosts([]);
               setPostsError("No posts made yet");
+              return;
             }
+            throw new Error('Failed to fetch posts');
+          }
+
+          const postsData = await postsResponse.json();
+          if (postsData.success && Array.isArray(postsData.posts)) {
+            setPosts(postsData.posts);
+            if (postsData.posts.length === 0) {
+              setPostsError("No posts made yet");
+            }
+          } else {
+            setPosts([]);
+            setPostsError("No posts made yet");
           }
         } else {
           throw new Error('Failed to load profile data');
@@ -316,8 +332,8 @@ export default function ProfilePage() {
 
       try {
         const endpoint = activeTab === 'posts' 
-          ? 'http://localhost:8080/api/posts/user'
-          : 'http://localhost:8080/api/posts/liked';
+          ? `http://localhost:8080/api/posts/user/${userProfile.userID}`
+          : `http://localhost:8080/api/posts/liked/${userProfile.userID}`;
 
         const response = await fetch(endpoint, {
           credentials: 'include'
@@ -329,18 +345,24 @@ export default function ProfilePage() {
             return;
           }
           if (response.status === 404) {
-            setPosts([]);
-            setPostsError("No posts made yet");
+            if (activeTab === 'posts') {
+              setPosts([]);
+              setPostsError("No posts made yet");
+            } else {
+              setLikedPosts([]);
+            }
             return;
           }
-          setPosts([]);
-          return;
+          throw new Error(`Failed to fetch ${activeTab}`);
         }
 
         const data = await response.json();
         if (data.success && Array.isArray(data.posts)) {
           if (activeTab === 'posts') {
             setPosts(data.posts);
+            if (data.posts.length === 0) {
+              setPostsError("No posts made yet");
+            }
           } else {
             setLikedPosts(data.posts);
           }
@@ -500,8 +522,8 @@ export default function ProfilePage() {
 
         try {
           const endpoint = activeTab === 'posts' 
-            ? 'http://localhost:8080/api/posts/user'
-            : 'http://localhost:8080/api/posts/liked';
+            ? `http://localhost:8080/api/posts/user/${userProfile.userID}`
+            : `http://localhost:8080/api/posts/liked/${userProfile.userID}`;
 
           const response = await fetch(endpoint, {
             credentials: 'include'
@@ -543,46 +565,39 @@ export default function ProfilePage() {
   };
 
   const handleUserClick = (user: User) => {
-    router.push(`/${user.nickname}`);
+    if (user.id.toString() === currentUserId) {
+      router.push('/profile');
+    } else {
+      router.push(`/${user.username}`);
+    }
   };
 
-  const renderUserList = (users: User[]) => {
-    if (usersLoading) return <div className={styles.message}>Loading...</div>;
-    if (usersError) return <div className={styles.message}>{usersError}</div>;
-    if (!users.length) return <div className={styles.message}>No users found</div>;
-
+  const renderModalContent = () => {
+    const users = activeTab === 'followers' ? followers : following;
     return (
       <div className={styles.userList}>
         {users.map((user) => (
-          <div 
-            key={user.id} 
-            className={styles.userItem}
-            onClick={() => handleUserClick(user)}
-            style={{ cursor: 'pointer' }}
-          >
-            <Image
-              src={getAvatarUrl(user.avatar)}
-              alt={`${user.username}'s avatar`}
-              width={44}
-              height={44}
-              className={styles.userAvatar}
-              onError={(e) => {
-                const target = e.target as HTMLImageElement;
-                target.src = DEFAULT_AVATAR;
-              }}
-            />
+          <div key={user.id} className={styles.userItem} onClick={() => handleUserClick(user)}>
             <div className={styles.userInfo}>
-              <div className={styles.userName}>
-                {user.firstName && user.lastName 
-                  ? `${user.firstName} ${user.lastName}`
-                  : user.nickname}
-              </div>
-              <div className={styles.userUsername}>
-                @{user.nickname} • {user.username}
+              <Image
+                src={getAvatarUrl(user.avatar)}
+                alt={`${user.nickname}'s avatar`}
+                width={40}
+                height={40}
+                className={styles.avatar}
+              />
+              <div className={styles.userTextInfo}>
+                <span className={styles.userName}>@{user.username}</span>
+                <span className={styles.fullName}>{user.firstName} {user.lastName}</span>
               </div>
             </div>
           </div>
         ))}
+        {users.length === 0 && (
+          <div className={styles.noUsers}>
+            No {activeTab === 'followers' ? 'followers' : 'following'} yet
+          </div>
+        )}
       </div>
     );
   };
@@ -812,14 +827,16 @@ export default function ProfilePage() {
                       />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-gray-900 truncate">{request.nickname}</p>
-                      <p className="text-sm text-gray-500 truncate">
-                        {request.first_name} {request.last_name}
-                      </p>
+                      <Link href={`/${request.nickname}`} className="hover:underline">
+                        <p className="font-semibold text-gray-900 truncate">{request.nickname}</p>
+                        <p className="text-sm text-gray-500 truncate">
+                          {request.first_name} {request.last_name}
+                        </p>
+                      </Link>
                     </div>
                     <div className="flex space-x-2">
                       <button 
-                        onClick={() => handleFollowRequest(request.follower_id, 'reject')}
+                        onClick={() => handleFollowRequest(request.id, 'reject')}
                         className="p-2 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors"
                         title="Reject"
                       >
@@ -828,7 +845,7 @@ export default function ProfilePage() {
                         </svg>
                       </button>
                       <button 
-                        onClick={() => handleFollowRequest(request.follower_id, 'accept')}
+                        onClick={() => handleFollowRequest(request.id, 'accept')}
                         className="p-2 bg-green-500 text-white rounded-full hover:bg-green-600 transition-colors"
                         title="Accept"
                       >
@@ -858,27 +875,33 @@ export default function ProfilePage() {
             followRequests.map((request) => (
               <div key={request.id} className={followRequestStyles.requestItem}>
                 <div className={followRequestStyles.userInfo}>
-                  <Image
-                    src={getAvatarUrl(request.avatar)}
-                    alt={`${request.nickname}'s avatar`}
-                    width={40}
-                    height={40}
-                    className={followRequestStyles.avatar}
-                  />
-                  <span className={followRequestStyles.username}>{request.nickname}</span>
-                  <span className={followRequestStyles.fullName}>
-                    {request.first_name} {request.last_name}
-                  </span>
+                  <Link href={`/${request.nickname}`} className={followRequestStyles.userLink}>
+                    <div className={followRequestStyles.userImageContainer}>
+                      <Image
+                        src={getAvatarUrl(request.avatar)}
+                        alt={`${request.nickname}'s avatar`}
+                        width={40}
+                        height={40}
+                        className={followRequestStyles.avatar}
+                      />
+                    </div>
+                    <div className={followRequestStyles.userTextInfo}>
+                      <span className={followRequestStyles.username}>{request.nickname}</span>
+                      <span className={followRequestStyles.fullName}>
+                        {request.first_name} {request.last_name}
+                      </span>
+                    </div>
+                  </Link>
                 </div>
                 <div className={followRequestStyles.actions}>
                   <button
-                    onClick={() => handleFollowRequest(request.follower_id, 'reject')}
+                    onClick={() => handleFollowRequest(request.id, 'reject')}
                     className={followRequestStyles.rejectButton}
                   >
                     Reject
                   </button>
                   <button
-                    onClick={() => handleFollowRequest(request.follower_id, 'accept')}
+                    onClick={() => handleFollowRequest(request.id, 'accept')}
                     className={followRequestStyles.acceptButton}
                   >
                     Accept
@@ -999,7 +1022,7 @@ export default function ProfilePage() {
                   }}
                   title={activeTab === 'followers' ? 'Followers' : 'Following'}
                 >
-                  {renderUserList(activeTab === 'followers' ? followers : following)}
+                  {renderModalContent()}
                 </Modal>
               )}
 

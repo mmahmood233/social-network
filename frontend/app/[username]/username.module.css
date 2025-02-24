@@ -49,12 +49,14 @@
   margin-left: 240px;
   background: #fafafa;
   min-height: 100vh;
+  position: relative;
+  padding: 0;
 }
 
 .profileContainer {
   max-width: 935px;
   margin: 0 auto;
-  padding: 30px 20px;
+  padding: 20px;
 }
 
 .profileHeader {
@@ -117,140 +119,150 @@
   white-space: pre-line;
 }
 
+.profileStats {
+  display: flex;
+  gap: 2rem;
+  margin: 1.5rem 0;
+}
+
+.statItem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+}
+
+.statValue {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #1a1a1a;
+}
+
+.statLabel {
+  font-size: 0.875rem;
+  color: #666;
+}
+
 .tabsContainer {
-  border-top: 1px solid #dbdbdb;
-  margin-top: 44px;
+  margin-top: 2rem;
+  border-top: 1px solid #eee;
+  display: flex;
+  justify-content: center;
 }
 
 .tabs {
   display: flex;
-  justify-content: center;
-  gap: 60px;
-  margin-bottom: 0;
+  gap: 2rem;
+  padding: 1rem 0;
 }
 
 .tab {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 20px 0;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
   border: none;
   background: none;
-  font-size: 12px;
-  letter-spacing: 1px;
+  font-size: 0.875rem;
   font-weight: 600;
-  color: #8e8e8e;
+  color: #666;
   cursor: pointer;
-  position: relative;
+  transition: color 0.2s;
+}
+
+.tab:hover {
+  color: #1a1a1a;
 }
 
 .tab.active {
-  color: #262626;
-}
-
-.tab.active::after {
-  content: '';
-  position: absolute;
-  top: -1px;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: #262626;
+  color: #1a1a1a;
+  border-bottom: 2px solid #1a1a1a;
 }
 
 .contentArea {
-  padding: 0 20px;
-  max-width: 935px;
-  margin: 0 auto;
-  width: 100%;
+  margin-top: 2rem;
 }
 
 .postsGrid {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 20px;
-  width: 100%;
+  gap: 1rem;
+  padding: 1rem;
+  max-width: 600px;
+  margin: 0 auto;
 }
 
 .postCard {
-  background: white;
-  border: 1px solid #dbdbdb;
+  border: 1px solid #eee;
   border-radius: 8px;
   overflow: hidden;
+  background: white;
+  padding: 1rem;
 }
 
 .postHeader {
   display: flex;
   align-items: center;
-  padding: 14px;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
 }
 
 .postAvatar {
-  width: 40px !important;
-  height: 40px !important;
-  border-radius: 50% !important;
-  margin-right: 12px;
-}
-
-.postUserInfo {
-  display: flex;
-  flex-direction: column;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
 }
 
 .postUsername {
-  font-weight: 600;
-  font-size: 14px;
-  color: #262626;
+  font-size: 0.9rem;
+  color: #1a1a1a;
 }
 
 .postContent {
-  padding: 0 14px;
-  font-size: 14px;
-  line-height: 1.5;
-  margin-bottom: 12px;
-  color: #262626;
-}
-
-.postImageContainer {
-  width: 100%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  background: #000;
-}
-
-.postImage {
-  width: 100% !important;
-  height: auto !important;
-  max-height: 600px !important;
-  object-fit: contain;
-}
-
-.postActions {
-  display: flex;
-  gap: 16px;
-  margin-top: 12px;
+  margin-bottom: 0.75rem;
+  color: #333;
 }
 
 .postStats {
   display: flex;
-  gap: 16px;
-  padding: 14px;
+  align-items: center;
+  gap: 1rem;
 }
 
 .postStat {
   display: flex;
   align-items: center;
-  gap: 4px;
-  color: #262626;
-  font-size: 14px;
+  gap: 0.25rem;
+  color: #666;
+  font-size: 0.875rem;
 }
 
 .postDate {
-  font-size: 12px;
-  color: #8e8e8e;
-  padding: 0 14px 14px;
+  margin-top: 0.75rem;
+  color: #666;
+  font-size: 0.875rem;
+}
+
+.postImageContainer {
+  width: 100%;
+  position: relative;
+  padding-bottom: 100%;
+}
+
+.postImage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.noPostsMessage {
+  text-align: center;
+  padding: 2rem;
+  color: #666;
+  font-size: 0.9rem;
 }
 
 .followButton {
@@ -259,25 +271,28 @@
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
-  background-color: #0095f6;
+  transition: all 0.2s;
+  background-color: #4b5563;
   color: white;
   border: none;
 }
 
 .followButton:hover {
-  background-color: #1877f2;
+  background-color: #374151;
+}
+
+.followButton:disabled {
+  background-color: #9ca3af;
+  cursor: not-allowed;
 }
 
 .followButton.following {
-  background-color: #efefef;
-  color: #262626;
-  border: 1px solid #dbdbdb;
+  background-color: #e5e7eb;
+  color: #4b5563;
 }
 
 .followButton.following:hover {
-  background-color: #dbdbdb;
-  border-color: #dbdbdb;
+  background-color: #f3f4f6;
 }
 
 .followButton.pending {
@@ -293,47 +308,167 @@
 }
 
 .followRequestBanner {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  width: 100%;
+  background-color: #fff;
+  border-bottom: 1px solid #dbdbdb;
+  padding: 16px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.followRequestContent {
+  max-width: 600px;
+  margin: 0 auto;
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  background-color: #f8f9fa;
-  padding: 10px 20px;
-  margin-bottom: 20px;
-  border-radius: 4px;
-  border: 1px solid #e9ecef;
+  justify-content: space-between;
+}
+
+.followRequestContent span {
+  font-size: 14px;
+  color: #262626;
+  font-weight: 500;
 }
 
 .followRequestActions {
   display: flex;
-  gap: 10px;
-}
-
-.acceptButton,
-.rejectButton {
-  padding: 5px 10px;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 16px;
-  transition: background-color 0.2s;
+  gap: 8px;
 }
 
 .acceptButton {
-  background-color: #28a745;
+  padding: 6px 16px;
+  background-color: #0095f6;
   color: white;
+  border: none;
+  border-radius: 4px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  font-size: 14px;
 }
 
 .acceptButton:hover {
-  background-color: #218838;
+  background-color: #0081d6;
 }
 
 .rejectButton {
-  background-color: #dc3545;
-  color: white;
+  padding: 6px 16px;
+  background-color: #dbdbdb;
+  color: #262626;
+  border: none;
+  border-radius: 4px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  font-size: 14px;
 }
 
 .rejectButton:hover {
-  background-color: #c82333;
+  background-color: #c7c7c7;
+}
+
+.followRequestsButton {
+  background-color: #1a73e8;
+  color: white;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 14px;
+  margin-top: 16px;
+  transition: background-color 0.2s;
+}
+
+.followRequestsButton:hover {
+  background-color: #1557b0;
+}
+
+.followRequestsContainer {
+  padding: 16px;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.followRequestItem {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+  margin-bottom: 8px;
+}
+
+.followRequestItem:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+}
+
+.requestUserInfo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.requestAvatar {
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.requestUserDetails {
+  display: flex;
+  flex-direction: column;
+}
+
+.requestUsername {
+  font-weight: 600;
+  color: #333;
+}
+
+.requestName {
+  font-size: 14px;
+  color: #666;
+}
+
+.requestActions {
+  display: flex;
+  gap: 8px;
+}
+
+.requestButton {
+  padding: 6px 12px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: opacity 0.2s;
+}
+
+.requestButton:hover {
+  opacity: 0.8;
+}
+
+.acceptButton {
+  background-color: #34a853;
+  color: white;
+}
+
+.rejectButton {
+  background-color: #ea4335;
+  color: white;
+}
+
+.noRequests {
+  text-align: center;
+  color: #666;
+  padding: 16px;
+}
+
+.noPostsMessage {
+  text-align: center;
+  padding: 1rem;
+  margin-top: 1rem;
 }
 
 /* Modal styles */
@@ -343,7 +478,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.8);
+  background-color: rgba(0, 0, 0, 0.5);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -353,37 +488,196 @@
 .modalContent {
   background: white;
   border-radius: 12px;
-  width: 90%;
-  max-width: 935px;
-  height: 90vh;
-  max-height: 600px;
+  width: 400px;
+  max-width: 90vw;
+  max-height: 90vh;
   overflow: hidden;
-  display: flex;
   position: relative;
 }
 
 .modalHeader {
-  position: absolute;
-  top: 0;
-  right: 0;
-  padding: 12px;
-  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem;
+  border-bottom: 1px solid #eee;
+}
+
+.modalHeader h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #1a1a1a;
+  margin: 0;
 }
 
 .closeButton {
   background: none;
   border: none;
-  font-size: 24px;
-  color: #262626;
+  font-size: 1.5rem;
+  color: #666;
   cursor: pointer;
-  padding: 8px;
-  line-height: 1;
+  padding: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.modalBody {
+.closeButton:hover {
+  color: #1a1a1a;
+}
+
+.userList {
+  padding: 0;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.userItem {
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+  transition: background-color 0.2s;
   display: flex;
-  width: 100%;
-  height: 100%;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #eee;
+}
+
+.userItem:hover {
+  background-color: #f8f9fa;
+}
+
+.userItem:last-child {
+  border-bottom: none;
+}
+
+.userInfo {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex: 1;
+}
+
+.avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.userTextInfo {
+  display: flex;
+  flex-direction: column;
+}
+
+.userName {
+  font-weight: 600;
+  color: #1a1a1a;
+  font-size: 0.9rem;
+}
+
+.userHandle {
+  color: #666;
+  font-size: 0.875rem;
+}
+
+.fullName {
+  color: #666;
+  font-size: 0.875rem;
+}
+
+.followList {
+  padding: 1rem;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.followItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem;
+  border-bottom: 1px solid #eee;
+}
+
+.followItem:last-child {
+  border-bottom: none;
+}
+
+.followItemInfo {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.followAvatar {
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.followUserInfo {
+  display: flex;
+  flex-direction: column;
+}
+
+.followUsername {
+  font-weight: 600;
+  color: #333;
+}
+
+.followName {
+  font-size: 0.9rem;
+  color: #666;
+}
+
+.unfollowButton {
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  background-color: #f3f4f6;
+  color: #4b5563;
+  font-size: 0.875rem;
+  transition: all 0.2s;
+}
+
+.unfollowButton:hover {
+  background-color: #e5e7eb;
+}
+
+.noFollowsMessage {
+  text-align: center;
+  color: #666;
+  padding: 2rem;
+  font-size: 0.9rem;
+}
+
+.privateAccountMessage {
+  text-align: center;
+  padding: 40px;
+  background: #fafafa;
+  border-radius: 8px;
+  margin: 20px 0;
+}
+
+.privateAccountMessage h2 {
+  font-size: 20px;
+  font-weight: 600;
+  color: #262626;
+  margin-bottom: 8px;
+}
+
+.privateAccountMessage p {
+  color: #8e8e8e;
+  font-size: 14px;
+}
+
+.noComments {
+  text-align: center;
+  padding: 20px;
+  color: #8e8e8e;
+  font-size: 14px;
+}
+
+.commentsSection {
+  margin-top: 16px;
 }
 
 .modalImageSection {
@@ -450,35 +744,4 @@
   color: #8e8e8e;
   font-size: 12px;
   margin-top: 8px;
-}
-
-.commentsSection {
-  margin-top: 16px;
-}
-
-.noComments {
-  text-align: center;
-  padding: 20px;
-  color: #8e8e8e;
-  font-size: 14px;
-}
-
-.privateAccountMessage {
-  text-align: center;
-  padding: 40px;
-  background: #fafafa;
-  border-radius: 8px;
-  margin: 20px 0;
-}
-
-.privateAccountMessage h2 {
-  font-size: 20px;
-  font-weight: 600;
-  color: #262626;
-  margin-bottom: 8px;
-}
-
-.privateAccountMessage p {
-  color: #8e8e8e;
-  font-size: 14px;
 }

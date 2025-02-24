@@ -9,31 +9,12 @@ import { toast } from 'react-hot-toast'
 
 const BASE_URL = 'http://localhost:8080'
 
-interface Post {
-  postId: string;
-  content: string;
-  userId: string;
-  createdAt: string;
-  likes?: number;
-  comments?: any[];
-  showComments?: boolean;
-  avatar?: string;
-  username?: string;
-  imagePath?: string;
-  likeCount?: number;
-  dislikeCount?: number;
-  isLiked?: boolean;
-  isDisliked?: boolean;
-  commentCount?: number;
-  privacyLevel?: string;
-}
-
 export default function Home() {
   const [users, setUsers] = useState([])
   const [selectedSection, setSelectedSection] = useState('My feed')
   const [currentUserId, setCurrentUserId] = useState<number | null>(null)
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
-  const [posts, setPosts] = useState<Post[]>([])
+  const [posts, setPosts] = useState<any[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const router = useRouter()
 
@@ -69,7 +50,7 @@ export default function Home() {
       if (response.data.success) {
         if (Array.isArray(response.data.posts)) {
           console.log('Setting posts:', response.data.posts);
-          setPosts(response.data.posts.map((post: Post) => ({ ...post, showComments: false })));
+          setPosts(response.data.posts.map(post => ({ ...post, showComments: false })));
         } else {
           console.error('Posts data is not an array:', response.data.posts);
           setPosts([]);
@@ -225,24 +206,24 @@ export default function Home() {
                       <p className="text-gray-600">No posts yet. Create your first post!</p>
                     </div>
                   ) : (
-                    posts.map((post: Post) => (
+                    posts.map((post) => (
                       <div key={post.postId} className="bg-white rounded-lg shadow p-6">
                         <div className="flex items-center space-x-3 mb-4">
                           <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center">
                             {post.avatar ? (
                               <img
-                                src={post.avatar}
+                                src={`${BASE_URL}/${post.avatar}`}
                                 alt={post.username || 'User'}
                                 className="w-10 h-10 rounded-full object-cover"
                               />
                             ) : (
                               <span className="text-xl">
-                                {post.username ? post.username.charAt(0).toUpperCase() : 'U'}
+                                {(post.username || 'U').charAt(0).toUpperCase()}
                               </span>
                             )}
                           </div>
                           <div>
-                            <h3 className="font-semibold">{post.username}</h3>
+                            <h3 className="font-semibold">{post.username || 'Anonymous User'}</h3>
                             <p className="text-sm text-gray-500">
                               {new Date(post.createdAt).toLocaleString()}
                             </p>
@@ -387,11 +368,9 @@ export default function Home() {
                                         if (p.postId === post.postId) {
                                           const updatedPost = { 
                                             ...p, 
-                                            comments: p.comments?.map((c: any) =>
-                                              c.commentId === response.data.comment.commentId
-                                                ? response.data.comment
-                                                : c
-                                            ) || [response.data.comment],
+                                            comments: p.comments 
+                                              ? [...p.comments, response.data.comment]
+                                              : [response.data.comment],
                                             commentCount: (p.commentCount || 0) + 1
                                           };
                                           console.log('Updated post:', updatedPost);
@@ -432,17 +411,17 @@ export default function Home() {
                                         {comment.avatar ? (
                                           <img
                                             src={`${BASE_URL}/${comment.avatar}`}
-                                            alt={comment.username}
+                                            alt={comment.username || 'User'}
                                             className="w-8 h-8 rounded-full object-cover"
                                           />
                                         ) : (
                                           <span className="text-sm">
-                                            {comment.username.charAt(0).toUpperCase()}
+                                            {(comment.username || 'U').charAt(0).toUpperCase()}
                                           </span>
                                         )}
                                       </div>
                                       <div>
-                                        <h4 className="font-semibold text-sm">{comment.username}</h4>
+                                        <h4 className="font-semibold text-sm">{comment.username !== null ? comment.username : 'Anonymous User'}</h4>
                                         <p className="text-xs text-gray-500">
                                           {new Date(comment.createdAt).toLocaleString()}
                                         </p>
@@ -463,7 +442,7 @@ export default function Home() {
                                                 p.postId === post.postId
                                                   ? {
                                                       ...p,
-                                                      comments: p.comments?.map((c: any) =>
+                                                      comments: p.comments.map((c: any) =>
                                                         c.commentId === comment.commentId
                                                           ? {
                                                               ...c,
@@ -501,7 +480,7 @@ export default function Home() {
                                                 p.postId === post.postId
                                                   ? {
                                                       ...p,
-                                                      comments: p.comments?.map((c: any) =>
+                                                      comments: p.comments.map((c: any) =>
                                                         c.commentId === comment.commentId
                                                           ? {
                                                               ...c,

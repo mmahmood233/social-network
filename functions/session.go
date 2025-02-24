@@ -11,6 +11,12 @@ import (
 	"time"
 )
 
+type Session struct {
+	SessionID string
+	UserID    int
+	ExpiresAt string
+}
+
 var sessionData = make(map[string]*Session)
 
 func GetSessionID() string {
@@ -190,4 +196,13 @@ func CheckSession(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			"email": user.Email,
 		},
 	})
+}
+
+// GetUserSession retrieves the user ID from the current session
+func GetUserSession(r *http.Request, db *sql.DB) (int, error) {
+	session, err := GetSession(r, db)
+	if err != nil {
+		return 0, err
+	}
+	return session.UserID, nil
 }
