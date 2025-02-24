@@ -119,134 +119,141 @@ export default function CreatePostModal({ isOpen, onClose, onPostCreated, users 
   if (!isOpen) return null
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-lg max-w-lg w-full p-6">
-        <div className="flex justify-between items-center mb-4">
-          <h2 className="text-xl font-semibold">Create Post</h2>
-          <button 
-            onClick={onClose}
-            className="text-gray-500 hover:text-gray-700"
-            disabled={isSubmitting}
-          >
-            <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-        
-        <form onSubmit={handleSubmit}>
-          <textarea
-            className="w-full p-2 border rounded-lg mb-4 min-h-[100px] focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
-            placeholder="What's on your mind?"
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-            disabled={isSubmitting}
-          />
-          
-          <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Privacy Settings
-            </label>
-            <select
-              value={privacy}
-              onChange={(e) => setPrivacy(e.target.value as any)}
-              className="w-full p-2 border rounded-lg mb-2 focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
-              disabled={isSubmitting}
-            >
-              <option value="public">Public - Everyone can see</option>
-              <option value="almost-private">Almost Private - Only followers can see</option>
-              <option value="private">Private - Selected followers only</option>
-            </select>
-
-            {privacy === 'private' && users.length > 0 && (
-              <div className="mt-2 border rounded-lg p-2 max-h-32 overflow-y-auto">
-                {users.map((user) => (
-                  <label key={user.userId} className="flex items-center space-x-2 p-1 hover:bg-gray-50">
-                    <input
-                      type="checkbox"
-                      checked={selectedFollowers.includes(user.userId)}
-                      onChange={(e) => {
-                        if (e.target.checked) {
-                          setSelectedFollowers([...selectedFollowers, user.userId])
-                        } else {
-                          setSelectedFollowers(selectedFollowers.filter(id => id !== user.userId))
-                        }
-                      }}
-                      disabled={isSubmitting}
-                      className="text-orange-500 focus:ring-orange-500"
-                    />
-                    <span>{user.nickname || user.username}</span>
-                  </label>
-                ))}
-              </div>
-            )}
-          </div>
-          
-          <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Add Image
-            </label>
-            <input
-              type="file"
-              accept="image/*"
-              onChange={handleImageChange}
-              disabled={isSubmitting}
-              className="block w-full text-sm text-gray-500
-                file:mr-4 file:py-2 file:px-4
-                file:rounded-full file:border-0
-                file:text-sm file:font-semibold
-                file:bg-orange-50 file:text-orange-700
-                hover:file:bg-orange-100
-                disabled:opacity-50"
-            />
-            {preview && (
-              <div className="mt-2 relative">
-                <img src={preview} alt="Preview" className="max-h-48 rounded-lg" />
-                <button
-                  type="button"
-                  onClick={() => {
-                    setImage(null)
-                    setPreview(null)
-                  }}
-                  className="absolute top-2 right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600"
-                  disabled={isSubmitting}
-                >
-                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-              </div>
-            )}
-          </div>
-          
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+      <div className="bg-white rounded-2xl max-w-lg w-full shadow-xl transform transition-all">
+        <div className="p-6">
+          <div className="flex justify-between items-center mb-6">
+            <h2 className="text-2xl font-semibold bg-gradient-to-r from-orange-500 to-pink-500 bg-clip-text text-transparent">Create Post</h2>
+            <button 
               onClick={onClose}
+              className="text-gray-400 hover:text-gray-600 transition-colors"
               disabled={isSubmitting}
-              className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 disabled:opacity-50"
             >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmitting || !content.trim() || (privacy === 'private' && selectedFollowers.length === 0)}
-              className="px-4 py-2 text-sm font-medium text-white bg-orange-500 rounded-lg hover:bg-orange-600 disabled:opacity-50 flex items-center space-x-2"
-            >
-              {isSubmitting ? (
-                <>
-                  <svg className="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                  </svg>
-                  <span>Posting...</span>
-                </>
-              ) : (
-                <span>Post</span>
-              )}
+              <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
             </button>
           </div>
-        </form>
+          
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <div className="relative">
+              <textarea
+                className="w-full p-4 border border-gray-200 rounded-xl mb-4 min-h-[120px] focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-gray-700 placeholder-gray-400 resize-none"
+                placeholder="What's on your mind?"
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                disabled={isSubmitting}
+              />
+            </div>
+            
+            <div className="space-y-3">
+              <label className="block text-sm font-medium text-gray-700">
+                Privacy Settings
+              </label>
+              <select
+                value={privacy}
+                onChange={(e) => setPrivacy(e.target.value as any)}
+                className="w-full p-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 bg-white"
+                disabled={isSubmitting}
+              >
+                <option value="public">🌎 Public - Everyone can see</option>
+                <option value="almost-private">👥 Almost Private - Only followers can see</option>
+                <option value="private">🔒 Private - Selected followers only</option>
+              </select>
+
+              {privacy === 'private' && users.length > 0 && (
+                <div className="mt-3 border border-gray-200 rounded-xl p-3 max-h-40 overflow-y-auto custom-scrollbar">
+                  {users.map((user) => (
+                    <label key={user.userId} className="flex items-center space-x-3 p-2 hover:bg-gray-50 rounded-lg cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={selectedFollowers.includes(user.userId)}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            setSelectedFollowers([...selectedFollowers, user.userId])
+                          } else {
+                            setSelectedFollowers(selectedFollowers.filter(id => id !== user.userId))
+                          }
+                        }}
+                        disabled={isSubmitting}
+                        className="w-4 h-4 text-orange-500 border-gray-300 rounded focus:ring-orange-500"
+                      />
+                      <span className="text-gray-700">{user.nickname || user.username}</span>
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
+            
+            <div className="space-y-3">
+              <label className="block text-sm font-medium text-gray-700">
+                Add Image
+              </label>
+              <div className="relative">
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageChange}
+                  disabled={isSubmitting}
+                  className="block w-full text-sm text-gray-500
+                    file:mr-4 file:py-2.5 file:px-4
+                    file:rounded-full file:border-0
+                    file:text-sm file:font-medium
+                    file:bg-gradient-to-r file:from-orange-500 file:to-pink-500 file:text-white
+                    hover:file:opacity-90
+                    disabled:opacity-50
+                    cursor-pointer"
+                />
+              </div>
+              {preview && (
+                <div className="mt-3 relative rounded-xl overflow-hidden">
+                  <img src={preview} alt="Preview" className="w-full max-h-48 object-cover rounded-xl" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setImage(null)
+                      setPreview(null)
+                    }}
+                    className="absolute top-2 right-2 bg-black/50 backdrop-blur-sm text-white rounded-full p-1.5 hover:bg-black/70 transition-colors"
+                    disabled={isSubmitting}
+                  >
+                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </button>
+                </div>
+              )}
+            </div>
+            
+            <div className="flex justify-end gap-3 pt-4">
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={isSubmitting}
+                className="px-5 py-2.5 text-sm font-medium text-gray-700 bg-gray-100 rounded-xl hover:bg-gray-200 disabled:opacity-50 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isSubmitting || !content.trim() || (privacy === 'private' && selectedFollowers.length === 0)}
+                className="px-5 py-2.5 text-sm font-medium text-white bg-gradient-to-r from-orange-500 to-pink-500 rounded-xl hover:opacity-90 disabled:opacity-50 transition-all flex items-center space-x-2"
+              >
+                {isSubmitting ? (
+                  <>
+                    <svg className="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <span>Posting...</span>
+                  </>
+                ) : (
+                  <span>Post</span>
+                )}
+              </button>
+            </div>
+          </form>
+        </div>
       </div>
     </div>
   )
