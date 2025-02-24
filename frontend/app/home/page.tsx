@@ -9,30 +9,12 @@ import { toast } from 'react-hot-toast'
 
 const BASE_URL = 'http://localhost:8080'
 
-interface Post {
-  postId: number;
-  userId: number;
-  content: string;
-  imagePath?: string;
-  createdAt: string;
-  showComments?: boolean;
-  comments?: any[];
-  commentCount?: number;
-  likeCount?: number;
-  dislikeCount?: number;
-  isLiked?: boolean;
-  isDisliked?: boolean;
-  avatar?: string;
-  username?: string;
-  privacyLevel?: string;
-}
-
 export default function Home() {
   const [users, setUsers] = useState([])
   const [selectedSection, setSelectedSection] = useState('My feed')
   const [currentUserId, setCurrentUserId] = useState<number | null>(null)
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
-  const [posts, setPosts] = useState<Post[]>([])
+  const [posts, setPosts] = useState<any[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const router = useRouter()
 
@@ -68,7 +50,7 @@ export default function Home() {
       if (response.data.success) {
         if (Array.isArray(response.data.posts)) {
           console.log('Setting posts:', response.data.posts);
-          setPosts(response.data.posts.map((post: Post) => ({ ...post, showComments: false })));
+          setPosts(response.data.posts.map(post => ({ ...post, showComments: false })));
         } else {
           console.error('Posts data is not an array:', response.data.posts);
           setPosts([]);
@@ -96,7 +78,7 @@ export default function Home() {
 
       if (response.data.success) {
         setPosts(posts.map(p => 
-          p.postId === parseInt(postId)
+          p.postId === postId
             ? { 
                 ...p, 
                 comments: response.data.comments,
@@ -231,17 +213,17 @@ export default function Home() {
                             {post.avatar ? (
                               <img
                                 src={`${BASE_URL}/${post.avatar}`}
-                                alt={post.username}
+                                alt={post.username || 'User'}
                                 className="w-10 h-10 rounded-full object-cover"
                               />
                             ) : (
                               <span className="text-xl">
-                                {post.username?.charAt(0).toUpperCase()}
+                                {(post.username || 'U').charAt(0).toUpperCase()}
                               </span>
                             )}
                           </div>
                           <div>
-                            <h3 className="font-semibold">{post.username}</h3>
+                            <h3 className="font-semibold">{post.username || 'Anonymous User'}</h3>
                             <p className="text-sm text-gray-500">
                               {new Date(post.createdAt).toLocaleString()}
                             </p>
@@ -340,7 +322,7 @@ export default function Home() {
                                 ));
                                 // Fetch comments if not already loaded
                                 if (!post.comments && !post.showComments) {
-                                  fetchComments(String(post.postId));
+                                  fetchComments(post.postId);
                                 }
                               }}
                               className="flex items-center space-x-1 hover:text-orange-500"
@@ -429,17 +411,17 @@ export default function Home() {
                                         {comment.avatar ? (
                                           <img
                                             src={`${BASE_URL}/${comment.avatar}`}
-                                            alt={comment.username}
+                                            alt={comment.username || 'User'}
                                             className="w-8 h-8 rounded-full object-cover"
                                           />
                                         ) : (
                                           <span className="text-sm">
-                                            {comment.username.charAt(0).toUpperCase()}
+                                            {(comment.username || 'U').charAt(0).toUpperCase()}
                                           </span>
                                         )}
                                       </div>
                                       <div>
-                                        <h4 className="font-semibold text-sm">{comment.username}</h4>
+                                        <h4 className="font-semibold text-sm">{comment.username !== null ? comment.username : 'Anonymous User'}</h4>
                                         <p className="text-xs text-gray-500">
                                           {new Date(comment.createdAt).toLocaleString()}
                                         </p>
@@ -460,7 +442,7 @@ export default function Home() {
                                                 p.postId === post.postId
                                                   ? {
                                                       ...p,
-                                                      comments: p.comments?.map((c: any) =>
+                                                      comments: p.comments.map((c: any) =>
                                                         c.commentId === comment.commentId
                                                           ? {
                                                               ...c,
@@ -498,7 +480,7 @@ export default function Home() {
                                                 p.postId === post.postId
                                                   ? {
                                                       ...p,
-                                                      comments: p.comments?.map((c: any) =>
+                                                      comments: p.comments.map((c: any) =>
                                                         c.commentId === comment.commentId
                                                           ? {
                                                               ...c,

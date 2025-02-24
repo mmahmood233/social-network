@@ -608,7 +608,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.7);
+  background-color: rgba(0, 0, 0, 0.5);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -617,210 +617,99 @@
 
 .modalContent {
   background: white;
-  border-radius: 8px;
-  width: 90%;
-  max-width: 900px;
+  border-radius: 12px;
+  width: 400px;
+  max-width: 90vw;
   max-height: 90vh;
   overflow: hidden;
-  position: relative;
-}
-
-.modalPost {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
 }
 
 .modalHeader {
   display: flex;
-  align-items: center;
   justify-content: space-between;
-  padding: 16px;
-  border-bottom: 1px solid #e0e0e0;
-}
-
-.modalUser {
-  display: flex;
   align-items: center;
-  gap: 12px;
+  padding: 1rem;
+  border-bottom: 1px solid #eee;
 }
 
-.modalAvatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 1px solid #dbdbdb;
-}
-
-.modalUsername {
-  font-weight: 500;
-  color: #333;
+.modalHeader h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #1a1a1a;
+  margin: 0;
 }
 
 .closeButton {
   background: none;
   border: none;
-  font-size: 24px;
+  font-size: 1.5rem;
   color: #666;
   cursor: pointer;
-  padding: 4px;
-  line-height: 1;
-}
-
-.closeButton:hover {
-  color: #333;
-}
-
-.modalBody {
-  display: flex;
-  height: calc(90vh - 73px);
-}
-
-.modalImageContainer {
-  width: 60%;
-  background: #000;
+  padding: 0.5rem;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.modalImage {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
+.closeButton:hover {
+  color: #1a1a1a;
 }
 
-.modalInfo {
-  width: 40%;
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  overflow-y: auto;
-}
-
-.modalText {
-  font-size: 14px;
-  line-height: 1.5;
-  color: #333;
-  margin-bottom: 16px;
-}
-
-.modalStats {
-  display: flex;
-  gap: 16px;
-  color: #666;
-  font-size: 14px;
-  margin-bottom: 20px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid #e0e0e0;
-}
-
-.modalDate {
-  margin-left: auto;
-  color: #999;
-}
-
-.modalComments {
-  flex: 1;
-  overflow-y: auto;
-}
-
-.modalComments h3 {
-  font-size: 16px;
-  font-weight: 500;
-  color: #333;
-  margin-bottom: 16px;
-}
-
-.commentsList {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.comment {
-  padding: 12px;
-  background: #f8f8f8;
-  border-radius: 8px;
-}
-
-.commentHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 8px;
-}
-
-.commentUsername {
-  font-weight: 500;
-  color: #333;
-  font-size: 14px;
-}
-
-.commentDate {
-  color: #999;
-  font-size: 12px;
-}
-
-.commentText {
-  color: #333;
-  font-size: 14px;
-  line-height: 1.4;
-}
-
-.noComments {
-  color: #666;
-  font-size: 14px;
-  text-align: center;
-  padding: 20px;
-}
-
-/* Loading state */
-.loading {
-  text-align: center;
-  padding: 40px;
-  color: #666;
-}
-
-/* User list in modal */
 .userList {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  padding: 0;
+  max-height: 400px;
+  overflow-y: auto;
 }
 
 .userItem {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px;
-  border-radius: 4px;
+  padding: 0.75rem 1rem;
+  cursor: pointer;
   transition: background-color 0.2s;
+  border-bottom: 1px solid #eee;
 }
 
 .userItem:hover {
-  background-color: #f8f8f8;
+  background-color: #f8f9fa;
 }
 
-.userAvatar {
-  width: 44px !important;
-  height: 44px !important;
-  border-radius: 50% !important;
-  object-fit: cover;
-  border: 1px solid #dbdbdb;
+.userItem:last-child {
+  border-bottom: none;
 }
 
-.userName {
-  font-weight: 600;
+.userInfo {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
 }
 
 .avatar {
-  width: 80px !important;
-  height: 80px !important;
-  border-radius: 50% !important;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
   object-fit: cover;
-  border: 1px solid #dbdbdb;
+}
+
+.userTextInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.userName {
+  font-size: 0.9rem;
+  color: #1a1a1a;
+}
+
+.fullName {
+  font-size: 0.875rem;
+  color: #666;
+}
+
+.noUsers {
+  text-align: center;
+  color: #666;
+  padding: 2rem;
+  font-size: 0.9rem;
 }
 
 .notificationsContainer {

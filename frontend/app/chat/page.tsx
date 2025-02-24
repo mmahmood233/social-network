@@ -405,37 +405,39 @@ export default function ChatPage() {
             </div>
 
             {/* Messages Area */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-4">
-              {error && (
-                <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-3 mb-4">
-                  <p className="text-red-500 text-sm">{error}</p>
-                </div>
-              )}
-              {messages.map((message) => (
-                <div
-                  key={message.id}
-                  className={`flex ${
-                    message.senderId === currentUserId ? 'justify-end' : 'justify-start'
-                  }`}
-                >
+            <div className="flex-1 overflow-y-auto p-4 flex flex-col-reverse">
+              <div className="space-y-4 flex flex-col">
+                {error && (
+                  <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-3 mb-4">
+                    <p className="text-red-500 text-sm">{error}</p>
+                  </div>
+                )}
+                {messages.map((message) => (
                   <div
-                    className={`max-w-[70%] p-3 rounded-lg ${
-                      message.senderId === currentUserId
-                        ? 'bg-[#005c4b] text-white rounded-tr-none'
-                        : 'bg-[#202c33] text-white rounded-tl-none'
+                    key={message.id}
+                    className={`flex ${
+                      message.senderId === currentUserId ? 'justify-end' : 'justify-start'
                     }`}
                   >
-                    {/* Sender name for received messages */}
-                    {message.senderId !== currentUserId && (
-                      <p className="text-xs text-[#06cf9c] font-medium mb-1">{message.senderName}</p>
-                    )}
-                    <p className="text-[0.9375rem]">{message.content}</p>
-                    <p className="text-[0.6875rem] text-gray-300 text-right mt-1">
-                      {new Date(message.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    </p>
+                    <div
+                      className={`max-w-[70%] p-3 rounded-lg ${
+                        message.senderId === currentUserId
+                          ? 'bg-[#005c4b] text-white rounded-tr-none'
+                          : 'bg-[#202c33] text-white rounded-tl-none'
+                      }`}
+                    >
+                      {/* Sender name for received messages */}
+                      {message.senderId !== currentUserId && (
+                        <p className="text-xs text-[#06cf9c] font-medium mb-1">{message.senderName}</p>
+                      )}
+                      <p className="text-[0.9375rem]">{message.content}</p>
+                      <p className="text-[0.6875rem] text-gray-300 text-right mt-1">
+                        {new Date(message.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </p>
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
 
             {/* Message Input */}

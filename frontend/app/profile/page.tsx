@@ -284,23 +284,33 @@ export default function ProfilePage() {
           setUserProfile(profileData);
 
           // Fetch posts immediately after setting profile
-          const postsEndpoint = `http://localhost:8080/api/posts?requesterId=${userId}&userId=${profileData.userID}`;
+          const postsEndpoint = `http://localhost:8080/api/posts/user/${profileData.userID}`;
           const postsResponse = await fetch(postsEndpoint, {
             credentials: 'include',
           });
 
-          if (postsResponse.ok) {
-            const postsData = await postsResponse.json();
-            if (postsData.success && Array.isArray(postsData.posts)) {
-              const userPosts = postsData.posts.filter((post: Post) => post.user_id === Number(profileData.userID));
-              setPosts(userPosts);
-              if (userPosts.length === 0) {
-                setPostsError("No posts made yet");
-              }
-            } else {
+          if (!postsResponse.ok) {
+            if (postsResponse.status === 401) {
+              router.replace('/login');
+              return;
+            }
+            if (postsResponse.status === 404) {
               setPosts([]);
               setPostsError("No posts made yet");
+              return;
             }
+            throw new Error('Failed to fetch posts');
+          }
+
+          const postsData = await postsResponse.json();
+          if (postsData.success && Array.isArray(postsData.posts)) {
+            setPosts(postsData.posts);
+            if (postsData.posts.length === 0) {
+              setPostsError("No posts made yet");
+            }
+          } else {
+            setPosts([]);
+            setPostsError("No posts made yet");
           }
         } else {
           throw new Error('Failed to load profile data');
@@ -322,8 +332,8 @@ export default function ProfilePage() {
 
       try {
         const endpoint = activeTab === 'posts' 
-          ? 'http://localhost:8080/api/posts/user'
-          : 'http://localhost:8080/api/posts/liked';
+          ? `http://localhost:8080/api/posts/user/${userProfile.userID}`
+          : `http://localhost:8080/api/posts/liked/${userProfile.userID}`;
 
         const response = await fetch(endpoint, {
           credentials: 'include'
@@ -335,18 +345,24 @@ export default function ProfilePage() {
             return;
           }
           if (response.status === 404) {
-            setPosts([]);
-            setPostsError("No posts made yet");
+            if (activeTab === 'posts') {
+              setPosts([]);
+              setPostsError("No posts made yet");
+            } else {
+              setLikedPosts([]);
+            }
             return;
           }
-          setPosts([]);
-          return;
+          throw new Error(`Failed to fetch ${activeTab}`);
         }
 
         const data = await response.json();
         if (data.success && Array.isArray(data.posts)) {
           if (activeTab === 'posts') {
             setPosts(data.posts);
+            if (data.posts.length === 0) {
+              setPostsError("No posts made yet");
+            }
           } else {
             setLikedPosts(data.posts);
           }
@@ -506,8 +522,8 @@ export default function ProfilePage() {
 
         try {
           const endpoint = activeTab === 'posts' 
-            ? 'http://localhost:8080/api/posts/user'
-            : 'http://localhost:8080/api/posts/liked';
+            ? `http://localhost:8080/api/posts/user/${userProfile.userID}`
+            : `http://localhost:8080/api/posts/liked/${userProfile.userID}`;
 
           const response = await fetch(endpoint, {
             credentials: 'include'
@@ -549,46 +565,39 @@ export default function ProfilePage() {
   };
 
   const handleUserClick = (user: User) => {
-    router.push(`/${user.nickname}`);
+    if (user.id.toString() === currentUserId) {
+      router.push('/profile');
+    } else {
+      router.push(`/${user.username}`);
+    }
   };
 
-  const renderUserList = (users: User[]) => {
-    if (usersLoading) return <div className={styles.message}>Loading...</div>;
-    if (usersError) return <div className={styles.message}>{usersError}</div>;
-    if (!users.length) return <div className={styles.message}>No users found</div>;
-
+  const renderModalContent = () => {
+    const users = activeTab === 'followers' ? followers : following;
     return (
       <div className={styles.userList}>
         {users.map((user) => (
-          <div 
-            key={user.id} 
-            className={styles.userItem}
-            onClick={() => handleUserClick(user)}
-            style={{ cursor: 'pointer' }}
-          >
-            <Image
-              src={getAvatarUrl(user.avatar)}
-              alt={`${user.username}'s avatar`}
-              width={44}
-              height={44}
-              className={styles.userAvatar}
-              onError={(e) => {
-                const target = e.target as HTMLImageElement;
-                target.src = DEFAULT_AVATAR;
-              }}
-            />
+          <div key={user.id} className={styles.userItem} onClick={() => handleUserClick(user)}>
             <div className={styles.userInfo}>
-              <div className={styles.userName}>
-                {user.firstName && user.lastName 
-                  ? `${user.firstName} ${user.lastName}`
-                  : user.nickname}
-              </div>
-              <div className={styles.userUsername}>
-                @{user.nickname} • {user.username}
+              <Image
+                src={getAvatarUrl(user.avatar)}
+                alt={`${user.nickname}'s avatar`}
+                width={40}
+                height={40}
+                className={styles.avatar}
+              />
+              <div className={styles.userTextInfo}>
+                <span className={styles.userName}>@{user.username}</span>
+                <span className={styles.fullName}>{user.firstName} {user.lastName}</span>
               </div>
             </div>
           </div>
         ))}
+        {users.length === 0 && (
+          <div className={styles.noUsers}>
+            No {activeTab === 'followers' ? 'followers' : 'following'} yet
+          </div>
+        )}
       </div>
     );
   };
@@ -1013,7 +1022,7 @@ export default function ProfilePage() {
                   }}
                   title={activeTab === 'followers' ? 'Followers' : 'Following'}
                 >
-                  {renderUserList(activeTab === 'followers' ? followers : following)}
+                  {renderModalContent()}
                 </Modal>
               )}
 
