@@ -65,6 +65,10 @@ func main() {
 		forum.GetPosts(w, r, database)
 	})))
 
+	http.HandleFunc("/api/user/posts", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.GetUserPosts(w, r, database)
+	})))
+
 	http.HandleFunc("/api/posts/user/", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		userId := strings.TrimPrefix(r.URL.Path, "/api/posts/user/")
 		q := r.URL.Query()
@@ -217,6 +221,10 @@ func main() {
 
 	http.HandleFunc("/api/user/update-profile", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.UpdateProfile(w, r, database)
+	})))
+
+	http.HandleFunc("/api/users/search", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.SearchUsers(w, r, database)
 	})))
 
 	http.HandleFunc("/api/group/events", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
