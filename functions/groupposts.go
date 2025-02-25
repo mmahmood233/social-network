@@ -167,7 +167,7 @@ func GetGroupPosts(w http.ResponseWriter, r *http.Request, db *sql.DB) {
             "postId":    post.PostID,
             "userId":    post.UserID,
             "content":   post.Content,
-            "createdAt": post.CreatedAt,
+            "created_at": post.CreatedAt,
             "username":  post.Username,
         })
     }
