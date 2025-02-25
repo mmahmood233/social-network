@@ -58,7 +58,7 @@ func main() {
 	})))
 
 	http.HandleFunc("/api/logout", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.Logout(w, r, database)
+		forum.HandleLogout(w, r, database)
 	})))
 
 	http.HandleFunc("/api/posts", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
