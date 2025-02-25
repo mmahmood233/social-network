@@ -69,6 +69,7 @@ export default function ChatPage() {
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [error, setError] = useState('');
   const [canMessage, setCanMessage] = useState(true);
+  const [lastStatusUpdate, setLastStatusUpdate] = useState<number>(Date.now());
 
   const onEmojiSelect = (emoji: any) => {
     setNewMessage(prev => prev + emoji.native);
@@ -105,6 +106,8 @@ export default function ChatPage() {
       
       ws.onopen = () => {
         console.log('WebSocket Connected');
+        // Request initial user list on connection
+        ws.send(JSON.stringify({ type: 'getUserList' }));
       };
 
       ws.onmessage = (event) => {
@@ -117,13 +120,20 @@ export default function ChatPage() {
         }
 
         if (data.type === 'status') {
-          // Update user status in the users list
-          setUsers(prevUsers => prevUsers.map(user => {
-            if (user.userId === parseInt(data.content.userID)) {
-              return { ...user, status: data.content.status };
-            }
-            return user;
-          }));
+          const now = Date.now();
+          // Only update if it's been more than 100ms since last update
+          if (now - lastStatusUpdate > 100) {
+            setLastStatusUpdate(now);
+            setUsers(prevUsers => {
+              const updatedUsers = prevUsers.map(user => {
+                if (user.userId === parseInt(data.content.userID)) {
+                  return { ...user, status: data.content.status };
+                }
+                return user;
+              });
+              return updatedUsers;
+            });
+          }
           return;
         }
 
@@ -160,12 +170,37 @@ export default function ChatPage() {
 
       ws.onclose = () => {
         console.log('WebSocket disconnected');
+        // When WebSocket closes, mark user as offline
+        setUsers(prevUsers => prevUsers.map(user => {
+          if (user.userId === currentUserId) {
+            return { ...user, status: 'offline' };
+          }
+          return user;
+        }));
       };
 
       setSocket(ws);
 
+      // Send a heartbeat every 30 seconds to keep the connection alive
+      const heartbeatInterval = setInterval(() => {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'heartbeat' }));
+        }
+      }, 30000);
+
       return () => {
-        ws.close();
+        clearInterval(heartbeatInterval);
+        if (ws.readyState === WebSocket.OPEN) {
+          // Send offline status before closing
+          ws.send(JSON.stringify({ 
+            type: 'status',
+            content: {
+              userID: currentUserId,
+              status: 'offline'
+            }
+          }));
+          ws.close();
+        }
       };
     }
   }, [currentUserId, selectedUser]);
@@ -301,6 +336,36 @@ export default function ChatPage() {
     } catch (error) {
       console.error('Failed to send message:', error);
       setError('Failed to send message');
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      // Send offline status through WebSocket if connected
+      if (socket && socket.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify({
+          type: 'status',
+          content: {
+            userID: currentUserId,
+            status: 'offline'
+          }
+        }));
+      }
+
+      // Call logout endpoint
+      await axios.post(`${BASE_URL}/api/logout`, {}, {
+        withCredentials: true
+      });
+
+      // Close WebSocket connection
+      if (socket) {
+        socket.close();
+      }
+
+      // Redirect to login page
+      router.push('/login');
+    } catch (error) {
+      console.error('Logout failed:', error);
     }
   };
 
@@ -530,6 +595,7 @@ export default function ChatPage() {
           </div>
         )}
       </div>
+      <button onClick={handleLogout}>Logout</button>
     </div>
   );
 }

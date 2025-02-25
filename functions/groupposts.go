@@ -106,38 +106,26 @@ func GetGroupPosts(w http.ResponseWriter, r *http.Request, db *sql.DB) {
         return
     }
 
-    session, err := GetSession(r, db)
-    if err != nil {
-        log.Printf("Unauthorized attempt to view group posts: %v", err)
-        json.NewEncoder(w).Encode(map[string]interface{}{
-            "success": false,
-            "error": "Unauthorized",
-        })
-        return
-    }
+    // Get user ID from session for reaction status
+    userID := GetUserIDFromSession(r, db)
 
-    var isMember bool
-    err = db.QueryRow(
-        "SELECT EXISTS(SELECT 1 FROM group_memberships WHERE group_id = ? AND user_id = ? AND status = 'accepted')",
-        groupID, session.UserID,
-    ).Scan(&isMember)
-
-    if err != nil || !isMember {
-        log.Printf("User %d attempted to view posts in group %s without membership", session.UserID, groupID)
-        json.NewEncoder(w).Encode(map[string]interface{}{
-            "success": false,
-            "error": "You must be a member of this group to view posts",
-        })
-        return
-    }
-
+    // Get posts with user info and reaction counts
     rows, err := db.Query(`
-        SELECT gp.post_id, gp.user_id, gp.content, gp.created_at, u.nickname as username
-        FROM group_posts gp
-        JOIN users u ON gp.user_id = u.user_id
-        WHERE gp.group_id = ?
-        ORDER BY gp.created_at DESC
-    `, groupID)
+        SELECT 
+            p.post_id,
+            p.content,
+            p.created_at,
+            p.user_id,
+            u.nickname,
+            u.avatar,
+            (SELECT COUNT(*) FROM group_post_reactions WHERE post_id = p.post_id AND type = 'like') as likes,
+            (SELECT COUNT(*) FROM group_post_reactions WHERE post_id = p.post_id AND type = 'dislike') as dislikes,
+            (SELECT type FROM group_post_reactions WHERE post_id = p.post_id AND user_id = ?) as user_reaction
+        FROM group_posts p
+        JOIN users u ON p.user_id = u.user_id
+        WHERE p.group_id = ?
+        ORDER BY p.created_at DESC`,
+        userID, groupID)
     if err != nil {
         log.Printf("Error fetching group posts: %v", err)
         json.NewEncoder(w).Encode(map[string]interface{}{
@@ -151,28 +139,101 @@ func GetGroupPosts(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     var posts []map[string]interface{}
     for rows.Next() {
         var post struct {
-            PostID    int
-            UserID    int
-            Content   string
-            CreatedAt time.Time
-            Username  string
+            ID           int
+            Content      string
+            CreatedAt    time.Time
+            UserID       int
+            Nickname     string
+            Avatar      sql.NullString
+            Likes       int
+            Dislikes    int
+            UserReaction sql.NullString
         }
-        
-        if err := rows.Scan(&post.PostID, &post.UserID, &post.Content, &post.CreatedAt, &post.Username); err != nil {
-            log.Printf("Error scanning group post: %v", err)
+        if err := rows.Scan(&post.ID, &post.Content, &post.CreatedAt, &post.UserID, 
+            &post.Nickname, &post.Avatar, &post.Likes, &post.Dislikes, &post.UserReaction); err != nil {
+            log.Printf("Error scanning post row: %v", err)
             continue
         }
 
-        posts = append(posts, map[string]interface{}{
-            "postId":    post.PostID,
-            "userId":    post.UserID,
-            "content":   post.Content,
-            "created_at": post.CreatedAt,
-            "username":  post.Username,
-        })
+        // Fetch comments for this post
+        commentRows, err := db.Query(`
+            SELECT 
+                c.comment_id,
+                c.content,
+                c.created_at,
+                c.user_id,
+                u.nickname,
+                u.avatar,
+                (SELECT COUNT(*) FROM group_comment_reactions WHERE comment_id = c.comment_id AND type = 'like') as likes,
+                (SELECT COUNT(*) FROM group_comment_reactions WHERE comment_id = c.comment_id AND type = 'dislike') as dislikes,
+                (SELECT type FROM group_comment_reactions WHERE comment_id = c.comment_id AND user_id = ?) as user_reaction
+            FROM group_comments c
+            JOIN users u ON c.user_id = u.user_id
+            WHERE c.post_id = ?
+            ORDER BY c.created_at ASC`,
+            userID, post.ID)
+        if err != nil {
+            log.Printf("Error fetching comments for post %d: %v", post.ID, err)
+            continue
+        }
+
+        var comments []map[string]interface{}
+        for commentRows.Next() {
+            var comment struct {
+                ID           int
+                Content      string
+                CreatedAt    time.Time
+                UserID       int
+                Nickname     string
+                Avatar      sql.NullString
+                Likes       int
+                Dislikes    int
+                UserReaction sql.NullString
+            }
+            if err := commentRows.Scan(&comment.ID, &comment.Content, &comment.CreatedAt, &comment.UserID,
+                &comment.Nickname, &comment.Avatar, &comment.Likes, &comment.Dislikes, &comment.UserReaction); err != nil {
+                log.Printf("Error scanning comment row: %v", err)
+                continue
+            }
+
+            comments = append(comments, map[string]interface{}{
+                "id":           comment.ID,
+                "content":      comment.Content,
+                "createdAt":    comment.CreatedAt.Format(time.RFC3339),
+                "userId":       comment.UserID,
+                "nickname":     comment.Nickname,
+                "avatar":       comment.Avatar.String,
+                "likes":        comment.Likes,
+                "dislikes":     comment.Dislikes,
+                "userReaction": comment.UserReaction.String,
+            })
+        }
+        commentRows.Close()
+
+        postMap := map[string]interface{}{
+            "id":           post.ID,
+            "content":      post.Content,
+            "createdAt":    post.CreatedAt.Format(time.RFC3339),
+            "userId":       post.UserID,
+            "nickname":     post.Nickname,
+            "avatar":       post.Avatar.String,
+            "likes":        post.Likes,
+            "dislikes":     post.Dislikes,
+            "userReaction": post.UserReaction.String,
+            "comments":     comments,
+        }
+        posts = append(posts, postMap)
     }
 
-    log.Printf("Fetched %d posts for group %s", len(posts), groupID)
+    if err := rows.Err(); err != nil {
+        log.Printf("Error iterating over rows: %v", err)
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Error processing posts",
+        })
+        return
+    }
+
     json.NewEncoder(w).Encode(map[string]interface{}{
         "success": true,
         "posts":   posts,

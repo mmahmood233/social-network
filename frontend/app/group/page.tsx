@@ -43,6 +43,30 @@ interface Member {
   role: string
 }
 
+interface Post {
+  id: number
+  userId: number
+  content: string
+  createdAt: string
+  nickname: string
+  avatar?: string
+  likes: number
+  dislikes: number
+  userReaction: string | null
+  groupId: number
+  comments: Array<{
+    id: number
+    content: string
+    userId: number
+    nickname: string
+    avatar?: string
+    createdAt: string
+    likes: number
+    dislikes: number
+    userReaction: string | null
+  }>
+}
+
 export default function GroupPage() {
   const router = useRouter()
   const [groups, setGroups] = useState<Group[] | null>(null)
@@ -57,7 +81,7 @@ export default function GroupPage() {
   const [members, setMembers] = useState<Member[]>([])
   const [showAddMember, setShowAddMember] = useState(false)
   const [isPostModalOpen, setIsPostModalOpen] = useState(false)
-  const [posts, setPosts] = useState([])
+  const [posts, setPosts] = useState<Post[]>([])
 
   useEffect(() => {
     fetchGroups()
@@ -127,7 +151,22 @@ export default function GroupPage() {
       })
       
       if (response.data.success) {
-        setPosts(response.data.posts || [])
+        console.log('Fetched posts:', response.data.posts);
+        const transformedPosts = response.data.posts.map((post: any) => ({
+          id: post.id,
+          userId: post.userId,
+          content: post.content,
+          createdAt: post.createdAt,
+          nickname: post.nickname || 'Anonymous',
+          avatar: post.avatar || undefined,
+          likes: post.likes,
+          dislikes: post.dislikes,
+          userReaction: post.userReaction || null,
+          comments: post.comments || [],
+          groupId: selectedGroup.id
+        }));
+        console.log('Transformed posts:', transformedPosts);
+        setPosts(transformedPosts);
       }
     } catch (err) {
       console.error('Error fetching posts:', err)
@@ -186,7 +225,81 @@ export default function GroupPage() {
 
   const handlePostModalClose = () => {
     setIsPostModalOpen(false);
-    fetchPosts(); // Refetch posts when modal closes
+    fetchPosts(); // Fetch posts when modal closes
+  };
+
+  const handlePostReaction = async (postId: number, type: 'like' | 'dislike') => {
+    try {
+      const response = await axios.post(`${BASE_URL}/api/groups/posts/react`, {
+        postId,
+        type
+      }, {
+        withCredentials: true,
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (response.data.success) {
+        setPosts(prevPosts => prevPosts.map(post => {
+          if (post.id === postId) {
+            const currentReaction = post.userReaction;
+            const newReaction = currentReaction === type ? null : type;
+            
+            return {
+              ...post,
+              likes: response.data.likes,
+              dislikes: response.data.dislikes,
+              userReaction: newReaction
+            };
+          }
+          return post;
+        }));
+      }
+    } catch (error) {
+      console.error('Error reacting to post:', error);
+    }
+  };
+
+  const handleCommentReaction = async (commentId: number, type: 'like' | 'dislike', postId: number) => {
+    try {
+      const response = await axios.post(`${BASE_URL}/api/groups/comments/react`, {
+        commentId,
+        type
+      }, {
+        withCredentials: true,
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (response.data.success) {
+        setPosts(prevPosts => prevPosts.map(post => {
+          if (post.id === postId && post.comments) {
+            return {
+              ...post,
+              comments: post.comments.map(comment => {
+                if (comment.id === commentId) {
+                  const currentReaction = comment.userReaction;
+                  const newReaction = currentReaction === type ? null : type;
+                  
+                  return {
+                    ...comment,
+                    likes: response.data.likes,
+                    dislikes: response.data.dislikes,
+                    userReaction: newReaction
+                  };
+                }
+                return comment;
+              })
+            };
+          }
+          return post;
+        }));
+      }
+    } catch (error) {
+      console.error('Error reacting to comment:', error);
+    }
   };
 
   return (
@@ -317,11 +430,31 @@ export default function GroupPage() {
             <CardBody>
               {selectedGroup && (
                 <div className="space-y-4">
-                  <GroupPosts 
-                    posts={posts} 
-                    groupId={selectedGroup.id}
-                    fetchPosts={fetchPosts}
-                  />
+                  <div className="flex flex-col gap-4">
+                    <div className="flex justify-between items-center">
+                      <h2 className="text-2xl font-bold">{selectedGroup.title}</h2>
+                      <div className="flex gap-2">
+                        <Button
+                          color="primary"
+                          startContent={<PlusIcon className="h-5 w-5" />}
+                          onPress={() => setIsPostModalOpen(true)}
+                        >
+                          Create Post
+                        </Button>
+                      </div>
+                    </div>
+                    <GroupPosts 
+                      posts={posts} 
+                      currentUserId={currentUserId} 
+                      onPostsChange={fetchPosts}
+                    />
+                    <CreatePostModal
+                      isOpen={isPostModalOpen}
+                      onClose={handlePostModalClose}
+                      groupId={selectedGroup.id}
+                      onPostCreated={fetchPosts}
+                    />
+                  </div>
                 </div>
               )}
             </CardBody>
