@@ -151,6 +151,10 @@ func main() {
 		forum.GetMessages(w, r, database)
 	})))
 
+	http.HandleFunc("/api/messages/can-message", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.CanMessageHandler(w, r, database)
+	})))
+
 	http.HandleFunc("/api/follow", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.HandleFollow(w, r, database)
 	})))

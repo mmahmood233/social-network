@@ -19,6 +19,17 @@ func InsertUser(db *sql.DB, user *User) error {
 	if user.Gender == "" {
 		user.Gender = "Not specified"
 	}
+	if user.ProfileVisibility == "" {
+		user.ProfileVisibility = "public" // Default to public profile only if not specified
+	} else {
+		// Validate profile visibility value
+		switch user.ProfileVisibility {
+		case "public", "private":
+			// Valid values, do nothing
+		default:
+			user.ProfileVisibility = "public" // Default to public if invalid value
+		}
+	}
 
 	// Check if email or username already exists
 	existingUser, err := ValByEmailOrUsername(db, user.Email)

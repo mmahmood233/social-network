@@ -29,6 +29,24 @@ func GetMessages(w http.ResponseWriter, r *http.Request, db *sql.DB) {
         return
     }
 
+    // Check if the user can access these messages
+    canMessage, err := canSendMessage(db, session.UserID, userID)
+    if err != nil {
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Error checking message permissions",
+        })
+        return
+    }
+
+    if !canMessage {
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "You cannot message this user. Either follow them or wait for them to follow you.",
+        })
+        return
+    }
+
     offset, _ := strconv.Atoi(r.URL.Query().Get("offset"))
     limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
     if limit == 0 {
@@ -96,6 +114,38 @@ func GetMessages(w http.ResponseWriter, r *http.Request, db *sql.DB) {
         "messages": messages,
         "totalCount": totalCount,
     })
+}
+
+func canSendMessage(db *sql.DB, senderID, receiverID int) (bool, error) {
+    // Check if receiver has a public profile
+    var profileVisibility string
+    err := db.QueryRow(`
+        SELECT profile_visibility 
+        FROM users 
+        WHERE user_id = ?`, receiverID).Scan(&profileVisibility)
+    if err != nil {
+        return false, err
+    }
+
+    // If receiver has a public profile, allow messaging
+    if profileVisibility == "public" {
+        return true, nil
+    }
+
+    // Check if either user follows the other
+    var count int
+    err = db.QueryRow(`
+        SELECT COUNT(*) 
+        FROM followers 
+        WHERE (follower_id = ? AND followed_id = ? AND status = 'accepted')
+        OR (follower_id = ? AND followed_id = ? AND status = 'accepted')`,
+        senderID, receiverID,
+        receiverID, senderID).Scan(&count)
+    if err != nil {
+        return false, err
+    }
+
+    return count > 0, nil
 }
 
 func GetUserNickname(db *sql.DB, userID int) string {
@@ -180,4 +230,37 @@ func GetRecentChats(db *sql.DB, currentUserID int) ([]RecentChat, error) {
     }
 
     return recentChats, nil
+}
+
+// CanMessageHandler handles the API endpoint for checking if a user can message another user
+func CanMessageHandler(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+    w.Header().Set("Content-Type", "application/json")
+    
+    // Get target user ID from query params
+    userID, err := strconv.Atoi(r.URL.Query().Get("userId"))
+    if err != nil {
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Invalid user ID",
+        })
+        return
+    }
+
+    // Get current user's session
+    session, err := GetSession(r, db)
+    if err != nil {
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Unauthorized",
+        })
+        return
+    }
+
+    // Check if the user can message
+    canMessage, errorMsg := canSendMessage(db, session.UserID, userID)
+    
+    json.NewEncoder(w).Encode(map[string]interface{}{
+        "success": canMessage,
+        "error": errorMsg,
+    })
 }
