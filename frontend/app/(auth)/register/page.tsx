@@ -73,7 +73,7 @@ export default function RegisterPage() {
       return
     }
 
-    if (!formData.nickname || !formData.dateOfBirth || !formData.gender || 
+    if (!formData.dateOfBirth || !formData.gender || 
         !formData.firstname || !formData.lastname || !formData.email || !formData.password) {
       setError('Please fill in all required fields')
       setIsLoading(false)
@@ -129,12 +129,11 @@ export default function RegisterPage() {
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Input
-                label="Nickname"
+                label="Nickname (optional)"
                 name="nickname"
                 placeholder="Choose a unique nickname"
                 value={formData.nickname}
                 onChange={handleChange}
-                isRequired
                 variant="bordered"
               />
               <Input
