@@ -421,7 +421,7 @@ func GetUserFollowers(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			return
 		}
 
-		fmt.Printf("Found follower: ID=%d, Username=%s\n", user.ID, user.Username)
+		// fmt.Printf("Found follower: ID=%d, Username=%s\n", user.ID, user.Username)
 
 		// Clean up avatar path to avoid double paths
 		avatarPath := ""

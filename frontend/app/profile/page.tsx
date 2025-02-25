@@ -284,7 +284,7 @@ export default function ProfilePage() {
           setUserProfile(profileData);
 
           // Fetch posts immediately after setting profile
-          const postsEndpoint = `http://localhost:8080/api/posts/user/${profileData.userID}`;
+          const postsEndpoint = `http://localhost:8080/api/user/posts?userId=${profileData.userID}`;
           const postsResponse = await fetch(postsEndpoint, {
             credentials: 'include',
           });
@@ -303,14 +303,12 @@ export default function ProfilePage() {
           }
 
           const postsData = await postsResponse.json();
-          if (postsData.success && Array.isArray(postsData.posts)) {
-            setPosts(postsData.posts);
-            if (postsData.posts.length === 0) {
-              setPostsError("No posts made yet");
-            }
+          if (postsData.success) {
+            setPosts(postsData.posts || []);
+            setPostsError('');
           } else {
             setPosts([]);
-            setPostsError("No posts made yet");
+            setPostsError(postsData.error || 'Failed to fetch posts');
           }
         } else {
           throw new Error('Failed to load profile data');
@@ -332,8 +330,10 @@ export default function ProfilePage() {
 
       try {
         const endpoint = activeTab === 'posts' 
-          ? `http://localhost:8080/api/posts/user/${userProfile.userID}`
+          ? `http://localhost:8080/api/user/posts?userId=${userProfile.userID}`
           : `http://localhost:8080/api/posts/liked/${userProfile.userID}`;
+
+        console.log('Fetching posts from:', endpoint); // Add logging
 
         const response = await fetch(endpoint, {
           credentials: 'include'
@@ -344,27 +344,19 @@ export default function ProfilePage() {
             router.replace('/login');
             return;
           }
-          if (response.status === 404) {
-            if (activeTab === 'posts') {
-              setPosts([]);
-              setPostsError("No posts made yet");
-            } else {
-              setLikedPosts([]);
-            }
-            return;
-          }
           throw new Error(`Failed to fetch ${activeTab}`);
         }
 
         const data = await response.json();
-        if (data.success && Array.isArray(data.posts)) {
+        console.log('Posts response:', data); // Add logging
+
+        if (data.success) {
+          const posts = data.posts || [];
           if (activeTab === 'posts') {
-            setPosts(data.posts);
-            if (data.posts.length === 0) {
-              setPostsError("No posts made yet");
-            }
+            setPosts(posts);
+            setPostsError(posts.length === 0 ? "No posts made yet" : '');
           } else {
-            setLikedPosts(data.posts);
+            setLikedPosts(posts);
           }
         } else {
           throw new Error(data.error || `Failed to fetch ${activeTab}`);

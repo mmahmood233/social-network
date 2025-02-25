@@ -298,27 +298,41 @@ func GetUserPosts(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
 	query := `
 		SELECT 
-			p.id,
+			p.post_id,
 			p.user_id,
-			p.content,
-			p.image_url,
-			p.created_at,
+			p.post_content,
+			pi.image_path,
+			p.post_created_at,
 			p.privacy_level,
-			u.username,
-			u.avatar_url,
-			(SELECT COUNT(*) FROM post_likes WHERE post_id = p.id) as like_count,
-			(SELECT COUNT(*) FROM post_dislikes WHERE post_id = p.id) as dislike_count,
-			(SELECT COUNT(*) FROM comments WHERE post_id = p.id) as comment_count,
+			u.nickname,
+			u.avatar,
+			(SELECT COUNT(*) FROM post_likes WHERE post_id = p.post_id) as like_count,
+			(SELECT COUNT(*) FROM post_dislikes WHERE post_id = p.post_id) as dislike_count,
+			(SELECT COUNT(*) FROM comments WHERE post_id = p.post_id) as comment_count,
 			CASE WHEN pl.post_id IS NOT NULL THEN 1 ELSE 0 END as is_liked,
 			CASE WHEN pd.post_id IS NOT NULL THEN 1 ELSE 0 END as is_disliked
 		FROM posts p
-		INNER JOIN users u ON p.user_id = u.id
-		LEFT JOIN post_likes pl ON p.id = pl.post_id AND pl.user_id = ?
-		LEFT JOIN post_dislikes pd ON p.id = pd.post_id AND pd.user_id = ?
+		INNER JOIN users u ON p.user_id = u.user_id
+		LEFT JOIN post_images pi ON p.post_id = pi.post_id
+		LEFT JOIN post_likes pl ON p.post_id = pl.post_id AND pl.user_id = ?
+		LEFT JOIN post_dislikes pd ON p.post_id = pd.post_id AND pd.user_id = ?
 		WHERE p.user_id = ?
-		ORDER BY p.created_at DESC`
+		AND (
+			p.privacy_level = 'public'
+			OR p.user_id = ?  -- Show all posts if viewing own profile
+			OR (
+				p.privacy_level = 'almost-private'
+				AND EXISTS (
+					SELECT 1 FROM followers 
+					WHERE follower_id = ? 
+					AND followed_id = p.user_id 
+					AND status = 'accepted'
+				)
+			)
+		)
+		ORDER BY p.post_created_at DESC`
 
-	rows, err := db.Query(query, session.UserID, session.UserID, userID)
+	rows, err := db.Query(query, session.UserID, session.UserID, userID, session.UserID, session.UserID)
 	if err != nil {
 		log.Printf("Error executing query: %v", err)
 		json.NewEncoder(w).Encode(map[string]interface{}{
@@ -332,19 +346,19 @@ func GetUserPosts(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	var posts []map[string]interface{}
 	for rows.Next() {
 		var post struct {
-			ID           int
-			UserID      int
-			Content     string
-			ImageURL    sql.NullString
-			CreatedAt   time.Time
-			PrivacyLevel string
-			Username    string
-			AvatarURL   sql.NullString
-			LikeCount   int
-			DislikeCount int
-			CommentCount int
-			IsLiked     bool
-			IsDisliked  bool
+			ID           int            `db:"post_id"`
+			UserID       int            `db:"user_id"`
+			Content      string         `db:"post_content"`
+			ImageURL     sql.NullString `db:"image_path"`
+			CreatedAt    time.Time      `db:"post_created_at"`
+			PrivacyLevel string         `db:"privacy_level"`
+			Username     string         `db:"nickname"`
+			AvatarURL    sql.NullString `db:"avatar"`
+			LikeCount    int            `db:"like_count"`
+			DislikeCount int            `db:"dislike_count"`
+			CommentCount int            `db:"comment_count"`
+			IsLiked      bool          `db:"is_liked"`
+			IsDisliked   bool          `db:"is_disliked"`
 		}
 
 		err := rows.Scan(
@@ -369,19 +383,19 @@ func GetUserPosts(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		}
 
 		postMap := map[string]interface{}{
-			"id":           post.ID,
-			"userId":       post.UserID,
-			"content":      post.Content,
-			"imageUrl":     post.ImageURL.String,
-			"createdAt":    post.CreatedAt,
-			"privacyLevel": post.PrivacyLevel,
-			"username":     post.Username,
-			"avatarUrl":    post.AvatarURL.String,
-			"likeCount":    post.LikeCount,
-			"dislikeCount": post.DislikeCount,
-			"commentCount": post.CommentCount,
-			"isLiked":     post.IsLiked,
-			"isDisliked":  post.IsDisliked,
+			"post_id":          post.ID,
+			"user_id":          post.UserID,
+			"post_content":     post.Content,
+			"image_path":       post.ImageURL.String,
+			"post_created_at":  post.CreatedAt.Format(time.RFC3339),
+			"privacy_level":    post.PrivacyLevel,
+			"nickname":         post.Username,
+			"avatar":          post.AvatarURL.String,
+			"like_count":       post.LikeCount,
+			"dislike_count":    post.DislikeCount,
+			"comment_count":    post.CommentCount,
+			"user_liked":       post.IsLiked,
+			"user_disliked":    post.IsDisliked,
 		}
 
 		// Get post categories

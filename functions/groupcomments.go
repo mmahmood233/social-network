@@ -169,14 +169,11 @@ func GetGroupComments(w http.ResponseWriter, r *http.Request, db *sql.DB) {
             "commentId": comment.CommentID,
             "userId":    comment.UserID,
             "content":   comment.Content,
-            "createdAt": comment.CreatedAt,
+            "created_at": comment.CreatedAt.Format(time.RFC3339),
             "username":  comment.Username,
         })
     }
 
     log.Printf("Fetched %d comments for post %s in group %s", len(comments), postID, groupID)
-    json.NewEncoder(w).Encode(map[string]interface{}{
-        "success": true,
-        "comments": comments,
-    })
+    json.NewEncoder(w).Encode(comments)
 }
