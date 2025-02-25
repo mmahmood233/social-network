@@ -20,7 +20,7 @@ export default function SearchPage() {
   const [searchResults, setSearchResults] = useState<UserResult[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [noResults, setNoResults] = useState(false);
-  const [currentUserId, setCurrentUserId] = useState<string>('');
+  const [error, setError] = useState('');
 
   useEffect(() => {
     // Get current user ID from local storage
@@ -30,7 +30,6 @@ export default function SearchPage() {
         try {
           const user = JSON.parse(userData);
           console.log('Setting current user ID:', user.userId);
-          setCurrentUserId(user.userId);
         } catch (error) {
           console.error('Error parsing user data:', error);
         }
@@ -41,45 +40,72 @@ export default function SearchPage() {
   }, []);
 
   useEffect(() => {
-    const searchUsers = async () => {
-      if (!searchQuery) {
+    const searchUsers = async (searchQuery: string) => {
+      if (!searchQuery.trim()) {
         setSearchResults([]);
         setNoResults(false);
         return;
       }
 
       setIsLoading(true);
+      setError('');
+      setNoResults(false);
+
       try {
-        console.log('Searching for:', searchQuery);
-        console.log('Current user ID when searching:', currentUserId);
-        const response = await fetch(`http://localhost:8080/api/users/search?query=${searchQuery}`, {
-          credentials: 'include',
-        });
+        const response = await fetch(
+          `http://localhost:8080/api/users/search?query=${encodeURIComponent(searchQuery.trim())}`,
+          {
+            credentials: 'include',
+          }
+        );
 
         if (!response.ok) {
-          throw new Error('Failed to search users');
+          if (response.status === 401) {
+            router.push('/login');
+            return;
+          }
+          const errorData = await response.text();
+          console.error('Search request failed:', response.status, errorData);
+          throw new Error(`Failed to search users: ${response.status}`);
         }
 
-        const data = await response.json();
-        console.log('Search response:', data);
+        const text = await response.text();
+        
+        // Check if the response is empty
+        if (!text.trim()) {
+          setSearchResults([]);
+          setNoResults(true);
+          return;
+        }
+
+        // Try to parse the response
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch (parseError) {
+          console.error('Failed to parse response:', parseError, 'Raw response:', text);
+          throw new Error('Invalid response format');
+        }
+
+        if (!data || typeof data !== 'object') {
+          throw new Error('Invalid response format');
+        }
+
         if (data.success) {
-          console.log('Users found:', data.users);
-          console.log('Current user ID before filtering:', currentUserId);
-          // Filter out the current user from search results
-          const filteredUsers = (data.users || []).filter((user: UserResult) => {
-            console.log('Comparing user:', user.userId, 'with current:', currentUserId);
-            return user.userId !== currentUserId;
-          });
-          console.log('Filtered users:', filteredUsers);
-          setSearchResults(filteredUsers);
-          setNoResults(filteredUsers.length === 0);
+          const users = Array.isArray(data.users) ? data.users : [];
+          setSearchResults(users);
+          setNoResults(users.length === 0);
         } else {
           console.error('Search request was not successful:', data);
           setSearchResults([]);
           setNoResults(true);
+          if (data.error) {
+            setError(data.error);
+          }
         }
       } catch (error) {
-        console.error('Error searching users:', error);
+        console.error('Search error:', error);
+        setError(error instanceof Error ? error.message : 'Failed to search users');
         setSearchResults([]);
         setNoResults(true);
       } finally {
@@ -87,7 +113,7 @@ export default function SearchPage() {
       }
     };
 
-    const timeoutId = setTimeout(searchUsers, 300);
+    const timeoutId = setTimeout(() => searchUsers(searchQuery), 300);
     return () => clearTimeout(timeoutId);
   }, [searchQuery]);
 
