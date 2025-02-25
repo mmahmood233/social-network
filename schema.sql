@@ -249,6 +249,33 @@ CREATE TABLE IF NOT EXISTS post_privacy_users (
     UNIQUE(post_id, allowed_user_id)
 );
 
+-- Tables for group post likes and dislikes
+CREATE TABLE IF NOT EXISTS group_post_reactions (
+    reaction_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    post_id INTEGER NOT NULL,
+    user_id INTEGER NOT NULL,
+    type TEXT NOT NULL CHECK (type IN ('like', 'dislike')),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (post_id) REFERENCES group_posts(post_id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(user_id),
+    UNIQUE(post_id, user_id)
+);
+
+-- Add comment reactions table for group comments
+CREATE TABLE IF NOT EXISTS group_comment_reactions (
+    reaction_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    comment_id INTEGER NOT NULL,
+    user_id INTEGER NOT NULL,
+    type TEXT NOT NULL CHECK (type IN ('like', 'dislike')),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (comment_id) REFERENCES group_comments(comment_id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(user_id),
+    UNIQUE(comment_id, user_id)
+);
+
+-- Drop the unused comment_reactions table since we're using group_comment_reactions
+DROP TABLE IF EXISTS comment_reactions;
+
 -- CREATE TABLE IF NOT EXISTS follow_requests (
 --     id INTEGER PRIMARY KEY AUTOINCREMENT,
 --     follower_id INTEGER NOT NULL,

@@ -1,724 +1,394 @@
-2025/02/25 20:12:29 GET /api/user
-2025/02/25 20:12:29 GET /api/user
-2025/02/25 20:12:29 GET /api/userlist
-2025/02/25 20:12:29 GET /api/userlist
-2025/02/25 20:12:29 WebSocket session validated for user: 2
-2025/02/25 20:12:47 OPTIONS /api/login
-2025/02/25 20:12:47 POST /api/login
-2025/02/25 20:12:47 Login attempt for username: qq@qq.qq
-2025/02/25 20:12:47 Attempting to find user by email or username: qq@qq.qq
-2025/02/25 20:12:47 User found with ID: 3, Email: qq@qq.qq
-2025/02/25 20:12:47 User retrieved: &{UserID:3 NickName:qq DateOfBirth: Gender: FirstName:qq LastName:qq Email:qq@qq.qq Password:$2a$10$DFRKQVvAGHaTbC28CaIPMemAjHPVTAVwc1gPlvmKSLLSVlIPAtJnW Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:public}
-2025/02/25 20:12:48 Starting session creation for user ID: 3
-2025/02/25 20:12:48 Generated session ID: JDJhJDEwJHVudUhzbS50MlgxNldka0lWbkRRRWU0OWczQTRlT09QN3RwSVova2dmMU9YWGtUTlAxRHZX
-2025/02/25 20:12:48 Set session cookie for user ID: 3 with session ID: JDJhJDEwJHVudUhzbS50MlgxNldka0lWbkRRRWU0OWczQTRlT09QN3RwSVova2dmMU9YWGtUTlAxRHZX
-2025/02/25 20:12:48 Inserting session with ID: JDJhJDEwJHVudUhzbS50MlgxNldka0lWbkRRRWU0OWczQTRlT09QN3RwSVova2dmMU9YWGtUTlAxRHZX, user ID: 3, expires at: 2025-02-26 20:12:48
-2025/02/25 20:12:55 GET /api/messages
-2025/02/25 20:12:55 WebSocket error: websocket: close 1005 (no status)
-2025/02/25 20:12:55 WebSocket session validated for user: 2
-2025/02/25 20:12:55 GET /api/messages/can-message
-2025/02/25 20:12:55 GET /api/messages
-2025/02/25 20:12:57 Saving message: &{ID:0 Type:chat Content:hi SenderID:2 ReceiverID:7 GroupID:0 SenderName:aa CreatedAt:2025-02-25T20:12:57+03:00 Timestamp:}
-2025/02/25 20:12:57 Successfully saved message with ID: 4
-2025/02/25 20:12:57 Attempting to create notification for message to receiverID 7
-2025/02/25 20:12:57 Creating notification: receiverID=7, senderID=2, message='hi'
-2025/02/25 20:12:57 Executing insert statement for notification
-2025/02/25 20:12:57 Rows affected: 1
-2025/02/25 20:12:57 Notification inserted successfully
-2025/02/25 20:13:11 GET /api/messages
-2025/02/25 20:13:11 WebSocket error: websocket: close 1005 (no status)
-2025/02/25 20:13:11 WebSocket session validated for user: 2
-2025/02/25 20:13:11 GET /api/messages/can-message
-2025/02/25 20:13:11 GET /api/messages
-2025/02/25 20:13:15 GET /api/follow-requests
-2025/02/25 20:13:15 Fetching follow requests for user ID: 3
-2025/02/25 20:13:15 Found 0 pending requests in followers table
-2025/02/25 20:13:15 GET /api/follow-requests
-2025/02/25 20:13:15 Fetching follow requests for user ID: 3
-2025/02/25 20:13:15 Found 0 pending requests in followers table
-2025/02/25 20:13:15 GET /api/session
-2025/02/25 20:13:15 GET /api/session
-2025/02/25 20:13:15 GET /api/follow-requests
-2025/02/25 20:13:15 GET /api/follow-requests
-2025/02/25 20:13:15 Fetching follow requests for user ID: 3
-2025/02/25 20:13:15 Found 0 pending requests in followers table
-2025/02/25 20:13:15 Fetching follow requests for user ID: 3
-2025/02/25 20:13:15 Found 0 pending requests in followers table
-2025/02/25 20:13:15 GET /api/user/profile
-2025/02/25 20:13:15 Received profile request - userID: 3, requesterID: 3
-2025/02/25 20:13:15 GET /api/user/profile
-2025/02/25 20:13:15 Received profile request - userID: 3, requesterID: 3
-2025/02/25 20:13:15 GET /api/user/profile
-2025/02/25 20:13:15 Received profile request - userID: 3, requesterID: 3
-2025/02/25 20:13:15 GET /api/user/profile
-2025/02/25 20:13:15 Received profile request - userID: 3, requesterID: 3
-2025/02/25 20:13:15 GET /api/follow-requests
-2025/02/25 20:13:15 Fetching follow requests for user ID: 3
-2025/02/25 20:13:15 Found 0 pending requests in followers table
-2025/02/25 20:13:15 GET /api/user/posts
-2025/02/25 20:13:15 GET /api/user/posts
-2025/02/25 20:13:15 GET /api/follow/status
-2025/02/25 20:13:15 User 3 attempted to check follow status for themselves
-2025/02/25 20:13:15 GET /api/user/posts
-2025/02/25 20:13:18 GET /api/session
-2025/02/25 20:13:18 GET /api/session
-2025/02/25 20:13:18 GET /api/user/profile
-2025/02/25 20:13:18 GET /api/user/profile
-2025/02/25 20:13:18 Received profile request - userID: 3, requesterID: 3
-2025/02/25 20:13:18 Received profile request - userID: 3, requesterID: 3
-2025/02/25 20:13:21 OPTIONS /api/user/update-profile
-2025/02/25 20:13:21 POST /api/user/update-profile
-2025/02/25 20:13:21 GET /api/follow-requests
-2025/02/25 20:13:21 Fetching follow requests for user ID: 3
-2025/02/25 20:13:21 Found 0 pending requests in followers table
-2025/02/25 20:13:21 GET /api/follow-requests
-2025/02/25 20:13:21 Fetching follow requests for user ID: 3
-2025/02/25 20:13:21 Found 0 pending requests in followers table
-2025/02/25 20:13:21 GET /api/session
-2025/02/25 20:13:21 GET /api/follow-requests
-2025/02/25 20:13:21 GET /api/session
-2025/02/25 20:13:21 GET /api/follow-requests
-2025/02/25 20:13:21 Fetching follow requests for user ID: 3
-2025/02/25 20:13:21 Found 0 pending requests in followers table
-2025/02/25 20:13:21 Fetching follow requests for user ID: 3
-2025/02/25 20:13:21 Found 0 pending requests in followers table
-2025/02/25 20:13:21 GET /api/user/profile
-2025/02/25 20:13:21 GET /api/user/profile
-2025/02/25 20:13:21 Received profile request - userID: 3, requesterID: 3
-2025/02/25 20:13:21 Received profile request - userID: 3, requesterID: 3
-2025/02/25 20:13:21 GET /api/user/profile
-2025/02/25 20:13:21 GET /api/user/profile
-2025/02/25 20:13:21 Received profile request - userID: 3, requesterID: 3
-2025/02/25 20:13:21 Received profile request - userID: 3, requesterID: 3
-2025/02/25 20:13:21 GET /api/user/posts
-2025/02/25 20:13:21 GET /api/user/posts
-2025/02/25 20:13:21 GET /api/follow-requests
-2025/02/25 20:13:21 Fetching follow requests for user ID: 3
-2025/02/25 20:13:21 Found 0 pending requests in followers table
-2025/02/25 20:13:21 GET /api/follow/status
-2025/02/25 20:13:21 User 3 attempted to check follow status for themselves
-2025/02/25 20:13:21 GET /api/user/posts
-2025/02/25 20:13:37 GET /api/user
-2025/02/25 20:13:37 GET /api/user
-2025/02/25 20:13:37 GET /api/userlist
-2025/02/25 20:13:37 GET /api/userlist
-2025/02/25 20:13:37 WebSocket session validated for user: 2
-2025/02/25 20:13:38 GET /api/messages
-2025/02/25 20:13:38 WebSocket error: websocket: close 1005 (no status)
-2025/02/25 20:13:38 WebSocket session validated for user: 2
-2025/02/25 20:13:38 GET /api/messages/can-message
-2025/02/25 20:13:38 GET /api/messages
-2025/02/25 20:13:43 GET /api/session
-2025/02/25 20:13:43 GET /api/session
-2025/02/25 20:13:43 GET /api/user/profile
-2025/02/25 20:13:43 GET /api/user/profile
-2025/02/25 20:13:43 Received profile request - userID: 3, requesterID: 3
-2025/02/25 20:13:43 Received profile request - userID: 3, requesterID: 3
-2025/02/25 20:13:46 OPTIONS /api/user/update-profile
-2025/02/25 20:13:46 POST /api/user/update-profile
-2025/02/25 20:13:46 GET /api/follow-requests
-2025/02/25 20:13:46 Fetching follow requests for user ID: 3
-2025/02/25 20:13:46 Found 0 pending requests in followers table
-2025/02/25 20:13:46 GET /api/follow-requests
-2025/02/25 20:13:46 GET /api/session
-2025/02/25 20:13:46 Fetching follow requests for user ID: 3
-2025/02/25 20:13:46 Found 0 pending requests in followers table
-2025/02/25 20:13:46 GET /api/follow-requests
-2025/02/25 20:13:46 Fetching follow requests for user ID: 3
-2025/02/25 20:13:46 Found 0 pending requests in followers table
-2025/02/25 20:13:46 GET /api/follow-requests
-2025/02/25 20:13:46 GET /api/session
-2025/02/25 20:13:46 Fetching follow requests for user ID: 3
-2025/02/25 20:13:46 Found 0 pending requests in followers table
-2025/02/25 20:13:46 GET /api/user/profile
-2025/02/25 20:13:46 GET /api/user/profile
-2025/02/25 20:13:46 Received profile request - userID: 3, requesterID: 3
-2025/02/25 20:13:46 Received profile request - userID: 3, requesterID: 3
-2025/02/25 20:13:46 GET /api/user/profile
-2025/02/25 20:13:46 GET /api/user/profile
-2025/02/25 20:13:46 Received profile request - userID: 3, requesterID: 3
-2025/02/25 20:13:46 Received profile request - userID: 3, requesterID: 3
-2025/02/25 20:13:46 GET /api/user/posts
-2025/02/25 20:13:46 GET /api/user/posts
-2025/02/25 20:13:46 GET /api/follow-requests
-2025/02/25 20:13:46 Fetching follow requests for user ID: 3
-2025/02/25 20:13:46 Found 0 pending requests in followers table
-2025/02/25 20:13:46 GET /api/follow/status
-2025/02/25 20:13:46 User 3 attempted to check follow status for themselves
-2025/02/25 20:13:46 GET /api/user/posts
-2025/02/25 20:14:16 GET /api/follow-requests
-2025/02/25 20:14:16 Fetching follow requests for user ID: 3
-2025/02/25 20:14:16 Found 0 pending requests in followers table
-2025/02/25 20:14:46 GET /api/follow-requests
-2025/02/25 20:14:46 Fetching follow requests for user ID: 3
-2025/02/25 20:14:46 Found 0 pending requests in followers table
-2025/02/25 20:15:07 WebSocket error: websocket: close 1005 (no status)
-2025/02/25 20:15:07 GET /api/session
-2025/02/25 20:15:07 GET /api/session
-2025/02/25 20:15:07 GET /api/session
-2025/02/25 20:15:07 GET /api/session
-2025/02/25 20:15:07 GET /api/session
-2025/02/25 20:15:07 GET /api/session
-2025/02/25 20:15:07 GET /api/user/profile
-2025/02/25 20:15:07 Received profile request - userID: 9, requesterID: 2
-2025/02/25 20:15:07 GET /api/user/profile
-2025/02/25 20:15:07 Received profile request - userID: 9, requesterID: 2
-2025/02/25 20:15:07 GET /api/posts/user/9
-2025/02/25 20:15:07 GET /api/follow/status
-2025/02/25 20:15:07 Follow status for user 2 -> 9: none
-2025/02/25 20:15:07 GET /api/followers
-2025/02/25 20:15:07 GET /api/follow-requests
-2025/02/25 20:15:07 Fetching follow requests for user ID: 2
-2025/02/25 20:15:07 Found 0 pending requests in followers table
-2025/02/25 20:15:07 GET /api/follow-requests
-2025/02/25 20:15:07 Fetching follow requests for user ID: 2
-2025/02/25 20:15:07 Found 0 pending requests in followers table
-2025/02/25 20:15:07 GET /api/following
-2025/02/25 20:15:10 OPTIONS /api/follow
-2025/02/25 20:15:10 POST /api/follow
-2025/02/25 20:15:10 Target user 9 profile visibility: public
-2025/02/25 20:15:10 Follow record inserted. Status: accepted, Rows affected: 1
-2025/02/25 20:15:10 GET /api/follow-requests
-2025/02/25 20:15:10 Fetching follow requests for user ID: 2
-2025/02/25 20:15:10 Found 0 pending requests in followers table
-2025/02/25 20:15:15 GET /api/session
-2025/02/25 20:15:15 GET /api/session
-2025/02/25 20:15:15 GET /api/session
-2025/02/25 20:15:15 GET /api/session
-2025/02/25 20:15:15 GET /api/session
-2025/02/25 20:15:15 GET /api/session
-2025/02/25 20:15:15 GET /api/user/profile
-2025/02/25 20:15:15 Received profile request - userID: 9, requesterID: 2
-2025/02/25 20:15:15 GET /api/user/profile
-2025/02/25 20:15:15 Received profile request - userID: 9, requesterID: 2
-2025/02/25 20:15:15 GET /api/posts/user/9
-2025/02/25 20:15:15 GET /api/follow/status
-2025/02/25 20:15:15 Follow status for user 2 -> 9: accepted
-2025/02/25 20:15:15 GET /api/followers
-2025/02/25 20:15:15 GET /api/follow-requests
-2025/02/25 20:15:15 Fetching follow requests for user ID: 2
-2025/02/25 20:15:15 Found 0 pending requests in followers table
-2025/02/25 20:15:15 GET /api/follow-requests
-2025/02/25 20:15:15 Fetching follow requests for user ID: 2
-2025/02/25 20:15:15 Found 0 pending requests in followers table
-2025/02/25 20:15:15 GET /api/following
-2025/02/25 20:15:16 GET /api/follow-requests
-2025/02/25 20:15:16 Fetching follow requests for user ID: 3
-2025/02/25 20:15:16 Found 0 pending requests in followers table
-2025/02/25 20:15:17 GET /api/follow-requests
-2025/02/25 20:15:17 Fetching follow requests for user ID: 2
-2025/02/25 20:15:17 Found 0 pending requests in followers table
-2025/02/25 20:15:17 GET /api/session
-2025/02/25 20:15:17 GET /api/follow-requests
-2025/02/25 20:15:17 Fetching follow requests for user ID: 2
-2025/02/25 20:15:17 Found 0 pending requests in followers table
-2025/02/25 20:15:17 GET /api/session
-2025/02/25 20:15:17 GET /api/follow-requests
-2025/02/25 20:15:17 Fetching follow requests for user ID: 2
-2025/02/25 20:15:17 Found 0 pending requests in followers table
-2025/02/25 20:15:17 GET /api/follow-requests
-2025/02/25 20:15:17 Fetching follow requests for user ID: 2
-2025/02/25 20:15:17 Found 0 pending requests in followers table
-2025/02/25 20:15:17 GET /api/user/profile
-2025/02/25 20:15:17 Received profile request - userID: 2, requesterID: 2
-2025/02/25 20:15:17 GET /api/user/profile
-2025/02/25 20:15:17 Received profile request - userID: 2, requesterID: 2
-2025/02/25 20:15:17 GET /api/user/profile
-2025/02/25 20:15:17 Received profile request - userID: 2, requesterID: 2
-2025/02/25 20:15:17 GET /api/user/profile
-2025/02/25 20:15:17 Received profile request - userID: 2, requesterID: 2
-2025/02/25 20:15:17 GET /api/user/posts
-2025/02/25 20:15:17 GET /api/follow-requests
-2025/02/25 20:15:17 Fetching follow requests for user ID: 2
-2025/02/25 20:15:17 Found 0 pending requests in followers table
-2025/02/25 20:15:17 GET /api/follow/status
-2025/02/25 20:15:17 User 2 attempted to check follow status for themselves
-2025/02/25 20:15:17 GET /api/user/posts
-2025/02/25 20:15:17 GET /api/follow-requests
-2025/02/25 20:15:17 Fetching follow requests for user ID: 2
-2025/02/25 20:15:17 Found 0 pending requests in followers table
-2025/02/25 20:15:17 GET /api/user/posts
-2025/02/25 20:15:24 GET /api/session
-2025/02/25 20:15:24 GET /api/session
-2025/02/25 20:15:24 GET /api/session
-2025/02/25 20:15:24 GET /api/session
-2025/02/25 20:15:24 GET /api/session
-2025/02/25 20:15:24 GET /api/session
-2025/02/25 20:15:24 GET /api/user/profile
-2025/02/25 20:15:24 Received profile request - userID: 9, requesterID: 2
-2025/02/25 20:15:24 GET /api/user/profile
-2025/02/25 20:15:24 Received profile request - userID: 9, requesterID: 2
-2025/02/25 20:15:24 GET /api/posts/user/9
-2025/02/25 20:15:24 GET /api/follow/status
-2025/02/25 20:15:24 Follow status for user 2 -> 9: accepted
-2025/02/25 20:15:24 GET /api/followers
-2025/02/25 20:15:24 GET /api/follow-requests
-2025/02/25 20:15:24 Fetching follow requests for user ID: 2
-2025/02/25 20:15:24 Found 0 pending requests in followers table
-2025/02/25 20:15:24 GET /api/follow-requests
-2025/02/25 20:15:24 Fetching follow requests for user ID: 2
-2025/02/25 20:15:24 Found 0 pending requests in followers table
-2025/02/25 20:15:24 GET /api/following
-2025/02/25 20:15:47 GET /api/follow-requests
-2025/02/25 20:15:47 Fetching follow requests for user ID: 3
-2025/02/25 20:15:47 Found 0 pending requests in followers table
-2025/02/25 20:15:55 GET /api/user
-2025/02/25 20:15:55 GET /api/user
-2025/02/25 20:15:55 GET /api/userlist
-2025/02/25 20:15:55 GET /api/posts
-2025/02/25 20:16:06 GET /api/groups/invitations
-2025/02/25 20:16:06 GetUserInvitations: Starting to fetch invitations
-2025/02/25 20:16:06 GET /api/user
-2025/02/25 20:16:06 GetUserInvitations: Fetching invitations for user 2
-2025/02/25 20:16:06 GET /api/groups
-2025/02/25 20:16:06 GET /api/groups/invitations
-2025/02/25 20:16:06 GetUserInvitations: Starting to fetch invitations
-2025/02/25 20:16:06 GetUserInvitations: Successfully found 0 invitations
-2025/02/25 20:16:06 GetGroups called with method: GET
-2025/02/25 20:16:06 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.5] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJDBLUTNWV1liZVhUNXcxY0NVYmpiNXV0cU5hSGhJV3ZuQ0ExTkouWmIyNHdBWDloRDFsczRP] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:134.0) Gecko/20100101 Firefox/134.0]]
-2025/02/25 20:16:06 Request cookies: [session_id=JDJhJDEwJDBLUTNWV1liZVhUNXcxY0NVYmpiNXV0cU5hSGhJV3ZuQ0ExTkouWmIyNHdBWDloRDFsczRP]
-2025/02/25 20:16:06 Session found for user ID: 2
-2025/02/25 20:16:06 GetUserInvitations: Fetching invitations for user 2
-2025/02/25 20:16:06 Total number of groups in database: 2
-2025/02/25 20:16:06 GetUserInvitations: Successfully found 0 invitations
-2025/02/25 20:16:06 Adding group: map[avatar: createdAt:2025-02-25T15:59:47Z creatorId:1 description:xxx id:2 isMember:true members:2 title:xxxxxxxxxx]
-2025/02/25 20:16:06 Adding group: map[avatar: createdAt:2025-02-23T23:13:27Z creatorId:2 description:yes id:1 isMember:true members:3 title:yes]
-2025/02/25 20:16:06 Session UserID: 2
-2025/02/25 20:16:06 Total groups found: 2
-2025/02/25 20:16:06 Groups to be sent: [map[avatar: createdAt:2025-02-25T15:59:47Z creatorId:1 description:xxx id:2 isMember:true members:2 title:xxxxxxxxxx] map[avatar: createdAt:2025-02-23T23:13:27Z creatorId:2 description:yes id:1 isMember:true members:3 title:yes]]
-2025/02/25 20:16:06 GET /api/groups
-2025/02/25 20:16:06 GetGroups called with method: GET
-2025/02/25 20:16:06 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.5] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJDBLUTNWV1liZVhUNXcxY0NVYmpiNXV0cU5hSGhJV3ZuQ0ExTkouWmIyNHdBWDloRDFsczRP] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:134.0) Gecko/20100101 Firefox/134.0]]
-2025/02/25 20:16:06 Request cookies: [session_id=JDJhJDEwJDBLUTNWV1liZVhUNXcxY0NVYmpiNXV0cU5hSGhJV3ZuQ0ExTkouWmIyNHdBWDloRDFsczRP]
-2025/02/25 20:16:06 Session found for user ID: 2
-2025/02/25 20:16:06 Total number of groups in database: 2
-2025/02/25 20:16:06 GET /api/user
-2025/02/25 20:16:06 Adding group: map[avatar: createdAt:2025-02-25T15:59:47Z creatorId:1 description:xxx id:2 isMember:true members:2 title:xxxxxxxxxx]
-2025/02/25 20:16:06 Adding group: map[avatar: createdAt:2025-02-23T23:13:27Z creatorId:2 description:yes id:1 isMember:true members:3 title:yes]
-2025/02/25 20:16:06 Session UserID: 2
-2025/02/25 20:16:06 Total groups found: 2
-2025/02/25 20:16:06 Groups to be sent: [map[avatar: createdAt:2025-02-25T15:59:47Z creatorId:1 description:xxx id:2 isMember:true members:2 title:xxxxxxxxxx] map[avatar: createdAt:2025-02-23T23:13:27Z creatorId:2 description:yes id:1 isMember:true members:3 title:yes]]
-2025/02/25 20:16:07 GET /api/groups/requests
-2025/02/25 20:16:07 GET /api/group/events
-2025/02/25 20:16:07 Fetched 1 events for group 1
-2025/02/25 20:16:07 GET /api/groups/posts
-2025/02/25 20:16:07 Fetched 1 posts for group 1
-2025/02/25 20:16:07 GET /api/groups/posts
-2025/02/25 20:16:07 Fetched 1 posts for group 1
-2025/02/25 20:16:07 GET /api/groups/requests
-2025/02/25 20:16:07 GET /api/group/events
-2025/02/25 20:16:07 Fetched 1 events for group 1
-2025/02/25 20:16:16 OPTIONS /api/groups/posts/create
-2025/02/25 20:16:16 POST /api/groups/posts/create
-2025/02/25 20:16:16 New group post created: ID 2 in group 1 by user 2
-2025/02/25 20:16:16 GET /api/groups/posts
-2025/02/25 20:16:16 Fetched 2 posts for group 1
-2025/02/25 20:16:16 GET /api/groups/posts
-2025/02/25 20:16:16 Fetched 2 posts for group 1
-2025/02/25 20:16:17 GET /api/follow-requests
-2025/02/25 20:16:17 Fetching follow requests for user ID: 3
-2025/02/25 20:16:17 Found 0 pending requests in followers table
-2025/02/25 20:16:19 GET /api/groups/comments/1
-2025/02/25 20:16:19 Fetched 0 comments for post 1 in group 1
-2025/02/25 20:16:22 OPTIONS /api/groups/comments/create
-2025/02/25 20:16:22 POST /api/groups/comments/create
-2025/02/25 20:16:22 New group comment created: ID 1 on post 1 by user 2
-2025/02/25 20:16:22 GET /api/groups/comments/1
-2025/02/25 20:16:22 Fetched 1 comments for post 1 in group 1
-2025/02/25 20:16:32 GET /api/groups/invitations
-2025/02/25 20:16:32 GetUserInvitations: Starting to fetch invitations
-2025/02/25 20:16:32 GetUserInvitations: Fetching invitations for user 2
-2025/02/25 20:16:32 GetUserInvitations: Successfully found 0 invitations
-2025/02/25 20:16:32 GET /api/groups/invitations
-2025/02/25 20:16:32 GetUserInvitations: Starting to fetch invitations
-2025/02/25 20:16:32 GetUserInvitations: Fetching invitations for user 2
-2025/02/25 20:16:32 GetUserInvitations: Successfully found 0 invitations
-2025/02/25 20:16:47 GET /api/follow-requests
-2025/02/25 20:16:47 Fetching follow requests for user ID: 3
-2025/02/25 20:16:47 Found 0 pending requests in followers table
-2025/02/25 20:17:53 GET /api/follow-requests
-2025/02/25 20:17:53 Fetching follow requests for user ID: 3
-2025/02/25 20:17:53 Found 0 pending requests in followers table
-2025/02/25 20:18:33 GET /api/follow-requests
-2025/02/25 20:18:33 Fetching follow requests for user ID: 3
-2025/02/25 20:18:33 Found 0 pending requests in followers table
-2025/02/25 20:19:13 GET /api/follow-requests
-2025/02/25 20:19:13 Fetching follow requests for user ID: 3
-2025/02/25 20:19:13 Found 0 pending requests in followers table
-2025/02/25 20:19:53 GET /api/follow-requests
-2025/02/25 20:19:53 Fetching follow requests for user ID: 3
-2025/02/25 20:19:53 Found 0 pending requests in followers table
-2025/02/25 20:20:33 GET /api/follow-requests
-2025/02/25 20:20:33 Fetching follow requests for user ID: 3
-2025/02/25 20:20:33 Found 0 pending requests in followers table
-2025/02/25 20:21:13 GET /api/follow-requests
-2025/02/25 20:21:13 Fetching follow requests for user ID: 3
-2025/02/25 20:21:13 Found 0 pending requests in followers table
-2025/02/25 20:21:53 GET /api/follow-requests
-2025/02/25 20:21:53 Fetching follow requests for user ID: 3
-2025/02/25 20:21:53 Found 0 pending requests in followers table
-2025/02/25 20:22:34 POST /api/register
-2025/02/25 20:22:34 Attempting to insert user: &{UserID:0 NickName: DateOfBirth:1999-02-02 Gender: FirstName:dd LastName:dd Email:dd@dd.dd Password:$2a$10$NLjSAkd.dciON/yjXSbL6eiwfT4ZZTDl.SAsX4QewcCIlDU6kXMJi Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:public}
-2025/02/25 20:22:34 Attempting to find user by email or username: dd@dd.dd
-2025/02/25 20:22:34 No user found with email or username: dd@dd.dd
-2025/02/25 20:22:34 Attempting to find user by email or username: dd
-2025/02/25 20:22:34 No user found with email or username: dd
-2025/02/25 20:22:34 New user registered with ID: 10
-2025/02/25 20:22:34 Creating session for user ID: 10
-2025/02/25 20:22:34 Starting session creation for user ID: 10
-2025/02/25 20:22:34 Generated session ID: JDJhJDEwJHNJWmkzMng0UUc4aTF2QzBteE81OE9tTi4uVFM5WFFyQk5KN2c1YXBSTTJjUS9DNUlaZHJP
-2025/02/25 20:22:34 Set session cookie for user ID: 10 with session ID: JDJhJDEwJHNJWmkzMng0UUc4aTF2QzBteE81OE9tTi4uVFM5WFFyQk5KN2c1YXBSTTJjUS9DNUlaZHJP
-2025/02/25 20:22:34 Inserting session with ID: JDJhJDEwJHNJWmkzMng0UUc4aTF2QzBteE81OE9tTi4uVFM5WFFyQk5KN2c1YXBSTTJjUS9DNUlaZHJP, user ID: 10, expires at: 2025-02-26 20:22:34
-2025/02/25 20:22:34 Successfully created session with ID: JDJhJDEwJHNJWmkzMng0UUc4aTF2QzBteE81OE9tTi4uVFM5WFFyQk5KN2c1YXBSTTJjUS9DNUlaZHJP
-2025/02/25 20:22:39 GET /api/user
-2025/02/25 20:22:39 GET /api/user
-2025/02/25 20:22:39 GET /api/userlist
-2025/02/25 20:22:39 GET /api/userlist
-2025/02/25 20:22:39 WebSocket session validated for user: 4
-2025/02/25 20:22:42 WebSocket error: websocket: close 1005 (no status)
-2025/02/25 20:22:42 GET /api/session
-2025/02/25 20:22:42 GET /api/session
-2025/02/25 20:22:42 GET /api/session
-2025/02/25 20:22:42 GET /api/session
-2025/02/25 20:22:42 GET /api/session
-2025/02/25 20:22:42 GET /api/session
-2025/02/25 20:22:42 GET /api/user/profile
-2025/02/25 20:22:42 Received profile request - userID: 10, requesterID: 4
-2025/02/25 20:22:42 GET /api/user/profile
-2025/02/25 20:22:42 Received profile request - userID: 10, requesterID: 4
-2025/02/25 20:22:42 GET /api/posts/user/10
-2025/02/25 20:22:42 GET /api/follow/status
-2025/02/25 20:22:42 Follow status for user 4 -> 10: none
-2025/02/25 20:22:42 GET /api/followers
-2025/02/25 20:22:42 GET /api/follow-requests
-2025/02/25 20:22:42 Fetching follow requests for user ID: 4
-2025/02/25 20:22:42 Found 0 pending requests in followers table
-2025/02/25 20:22:42 GET /api/following
-2025/02/25 20:22:44 GET /api/user
-2025/02/25 20:22:44 GET /api/user
-2025/02/25 20:22:44 GET /api/userlist
-2025/02/25 20:22:44 WebSocket session validated for user: 4
-2025/02/25 20:22:44 GET /api/userlist
-2025/02/25 20:23:37 WebSocket error: websocket: close 1005 (no status)
-2025/02/25 20:23:37 GET /api/session
-2025/02/25 20:23:37 GET /api/session
-2025/02/25 20:23:37 GET /api/session
-2025/02/25 20:23:37 GET /api/session
-2025/02/25 20:23:37 GET /api/session
-2025/02/25 20:23:37 GET /api/user/profile
-2025/02/25 20:23:37 GET /api/session
-2025/02/25 20:23:37 Received profile request - userID: 10, requesterID: 4
-2025/02/25 20:23:37 GET /api/user/profile
-2025/02/25 20:23:37 Received profile request - userID: 10, requesterID: 4
-2025/02/25 20:23:37 GET /api/posts/user/10
-2025/02/25 20:23:37 GET /api/follow/status
-2025/02/25 20:23:37 Follow status for user 4 -> 10: none
-2025/02/25 20:23:37 GET /api/followers
-2025/02/25 20:23:37 GET /api/follow-requests
-2025/02/25 20:23:37 Fetching follow requests for user ID: 4
-2025/02/25 20:23:37 Found 0 pending requests in followers table
-2025/02/25 20:23:37 GET /api/follow-requests
-2025/02/25 20:23:37 Fetching follow requests for user ID: 4
-2025/02/25 20:23:37 Found 0 pending requests in followers table
-2025/02/25 20:23:37 GET /api/following
-2025/02/25 20:23:38 GET /api/user
-2025/02/25 20:23:38 GET /api/user
-2025/02/25 20:23:38 GET /api/userlist
-2025/02/25 20:23:38 GET /api/userlist
-2025/02/25 20:23:38 WebSocket session validated for user: 4
-2025/02/25 20:23:40 GET /api/messages
-2025/02/25 20:23:40 WebSocket error: websocket: close 1005 (no status)
-2025/02/25 20:23:40 GET /api/messages/can-message
-2025/02/25 20:23:40 WebSocket session validated for user: 4
-2025/02/25 20:23:40 GET /api/messages
-2025/02/25 20:24:50 GET /api/user
-2025/02/25 20:24:50 GET /api/user
-2025/02/25 20:24:50 GET /api/userlist
-2025/02/25 20:24:50 GET /api/userlist
-2025/02/25 20:24:50 WebSocket session validated for user: 4
-2025/02/25 20:25:21 POST /api/register
-2025/02/25 20:25:21 Attempting to insert user: &{UserID:0 NickName: DateOfBirth:1999-02-02 Gender: FirstName:bb LastName:bb Email:bb@bb.bb Password:$2a$10$9zI0Q/u54tV7nX094Jn0vuxyHNi6IvGfGNJC3UDN9lFQFAQ2GnpgO Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:public}
-2025/02/25 20:25:21 Attempting to find user by email or username: bb@bb.bb
-2025/02/25 20:25:21 No user found with email or username: bb@bb.bb
-2025/02/25 20:25:21 Attempting to find user by email or username: bb
-2025/02/25 20:25:21 No user found with email or username: bb
-2025/02/25 20:25:21 New user registered with ID: 11
-2025/02/25 20:25:21 Creating session for user ID: 11
-2025/02/25 20:25:21 Starting session creation for user ID: 11
-2025/02/25 20:25:21 Generated session ID: JDJhJDEwJEZ1R2pERnh0YVFSUzY0UmM5bHBuYk91aXJaYXNzZlY0VlZ3S0ZrM2EzSXprMGVCb05hLzky
-2025/02/25 20:25:21 Set session cookie for user ID: 11 with session ID: JDJhJDEwJEZ1R2pERnh0YVFSUzY0UmM5bHBuYk91aXJaYXNzZlY0VlZ3S0ZrM2EzSXprMGVCb05hLzky
-2025/02/25 20:25:21 Inserting session with ID: JDJhJDEwJEZ1R2pERnh0YVFSUzY0UmM5bHBuYk91aXJaYXNzZlY0VlZ3S0ZrM2EzSXprMGVCb05hLzky, user ID: 11, expires at: 2025-02-26 20:25:21
-2025/02/25 20:25:21 Successfully created session with ID: JDJhJDEwJEZ1R2pERnh0YVFSUzY0UmM5bHBuYk91aXJaYXNzZlY0VlZ3S0ZrM2EzSXprMGVCb05hLzky
-2025/02/25 20:25:25 GET /api/user
-2025/02/25 20:25:25 GET /api/user
-2025/02/25 20:25:25 GET /api/userlist
-2025/02/25 20:25:25 GET /api/userlist
-2025/02/25 20:25:25 WebSocket session validated for user: 4
-2025/02/25 20:25:28 WebSocket error: websocket: close 1005 (no status)
-2025/02/25 20:25:28 GET /api/session
-2025/02/25 20:25:28 GET /api/session
-2025/02/25 20:25:28 GET /api/session
-2025/02/25 20:25:28 GET /api/session
-2025/02/25 20:25:28 GET /api/session
-2025/02/25 20:25:28 GET /api/session
-2025/02/25 20:25:28 GET /api/user/profile
-2025/02/25 20:25:28 Received profile request - userID: 11, requesterID: 4
-2025/02/25 20:25:28 GET /api/user/profile
-2025/02/25 20:25:28 Received profile request - userID: 11, requesterID: 4
-2025/02/25 20:25:28 GET /api/posts/user/11
-2025/02/25 20:25:28 GET /api/follow/status
-2025/02/25 20:25:28 Follow status for user 4 -> 11: none
-2025/02/25 20:25:28 GET /api/followers
-2025/02/25 20:25:28 GET /api/follow-requests
-2025/02/25 20:25:28 Fetching follow requests for user ID: 4
-2025/02/25 20:25:28 Found 0 pending requests in followers table
-2025/02/25 20:25:28 GET /api/follow-requests
-2025/02/25 20:25:28 Fetching follow requests for user ID: 4
-2025/02/25 20:25:28 Found 0 pending requests in followers table
-2025/02/25 20:25:28 GET /api/following
-2025/02/25 20:25:30 GET /api/user
-2025/02/25 20:25:30 GET /api/user
-2025/02/25 20:25:30 GET /api/userlist
-2025/02/25 20:25:30 WebSocket session validated for user: 4
-2025/02/25 20:25:30 GET /api/userlist
-2025/02/25 20:25:31 GET /api/messages
-2025/02/25 20:25:31 WebSocket error: websocket: close 1005 (no status)
-2025/02/25 20:25:31 WebSocket session validated for user: 4
-2025/02/25 20:25:31 GET /api/messages/can-message
-2025/02/25 20:25:31 GET /api/messages
-2025/02/25 20:26:41 POST /api/register
-2025/02/25 20:26:41 Attempting to insert user: &{UserID:0 NickName: DateOfBirth:2002-02-02 Gender: FirstName:rr LastName:rr Email:rr@rr.rr Password:$2a$10$PuxCanr5BW5zvtL8t5Ga7OhKUIUmbmFajXoBnpSuKitlgKkIZbHRu Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:public}
-2025/02/25 20:26:41 Attempting to find user by email or username: rr@rr.rr
-2025/02/25 20:26:41 No user found with email or username: rr@rr.rr
-2025/02/25 20:26:41 Attempting to find user by email or username: rr@rr.rr
-2025/02/25 20:26:41 No user found with email or username: rr@rr.rr
-2025/02/25 20:26:41 New user registered with ID: 12
-2025/02/25 20:26:41 Creating session for user ID: 12
-2025/02/25 20:26:41 Starting session creation for user ID: 12
-2025/02/25 20:26:41 Generated session ID: JDJhJDEwJHpRS3FkNFRnS3M2WVdxOGJOZ1pBSU9GM3NJb0N0ZGhpcUxsYWZ6bXA1ZXViVjBaMkNBdVVh
-2025/02/25 20:26:41 Set session cookie for user ID: 12 with session ID: JDJhJDEwJHpRS3FkNFRnS3M2WVdxOGJOZ1pBSU9GM3NJb0N0ZGhpcUxsYWZ6bXA1ZXViVjBaMkNBdVVh
-2025/02/25 20:26:41 Inserting session with ID: JDJhJDEwJHpRS3FkNFRnS3M2WVdxOGJOZ1pBSU9GM3NJb0N0ZGhpcUxsYWZ6bXA1ZXViVjBaMkNBdVVh, user ID: 12, expires at: 2025-02-26 20:26:41
-2025/02/25 20:26:41 Successfully created session with ID: JDJhJDEwJHpRS3FkNFRnS3M2WVdxOGJOZ1pBSU9GM3NJb0N0ZGhpcUxsYWZ6bXA1ZXViVjBaMkNBdVVh
-2025/02/25 20:26:45 GET /api/user
-2025/02/25 20:26:45 GET /api/user
-2025/02/25 20:26:45 GET /api/userlist
-2025/02/25 20:26:45 WebSocket session validated for user: 4
-2025/02/25 20:26:45 GET /api/userlist
-2025/02/25 20:31:46 POST /api/login
-2025/02/25 20:31:46 Login attempt for username: aa@aa.aa
-2025/02/25 20:31:46 Attempting to find user by email or username: aa@aa.aa
-2025/02/25 20:31:46 User found with ID: 2, Email: aa@aa.aa
-2025/02/25 20:31:46 User retrieved: &{UserID:2 NickName:aa DateOfBirth: Gender: FirstName:aa LastName:aa Email:aa@aa.aa Password:$2a$10$0vI00pia9zMEgn/Ax.5/puQ9Ny1msFA8HgFuHp6sH7Rs5ZLWSDRFW Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:public}
-2025/02/25 20:31:46 Starting session creation for user ID: 2
-2025/02/25 20:31:46 Generated session ID: JDJhJDEwJGZUenl6THREaTdDVXFlQmRta2MzZE9CSUIzcnNoLkc5eTlpQW9VNHQxV1JXZ0VKbHd0bTZh
-2025/02/25 20:31:46 Set session cookie for user ID: 2 with session ID: JDJhJDEwJGZUenl6THREaTdDVXFlQmRta2MzZE9CSUIzcnNoLkc5eTlpQW9VNHQxV1JXZ0VKbHd0bTZh
-2025/02/25 20:31:46 Inserting session with ID: JDJhJDEwJGZUenl6THREaTdDVXFlQmRta2MzZE9CSUIzcnNoLkc5eTlpQW9VNHQxV1JXZ0VKbHd0bTZh, user ID: 2, expires at: 2025-02-26 20:31:46
-2025/02/25 20:41:06 POST /api/register
-2025/02/25 20:41:06 Attempting to insert user: &{UserID:0 NickName: DateOfBirth:1999-01-01 Gender: FirstName:tt LastName:tt Email:tt@tt.tt Password:$2a$10$lFo3YsLp8Zc4SfsfHmD2W.NwYgHNnptuFecWMwFsFbjZbPuBxBLqK Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:public}
-2025/02/25 20:41:06 Attempting to find user by email or username: tt@tt.tt
-2025/02/25 20:41:06 No user found with email or username: tt@tt.tt
-2025/02/25 20:41:06 Attempting to find user by email or username: tt@tt.tt
-2025/02/25 20:41:06 No user found with email or username: tt@tt.tt
-2025/02/25 20:41:06 New user registered with ID: 13
-2025/02/25 20:41:06 Creating session for user ID: 13
-2025/02/25 20:41:06 Starting session creation for user ID: 13
-2025/02/25 20:41:06 Generated session ID: JDJhJDEwJHpVcHY0WkFRbU9WaEs3eU10LnZDMU9wTkUyWWNRT204Ynp6T1BTQUJ3dDZ6UVhZYXIwZHNx
-2025/02/25 20:41:06 Set session cookie for user ID: 13 with session ID: JDJhJDEwJHpVcHY0WkFRbU9WaEs3eU10LnZDMU9wTkUyWWNRT204Ynp6T1BTQUJ3dDZ6UVhZYXIwZHNx
-2025/02/25 20:41:06 Inserting session with ID: JDJhJDEwJHpVcHY0WkFRbU9WaEs3eU10LnZDMU9wTkUyWWNRT204Ynp6T1BTQUJ3dDZ6UVhZYXIwZHNx, user ID: 13, expires at: 2025-02-26 20:41:06
-2025/02/25 20:41:06 Successfully created session with ID: JDJhJDEwJHpVcHY0WkFRbU9WaEs3eU10LnZDMU9wTkUyWWNRT204Ynp6T1BTQUJ3dDZ6UVhZYXIwZHNx
-2025/02/25 20:43:02 POST /api/register
-2025/02/25 20:43:02 Attempting to insert user: &{UserID:0 NickName: DateOfBirth:2002-02-02 Gender:male FirstName:gg LastName:gg Email:gg@gg.gg Password:$2a$10$h0G6lrL13pAjOZ0XkFawy.3ka9G/fDZiPQN/G9ZHmKdh.B/kMPZyC Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:public}
-2025/02/25 20:43:02 Attempting to find user by email or username: gg@gg.gg
-2025/02/25 20:43:02 No user found with email or username: gg@gg.gg
-2025/02/25 20:43:02 Attempting to find user by email or username: gg@gg.gg
-2025/02/25 20:43:02 No user found with email or username: gg@gg.gg
-2025/02/25 20:43:02 New user registered with ID: 14
-2025/02/25 20:43:02 Creating session for user ID: 14
-2025/02/25 20:43:02 Starting session creation for user ID: 14
-2025/02/25 20:43:02 Generated session ID: JDJhJDEwJDFMZzVRNGJrN0Y3akVRZFVRVVN1Y082YUlQWnR1NGJHcG91MHdFYmdEQkNXUXl1VHZzOVIu
-2025/02/25 20:43:02 Set session cookie for user ID: 14 with session ID: JDJhJDEwJDFMZzVRNGJrN0Y3akVRZFVRVVN1Y082YUlQWnR1NGJHcG91MHdFYmdEQkNXUXl1VHZzOVIu
-2025/02/25 20:43:02 Inserting session with ID: JDJhJDEwJDFMZzVRNGJrN0Y3akVRZFVRVVN1Y082YUlQWnR1NGJHcG91MHdFYmdEQkNXUXl1VHZzOVIu, user ID: 14, expires at: 2025-02-26 20:43:02
-2025/02/25 20:43:02 Successfully created session with ID: JDJhJDEwJDFMZzVRNGJrN0Y3akVRZFVRVVN1Y082YUlQWnR1NGJHcG91MHdFYmdEQkNXUXl1VHZzOVIu
-2025/02/25 20:51:42 OPTIONS /api/login
-2025/02/25 20:51:42 POST /api/login
-2025/02/25 20:51:42 Login attempt for username: dd@dd.dd
-2025/02/25 20:51:42 Attempting to find user by email or username: dd@dd.dd
-2025/02/25 20:51:42 User found with ID: 10, Email: dd@dd.dd
-2025/02/25 20:51:42 User retrieved: &{UserID:10 NickName:dd DateOfBirth: Gender: FirstName:dd LastName:dd Email:dd@dd.dd Password:$2a$10$NLjSAkd.dciON/yjXSbL6eiwfT4ZZTDl.SAsX4QewcCIlDU6kXMJi Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:public}
-2025/02/25 20:51:42 Starting session creation for user ID: 10
-2025/02/25 20:51:42 Generated session ID: JDJhJDEwJFdIMDkya3prNHprRTY2UG1KY3NPUy5aVzVtbXBjN3I1TDJIYnFNOWp5WG5kLi5RWlBXNi9x
-2025/02/25 20:51:42 Set session cookie for user ID: 10 with session ID: JDJhJDEwJFdIMDkya3prNHprRTY2UG1KY3NPUy5aVzVtbXBjN3I1TDJIYnFNOWp5WG5kLi5RWlBXNi9x
-2025/02/25 20:51:42 Inserting session with ID: JDJhJDEwJFdIMDkya3prNHprRTY2UG1KY3NPUy5aVzVtbXBjN3I1TDJIYnFNOWp5WG5kLi5RWlBXNi9x, user ID: 10, expires at: 2025-02-26 20:51:42
-2025/02/25 20:51:46 GET /api/user
-2025/02/25 20:51:46 GET /api/user
-2025/02/25 20:51:46 GET /api/userlist
-2025/02/25 20:51:46 GET /api/userlist
-2025/02/25 20:51:46 WebSocket session validated for user: 10
-2025/02/25 20:51:57 GET /api/groups/invitations
-2025/02/25 20:51:57 GetUserInvitations: Starting to fetch invitations
-2025/02/25 20:51:57 GetUserInvitations: Session error: no session found
-2025/02/25 20:51:57 GET /api/groups
-2025/02/25 20:51:57 GetGroups called with method: GET
-2025/02/25 20:51:57 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.5] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJDBLUTNWV1liZVhUNXcxY0NVYmpiNXV0cU5hSGhJV3ZuQ0ExTkouWmIyNHdBWDloRDFsczRP] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:134.0) Gecko/20100101 Firefox/134.0]]
-2025/02/25 20:51:57 Request cookies: [session_id=JDJhJDEwJDBLUTNWV1liZVhUNXcxY0NVYmpiNXV0cU5hSGhJV3ZuQ0ExTkouWmIyNHdBWDloRDFsczRP]
-2025/02/25 20:51:58 Session error: no session found
-2025/02/25 20:51:58 Cookies received: [session_id=JDJhJDEwJDBLUTNWV1liZVhUNXcxY0NVYmpiNXV0cU5hSGhJV3ZuQ0ExTkouWmIyNHdBWDloRDFsczRP]
-2025/02/25 20:51:58 GET /api/user
-2025/02/25 20:51:58 GET /api/groups/invitations
-2025/02/25 20:51:58 GetUserInvitations: Starting to fetch invitations
-2025/02/25 20:51:58 GetUserInvitations: Session error: no session found
-2025/02/25 20:51:58 GET /api/groups
-2025/02/25 20:51:58 GetGroups called with method: GET
-2025/02/25 20:51:58 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.5] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJDBLUTNWV1liZVhUNXcxY0NVYmpiNXV0cU5hSGhJV3ZuQ0ExTkouWmIyNHdBWDloRDFsczRP] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:134.0) Gecko/20100101 Firefox/134.0]]
-2025/02/25 20:51:58 Request cookies: [session_id=JDJhJDEwJDBLUTNWV1liZVhUNXcxY0NVYmpiNXV0cU5hSGhJV3ZuQ0ExTkouWmIyNHdBWDloRDFsczRP]
-2025/02/25 20:51:58 Session error: no session found
-2025/02/25 20:51:58 Cookies received: [session_id=JDJhJDEwJDBLUTNWV1liZVhUNXcxY0NVYmpiNXV0cU5hSGhJV3ZuQ0ExTkouWmIyNHdBWDloRDFsczRP]
-2025/02/25 20:51:58 GET /api/user
-2025/02/25 20:52:05 OPTIONS /api/login
-2025/02/25 20:52:05 POST /api/login
-2025/02/25 20:52:05 Login attempt for username: aa@aa.aa
-2025/02/25 20:52:05 Attempting to find user by email or username: aa@aa.aa
-2025/02/25 20:52:05 User found with ID: 2, Email: aa@aa.aa
-2025/02/25 20:52:05 User retrieved: &{UserID:2 NickName:aa DateOfBirth: Gender: FirstName:aa LastName:aa Email:aa@aa.aa Password:$2a$10$0vI00pia9zMEgn/Ax.5/puQ9Ny1msFA8HgFuHp6sH7Rs5ZLWSDRFW Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:public}
-2025/02/25 20:52:06 Starting session creation for user ID: 2
-2025/02/25 20:52:06 Generated session ID: JDJhJDEwJG5qRThLMzNaS0I2b1dHZy5ZbXV0U2VLMWlCRS5laGs2SnhROElndzJaeUhnd2ZldmwwblNp
-2025/02/25 20:52:06 Set session cookie for user ID: 2 with session ID: JDJhJDEwJG5qRThLMzNaS0I2b1dHZy5ZbXV0U2VLMWlCRS5laGs2SnhROElndzJaeUhnd2ZldmwwblNp
-2025/02/25 20:52:06 Inserting session with ID: JDJhJDEwJG5qRThLMzNaS0I2b1dHZy5ZbXV0U2VLMWlCRS5laGs2SnhROElndzJaeUhnd2ZldmwwblNp, user ID: 2, expires at: 2025-02-26 20:52:06
-2025/02/25 20:52:13 GET /api/follow-requests
-2025/02/25 20:52:13 Fetching follow requests for user ID: 2
-2025/02/25 20:52:13 Found 0 pending requests in followers table
-2025/02/25 20:52:13 GET /api/session
-2025/02/25 20:52:13 GET /api/follow-requests
-2025/02/25 20:52:13 Fetching follow requests for user ID: 2
-2025/02/25 20:52:13 Found 0 pending requests in followers table
-2025/02/25 20:52:13 GET /api/session
-2025/02/25 20:52:13 GET /api/follow-requests
-2025/02/25 20:52:13 Fetching follow requests for user ID: 2
-2025/02/25 20:52:13 Found 0 pending requests in followers table
-2025/02/25 20:52:13 GET /api/user/profile
-2025/02/25 20:52:13 Received profile request - userID: 2, requesterID: 2
-2025/02/25 20:52:13 GET /api/follow-requests
-2025/02/25 20:52:13 Fetching follow requests for user ID: 2
-2025/02/25 20:52:13 Found 0 pending requests in followers table
-2025/02/25 20:52:13 GET /api/user/profile
-2025/02/25 20:52:13 Received profile request - userID: 2, requesterID: 2
-2025/02/25 20:52:13 GET /api/user/profile
-2025/02/25 20:52:13 Received profile request - userID: 2, requesterID: 2
-2025/02/25 20:52:13 GET /api/user/profile
-2025/02/25 20:52:13 Received profile request - userID: 2, requesterID: 2
-2025/02/25 20:52:13 GET /api/user/posts
-2025/02/25 20:52:13 GET /api/follow-requests
-2025/02/25 20:52:13 Fetching follow requests for user ID: 2
-2025/02/25 20:52:13 Found 0 pending requests in followers table
-2025/02/25 20:52:13 GET /api/follow/status
-2025/02/25 20:52:13 User 2 attempted to check follow status for themselves
-2025/02/25 20:52:13 GET /api/user/posts
-2025/02/25 20:52:13 GET /api/follow-requests
-2025/02/25 20:52:13 Fetching follow requests for user ID: 2
-2025/02/25 20:52:13 Found 0 pending requests in followers table
-2025/02/25 20:52:13 GET /api/user/posts
-2025/02/25 20:52:17 GET /api/user
-2025/02/25 20:52:17 GET /api/user
-2025/02/25 20:52:17 GET /api/userlist
-2025/02/25 20:52:17 WebSocket session validated for user: 10
-2025/02/25 20:52:17 GET /api/userlist
-2025/02/25 20:56:11 OPTIONS /api/login
-2025/02/25 20:56:11 POST /api/login
-2025/02/25 20:56:11 Login attempt for username: aa@aa.aa
-2025/02/25 20:56:11 Attempting to find user by email or username: aa@aa.aa
-2025/02/25 20:56:11 User found with ID: 2, Email: aa@aa.aa
-2025/02/25 20:56:11 User retrieved: &{UserID:2 NickName:aa DateOfBirth: Gender: FirstName:aa LastName:aa Email:aa@aa.aa Password:$2a$10$0vI00pia9zMEgn/Ax.5/puQ9Ny1msFA8HgFuHp6sH7Rs5ZLWSDRFW Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:public}
-2025/02/25 20:56:11 Starting session creation for user ID: 2
-2025/02/25 20:56:11 Generated session ID: JDJhJDEwJFlBWUhPYm5RdjdnUFovaFFZY1BDMy5qU1JseklpemExYTdwTnd2eWpMUWxrQllqaVAxN2Fp
-2025/02/25 20:56:11 Set session cookie for user ID: 2 with session ID: JDJhJDEwJFlBWUhPYm5RdjdnUFovaFFZY1BDMy5qU1JseklpemExYTdwTnd2eWpMUWxrQllqaVAxN2Fp
-2025/02/25 20:56:11 Inserting session with ID: JDJhJDEwJFlBWUhPYm5RdjdnUFovaFFZY1BDMy5qU1JseklpemExYTdwTnd2eWpMUWxrQllqaVAxN2Fp, user ID: 2, expires at: 2025-02-26 20:56:11
-2025/02/25 20:56:20 GET /api/user
-2025/02/25 20:56:20 GET /api/user
-2025/02/25 20:56:20 GET /api/userlist
-2025/02/25 20:56:20 GET /api/userlist
-2025/02/25 20:56:20 WebSocket session validated for user: 2
-2025/02/25 20:56:41 OPTIONS /api/login
-2025/02/25 20:56:41 POST /api/login
-2025/02/25 20:56:41 Login attempt for username: p@p.p
-2025/02/25 20:56:41 Attempting to find user by email or username: p@p.p
-2025/02/25 20:56:41 User found with ID: 4, Email: p@p.p
-2025/02/25 20:56:41 User retrieved: &{UserID:4 NickName:public DateOfBirth: Gender: FirstName:public LastName:public Email:p@p.p Password:$2a$10$suaeEC0B0UgHBEE.pzgF/.ElBcsPNfKZQstVMOiaqRJIv7ZbDSqOe Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:public}
-2025/02/25 20:56:41 Starting session creation for user ID: 4
-2025/02/25 20:56:41 Generated session ID: JDJhJDEwJDREakx6MFkzYW1hU3Z6cWxMMkZUMWVSRmZqUDR1RGFHdWVpZlpPRm1PaS9DZWxmdi5GdHdt
-2025/02/25 20:56:41 Set session cookie for user ID: 4 with session ID: JDJhJDEwJDREakx6MFkzYW1hU3Z6cWxMMkZUMWVSRmZqUDR1RGFHdWVpZlpPRm1PaS9DZWxmdi5GdHdt
-2025/02/25 20:56:41 Inserting session with ID: JDJhJDEwJDREakx6MFkzYW1hU3Z6cWxMMkZUMWVSRmZqUDR1RGFHdWVpZlpPRm1PaS9DZWxmdi5GdHdt, user ID: 4, expires at: 2025-02-26 20:56:41
-2025/02/25 20:56:53 GET /api/session
-2025/02/25 20:56:53 GET /api/follow-requests
-2025/02/25 20:56:53 Fetching follow requests for user ID: 4
-2025/02/25 20:56:53 Found 0 pending requests in followers table
-2025/02/25 20:56:53 GET /api/session
-2025/02/25 20:56:53 GET /api/user/profile
-2025/02/25 20:56:53 GET /api/follow-requests
-2025/02/25 20:56:53 Fetching follow requests for user ID: 4
-2025/02/25 20:56:53 Found 0 pending requests in followers table
-2025/02/25 20:56:53 GET /api/follow-requests
-2025/02/25 20:56:53 Fetching follow requests for user ID: 4
-2025/02/25 20:56:53 Found 0 pending requests in followers table
-2025/02/25 20:56:53 Received profile request - userID: 4, requesterID: 4
-2025/02/25 20:56:53 GET /api/follow-requests
-2025/02/25 20:56:53 Fetching follow requests for user ID: 4
-2025/02/25 20:56:53 Found 0 pending requests in followers table
-2025/02/25 20:56:53 GET /api/user/profile
-2025/02/25 20:56:53 Received profile request - userID: 4, requesterID: 4
-2025/02/25 20:56:53 GET /api/user/profile
-2025/02/25 20:56:53 Received profile request - userID: 4, requesterID: 4
-2025/02/25 20:56:53 GET /api/user/profile
-2025/02/25 20:56:53 Received profile request - userID: 4, requesterID: 4
-2025/02/25 20:56:53 GET /api/user/posts
-2025/02/25 20:56:53 GET /api/follow-requests
-2025/02/25 20:56:53 Fetching follow requests for user ID: 4
-2025/02/25 20:56:53 Found 0 pending requests in followers table
-2025/02/25 20:56:53 GET /api/follow/status
-2025/02/25 20:56:53 User 4 attempted to check follow status for themselves
-2025/02/25 20:56:53 GET /api/user/posts
-2025/02/25 20:56:53 GET /api/follow-requests
-2025/02/25 20:56:53 Fetching follow requests for user ID: 4
-2025/02/25 20:56:53 Found 0 pending requests in followers table
-2025/02/25 20:56:53 GET /api/user/posts
-2025/02/25 20:59:14 GET /api/user
-2025/02/25 20:59:14 GET /api/user
-2025/02/25 20:59:14 WebSocket error: websocket: close 1005 (no status)
-2025/02/25 20:59:14 GET /api/user
-2025/02/25 20:59:14 GET /api/user
-2025/02/25 20:59:14 GET /api/userlist
-2025/02/25 20:59:14 GET /api/userlist
-2025/02/25 20:59:14 WebSocket session validated for user: 2
-2025/02/25 20:59:14 Unknown message type: getUserList
-2025/02/25 21:00:05 GET /api/user
-2025/02/25 21:00:05 GET /api/user
-2025/02/25 21:00:05 GET /api/userlist
-2025/02/25 21:00:05 GET /api/userlist
-2025/02/25 21:00:05 WebSocket session validated for user: 2
-2025/02/25 21:00:05 Unknown message type: getUserList
-2025/02/25 21:00:18 OPTIONS /api/login
-2025/02/25 21:00:18 POST /api/login
-2025/02/25 21:00:18 Login attempt for username: pp@pp.pp
-2025/02/25 21:00:18 Attempting to find user by email or username: pp@pp.pp
-2025/02/25 21:00:18 No user found with email or username: pp@pp.pp
-2025/02/25 21:00:18 User not found for: pp@pp.pp
-2025/02/25 21:01:11 OPTIONS /api/login
-2025/02/25 21:01:11 POST /api/login
-2025/02/25 21:01:11 Login attempt for username: bb@bb.bb
-2025/02/25 21:01:11 Attempting to find user by email or username: bb@bb.bb
-2025/02/25 21:01:11 User found with ID: 11, Email: bb@bb.bb
-2025/02/25 21:01:11 User retrieved: &{UserID:11 NickName:bb DateOfBirth: Gender: FirstName:bb LastName:bb Email:bb@bb.bb Password:$2a$10$9zI0Q/u54tV7nX094Jn0vuxyHNi6IvGfGNJC3UDN9lFQFAQ2GnpgO Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:public}
-2025/02/25 21:01:11 Starting session creation for user ID: 11
-2025/02/25 21:01:11 Generated session ID: JDJhJDEwJDBqZFY4N3pYZ3k4bmFxM2FVUms2S2VQZVVXUk4wc1pYa0U2MTVyV2dIR1M2bFBXb3RKSWw2
-2025/02/25 21:01:11 Set session cookie for user ID: 11 with session ID: JDJhJDEwJDBqZFY4N3pYZ3k4bmFxM2FVUms2S2VQZVVXUk4wc1pYa0U2MTVyV2dIR1M2bFBXb3RKSWw2
-2025/02/25 21:01:11 Inserting session with ID: JDJhJDEwJDBqZFY4N3pYZ3k4bmFxM2FVUms2S2VQZVVXUk4wc1pYa0U2MTVyV2dIR1M2bFBXb3RKSWw2, user ID: 11, expires at: 2025-02-26 21:01:11
-2025/02/25 21:01:16 GET /api/user
-2025/02/25 21:01:16 GET /api/user
-2025/02/25 21:01:16 GET /api/userlist
-2025/02/25 21:01:16 WebSocket session validated for user: 11
-2025/02/25 21:01:16 GET /api/userlist
-2025/02/25 21:01:16 Unknown message type: getUserList
-2025/02/25 21:01:17 OPTIONS /api/logout
-2025/02/25 21:01:17 POST /api/logout
-2025/02/25 21:01:17 Removing session: JDJhJDEwJDBqZFY4N3pYZ3k4bmFxM2FVUms2S2VQZVVXUk4wc1pYa0U2MTVyV2dIR1M2bFBXb3RKSWw2
-2025/02/25 21:01:17 Session removal affected 1 rows
-2025/02/25 21:01:17 WebSocket error: websocket: close 1005 (no status)
+2025/02/25 22:45:18 POST /api/register
+2025/02/25 22:45:18 Attempting to insert user: &{UserID:0 NickName:aa DateOfBirth:2002-02-02 Gender:male FirstName:aa LastName:aa Email:aa@aa.aa Password:$2a$10$z3PU7oTjAAvQz7sFWLrqDOSG942.ctLvYz5Sz6yBysQKhUsjas38O Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:public}
+2025/02/25 22:45:18 Attempting to find user by email or username: aa@aa.aa
+2025/02/25 22:45:18 No user found with email or username: aa@aa.aa
+2025/02/25 22:45:18 Attempting to find user by email or username: aa
+2025/02/25 22:45:18 No user found with email or username: aa
+2025/02/25 22:45:18 New user registered with ID: 1
+2025/02/25 22:45:18 Creating session for user ID: 1
+2025/02/25 22:45:18 Starting session creation for user ID: 1
+2025/02/25 22:45:18 Generated session ID: JDJhJDEwJFc5WUpwa0xQSVFsU2JtUUgvWGhiUS5WN1FwUmtQcy9EQjM3MTU5UnFIL1h4WGJVSW1XdFZp
+2025/02/25 22:45:18 Set session cookie for user ID: 1 with session ID: JDJhJDEwJFc5WUpwa0xQSVFsU2JtUUgvWGhiUS5WN1FwUmtQcy9EQjM3MTU5UnFIL1h4WGJVSW1XdFZp
+2025/02/25 22:45:18 Inserting session with ID: JDJhJDEwJFc5WUpwa0xQSVFsU2JtUUgvWGhiUS5WN1FwUmtQcy9EQjM3MTU5UnFIL1h4WGJVSW1XdFZp, user ID: 1, expires at: 2025-02-26 22:45:18
+2025/02/25 22:45:18 Successfully created session with ID: JDJhJDEwJFc5WUpwa0xQSVFsU2JtUUgvWGhiUS5WN1FwUmtQcy9EQjM3MTU5UnFIL1h4WGJVSW1XdFZp
+2025/02/25 22:45:21 OPTIONS /api/login
+2025/02/25 22:45:21 POST /api/login
+2025/02/25 22:45:21 Login attempt for username: aa@aa.aa
+2025/02/25 22:45:21 Attempting to find user by email or username: aa@aa.aa
+2025/02/25 22:45:21 User found with ID: 1, Email: aa@aa.aa
+2025/02/25 22:45:21 User retrieved: &{UserID:1 NickName:aa DateOfBirth: Gender: FirstName:aa LastName:aa Email:aa@aa.aa Password:$2a$10$z3PU7oTjAAvQz7sFWLrqDOSG942.ctLvYz5Sz6yBysQKhUsjas38O Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:public}
+2025/02/25 22:45:22 Starting session creation for user ID: 1
+2025/02/25 22:45:22 Generated session ID: JDJhJDEwJGEuZW9ndklnLzRXcDUwLjJxSDRCLmU0ekUwb1VJS3dpeWxueGlCLkhsYXBwMi5HMzBBeEdp
+2025/02/25 22:45:22 Set session cookie for user ID: 1 with session ID: JDJhJDEwJGEuZW9ndklnLzRXcDUwLjJxSDRCLmU0ekUwb1VJS3dpeWxueGlCLkhsYXBwMi5HMzBBeEdp
+2025/02/25 22:45:22 Inserting session with ID: JDJhJDEwJGEuZW9ndklnLzRXcDUwLjJxSDRCLmU0ekUwb1VJS3dpeWxueGlCLkhsYXBwMi5HMzBBeEdp, user ID: 1, expires at: 2025-02-26 22:45:22
+2025/02/25 22:45:25 GET /api/groups/invitations
+2025/02/25 22:45:25 GetUserInvitations: Starting to fetch invitations
+2025/02/25 22:45:25 GetUserInvitations: Fetching invitations for user 1
+2025/02/25 22:45:25 GetUserInvitations: Successfully found 0 invitations
+2025/02/25 22:45:25 GET /api/groups/invitations
+2025/02/25 22:45:25 GetUserInvitations: Starting to fetch invitations
+2025/02/25 22:45:25 GetUserInvitations: Fetching invitations for user 1
+2025/02/25 22:45:25 GetUserInvitations: Successfully found 0 invitations
+2025/02/25 22:45:25 GET /api/groups
+2025/02/25 22:45:25 GetGroups called with method: GET
+2025/02/25 22:45:25 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.5] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJGEuZW9ndklnLzRXcDUwLjJxSDRCLmU0ekUwb1VJS3dpeWxueGlCLkhsYXBwMi5HMzBBeEdp] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:134.0) Gecko/20100101 Firefox/134.0]]
+2025/02/25 22:45:25 Request cookies: [session_id=JDJhJDEwJGEuZW9ndklnLzRXcDUwLjJxSDRCLmU0ekUwb1VJS3dpeWxueGlCLkhsYXBwMi5HMzBBeEdp]
+2025/02/25 22:45:25 Session found for user ID: 1
+2025/02/25 22:45:25 Total number of groups in database: 0
+2025/02/25 22:45:25 Session UserID: 1
+2025/02/25 22:45:25 Total groups found: 0
+2025/02/25 22:45:25 Groups to be sent: []
+2025/02/25 22:45:25 GET /api/groups
+2025/02/25 22:45:25 GetGroups called with method: GET
+2025/02/25 22:45:25 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.5] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJGEuZW9ndklnLzRXcDUwLjJxSDRCLmU0ekUwb1VJS3dpeWxueGlCLkhsYXBwMi5HMzBBeEdp] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:134.0) Gecko/20100101 Firefox/134.0]]
+2025/02/25 22:45:25 Request cookies: [session_id=JDJhJDEwJGEuZW9ndklnLzRXcDUwLjJxSDRCLmU0ekUwb1VJS3dpeWxueGlCLkhsYXBwMi5HMzBBeEdp]
+2025/02/25 22:45:25 Session found for user ID: 1
+2025/02/25 22:45:25 Total number of groups in database: 0
+2025/02/25 22:45:25 Session UserID: 1
+2025/02/25 22:45:25 Total groups found: 0
+2025/02/25 22:45:25 Groups to be sent: []
+2025/02/25 22:45:25 GET /api/user
+2025/02/25 22:45:25 GET /api/user
+2025/02/25 22:45:29 OPTIONS /api/groups
+2025/02/25 22:45:29 POST /api/groups
+2025/02/25 22:45:29 GET /api/groups
+2025/02/25 22:45:29 GetGroups called with method: GET
+2025/02/25 22:45:29 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.5] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJGEuZW9ndklnLzRXcDUwLjJxSDRCLmU0ekUwb1VJS3dpeWxueGlCLkhsYXBwMi5HMzBBeEdp] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:134.0) Gecko/20100101 Firefox/134.0]]
+2025/02/25 22:45:29 Request cookies: [session_id=JDJhJDEwJGEuZW9ndklnLzRXcDUwLjJxSDRCLmU0ekUwb1VJS3dpeWxueGlCLkhsYXBwMi5HMzBBeEdp]
+2025/02/25 22:45:29 Session found for user ID: 1
+2025/02/25 22:45:29 Total number of groups in database: 1
+2025/02/25 22:45:29 Adding group: map[avatar: createdAt:2025-02-25T19:45:29Z creatorId:1 description: id:1 isMember:true members:1 title:jhv]
+2025/02/25 22:45:29 Session UserID: 1
+2025/02/25 22:45:29 Total groups found: 1
+2025/02/25 22:45:29 Groups to be sent: [map[avatar: createdAt:2025-02-25T19:45:29Z creatorId:1 description: id:1 isMember:true members:1 title:jhv]]
+2025/02/25 22:45:30 GET /api/groups/requests
+2025/02/25 22:45:30 GET /api/group/events
+2025/02/25 22:45:30 Fetched 0 events for group 1
+2025/02/25 22:45:30 GET /api/groups/1/members
+2025/02/25 22:45:30 GET /api/groups/posts
+2025/02/25 22:45:30 GET /api/groups/posts
+2025/02/25 22:45:30 GET /api/groups/requests
+2025/02/25 22:45:30 GET /api/group/events
+2025/02/25 22:45:30 Fetched 0 events for group 1
+2025/02/25 22:45:36 OPTIONS /api/groups/post
+2025/02/25 22:45:36 POST /api/groups/post
+2025/02/25 22:45:49 GET /api/groups/posts
+2025/02/25 22:45:52 OPTIONS /api/groups/post
+2025/02/25 22:45:52 POST /api/groups/post
+2025/02/25 22:45:53 GET /api/groups/posts
+2025/02/25 22:46:54 GET /api/groups
+2025/02/25 22:46:54 GET /api/groups/invitations
+2025/02/25 22:46:54 GetGroups called with method: GET
+2025/02/25 22:46:54 GET /api/user
+2025/02/25 22:46:54 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.5] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJGEuZW9ndklnLzRXcDUwLjJxSDRCLmU0ekUwb1VJS3dpeWxueGlCLkhsYXBwMi5HMzBBeEdp] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:134.0) Gecko/20100101 Firefox/134.0]]
+2025/02/25 22:46:54 Request cookies: [session_id=JDJhJDEwJGEuZW9ndklnLzRXcDUwLjJxSDRCLmU0ekUwb1VJS3dpeWxueGlCLkhsYXBwMi5HMzBBeEdp]
+2025/02/25 22:46:54 GetUserInvitations: Starting to fetch invitations
+2025/02/25 22:46:54 GET /api/groups/invitations
+2025/02/25 22:46:54 GetUserInvitations: Starting to fetch invitations
+2025/02/25 22:46:54 GetUserInvitations: Fetching invitations for user 1
+2025/02/25 22:46:54 GetUserInvitations: Successfully found 0 invitations
+2025/02/25 22:46:54 GET /api/groups
+2025/02/25 22:46:54 GetGroups called with method: GET
+2025/02/25 22:46:54 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.5] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJGEuZW9ndklnLzRXcDUwLjJxSDRCLmU0ekUwb1VJS3dpeWxueGlCLkhsYXBwMi5HMzBBeEdp] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:134.0) Gecko/20100101 Firefox/134.0]]
+2025/02/25 22:46:54 Request cookies: [session_id=JDJhJDEwJGEuZW9ndklnLzRXcDUwLjJxSDRCLmU0ekUwb1VJS3dpeWxueGlCLkhsYXBwMi5HMzBBeEdp]
+2025/02/25 22:46:54 Session found for user ID: 1
+2025/02/25 22:46:54 Total number of groups in database: 1
+2025/02/25 22:46:54 GetUserInvitations: Fetching invitations for user 1
+2025/02/25 22:46:54 GetUserInvitations: Successfully found 0 invitations
+2025/02/25 22:46:54 Session found for user ID: 1
+2025/02/25 22:46:54 Total number of groups in database: 1
+2025/02/25 22:46:54 Adding group: map[avatar: createdAt:2025-02-25T19:45:29Z creatorId:1 description: id:1 isMember:true members:1 title:jhv]
+2025/02/25 22:46:54 Session UserID: 1
+2025/02/25 22:46:54 Total groups found: 1
+2025/02/25 22:46:54 Groups to be sent: [map[avatar: createdAt:2025-02-25T19:45:29Z creatorId:1 description: id:1 isMember:true members:1 title:jhv]]
+2025/02/25 22:46:54 Adding group: map[avatar: createdAt:2025-02-25T19:45:29Z creatorId:1 description: id:1 isMember:true members:1 title:jhv]
+2025/02/25 22:46:54 Session UserID: 1
+2025/02/25 22:46:54 Total groups found: 1
+2025/02/25 22:46:54 Groups to be sent: [map[avatar: createdAt:2025-02-25T19:45:29Z creatorId:1 description: id:1 isMember:true members:1 title:jhv]]
+2025/02/25 22:46:54 GET /api/user
+2025/02/25 22:46:56 GET /api/groups/requests
+2025/02/25 22:46:56 GET /api/group/events
+2025/02/25 22:46:56 Fetched 0 events for group 1
+2025/02/25 22:46:56 GET /api/groups/1/members
+2025/02/25 22:46:56 GET /api/groups/posts
+2025/02/25 22:46:56 GET /api/groups/posts
+2025/02/25 22:46:56 GET /api/groups/requests
+2025/02/25 22:46:56 GET /api/group/events
+2025/02/25 22:46:56 Fetched 0 events for group 1
+2025/02/25 22:47:00 OPTIONS /api/groups/posts/create
+2025/02/25 22:47:00 POST /api/groups/posts/create
+2025/02/25 22:47:00 New group post created: ID 1 in group 1 by user 1
+2025/02/25 22:47:00 GET /api/groups/posts
+2025/02/25 22:47:00 GET /api/groups/posts
+2025/02/25 22:47:02 OPTIONS /api/groups/posts/react
+2025/02/25 22:47:02 POST /api/groups/posts/react
+2025/02/25 22:47:02 GET /api/groups/posts
+2025/02/25 22:47:04 GET /api/groups/invitations
+2025/02/25 22:47:04 GetUserInvitations: Starting to fetch invitations
+2025/02/25 22:47:04 GET /api/groups
+2025/02/25 22:47:04 GetGroups called with method: GET
+2025/02/25 22:47:04 GetUserInvitations: Fetching invitations for user 1
+2025/02/25 22:47:04 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.5] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJGEuZW9ndklnLzRXcDUwLjJxSDRCLmU0ekUwb1VJS3dpeWxueGlCLkhsYXBwMi5HMzBBeEdp] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:134.0) Gecko/20100101 Firefox/134.0]]
+2025/02/25 22:47:04 Request cookies: [session_id=JDJhJDEwJGEuZW9ndklnLzRXcDUwLjJxSDRCLmU0ekUwb1VJS3dpeWxueGlCLkhsYXBwMi5HMzBBeEdp]
+2025/02/25 22:47:04 GetUserInvitations: Successfully found 0 invitations
+2025/02/25 22:47:04 Session found for user ID: 1
+2025/02/25 22:47:04 Total number of groups in database: 1
+2025/02/25 22:47:04 GET /api/user
+2025/02/25 22:47:04 Adding group: map[avatar: createdAt:2025-02-25T19:45:29Z creatorId:1 description: id:1 isMember:true members:1 title:jhv]
+2025/02/25 22:47:04 Session UserID: 1
+2025/02/25 22:47:04 Total groups found: 1
+2025/02/25 22:47:04 Groups to be sent: [map[avatar: createdAt:2025-02-25T19:45:29Z creatorId:1 description: id:1 isMember:true members:1 title:jhv]]
+2025/02/25 22:47:04 GET /api/groups/invitations
+2025/02/25 22:47:04 GetUserInvitations: Starting to fetch invitations
+2025/02/25 22:47:04 GetUserInvitations: Fetching invitations for user 1
+2025/02/25 22:47:04 GetUserInvitations: Successfully found 0 invitations
+2025/02/25 22:47:04 GET /api/groups
+2025/02/25 22:47:04 GetGroups called with method: GET
+2025/02/25 22:47:04 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.5] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJGEuZW9ndklnLzRXcDUwLjJxSDRCLmU0ekUwb1VJS3dpeWxueGlCLkhsYXBwMi5HMzBBeEdp] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:134.0) Gecko/20100101 Firefox/134.0]]
+2025/02/25 22:47:04 Request cookies: [session_id=JDJhJDEwJGEuZW9ndklnLzRXcDUwLjJxSDRCLmU0ekUwb1VJS3dpeWxueGlCLkhsYXBwMi5HMzBBeEdp]
+2025/02/25 22:47:04 Session found for user ID: 1
+2025/02/25 22:47:04 Total number of groups in database: 1
+2025/02/25 22:47:04 GET /api/user
+2025/02/25 22:47:04 Adding group: map[avatar: createdAt:2025-02-25T19:45:29Z creatorId:1 description: id:1 isMember:true members:1 title:jhv]
+2025/02/25 22:47:04 Session UserID: 1
+2025/02/25 22:47:04 Total groups found: 1
+2025/02/25 22:47:04 Groups to be sent: [map[avatar: createdAt:2025-02-25T19:45:29Z creatorId:1 description: id:1 isMember:true members:1 title:jhv]]
+2025/02/25 22:47:05 GET /api/groups/requests
+2025/02/25 22:47:05 GET /api/group/events
+2025/02/25 22:47:05 Fetched 0 events for group 1
+2025/02/25 22:47:05 GET /api/groups/1/members
+2025/02/25 22:47:05 GET /api/groups/posts
+2025/02/25 22:47:05 GET /api/groups/posts
+2025/02/25 22:47:05 GET /api/groups/requests
+2025/02/25 22:47:05 GET /api/group/events
+2025/02/25 22:47:05 Fetched 0 events for group 1
+2025/02/25 22:47:07 GET /api/groups/comments/1
+2025/02/25 22:47:10 OPTIONS /api/groups/comments/create
+2025/02/25 22:47:10 POST /api/groups/comments/create
+2025/02/25 22:47:10 New group comment created: ID 1 on post 1 by user 1
+2025/02/25 22:47:10 GET /api/groups/comments/1
+2025/02/25 22:48:26 OPTIONS /api/groups/posts/react
+2025/02/25 22:48:26 POST /api/groups/posts/react
+2025/02/25 22:48:26 GET /api/groups/posts
+2025/02/25 22:48:29 POST /api/groups/posts/react
+2025/02/25 22:48:29 GET /api/groups/posts
+2025/02/25 22:49:59 GET /api/groups/invitations
+2025/02/25 22:49:59 GetUserInvitations: Starting to fetch invitations
+2025/02/25 22:49:59 GetUserInvitations: Fetching invitations for user 1
+2025/02/25 22:49:59 GET /api/groups
+2025/02/25 22:49:59 GetGroups called with method: GET
+2025/02/25 22:49:59 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.5] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJGEuZW9ndklnLzRXcDUwLjJxSDRCLmU0ekUwb1VJS3dpeWxueGlCLkhsYXBwMi5HMzBBeEdp] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:134.0) Gecko/20100101 Firefox/134.0]]
+2025/02/25 22:49:59 Request cookies: [session_id=JDJhJDEwJGEuZW9ndklnLzRXcDUwLjJxSDRCLmU0ekUwb1VJS3dpeWxueGlCLkhsYXBwMi5HMzBBeEdp]
+2025/02/25 22:49:59 GetUserInvitations: Successfully found 0 invitations
+2025/02/25 22:49:59 GET /api/user
+2025/02/25 22:49:59 Session found for user ID: 1
+2025/02/25 22:49:59 Total number of groups in database: 1
+2025/02/25 22:49:59 Adding group: map[avatar: createdAt:2025-02-25T19:45:29Z creatorId:1 description: id:1 isMember:true members:1 title:jhv]
+2025/02/25 22:49:59 Session UserID: 1
+2025/02/25 22:49:59 Total groups found: 1
+2025/02/25 22:49:59 Groups to be sent: [map[avatar: createdAt:2025-02-25T19:45:29Z creatorId:1 description: id:1 isMember:true members:1 title:jhv]]
+2025/02/25 22:49:59 GET /api/groups/invitations
+2025/02/25 22:49:59 GetUserInvitations: Starting to fetch invitations
+2025/02/25 22:49:59 GetUserInvitations: Fetching invitations for user 1
+2025/02/25 22:49:59 GetUserInvitations: Successfully found 0 invitations
+2025/02/25 22:49:59 GET /api/groups
+2025/02/25 22:49:59 GetGroups called with method: GET
+2025/02/25 22:49:59 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.5] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJGEuZW9ndklnLzRXcDUwLjJxSDRCLmU0ekUwb1VJS3dpeWxueGlCLkhsYXBwMi5HMzBBeEdp] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:134.0) Gecko/20100101 Firefox/134.0]]
+2025/02/25 22:49:59 Request cookies: [session_id=JDJhJDEwJGEuZW9ndklnLzRXcDUwLjJxSDRCLmU0ekUwb1VJS3dpeWxueGlCLkhsYXBwMi5HMzBBeEdp]
+2025/02/25 22:49:59 Session found for user ID: 1
+2025/02/25 22:49:59 Total number of groups in database: 1
+2025/02/25 22:49:59 Adding group: map[avatar: createdAt:2025-02-25T19:45:29Z creatorId:1 description: id:1 isMember:true members:1 title:jhv]
+2025/02/25 22:49:59 Session UserID: 1
+2025/02/25 22:49:59 Total groups found: 1
+2025/02/25 22:49:59 Groups to be sent: [map[avatar: createdAt:2025-02-25T19:45:29Z creatorId:1 description: id:1 isMember:true members:1 title:jhv]]
+2025/02/25 22:49:59 GET /api/user
+2025/02/25 22:49:59 GET /api/groups/requests
+2025/02/25 22:49:59 GET /api/group/events
+2025/02/25 22:49:59 Fetched 0 events for group 1
+2025/02/25 22:49:59 GET /api/groups/1/members
+2025/02/25 22:49:59 GET /api/groups/posts
+2025/02/25 22:49:59 GET /api/groups/posts
+2025/02/25 22:49:59 GET /api/groups/requests
+2025/02/25 22:49:59 GET /api/group/events
+2025/02/25 22:49:59 Fetched 0 events for group 1
+2025/02/25 22:50:04 OPTIONS /api/groups/comments/create
+2025/02/25 22:50:04 POST /api/groups/comments/create
+2025/02/25 22:50:04 New group comment created: ID 2 on post 1 by user 1
+2025/02/25 22:52:15 POST /api/register
+2025/02/25 22:52:15 Attempting to insert user: &{UserID:0 NickName:aa DateOfBirth:2002-02-22 Gender:male FirstName:aa LastName:aa Email:aa@aa.aa Password:$2a$10$PP/fVjQOiCGxAo.2Ib94ru7EMWmj4geEpnMCpaZujUfolg3TghkJu Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:public}
+2025/02/25 22:52:15 Attempting to find user by email or username: aa@aa.aa
+2025/02/25 22:52:15 No user found with email or username: aa@aa.aa
+2025/02/25 22:52:15 Attempting to find user by email or username: aa
+2025/02/25 22:52:15 No user found with email or username: aa
+2025/02/25 22:52:15 New user registered with ID: 1
+2025/02/25 22:52:15 Creating session for user ID: 1
+2025/02/25 22:52:15 Starting session creation for user ID: 1
+2025/02/25 22:52:15 Generated session ID: JDJhJDEwJHNVQklrcTVURVZ4N2hCZG1MZGF3MXV3LnVia0phVC9HVzBkUkQwUTNWM3c5dEJWdG1ELjVl
+2025/02/25 22:52:15 Set session cookie for user ID: 1 with session ID: JDJhJDEwJHNVQklrcTVURVZ4N2hCZG1MZGF3MXV3LnVia0phVC9HVzBkUkQwUTNWM3c5dEJWdG1ELjVl
+2025/02/25 22:52:15 Inserting session with ID: JDJhJDEwJHNVQklrcTVURVZ4N2hCZG1MZGF3MXV3LnVia0phVC9HVzBkUkQwUTNWM3c5dEJWdG1ELjVl, user ID: 1, expires at: 2025-02-26 22:52:15
+2025/02/25 22:52:15 Successfully created session with ID: JDJhJDEwJHNVQklrcTVURVZ4N2hCZG1MZGF3MXV3LnVia0phVC9HVzBkUkQwUTNWM3c5dEJWdG1ELjVl
+2025/02/25 22:52:18 OPTIONS /api/login
+2025/02/25 22:52:18 POST /api/login
+2025/02/25 22:52:18 Login attempt for username: aa@aa.aa
+2025/02/25 22:52:18 Attempting to find user by email or username: aa@aa.aa
+2025/02/25 22:52:18 User found with ID: 1, Email: aa@aa.aa
+2025/02/25 22:52:18 User retrieved: &{UserID:1 NickName:aa DateOfBirth: Gender: FirstName:aa LastName:aa Email:aa@aa.aa Password:$2a$10$PP/fVjQOiCGxAo.2Ib94ru7EMWmj4geEpnMCpaZujUfolg3TghkJu Avatar: AboutMe: Status: LastMessageTimestamp: ProfileVisibility:public}
+2025/02/25 22:52:18 Starting session creation for user ID: 1
+2025/02/25 22:52:18 Generated session ID: JDJhJDEwJGtZRC5Sb0k1Wkc0d3Q5eXE5RXRldGUxd3ZXNy5YUVJkNmprZW5oeThCV0dCOWJBOXJBd21T
+2025/02/25 22:52:18 Set session cookie for user ID: 1 with session ID: JDJhJDEwJGtZRC5Sb0k1Wkc0d3Q5eXE5RXRldGUxd3ZXNy5YUVJkNmprZW5oeThCV0dCOWJBOXJBd21T
+2025/02/25 22:52:18 Inserting session with ID: JDJhJDEwJGtZRC5Sb0k1Wkc0d3Q5eXE5RXRldGUxd3ZXNy5YUVJkNmprZW5oeThCV0dCOWJBOXJBd21T, user ID: 1, expires at: 2025-02-26 22:52:18
+2025/02/25 22:52:19 GET /api/groups/invitations
+2025/02/25 22:52:19 GetUserInvitations: Starting to fetch invitations
+2025/02/25 22:52:19 GetUserInvitations: Fetching invitations for user 1
+2025/02/25 22:52:19 GetUserInvitations: Successfully found 0 invitations
+2025/02/25 22:52:19 GET /api/groups
+2025/02/25 22:52:19 GetGroups called with method: GET
+2025/02/25 22:52:19 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.5] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJGtZRC5Sb0k1Wkc0d3Q5eXE5RXRldGUxd3ZXNy5YUVJkNmprZW5oeThCV0dCOWJBOXJBd21T] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:134.0) Gecko/20100101 Firefox/134.0]]
+2025/02/25 22:52:19 Request cookies: [session_id=JDJhJDEwJGtZRC5Sb0k1Wkc0d3Q5eXE5RXRldGUxd3ZXNy5YUVJkNmprZW5oeThCV0dCOWJBOXJBd21T]
+2025/02/25 22:52:19 Session found for user ID: 1
+2025/02/25 22:52:19 Total number of groups in database: 0
+2025/02/25 22:52:19 Session UserID: 1
+2025/02/25 22:52:19 Total groups found: 0
+2025/02/25 22:52:19 Groups to be sent: []
+2025/02/25 22:52:19 GET /api/user
+2025/02/25 22:52:19 GET /api/groups/invitations
+2025/02/25 22:52:19 GetUserInvitations: Starting to fetch invitations
+2025/02/25 22:52:19 GetUserInvitations: Fetching invitations for user 1
+2025/02/25 22:52:19 GetUserInvitations: Successfully found 0 invitations
+2025/02/25 22:52:19 GET /api/user
+2025/02/25 22:52:19 GET /api/groups
+2025/02/25 22:52:19 GetGroups called with method: GET
+2025/02/25 22:52:19 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.5] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJGtZRC5Sb0k1Wkc0d3Q5eXE5RXRldGUxd3ZXNy5YUVJkNmprZW5oeThCV0dCOWJBOXJBd21T] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:134.0) Gecko/20100101 Firefox/134.0]]
+2025/02/25 22:52:19 Request cookies: [session_id=JDJhJDEwJGtZRC5Sb0k1Wkc0d3Q5eXE5RXRldGUxd3ZXNy5YUVJkNmprZW5oeThCV0dCOWJBOXJBd21T]
+2025/02/25 22:52:19 Session found for user ID: 1
+2025/02/25 22:52:19 Total number of groups in database: 0
+2025/02/25 22:52:19 Session UserID: 1
+2025/02/25 22:52:19 Total groups found: 0
+2025/02/25 22:52:19 Groups to be sent: []
+2025/02/25 22:52:23 OPTIONS /api/groups
+2025/02/25 22:52:23 POST /api/groups
+2025/02/25 22:52:23 GET /api/groups
+2025/02/25 22:52:23 GetGroups called with method: GET
+2025/02/25 22:52:23 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.5] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJGtZRC5Sb0k1Wkc0d3Q5eXE5RXRldGUxd3ZXNy5YUVJkNmprZW5oeThCV0dCOWJBOXJBd21T] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:134.0) Gecko/20100101 Firefox/134.0]]
+2025/02/25 22:52:23 Request cookies: [session_id=JDJhJDEwJGtZRC5Sb0k1Wkc0d3Q5eXE5RXRldGUxd3ZXNy5YUVJkNmprZW5oeThCV0dCOWJBOXJBd21T]
+2025/02/25 22:52:23 Session found for user ID: 1
+2025/02/25 22:52:23 Total number of groups in database: 1
+2025/02/25 22:52:23 Adding group: map[avatar: createdAt:2025-02-25T19:52:23Z creatorId:1 description:aa id:1 isMember:true members:1 title:aa]
+2025/02/25 22:52:23 Session UserID: 1
+2025/02/25 22:52:23 Total groups found: 1
+2025/02/25 22:52:23 Groups to be sent: [map[avatar: createdAt:2025-02-25T19:52:23Z creatorId:1 description:aa id:1 isMember:true members:1 title:aa]]
+2025/02/25 22:52:24 GET /api/groups/requests
+2025/02/25 22:52:24 GET /api/group/events
+2025/02/25 22:52:24 Fetched 0 events for group 1
+2025/02/25 22:52:24 GET /api/groups/1/members
+2025/02/25 22:52:24 GET /api/groups/posts
+2025/02/25 22:52:24 GET /api/groups/posts
+2025/02/25 22:52:24 GET /api/groups/requests
+2025/02/25 22:52:24 GET /api/group/events
+2025/02/25 22:52:24 Fetched 0 events for group 1
+2025/02/25 22:52:28 OPTIONS /api/groups/posts/create
+2025/02/25 22:52:28 POST /api/groups/posts/create
+2025/02/25 22:52:28 New group post created: ID 1 in group 1 by user 1
+2025/02/25 22:52:28 GET /api/groups/posts
+2025/02/25 22:52:28 GET /api/groups/posts
+2025/02/25 22:52:29 OPTIONS /api/groups/posts/react
+2025/02/25 22:52:29 POST /api/groups/posts/react
+2025/02/25 22:52:29 GET /api/groups/posts
+2025/02/25 22:52:30 POST /api/groups/posts/react
+2025/02/25 22:52:30 GET /api/groups/posts
+2025/02/25 22:52:31 POST /api/groups/posts/react
+2025/02/25 22:52:31 GET /api/groups/posts
+2025/02/25 22:52:34 OPTIONS /api/groups/comments/create
+2025/02/25 22:52:34 POST /api/groups/comments/create
+2025/02/25 22:52:34 New group comment created: ID 1 on post 1 by user 1
+2025/02/25 23:01:44 GET /api/groups/invitations
+2025/02/25 23:01:44 GetUserInvitations: Starting to fetch invitations
+2025/02/25 23:01:44 GetUserInvitations: Fetching invitations for user 1
+2025/02/25 23:01:44 GetUserInvitations: Successfully found 0 invitations
+2025/02/25 23:01:44 GET /api/groups
+2025/02/25 23:01:44 GetGroups called with method: GET
+2025/02/25 23:01:44 GET /api/user
+2025/02/25 23:01:44 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.5] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJGtZRC5Sb0k1Wkc0d3Q5eXE5RXRldGUxd3ZXNy5YUVJkNmprZW5oeThCV0dCOWJBOXJBd21T] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:134.0) Gecko/20100101 Firefox/134.0]]
+2025/02/25 23:01:44 Request cookies: [session_id=JDJhJDEwJGtZRC5Sb0k1Wkc0d3Q5eXE5RXRldGUxd3ZXNy5YUVJkNmprZW5oeThCV0dCOWJBOXJBd21T]
+2025/02/25 23:01:44 Session found for user ID: 1
+2025/02/25 23:01:44 Total number of groups in database: 1
+2025/02/25 23:01:44 Adding group: map[avatar: createdAt:2025-02-25T19:52:23Z creatorId:1 description:aa id:1 isMember:true members:1 title:aa]
+2025/02/25 23:01:44 Session UserID: 1
+2025/02/25 23:01:44 Total groups found: 1
+2025/02/25 23:01:44 Groups to be sent: [map[avatar: createdAt:2025-02-25T19:52:23Z creatorId:1 description:aa id:1 isMember:true members:1 title:aa]]
+2025/02/25 23:01:44 GET /api/groups/invitations
+2025/02/25 23:01:44 GetUserInvitations: Starting to fetch invitations
+2025/02/25 23:01:44 GetUserInvitations: Fetching invitations for user 1
+2025/02/25 23:01:44 GetUserInvitations: Successfully found 0 invitations
+2025/02/25 23:01:44 GET /api/groups
+2025/02/25 23:01:44 GetGroups called with method: GET
+2025/02/25 23:01:44 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.5] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJGtZRC5Sb0k1Wkc0d3Q5eXE5RXRldGUxd3ZXNy5YUVJkNmprZW5oeThCV0dCOWJBOXJBd21T] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:134.0) Gecko/20100101 Firefox/134.0]]
+2025/02/25 23:01:44 Request cookies: [session_id=JDJhJDEwJGtZRC5Sb0k1Wkc0d3Q5eXE5RXRldGUxd3ZXNy5YUVJkNmprZW5oeThCV0dCOWJBOXJBd21T]
+2025/02/25 23:01:44 Session found for user ID: 1
+2025/02/25 23:01:44 Total number of groups in database: 1
+2025/02/25 23:01:44 Adding group: map[avatar: createdAt:2025-02-25T19:52:23Z creatorId:1 description:aa id:1 isMember:true members:1 title:aa]
+2025/02/25 23:01:44 Session UserID: 1
+2025/02/25 23:01:44 Total groups found: 1
+2025/02/25 23:01:44 Groups to be sent: [map[avatar: createdAt:2025-02-25T19:52:23Z creatorId:1 description:aa id:1 isMember:true members:1 title:aa]]
+2025/02/25 23:01:44 GET /api/user
+2025/02/25 23:01:45 GET /api/groups/requests
+2025/02/25 23:01:45 GET /api/group/events
+2025/02/25 23:01:45 Fetched 0 events for group 1
+2025/02/25 23:01:45 GET /api/groups/1/members
+2025/02/25 23:01:45 GET /api/groups/posts
+2025/02/25 23:01:45 GET /api/groups/posts
+2025/02/25 23:01:45 GET /api/groups/requests
+2025/02/25 23:01:45 GET /api/group/events
+2025/02/25 23:01:45 Fetched 0 events for group 1
+2025/02/25 23:01:50 OPTIONS /api/groups/comments/create
+2025/02/25 23:01:50 POST /api/groups/comments/create
+2025/02/25 23:01:50 New group comment created: ID 2 on post 1 by user 1
+2025/02/25 23:04:53 GET /api/groups/invitations
+2025/02/25 23:04:53 GET /api/groups
+2025/02/25 23:04:53 GetUserInvitations: Starting to fetch invitations
+2025/02/25 23:04:53 GetGroups called with method: GET
+2025/02/25 23:04:53 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.5] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJGtZRC5Sb0k1Wkc0d3Q5eXE5RXRldGUxd3ZXNy5YUVJkNmprZW5oeThCV0dCOWJBOXJBd21T] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:134.0) Gecko/20100101 Firefox/134.0]]
+2025/02/25 23:04:53 Request cookies: [session_id=JDJhJDEwJGtZRC5Sb0k1Wkc0d3Q5eXE5RXRldGUxd3ZXNy5YUVJkNmprZW5oeThCV0dCOWJBOXJBd21T]
+2025/02/25 23:04:53 GET /api/user
+2025/02/25 23:04:53 GetUserInvitations: Fetching invitations for user 1
+2025/02/25 23:04:53 GetUserInvitations: Successfully found 0 invitations
+2025/02/25 23:04:53 Session found for user ID: 1
+2025/02/25 23:04:53 Total number of groups in database: 1
+2025/02/25 23:04:53 Adding group: map[avatar: createdAt:2025-02-25T19:52:23Z creatorId:1 description:aa id:1 isMember:true members:1 title:aa]
+2025/02/25 23:04:53 GET /api/groups/invitations
+2025/02/25 23:04:53 GetUserInvitations: Starting to fetch invitations
+2025/02/25 23:04:53 Session UserID: 1
+2025/02/25 23:04:53 Total groups found: 1
+2025/02/25 23:04:53 Groups to be sent: [map[avatar: createdAt:2025-02-25T19:52:23Z creatorId:1 description:aa id:1 isMember:true members:1 title:aa]]
+2025/02/25 23:04:53 GetUserInvitations: Fetching invitations for user 1
+2025/02/25 23:04:53 GetUserInvitations: Successfully found 0 invitations
+2025/02/25 23:04:53 GET /api/groups
+2025/02/25 23:04:53 GetGroups called with method: GET
+2025/02/25 23:04:53 Request headers: map[Accept:[application/json, text/plain, */*] Accept-Encoding:[gzip, deflate, br, zstd] Accept-Language:[en-US,en;q=0.5] Connection:[keep-alive] Cookie:[session_id=JDJhJDEwJGtZRC5Sb0k1Wkc0d3Q5eXE5RXRldGUxd3ZXNy5YUVJkNmprZW5oeThCV0dCOWJBOXJBd21T] Origin:[http://localhost:3000] Referer:[http://localhost:3000/] Sec-Fetch-Dest:[empty] Sec-Fetch-Mode:[cors] Sec-Fetch-Site:[same-site] User-Agent:[Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:134.0) Gecko/20100101 Firefox/134.0]]
+2025/02/25 23:04:53 Request cookies: [session_id=JDJhJDEwJGtZRC5Sb0k1Wkc0d3Q5eXE5RXRldGUxd3ZXNy5YUVJkNmprZW5oeThCV0dCOWJBOXJBd21T]
+2025/02/25 23:04:53 Session found for user ID: 1
+2025/02/25 23:04:53 Total number of groups in database: 1
+2025/02/25 23:04:53 Adding group: map[avatar: createdAt:2025-02-25T19:52:23Z creatorId:1 description:aa id:1 isMember:true members:1 title:aa]
+2025/02/25 23:04:53 Session UserID: 1
+2025/02/25 23:04:53 Total groups found: 1
+2025/02/25 23:04:53 Groups to be sent: [map[avatar: createdAt:2025-02-25T19:52:23Z creatorId:1 description:aa id:1 isMember:true members:1 title:aa]]
+2025/02/25 23:04:53 GET /api/user
+2025/02/25 23:04:54 GET /api/groups/requests
+2025/02/25 23:04:54 GET /api/group/events
+2025/02/25 23:04:54 Fetched 0 events for group 1
+2025/02/25 23:04:54 GET /api/groups/1/members
+2025/02/25 23:04:54 GET /api/groups/posts
+2025/02/25 23:04:54 GET /api/groups/posts
+2025/02/25 23:04:54 GET /api/groups/requests
+2025/02/25 23:04:54 GET /api/group/events
+2025/02/25 23:04:54 Fetched 0 events for group 1
+2025/02/25 23:04:55 GET /api/groups/comments/1
+2025/02/25 23:04:57 OPTIONS /api/groups/comments/react
+2025/02/25 23:04:57 POST /api/groups/comments/react
+2025/02/25 23:04:57 GET /api/groups/comments/1
+2025/02/25 23:04:58 POST /api/groups/comments/react
+2025/02/25 23:04:58 GET /api/groups/comments/1
+2025/02/25 23:04:59 POST /api/groups/comments/react
+2025/02/25 23:04:59 GET /api/groups/comments/1
+2025/02/25 23:05:00 POST /api/groups/comments/react
+2025/02/25 23:05:00 GET /api/groups/comments/1
