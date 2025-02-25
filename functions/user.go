@@ -18,6 +18,15 @@ func InsertUser(db *sql.DB, user *User) error {
 	// Set default values
 	if user.Gender == "" {
 		user.Gender = "Not specified"
+	} else {
+		// Validate gender value
+		switch strings.ToLower(user.Gender) {
+		case "male", "female", "other":
+			// Valid values, keep as is but ensure consistent casing
+			user.Gender = strings.ToLower(user.Gender)
+		default:
+			user.Gender = "Not specified"
+		}
 	}
 	if user.ProfileVisibility == "" {
 		user.ProfileVisibility = "public" // Default to public profile only if not specified
