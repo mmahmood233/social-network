@@ -273,7 +273,7 @@ func GetUserPosts(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	isOwnProfile := fmt.Sprintf("%d", session.UserID) == userID
 
 	// Check follow status if not viewing own profile
-	var followStatus string
+	// var followStatus string
 	if !isOwnProfile {
 		var status sql.NullString
 		err := db.QueryRow(`
@@ -292,7 +292,7 @@ func GetUserPosts(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		}
 
 		if status.Valid {
-			followStatus = status.String
+			// followStatus = status.String
 		}
 	}
 
