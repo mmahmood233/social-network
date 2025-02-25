@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import data from '@emoji-mart/data'
 import Picker from '@emoji-mart/react'
 import Image from 'next/image';
+import Link from 'next/link';
 
 // Configure axios defaults
 axios.defaults.withCredentials = true;
@@ -381,7 +382,13 @@ export default function ChatPage() {
                 {/* User Info */}
                 <div className="flex-1 min-w-0">
                   <div className="flex justify-between items-baseline">
-                    <h3 className="text-white font-medium truncate">{user.nickName}</h3>
+                    <Link 
+                      href={`/${user.nickName}`}
+                      className="text-white hover:underline"
+                      onClick={(e) => e.stopPropagation()} // Prevent triggering handleUserSelect
+                    >
+                      {user.nickName}
+                    </Link>
                     <span className="text-xs text-gray-400">12:00</span>
                   </div>
                   <p className="text-sm text-gray-400 truncate">
@@ -399,7 +406,7 @@ export default function ChatPage() {
         {selectedUser ? (
           <>
             {/* Chat Header */}
-            <div className="p-4 bg-[#202c33] border-b border-[#313d45] flex items-center space-x-3">
+            <div className="bg-[#202c33] p-4 flex items-center border-b border-[#313d45]">
               {/* User Avatar in Header */}
               <div className="relative">
                 {selectedUser.avatar && getAvatarUrl(selectedUser.avatar) ? (
@@ -436,8 +443,16 @@ export default function ChatPage() {
                   </div>
                 )}
               </div>
-              <div>
-                <h2 className="text-white font-semibold">{selectedUser.nickName}</h2>
+              <div className="ml-4">
+                <Link 
+                  href={`/${selectedUser.nickName}`}
+                  className="text-white hover:underline"
+                >
+                  {selectedUser.nickName}
+                </Link>
+                <p className="text-sm text-gray-400">
+                  {selectedUser.status === 'online' ? 'online' : 'offline'}
+                </p>
               </div>
             </div>
 
