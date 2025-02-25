@@ -24,6 +24,7 @@ export default function Home() {
         withCredentials: true
       });
       if (response.data && response.data.users) {
+        console.log('Received users data:', response.data.users);
         setUsers(response.data.users);
       }
     } catch (err) {
@@ -140,52 +141,52 @@ export default function Home() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-100 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-orange-500"></div>
+      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-orange-500"></div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-100 flex">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex">
       {/* Left Sidebar */}
-      <div className="w-64 bg-white shadow-sm">
-        <div className="p-4">
-          <h1 className="text-xl font-bold mb-8">Social Network</h1>
-          <nav className="space-y-6">
-            <Link href="/" className="flex items-center space-x-3 text-gray-700 hover:text-orange-500">
-              <span className="text-orange-500">🏠</span>
-              <span>Home</span>
+      <div className="w-72 bg-white shadow-lg rounded-r-2xl transition-all duration-300 hover:shadow-xl">
+        <div className="p-6 sticky top-0">
+          <h1 className="text-2xl font-bold mb-10 bg-gradient-to-r from-orange-500 to-pink-500 bg-clip-text text-transparent">Social Network</h1>
+          <nav className="space-y-7">
+            <Link href="/" className="flex items-center space-x-4 text-gray-600 hover:text-orange-500 transition-colors duration-200 p-2 rounded-lg hover:bg-orange-50">
+              <span className="text-2xl">🏠</span>
+              <span className="font-medium">Home</span>
             </Link>
-            <Link href="/search" className="flex items-center space-x-3 text-gray-700 hover:text-orange-500">
-              <span className="text-blue-500">🔍</span>
-              <span>Search</span>
+            <Link href="/search" className="flex items-center space-x-4 text-gray-600 hover:text-blue-500 transition-colors duration-200 p-2 rounded-lg hover:bg-blue-50">
+              <span className="text-2xl">🔍</span>
+              <span className="font-medium">Search</span>
             </Link>
-            <Link href="/chat" className="flex items-center space-x-3 text-gray-700 hover:text-orange-500">
-              <span>💬</span>
-              <span>Messages</span>
+            <Link href="/chat" className="flex items-center space-x-4 text-gray-600 hover:text-green-500 transition-colors duration-200 p-2 rounded-lg hover:bg-green-50">
+              <span className="text-2xl">💬</span>
+              <span className="font-medium">Messages</span>
             </Link>
-            <Link href="/notifications" className="flex items-center space-x-3 text-gray-700 hover:text-orange-500">
-              <span className="text-red-500">❤️</span>
-              <span>Notifications</span>
+            <Link href="/notifications" className="flex items-center space-x-4 text-gray-600 hover:text-red-500 transition-colors duration-200 p-2 rounded-lg hover:bg-red-50">
+              <span className="text-2xl">❤️</span>
+              <span className="font-medium">Notifications</span>
             </Link>
             <button 
               onClick={() => setIsCreateModalOpen(true)}
-              className="flex items-center space-x-3 text-gray-700 hover:text-orange-500 w-full text-left"
+              className="flex items-center space-x-4 text-gray-600 hover:text-purple-500 transition-colors duration-200 p-2 rounded-lg hover:bg-purple-50 w-full text-left"
             >
-              <span className="text-purple-500">➕</span>
-              <span>Create</span>
+              <span className="text-2xl">➕</span>
+              <span className="font-medium">Create</span>
             </button>
-            <Link href="/profile" className="flex items-center space-x-3 text-gray-700 hover:text-orange-500">
-              <span className="text-purple-900">👤</span>
-              <span>Profile</span>
+            <Link href="/profile" className="flex items-center space-x-4 text-gray-600 hover:text-indigo-500 transition-colors duration-200 p-2 rounded-lg hover:bg-indigo-50">
+              <span className="text-2xl">👤</span>
+              <span className="font-medium">Profile</span>
             </Link>
             <button 
               onClick={handleLogout}
-              className="flex items-center space-x-3 text-gray-700 hover:text-orange-500 w-full text-left"
+              className="flex items-center space-x-4 text-gray-600 hover:text-rose-500 transition-colors duration-200 p-2 rounded-lg hover:bg-rose-50 w-full text-left"
             >
-              <span className="text-orange-900">📱</span>
-              <span>Logout</span>
+              <span className="text-2xl">📱</span>
+              <span className="font-medium">Logout</span>
             </button>
           </nav>
         </div>
@@ -193,359 +194,405 @@ export default function Home() {
 
       {/* Main Content */}
       <div className="flex-1 overflow-y-auto">
-        <main className="py-6">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <main className="py-8">
+          <div className="max-w-4xl mx-auto px-6">
             {/* Content Area */}
-            <div className="flex">
+            <div className="flex space-x-8">
               {/* Feed Content */}
               <div className="flex-grow">
                 {/* Posts Feed */}
-                <div className="space-y-6">
+                <div className="space-y-8">
                   {posts.length === 0 ? (
-                    <div className="bg-white rounded-lg p-6 shadow-sm text-center">
-                      <p className="text-gray-600">No posts yet. Create your first post!</p>
+                    <div className="bg-white rounded-xl p-8 shadow-lg border border-gray-100 text-center">
+                      <div className="flex flex-col items-center space-y-4">
+                        <span className="text-4xl">📝</span>
+                        <p className="text-gray-600 text-lg">No posts yet. Create your first post!</p>
+                        <button
+                          onClick={() => setIsCreateModalOpen(true)}
+                          className="mt-4 px-6 py-2 bg-gradient-to-r from-orange-500 to-pink-500 text-white rounded-full hover:opacity-90 transition-opacity duration-200"
+                        >
+                          Create Post
+                        </button>
+                      </div>
                     </div>
                   ) : (
                     posts.map((post) => (
-                      <div key={post.postId} className="bg-white rounded-lg shadow p-6">
-                        <div className="flex items-center space-x-3 mb-4">
-                          <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center">
-                            {post.avatar ? (
-                              <img
-                                src={`${BASE_URL}/${post.avatar}`}
-                                alt={post.username || 'User'}
-                                className="w-10 h-10 rounded-full object-cover"
-                              />
-                            ) : (
-                              <span className="text-xl">
-                                {(post.username || 'U').charAt(0).toUpperCase()}
-                              </span>
-                            )}
-                          </div>
-                          <div>
-                            <h3 className="font-semibold">{post.username || 'Anonymous User'}</h3>
-                            <p className="text-sm text-gray-500">
-                              {new Date(post.createdAt).toLocaleString()}
-                            </p>
-                          </div>
-                          {post.privacyLevel !== 'public' && (
-                            <span className="ml-2 text-sm text-gray-500">
-                              {post.privacyLevel === 'private' ? '🔒' : '👥'}
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-gray-800 mb-4">{post.content}</p>
-                        {post.imagePath && (
-                          <div className="mb-4">
-                            <img
-                              src={`${BASE_URL}/${post.imagePath}`}
-                              alt="Post image"
-                              className="rounded-lg max-h-96 w-auto"
-                              onError={(e) => {
-                                console.error('Error loading image:', post.imagePath);
-                                e.currentTarget.style.display = 'none';
-                              }}
-                            />
-                          </div>
-                        )}
-                        <div className="flex flex-col space-y-4">
-                          <div className="flex items-center space-x-4 text-gray-500">
-                            <button 
-                              onClick={async () => {
-                                try {
-                                  const response = await axios.post(
-                                    `${BASE_URL}/api/posts/like`,
-                                    { postId: post.postId },
-                                    { withCredentials: true }
-                                  );
-                                  if (response.data.success) {
-                                    setPosts(posts.map(p => 
-                                      p.postId === post.postId 
-                                        ? { 
-                                            ...p, 
-                                            likeCount: response.data.likeCount, 
-                                            isLiked: true,
-                                            isDisliked: false,
-                                            dislikeCount: p.isDisliked ? (p.dislikeCount || 1) - 1 : p.dislikeCount
-                                          }
-                                        : p
-                                    ));
-                                  }
-                                } catch (err) {
-                                  console.error('Error liking post:', err);
-                                  toast.error('Failed to like post');
-                                }
-                              }}
-                              className="flex items-center space-x-1 hover:text-orange-500"
-                            >
-                              <span>{post.isLiked ? '❤️' : '🤍'}</span>
-                              <span>{post.likeCount || 0}</span>
-                            </button>
-                            <button 
-                              onClick={async () => {
-                                try {
-                                  const response = await axios.post(
-                                    `${BASE_URL}/api/posts/dislike`,
-                                    { postId: post.postId },
-                                    { withCredentials: true }
-                                  );
-                                  if (response.data.success) {
-                                    setPosts(posts.map(p => 
-                                      p.postId === post.postId 
-                                        ? { 
-                                            ...p, 
-                                            dislikeCount: response.data.dislikeCount, 
-                                            isDisliked: true,
-                                            isLiked: false,
-                                            likeCount: p.isLiked ? (p.likeCount || 1) - 1 : p.likeCount
-                                          }
-                                        : p
-                                    ));
-                                  }
-                                } catch (err) {
-                                  console.error('Error disliking post:', err);
-                                  toast.error('Failed to dislike post');
-                                }
-                              }}
-                              className="flex items-center space-x-1 hover:text-orange-500"
-                            >
-                              <span>{post.isDisliked ? '👎' : '👎🏻'}</span>
-                              <span>{post.dislikeCount || 0}</span>
-                            </button>
-                            <button 
-                              onClick={() => {
-                                // Toggle comment section
-                                setPosts(posts.map(p => 
-                                  p.postId === post.postId 
-                                    ? { ...p, showComments: !p.showComments }
-                                    : p
-                                ));
-                                // Fetch comments if not already loaded
-                                if (!post.comments && !post.showComments) {
-                                  fetchComments(post.postId);
-                                }
-                              }}
-                              className="flex items-center space-x-1 hover:text-orange-500"
-                            >
-                              <span>💬</span>
-                              <span>{post.commentCount || 0}</span>
-                            </button>
-                          </div>
-
-                          {/* Comments Section */}
-                          {post.showComments && (
-                            <div className="mt-4 space-y-4">
-                              {/* Add Comment Form */}
-                              <form 
-                                onSubmit={async (e) => {
-                                  e.preventDefault();
-                                  const form = e.target as HTMLFormElement;
-                                  const input = form.elements.namedItem('comment') as HTMLInputElement;
-                                  const content = input.value.trim();
-                                  
-                                  if (!content) {
-                                    toast.error('Comment cannot be empty');
-                                    return;
-                                  }
-
-                                  try {
-                                    console.log('Sending comment:', { postId: post.postId, content });
-                                    const response = await axios.post(
-                                      `${BASE_URL}/api/comments/create`,
-                                      {
-                                        postId: post.postId,
-                                        content: content
-                                      },
-                                      { withCredentials: true }
-                                    );
-
-                                    console.log('Comment response:', response.data);
-
-                                    if (response.data.success) {
-                                      console.log('Adding new comment to state:', response.data.comment);
-                                      // Add new comment to the post
-                                      setPosts(posts.map(p => {
-                                        if (p.postId === post.postId) {
-                                          const updatedPost = { 
-                                            ...p, 
-                                            comments: p.comments 
-                                              ? [...p.comments, response.data.comment]
-                                              : [response.data.comment],
-                                            commentCount: (p.commentCount || 0) + 1
-                                          };
-                                          console.log('Updated post:', updatedPost);
-                                          return updatedPost;
-                                        }
-                                        return p;
-                                      }));
-                                      input.value = ''; // Clear input
-                                      toast.success('Comment added successfully');
-                                    }
-                                  } catch (err: any) {
-                                    console.error('Error adding comment:', err.response?.data || err);
-                                    toast.error(err.response?.data?.error || 'Failed to add comment');
-                                  }
-                                }}
-                                className="flex space-x-2"
-                              >
-                                <input
-                                  type="text"
-                                  name="comment"
-                                  placeholder="Write a comment..."
-                                  className="flex-1 px-4 py-2 rounded-full border border-gray-300 focus:outline-none focus:border-orange-500"
-                                />
-                                <button
-                                  type="submit"
-                                  className="px-4 py-2 bg-orange-500 text-white rounded-full hover:bg-orange-600 focus:outline-none"
-                                >
-                                  Send
-                                </button>
-                              </form>
-
-                              {/* Comments List */}
-                              <div className="space-y-3">
-                                {post.comments && post.comments.map((comment: any) => (
-                                  <div key={comment.commentId} className="bg-gray-50 p-4 rounded-lg">
-                                    <div className="flex items-center space-x-3 mb-2">
-                                      <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center">
-                                        {comment.avatar ? (
-                                          <img
-                                            src={`${BASE_URL}/${comment.avatar}`}
-                                            alt={comment.username || 'User'}
-                                            className="w-8 h-8 rounded-full object-cover"
-                                          />
-                                        ) : (
-                                          <span className="text-sm">
-                                            {(comment.username || 'U').charAt(0).toUpperCase()}
-                                          </span>
-                                        )}
-                                      </div>
-                                      <div>
-                                        <h4 className="font-semibold text-sm">{comment.username !== null ? comment.username : 'Anonymous User'}</h4>
-                                        <p className="text-xs text-gray-500">
-                                          {new Date(comment.createdAt).toLocaleString()}
-                                        </p>
-                                      </div>
-                                    </div>
-                                    <p className="text-sm text-gray-700 mb-2">{comment.content}</p>
-                                    <div className="flex items-center space-x-4 text-sm text-gray-500">
-                                      <button 
-                                        onClick={async () => {
-                                          try {
-                                            const response = await axios.post(
-                                              `${BASE_URL}/api/comments/like`,
-                                              { commentId: comment.commentId },
-                                              { withCredentials: true }
-                                            );
-                                            if (response.data.success) {
-                                              setPosts(posts.map(p => 
-                                                p.postId === post.postId
-                                                  ? {
-                                                      ...p,
-                                                      comments: p.comments.map((c: any) =>
-                                                        c.commentId === comment.commentId
-                                                          ? {
-                                                              ...c,
-                                                              likeCount: response.data.likeCount,
-                                                              dislikeCount: response.data.dislikeCount,
-                                                              isLiked: response.data.isLiked,
-                                                              isDisliked: response.data.isDisliked
-                                                            }
-                                                          : c
-                                                      )
-                                                    }
-                                                  : p
-                                              ));
-                                            }
-                                          } catch (err) {
-                                            console.error('Error liking comment:', err);
-                                            toast.error('Failed to like comment');
-                                          }
-                                        }}
-                                        className="flex items-center space-x-1 hover:text-orange-500"
-                                      >
-                                        <span>{comment.isLiked ? '❤️' : '🤍'}</span>
-                                        <span>{comment.likeCount || 0}</span>
-                                      </button>
-                                      <button 
-                                        onClick={async () => {
-                                          try {
-                                            const response = await axios.post(
-                                              `${BASE_URL}/api/comments/dislike`,
-                                              { commentId: comment.commentId },
-                                              { withCredentials: true }
-                                            );
-                                            if (response.data.success) {
-                                              setPosts(posts.map(p => 
-                                                p.postId === post.postId
-                                                  ? {
-                                                      ...p,
-                                                      comments: p.comments.map((c: any) =>
-                                                        c.commentId === comment.commentId
-                                                          ? {
-                                                              ...c,
-                                                              likeCount: response.data.likeCount,
-                                                              dislikeCount: response.data.dislikeCount,
-                                                              isLiked: response.data.isLiked,
-                                                              isDisliked: response.data.isDisliked
-                                                            }
-                                                          : c
-                                                      )
-                                                    }
-                                                  : p
-                                              ));
-                                            }
-                                          } catch (err) {
-                                            console.error('Error disliking comment:', err);
-                                            toast.error('Failed to dislike comment');
-                                          }
-                                        }}
-                                        className="flex items-center space-x-1 hover:text-orange-500"
-                                      >
-                                        <span>{comment.isDisliked ? '👎' : '👎🏻'}</span>
-                                        <span>{comment.dislikeCount || 0}</span>
-                                      </button>
-                                    </div>
-                                  </div>
-                                ))}
-                                {!post.comments?.length && (
-                                  <p className="text-center text-gray-500">No comments yet</p>
+                      <div key={post.postId} className="bg-white rounded-xl shadow-md hover:shadow-xl transition-shadow duration-300 border border-gray-100">
+                        <div className="p-6">
+                          <div className="flex items-center space-x-4 mb-6">
+                            <div className="w-12 h-12 rounded-full bg-gradient-to-br from-orange-500 to-pink-500 p-[2px]">
+                              <div className="w-full h-full rounded-full bg-white flex items-center justify-center overflow-hidden">
+                                {post.avatar ? (
+                                  <img
+                                    src={`${BASE_URL}/${post.avatar}`}
+                                    alt={post.username || 'User'}
+                                    className="w-full h-full object-cover"
+                                  />
+                                ) : (
+                                  <span className="text-xl font-semibold text-gray-700">
+                                    {(post.username || 'U').charAt(0).toUpperCase()}
+                                  </span>
                                 )}
                               </div>
                             </div>
+                            <div className="flex-grow">
+                              <h3 className="font-semibold text-gray-900">{post.username || 'Anonymous User'}</h3>
+                              <div className="flex items-center space-x-2">
+                                <p className="text-sm text-gray-500">
+                                  {new Date(post.createdAt).toLocaleString()}
+                                </p>
+                                {post.privacyLevel !== 'public' && (
+                                  <span className="text-sm text-gray-500">
+                                    {post.privacyLevel === 'private' ? '🔒' : '👥'}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                          
+                          <p className="text-gray-800 text-lg mb-6 leading-relaxed break-all whitespace-normal overflow-wrap-anywhere max-w-full">{post.content}</p>
+                          
+                          {post.imagePath && (
+                            <div className="mb-6 rounded-lg overflow-hidden">
+                              <img
+                                src={`${BASE_URL}/${post.imagePath}`}
+                                alt="Post image"
+                                className="w-full h-auto object-cover hover:opacity-95 transition-opacity duration-200"
+                                onError={(e) => {
+                                  console.error('Error loading image:', post.imagePath);
+                                  e.currentTarget.style.display = 'none';
+                                }}
+                              />
+                            </div>
                           )}
+
+                          <div className="flex flex-col space-y-4">
+                            <div className="flex items-center space-x-6 text-gray-600">
+                              <button 
+                                onClick={async () => {
+                                  try {
+                                    const response = await axios.post(
+                                      `${BASE_URL}/api/posts/like`,
+                                      { postId: post.postId },
+                                      { withCredentials: true }
+                                    );
+                                    if (response.data.success) {
+                                      setPosts(posts.map(p => 
+                                        p.postId === post.postId 
+                                          ? { 
+                                              ...p, 
+                                              likeCount: response.data.likeCount, 
+                                              isLiked: true,
+                                              isDisliked: false,
+                                              dislikeCount: p.isDisliked ? (p.dislikeCount || 1) - 1 : p.dislikeCount
+                                            }
+                                          : p
+                                      ));
+                                    }
+                                  } catch (err) {
+                                    console.error('Error liking post:', err);
+                                    toast.error('Failed to like post');
+                                  }
+                                }}
+                                className={`flex items-center space-x-2 px-4 py-2 rounded-full transition-colors duration-200 ${
+                                  post.isLiked 
+                                    ? 'text-red-500 bg-red-50 hover:bg-red-100' 
+                                    : 'hover:bg-gray-100'
+                                }`}
+                              >
+                                <span className="text-xl">{post.isLiked ? '❤️' : '🤍'}</span>
+                                <span className="font-medium">{post.likeCount || 0}</span>
+                              </button>
+                              
+                              <button 
+                                onClick={async () => {
+                                  try {
+                                    const response = await axios.post(
+                                      `${BASE_URL}/api/posts/dislike`,
+                                      { postId: post.postId },
+                                      { withCredentials: true }
+                                    );
+                                    if (response.data.success) {
+                                      setPosts(posts.map(p => 
+                                        p.postId === post.postId 
+                                          ? { 
+                                              ...p, 
+                                              dislikeCount: response.data.dislikeCount, 
+                                              isDisliked: true,
+                                              isLiked: false,
+                                              likeCount: p.isLiked ? (p.likeCount || 1) - 1 : p.likeCount
+                                            }
+                                          : p
+                                      ));
+                                    }
+                                  } catch (err) {
+                                    console.error('Error disliking post:', err);
+                                    toast.error('Failed to dislike post');
+                                  }
+                                }}
+                                className={`flex items-center space-x-2 px-4 py-2 rounded-full transition-colors duration-200 ${
+                                  post.isDisliked 
+                                    ? 'text-gray-700 bg-gray-100 hover:bg-gray-200' 
+                                    : 'hover:bg-gray-100'
+                                }`}
+                              >
+                                <span className="text-xl">{post.isDisliked ? '👎' : '👎🏻'}</span>
+                                <span className="font-medium">{post.dislikeCount || 0}</span>
+                              </button>
+                              
+                              <button 
+                                onClick={() => {
+                                  setPosts(posts.map(p => 
+                                    p.postId === post.postId 
+                                      ? { ...p, showComments: !p.showComments }
+                                      : p
+                                  ));
+                                  if (!post.comments && !post.showComments) {
+                                    fetchComments(post.postId);
+                                  }
+                                }}
+                                className={`flex items-center space-x-2 px-4 py-2 rounded-full transition-colors duration-200 ${
+                                  post.showComments 
+                                    ? 'text-blue-500 bg-blue-50 hover:bg-blue-100' 
+                                    : 'hover:bg-gray-100'
+                                }`}
+                              >
+                                <span className="text-xl">💬</span>
+                                <span className="font-medium">{post.commentCount || 0}</span>
+                              </button>
+                            </div>
+
+                            {/* Comments Section */}
+                            {post.showComments && (
+                              <div className="mt-6 space-y-4 bg-gray-50 rounded-xl p-6">
+                                {/* Add Comment Form */}
+                                <form 
+                                  onSubmit={async (e) => {
+                                    e.preventDefault();
+                                    const form = e.target as HTMLFormElement;
+                                    const input = form.elements.namedItem('comment') as HTMLInputElement;
+                                    const content = input.value.trim();
+                                    
+                                    if (!content) {
+                                      toast.error('Comment cannot be empty');
+                                      return;
+                                    }
+
+                                    try {
+                                      const response = await axios.post(
+                                        `${BASE_URL}/api/comments/create`,
+                                        {
+                                          postId: post.postId,
+                                          content: content
+                                        },
+                                        { withCredentials: true }
+                                      );
+
+                                      if (response.data.success) {
+                                        setPosts(posts.map(p => {
+                                          if (p.postId === post.postId) {
+                                            const updatedPost = { 
+                                              ...p, 
+                                              comments: p.comments 
+                                                ? [...p.comments, response.data.comment]
+                                                : [response.data.comment],
+                                              commentCount: (p.commentCount || 0) + 1
+                                            };
+                                            return updatedPost;
+                                          }
+                                          return p;
+                                        }));
+                                        
+                                        // Clear input
+                                        input.value = '';
+                                      }
+                                    } catch (err) {
+                                      console.error('Error creating comment:', err);
+                                      toast.error('Failed to create comment');
+                                    }
+                                  }}
+                                  className="flex space-x-2"
+                                >
+                                  <input
+                                    type="text"
+                                    name="comment"
+                                    placeholder="Write a comment..."
+                                    className="flex-grow px-4 py-2 rounded-full bg-white border border-gray-200 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                                  />
+                                  <button
+                                    type="submit"
+                                    className="px-6 py-2 bg-gradient-to-r from-orange-500 to-pink-500 text-white rounded-full hover:opacity-90 transition-opacity duration-200"
+                                  >
+                                    Post
+                                  </button>
+                                </form>
+
+                                {/* Comments List */}
+                                <div className="space-y-4 mt-4">
+                                  {post.comments?.map((comment: any) => (
+                                    <div key={comment.commentId} className="bg-white rounded-lg p-4 shadow-sm">
+                                      <div className="flex items-center space-x-3 mb-2">
+                                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-orange-500 to-pink-500 p-[2px]">
+                                          <div className="w-full h-full rounded-full bg-white flex items-center justify-center">
+                                            <span className="text-sm font-semibold">
+                                              {(comment.username || 'U').charAt(0).toUpperCase()}
+                                            </span>
+                                          </div>
+                                        </div>
+                                        <div>
+                                          <p className="font-medium text-sm">{comment.username || 'Anonymous User'}</p>
+                                          <p className="text-xs text-gray-500">
+                                            {new Date(comment.createdAt).toLocaleString()}
+                                          </p>
+                                        </div>
+                                      </div>
+                                      <p className="text-gray-800 ml-11 break-all whitespace-normal overflow-wrap-anywhere max-w-full">{comment.content}</p>
+                                      <div className="flex items-center space-x-4 mt-3 ml-11">
+                                        <button 
+                                          onClick={async () => {
+                                            try {
+                                              const response = await axios.post(
+                                                `${BASE_URL}/api/comments/like`,
+                                                { commentId: comment.commentId },
+                                                { withCredentials: true }
+                                              );
+                                              if (response.data.success) {
+                                                setPosts(posts.map(p => 
+                                                  p.postId === post.postId
+                                                    ? {
+                                                        ...p,
+                                                        comments: p.comments.map((c: any) =>
+                                                          c.commentId === comment.commentId
+                                                            ? {
+                                                                ...c,
+                                                                likeCount: response.data.likeCount,
+                                                                dislikeCount: response.data.dislikeCount,
+                                                                isLiked: response.data.isLiked,
+                                                                isDisliked: response.data.isDisliked
+                                                              }
+                                                            : c
+                                                        )
+                                                      }
+                                                    : p
+                                                ));
+                                              }
+                                            } catch (err) {
+                                              console.error('Error liking comment:', err);
+                                              toast.error('Failed to like comment');
+                                            }
+                                          }}
+                                          className={`flex items-center space-x-2 px-3 py-1 rounded-full text-sm transition-colors duration-200 ${
+                                            comment.isLiked 
+                                              ? 'text-red-500 bg-red-50 hover:bg-red-100' 
+                                              : 'text-gray-500 hover:bg-gray-100'
+                                          }`}
+                                        >
+                                          <span>{comment.isLiked ? '❤️' : '🤍'}</span>
+                                          <span className="font-medium">{comment.likeCount || 0}</span>
+                                        </button>
+                                        <button 
+                                          onClick={async () => {
+                                            try {
+                                              const response = await axios.post(
+                                                `${BASE_URL}/api/comments/dislike`,
+                                                { commentId: comment.commentId },
+                                                { withCredentials: true }
+                                              );
+                                              if (response.data.success) {
+                                                setPosts(posts.map(p => 
+                                                  p.postId === post.postId
+                                                    ? {
+                                                        ...p,
+                                                        comments: p.comments.map((c: any) =>
+                                                          c.commentId === comment.commentId
+                                                            ? {
+                                                                ...c,
+                                                                likeCount: response.data.likeCount,
+                                                                dislikeCount: response.data.dislikeCount,
+                                                                isLiked: response.data.isLiked,
+                                                                isDisliked: response.data.isDisliked
+                                                              }
+                                                            : c
+                                                        )
+                                                      }
+                                                    : p
+                                                ));
+                                              }
+                                            } catch (err) {
+                                              console.error('Error disliking comment:', err);
+                                              toast.error('Failed to dislike comment');
+                                            }
+                                          }}
+                                          className={`flex items-center space-x-2 px-3 py-1 rounded-full text-sm transition-colors duration-200 ${
+                                            comment.isDisliked 
+                                              ? 'text-gray-700 bg-gray-100 hover:bg-gray-200' 
+                                              : 'text-gray-500 hover:bg-gray-100'
+                                          }`}
+                                        >
+                                          <span>{comment.isDisliked ? '👎' : '👎🏻'}</span>
+                                          <span className="font-medium">{comment.dislikeCount || 0}</span>
+                                        </button>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </div>
                         </div>
                       </div>
                     ))
                   )}
                 </div>
               </div>
-
-              {/* Right Sidebar - User List */}
-              <div className="ml-4 w-64">
-                <div className="bg-white rounded-lg p-4 shadow-sm">
-                  <h2 className="text-lg font-semibold mb-4">Users</h2>
+              
+              {/* Users List */}
+              <div className="w-80 flex-shrink-0">
+                <div className="bg-white rounded-xl shadow-md p-6 sticky top-8">
+                  <h2 className="text-xl font-semibold mb-6 bg-gradient-to-r from-orange-500 to-pink-500 bg-clip-text text-transparent">
+                    Users
+                  </h2>
                   <div className="space-y-4">
                     {users.map((user: any) => (
-                      <div key={user.userId} className="flex items-center space-x-3">
-                        <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center">
-                          {user.avatar ? (
-                            <img
-                              src={`${BASE_URL}/${user.avatar}`}
-                              alt={user.nickName}
-                              className="w-8 h-8 rounded-full object-cover"
-                            />
-                          ) : (
-                            <span className="text-sm">
-                              {(user.nickName || user.firstName || 'U').charAt(0).toUpperCase()}
-                            </span>
-                          )}
+                      <Link 
+                        key={user.userId}
+                        href={`/profile/${user.userId}`}
+                        className="block"
+                      >
+                        <div 
+                          className="flex items-center space-x-3 p-2 rounded-lg hover:bg-gray-50 hover:shadow-sm cursor-pointer transition-all duration-200 group"
+                        >
+                          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-orange-500 to-pink-500 p-[2px] group-hover:scale-105 transition-transform duration-200">
+                            <div className="w-full h-full rounded-full bg-white flex items-center justify-center overflow-hidden">
+                              {user.avatar ? (
+                                <img
+                                  src={`${BASE_URL}/${user.avatar}`}
+                                  alt={user.nickname || user.firstName || 'User'}
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                <span className="text-lg font-semibold text-gray-700">
+                                  {(user.nickname || user.firstName || 'U').charAt(0).toUpperCase()}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <div className="flex-grow">
+                            <h3 className="font-medium text-gray-900 truncate group-hover:text-orange-500 transition-colors duration-200">
+                              {user.nickname || user.firstName || 'Anonymous User'}
+                            </h3>
+                            <p className="text-sm text-gray-500 truncate">
+                              {user.email || user.username || 'No contact info'}
+                            </p>
+                          </div>
                         </div>
-                        <span className="text-sm font-medium text-gray-700">
-                          {user.nickName || user.firstName}
-                        </span>
-                      </div>
+                      </Link>
                     ))}
+                    {users.length === 0 && (
+                      <div className="text-center text-gray-500 py-4">
+                        <p>No users found</p>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
