@@ -252,6 +252,19 @@ func main() {
 		forum.GetGroups(w, r, database)
 	})))
 
+	http.HandleFunc("/api/groups/", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		path := strings.TrimPrefix(r.URL.Path, "/api/groups/")
+		parts := strings.Split(path, "/")
+		
+		if len(parts) >= 2 && parts[1] == "members" {
+			forum.GetGroupMembers(w, r, database)
+			return
+		}
+		
+		// Handle other group-specific routes here if needed
+		http.NotFound(w, r)
+	})))
+
 	http.HandleFunc("/api/groups/join", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.RequestToJoinGroup(w, r, database)
 	})))
