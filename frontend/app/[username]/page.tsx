@@ -43,7 +43,7 @@ interface Post {
   post_id: number;
   user_id: number;
   post_content: string;
-  created_at: string;
+  post_created_at: string;
   privacy_level: string;
   nickname: string;
   avatar: string;
@@ -51,7 +51,8 @@ interface Post {
   dislike_count: number;
   user_liked: boolean;
   user_disliked: boolean;
-  image_path: string | null;
+  image_url: string | null;
+  comment_count: number;
 }
 
 interface FollowRequest {
@@ -86,9 +87,9 @@ const Modal = ({ isOpen, onClose, post, children, title }: {
           {post ? (
             <>
               <div className={styles.modalImageSection}>
-                {post.image_path && (
+                {post.image_url && (
                   <Image
-                    src={post.image_path}
+                    src={post.image_url}
                     alt="Post"
                     width={600}
                     height={600}
@@ -118,7 +119,7 @@ const Modal = ({ isOpen, onClose, post, children, title }: {
                     </span>
                   </div>
                   <div className={styles.modalPostDate}>
-                    {new Date(post.created_at).toLocaleDateString()}
+                    {new Date(post.post_created_at).toLocaleDateString()}
                   </div>
                   <div className={styles.commentsSection}>
                     <div className={styles.noComments}>No comments yet</div>
@@ -161,6 +162,8 @@ export default function UserProfilePage() {
   const router = useRouter();
   const params = useParams();
   const username = params.username as string;
+  console.log('URL params:', params); // Debug log
+  console.log('Username from URL:', username); // Debug log
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
@@ -188,31 +191,6 @@ export default function UserProfilePage() {
   const [followRequestError, setFollowRequestError] = useState<string | null>(null);
   const [showFollowersModal, setShowFollowersModal] = useState(false);
   const [showFollowingModal, setShowFollowingModal] = useState(false);
-
-  const checkFollowStatus = async () => {
-    if (!userProfile?.userID) return;
-    
-    try {
-      const response = await fetch(`http://localhost:8080/api/follow/status?targetUserId=${userProfile.userID}`, {
-        credentials: 'include',
-      });
-
-      if (!response.ok) {
-        if (response.status === 401) {
-          router.replace('/login');
-          return;
-        }
-        throw new Error('Failed to fetch follow status');
-      }
-
-      const data = await response.json();
-      if (data.success) {
-        setFollowStatus(data.status || 'none');
-      }
-    } catch (error) {
-      console.error('Error checking follow status:', error);
-    }
-  };
 
   const fetchPosts = async () => {
     if (!userProfile?.userID) return;
@@ -244,114 +222,78 @@ export default function UserProfilePage() {
       }
 
       const data = await response.json();
+      console.log('Posts data:', data); // Debug log
+
       if (data.success && Array.isArray(data.posts)) {
+        const formattedPosts = data.posts.map((post: any) => ({
+          post_id: post.post_id,
+          user_id: post.user_id,
+          post_content: post.post_content,
+          post_created_at: post.post_created_at,
+          privacy_level: post.privacy_level,
+          nickname: post.nickname,
+          avatar: post.avatar || DEFAULT_AVATAR,
+          like_count: post.like_count,
+          dislike_count: post.dislike_count,
+          user_liked: post.is_liked,
+          user_disliked: post.is_disliked,
+          image_url: post.image_url,
+          comment_count: post.comment_count
+        }));
+
         if (activeTab === 'posts') {
-          setPosts(data.posts);
-          if (data.posts.length === 0) {
-            setPostsError("No posts made yet");
-          }
+          setPosts(formattedPosts);
+          setPostsError('');
         } else {
-          setLikedPosts(data.posts);
+          setLikedPosts(formattedPosts);
+        }
+      } else {
+        if (activeTab === 'posts') {
+          setPosts([]);
+          setPostsError(data.error || 'Failed to fetch posts');
+        } else {
+          setLikedPosts([]);
         }
       }
     } catch (error) {
-      console.error(`Error fetching ${activeTab}:`, error);
-      setPostsError(`Failed to fetch ${activeTab}`);
+      console.error('Error fetching posts:', error);
+      if (activeTab === 'posts') {
+        setPosts([]);
+        setPostsError('Failed to fetch posts');
+      } else {
+        setLikedPosts([]);
+      }
+    }
+  };
+
+  const checkFollowStatus = async () => {
+    if (!userProfile?.userID) return;
+    
+    try {
+      const response = await fetch(`http://localhost:8080/api/follow/status?targetUserId=${userProfile.userID}`, {
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        if (response.status === 401) {
+          router.replace('/login');
+          return;
+        }
+        throw new Error('Failed to fetch follow status');
+      }
+
+      const data = await response.json();
+      if (data.success) {
+        setFollowStatus(data.status || 'none');
+      }
+    } catch (error) {
+      console.error('Error checking follow status:', error);
     }
   };
 
   useEffect(() => {
     fetchPosts();
-  }, [userProfile?.userID, activeTab]);
-
-  useEffect(() => {
-    const fetchProfile = async () => {
-      try {
-        // First check if user is logged in
-        const sessionResponse = await fetch('http://localhost:8080/api/session', {
-          credentials: 'include',
-        });
-
-        if (!sessionResponse.ok) {
-          router.push('/login');
-          return;
-        }
-
-        const sessionData = await sessionResponse.json();
-        if (!sessionData.success || !sessionData.loggedIn) {
-          router.push('/login');
-          return;
-        }
-        setCurrentUserId(sessionData.userID);
-
-        // First search for the user
-        const searchResponse = await fetch(`http://localhost:8080/api/users/search?query=${encodeURIComponent(username)}`, {
-          credentials: 'include',
-        });
-
-        if (!searchResponse.ok) {
-          throw new Error('Failed to find user');
-        }
-
-        const searchData = await searchResponse.json();
-        if (!searchData.success || !searchData.users || searchData.users.length === 0) {
-          throw new Error('User not found');
-        }
-
-        // Find the exact username match
-        const user = searchData.users.find((u: any) => 
-          u.nickName.toLowerCase() === username.toLowerCase()
-        );
-
-        if (!user) {
-          throw new Error('User not found');
-        }
-
-        // Then fetch the full profile using the user ID
-        const profileResponse = await fetch(`http://localhost:8080/api/user/profile?id=${user.userId}`, {
-          credentials: 'include',
-        });
-
-        if (!profileResponse.ok) {
-          throw new Error('Failed to fetch profile');
-        }
-
-        const data = await profileResponse.json();
-        if (data.success) {
-          console.log('Profile data:', data.profile); // Debug log
-          
-          // Use the first and last name from the user search result if profile doesn't have them
-          const firstName = data.profile.firstName || user.firstName || '';
-          const lastName = data.profile.lastName || user.lastName || '';
-          
-          setUserProfile({
-            userID: data.profile.userID,
-            username: data.profile.username || user.nickName,
-            nickname: data.profile.nickname || user.nickName,
-            firstName: firstName,
-            lastName: lastName,
-            bio: data.profile.bio || '',
-            gender: data.profile.gender || '',
-            avatar: data.profile.avatar || '',
-            followersCount: data.profile.followersCount || 0,
-            followingCount: data.profile.followingCount || 0,
-            postsCount: data.profile.postsCount || 0,
-            isCurrentUser: data.profile.userID === sessionData.userID,
-            profileVisibility: data.profile.profileVisibility || 'public'
-          });
-        }
-      } catch (error) {
-        console.error('Error fetching profile:', error);
-        setError(error instanceof Error ? error.message : 'Failed to load profile');
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    if (username) {
-      fetchProfile();
-    }
-  }, [username, router]);
+  }, [userProfile?.userID, activeTab, router]);
 
   useEffect(() => {
     checkFollowStatus();
@@ -912,7 +854,7 @@ export default function UserProfilePage() {
                     </span>
                   </div>
                   <div className={styles.postDate}>
-                    {new Date(post.created_at).toLocaleDateString()}
+                    {new Date(post.post_created_at).toLocaleDateString()}
                   </div>
                 </div>
               ))}
@@ -947,7 +889,7 @@ export default function UserProfilePage() {
                     </span>
                   </div>
                   <div className={styles.postDate}>
-                    {new Date(post.created_at).toLocaleDateString()}
+                    {new Date(post.post_created_at).toLocaleDateString()}
                   </div>
                 </div>
               ))}
@@ -991,6 +933,79 @@ export default function UserProfilePage() {
       </div>
     );
   };
+
+  useEffect(() => {
+    const fetchProfile = async () => {
+      setIsLoading(true);
+      setError('');
+      
+      try {
+        // First check if user is logged in
+        const sessionResponse = await fetch('http://localhost:8080/api/session', {
+          credentials: 'include',
+        });
+
+        if (!sessionResponse.ok) {
+          router.push('/login');
+          return;
+        }
+
+        const sessionData = await sessionResponse.json();
+        if (!sessionData.success || !sessionData.loggedIn) {
+          router.push('/login');
+          return;
+        }
+        setCurrentUserId(sessionData.userID);
+
+        // Fetch profile directly by username
+        const profileResponse = await fetch(`http://localhost:8080/api/user/profile?username=${encodeURIComponent(username)}`, {
+          credentials: 'include',
+        });
+
+        if (!profileResponse.ok) {
+          if (profileResponse.status === 404) {
+            setError('User not found');
+          } else {
+            setError('Failed to load profile');
+          }
+          setIsLoading(false);
+          return;
+        }
+
+        const data = await profileResponse.json();
+        if (data.success) {
+          console.log('Profile data:', data.profile); // Debug log
+          
+          setUserProfile({
+            userID: data.profile.userID,
+            username: data.profile.username,
+            nickname: data.profile.nickname,
+            firstName: data.profile.firstName || '',
+            lastName: data.profile.lastName || '',
+            bio: data.profile.bio || '',
+            gender: data.profile.gender || '',
+            avatar: data.profile.avatar || DEFAULT_AVATAR,
+            followersCount: data.profile.followersCount || 0,
+            followingCount: data.profile.followingCount || 0,
+            postsCount: data.profile.postsCount || 0,
+            isCurrentUser: sessionData.userID === data.profile.userID,
+            profileVisibility: data.profile.profileVisibility || 'public'
+          });
+        } else {
+          setError('Failed to load profile');
+        }
+      } catch (error) {
+        console.error('Error fetching profile:', error);
+        setError('Failed to load profile');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    if (username) {
+      fetchProfile();
+    }
+  }, [username, router]);
 
   if (isLoading) {
     return <div className={styles.loading}>Loading...</div>;
@@ -1241,7 +1256,7 @@ export default function UserProfilePage() {
                       </span>
                     </div>
                     <div className={styles.postDate}>
-                      {new Date(post.created_at).toLocaleDateString()}
+                      {new Date(post.post_created_at).toLocaleDateString()}
                     </div>
                   </div>
                 ))}
@@ -1274,7 +1289,7 @@ export default function UserProfilePage() {
                       </span>
                     </div>
                     <div className={styles.postDate}>
-                      {new Date(post.created_at).toLocaleDateString()}
+                      {new Date(post.post_created_at).toLocaleDateString()}
                     </div>
                   </div>
                 ))}
