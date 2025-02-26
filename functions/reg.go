@@ -49,6 +49,7 @@ func HandleReg(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
 	// Get form values
 	userData.DateOfBirth = r.FormValue("date_of_birth")
+	userData.Gender = r.FormValue("gender")
 	userData.Firstname = r.FormValue("firstname")
 	userData.Lastname = r.FormValue("lastname")
 	userData.Email = r.FormValue("email")
@@ -59,12 +60,13 @@ func HandleReg(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
 	// Trim required fields
 	userData.DateOfBirth = strings.TrimSpace(userData.DateOfBirth)
+	userData.Gender = strings.TrimSpace(userData.Gender)
 	userData.Firstname = strings.TrimSpace(userData.Firstname)
 	userData.Lastname = strings.TrimSpace(userData.Lastname)
 	userData.Email = strings.TrimSpace(userData.Email)
 
 	// Validate required fields only
-	if userData.DateOfBirth == "" || userData.Firstname == "" || userData.Lastname == "" ||
+	if userData.DateOfBirth == "" || userData.Gender == "" || userData.Firstname == "" || userData.Lastname == "" ||
 		userData.Email == "" || userData.Password == "" {
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
@@ -116,6 +118,7 @@ func HandleReg(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	user := &User{
 		NickName:          userData.Nickname,
 		DateOfBirth:       userData.DateOfBirth,
+		Gender:            userData.Gender,
 		FirstName:         userData.Firstname,
 		LastName:          userData.Lastname,
 		Email:             userData.Email,
