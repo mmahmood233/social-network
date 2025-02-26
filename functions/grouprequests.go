@@ -404,6 +404,7 @@ func RejectJoinRequest(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	// Parse request body
 	var data struct {
 		RequestID int `json:"requestId"`
+		GroupID   int `json:"groupId"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&data); err != nil {
 		json.NewEncoder(w).Encode(map[string]interface{}{

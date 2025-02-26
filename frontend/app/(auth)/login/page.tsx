@@ -30,6 +30,13 @@ export default function LoginPage() {
     setIsLoading(true)
     setError('')
 
+    // Validate inputs
+    if (!formData.email.trim() || !formData.password.trim()) {
+      setError('Please fill in all fields')
+      setIsLoading(false)
+      return
+    }
+
     try {
       const response = await fetch('http://localhost:8080/api/login', {
         method: 'POST',
@@ -44,13 +51,25 @@ export default function LoginPage() {
       })
 
       const data = await response.json()
-      if (response.ok) {
+      if (response.ok && data.success) {
         router.push('/')  // Navigate to home page
       } else {
-        setError(data.error || 'Login failed')
+        // Show specific error from backend or a default message
+        const errorMessage = data.error || 'Invalid email/username or password'
+        setError(errorMessage)
+        // Clear password field on error
+        setFormData(prev => ({
+          ...prev,
+          password: ''
+        }))
       }
     } catch (err) {
       setError('An error occurred. Please try again later.')
+      // Clear password field on error
+      setFormData(prev => ({
+        ...prev,
+        password: ''
+      }))
     } finally {
       setIsLoading(false)
     }
@@ -109,7 +128,7 @@ export default function LoginPage() {
               }}
             />
             {error && (
-              <div className="text-red-500 text-sm mt-2">
+              <div className="text-red-500 text-sm mt-2 p-2 bg-red-50 rounded-lg border border-red-200">
                 {error}
               </div>
             )}
