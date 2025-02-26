@@ -83,8 +83,22 @@ export default function GroupPage() {
   const [showAddMember, setShowAddMember] = useState(false)
   const [isPostModalOpen, setIsPostModalOpen] = useState(false)
   const [posts, setPosts] = useState<Post[]>([])
+  const [initialGroupId, setInitialGroupId] = useState<number | null>(null)
 
   useEffect(() => {
+    // Check for group ID in URL query parameters
+    if (typeof window !== 'undefined') {
+      const urlParams = new URLSearchParams(window.location.search);
+      const groupId = urlParams.get('id');
+      if (groupId) {
+        const id = parseInt(groupId);
+        if (!isNaN(id)) {
+          console.log('Found group ID in URL:', id);
+          setInitialGroupId(id);
+        }
+      }
+    }
+
     fetchGroups()
     // Fetch current user ID
     fetch(`${BASE_URL}/api/user`, {
@@ -110,11 +124,31 @@ export default function GroupPage() {
     }
   }, [selectedGroup]);
 
+  useEffect(() => {
+    if (initialGroupId) {
+      const group = groups?.find(g => g.id === initialGroupId);
+      if (group) {
+        setSelectedGroup(group);
+      }
+    }
+  }, [groups, initialGroupId]);
+
   const fetchGroups = async () => {
     try {
       const response = await axios.get(`${BASE_URL}/api/groups`)
       if (response.data.success) {
         setGroups(response.data.groups)
+        
+        // If we have an initial group ID, select that group
+        if (initialGroupId && response.data.groups) {
+          const group = response.data.groups.find((g: Group) => g.id === initialGroupId)
+          if (group) {
+            console.log('Auto-selecting group:', group.title);
+            setSelectedGroup(group)
+          } else {
+            console.log('Group with ID', initialGroupId, 'not found in loaded groups');
+          }
+        }
       }
     } catch (err) {
       console.error('Error fetching groups:', err)

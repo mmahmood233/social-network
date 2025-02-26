@@ -265,6 +265,13 @@ func main() {
 			return
 		}
 		
+		// Handle group details request (single group by ID)
+		if len(parts) == 1 && parts[0] != "" {
+			// This is a request for a specific group by ID
+			forum.GetGroupDetails(w, r, database)
+			return
+		}
+		
 		// Handle other group-specific routes here if needed
 		http.NotFound(w, r)
 	})))

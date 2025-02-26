@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { Button, Card, CardBody, CardHeader, Chip, Divider } from "@nextui-org/react";
+import React, { useState, useEffect } from 'react';
+import { Button, Card, CardBody, CardHeader, Chip, Divider, Modal, ModalContent, ModalHeader, ModalBody } from "@nextui-org/react";
 import axios from 'axios';
 import { CalendarIcon, UserGroupIcon, CheckIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import EventDetails from './EventDetails';
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
@@ -28,6 +29,8 @@ export default function GroupEvents({ groupId, refreshTrigger }: GroupEventsProp
     const [events, setEvents] = useState<Event[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const [selectedEvent, setSelectedEvent] = useState<number | null>(null);
+    const [isModalOpen, setIsModalOpen] = useState(false);
 
     const fetchEvents = async () => {
         if (!groupId) return;
@@ -60,7 +63,7 @@ export default function GroupEvents({ groupId, refreshTrigger }: GroupEventsProp
         }
     }, [groupId, refreshTrigger]);
 
-    const handleResponse = async (eventId: number, status: 'going' | 'not_going') => {
+    const handleResponse = async (eventId: number, status: string) => {
         try {
             const response = await axios.post(`${BASE_URL}/api/group/events/respond`, {
                 eventId,
@@ -71,14 +74,48 @@ export default function GroupEvents({ groupId, refreshTrigger }: GroupEventsProp
             });
 
             if (response.data.success) {
-                fetchEvents(); // Refresh events after response
+                // Update the event status locally
+                setEvents(prevEvents => 
+                    prevEvents.map(event => 
+                        event.eventId === eventId 
+                            ? {...event, userResponse: status} 
+                            : event
+                    )
+                );
             } else {
-                setError(response.data.error || 'Failed to update response');
+                setError('Failed to update response');
             }
         } catch (err) {
             setError('Failed to update response');
             console.error('Error updating response:', err);
         }
+    };
+
+    const handleGoingClick = (eventId: number, e: React.MouseEvent) => {
+        // Stop the event from bubbling up
+        e.preventDefault();
+        e.stopPropagation?.();
+        handleResponse(eventId, 'going');
+        return false;
+    };
+
+    const handleNotGoingClick = (eventId: number, e: React.MouseEvent) => {
+        // Stop the event from bubbling up
+        e.preventDefault();
+        e.stopPropagation?.();
+        handleResponse(eventId, 'not_going');
+        return false;
+    };
+
+    const handleEventClick = (eventId: number) => {
+        setSelectedEvent(eventId);
+        setIsModalOpen(true);
+    };
+
+    const closeModal = () => {
+        setIsModalOpen(false);
+        // Refresh events when modal is closed to get updated responses
+        fetchEvents();
     };
 
     if (loading) {
@@ -96,7 +133,16 @@ export default function GroupEvents({ groupId, refreshTrigger }: GroupEventsProp
     return (
         <div className="space-y-4">
             {events.map((event) => (
-                <Card key={event.eventId} className="w-full">
+                <Card 
+                    key={event.eventId} 
+                    className="w-full cursor-pointer hover:shadow-md transition-shadow" 
+                    onClick={(e) => {
+                        // Only handle click if it's directly on the card (not on buttons)
+                        if (e.currentTarget === e.target || e.target instanceof Element && e.currentTarget.contains(e.target) && !e.target.closest('button')) {
+                            handleEventClick(event.eventId);
+                        }
+                    }}
+                >
                     <CardHeader className="flex justify-between items-center">
                         <div>
                             <h3 className="text-lg font-semibold">{event.title}</h3>
@@ -132,7 +178,7 @@ export default function GroupEvents({ groupId, refreshTrigger }: GroupEventsProp
                                     color={event.userResponse === 'going' ? 'success' : 'default'}
                                     variant={event.userResponse === 'going' ? 'solid' : 'bordered'}
                                     startContent={<CheckIcon className="w-4 h-4" />}
-                                    onPress={() => handleResponse(event.eventId, 'going')}
+                                    onClick={(e) => handleGoingClick(event.eventId, e)}
                                 >
                                     Going
                                 </Button>
@@ -141,7 +187,7 @@ export default function GroupEvents({ groupId, refreshTrigger }: GroupEventsProp
                                     color={event.userResponse === 'not_going' ? 'danger' : 'default'}
                                     variant={event.userResponse === 'not_going' ? 'solid' : 'bordered'}
                                     startContent={<XMarkIcon className="w-4 h-4" />}
-                                    onPress={() => handleResponse(event.eventId, 'not_going')}
+                                    onClick={(e) => handleNotGoingClick(event.eventId, e)}
                                 >
                                     Not Going
                                 </Button>
@@ -150,6 +196,25 @@ export default function GroupEvents({ groupId, refreshTrigger }: GroupEventsProp
                     </CardBody>
                 </Card>
             ))}
+
+            <Modal 
+                isOpen={isModalOpen} 
+                onClose={closeModal}
+                size="3xl"
+            >
+                <ModalContent>
+                    {(onClose) => (
+                        <>
+                            <ModalHeader className="flex flex-col gap-1">Event Details</ModalHeader>
+                            <ModalBody className="pb-6">
+                                {selectedEvent && (
+                                    <EventDetails eventId={selectedEvent} groupId={groupId} />
+                                )}
+                            </ModalBody>
+                        </>
+                    )}
+                </ModalContent>
+            </Modal>
         </div>
     );
 }

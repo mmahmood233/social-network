@@ -93,10 +93,53 @@ export default function GroupNotifications() {
     } else if (notification.type === 'group_invitation') {
       router.push('/group');
       toast.success(`Navigated to groups to view your invitations`);
+    } else if (notification.type === 'group_event') {
+      // Extract group ID from notification if possible
+      const groupIdMatch = notification.message.match(/groupId:(\d+)/);
+      const eventIdMatch = notification.message.match(/eventId:(\d+)/);
+      
+      if (groupIdMatch) {
+        const groupId = parseInt(groupIdMatch[1]);
+        router.push(`/group/${groupId}/events`);
+        toast.success('Navigated to group events');
+      } else {
+        router.push('/group');
+        toast.success('Navigated to groups');
+      }
     } else if (notification.type === 'message') {
       router.push('/chat');
     } else if (notification.type === 'follow_request') {
       router.push('/profile');
+    }
+  };
+
+  const handleViewEvent = (notification: Notification) => {
+    // Extract group ID from notification
+    const groupIdMatch = notification.message.match(/groupId:(\d+)/);
+    
+    if (groupIdMatch) {
+      const groupId = parseInt(groupIdMatch[1]);
+      markAsRead(notification.id);
+      
+      // Log for debugging
+      console.log(`Full notification message: "${notification.message}"`);
+      console.log(`Attempting to navigate to group page with ID: ${groupId}`);
+      
+      try {
+        // Navigate to the main group page instead of the events page
+        window.location.href = `/group?id=${groupId}`;
+        toast.success('Navigating to group page');
+      } catch (error) {
+        console.error('Navigation error:', error);
+        // Fallback
+        router.push('/group');
+        toast.error('Error navigating to group, redirected to groups page');
+      }
+    } else {
+      console.error('Could not extract group ID from notification message:', notification.message);
+      toast.error('Could not extract group information');
+      // Fallback to groups page
+      router.push('/group');
     }
   };
 
@@ -325,6 +368,19 @@ export default function GroupNotifications() {
                       onPress={() => handleRejectInvitation(notification)}
                     >
                       Reject
+                    </Button>
+                  </div>
+                )}
+                
+                {notification.type === 'group_event' && !notification.read && (
+                  <div className="flex gap-2 mt-2">
+                    <Button 
+                      size="sm" 
+                      color="primary" 
+                      variant="flat"
+                      onPress={() => handleViewEvent(notification)}
+                    >
+                      View Event
                     </Button>
                   </div>
                 )}

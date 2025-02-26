@@ -891,12 +891,13 @@ func GetGroupDetails(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	w.Header().Set("Content-Type", "application/json")
 
 	// Extract group ID from URL
-	parts := strings.Split(r.URL.Path, "/")
-	if len(parts) < 4 {
+	path := strings.TrimPrefix(r.URL.Path, "/api/groups/")
+	parts := strings.Split(path, "/")
+	if len(parts) < 1 || parts[0] == "" {
 		http.Error(w, "Invalid URL", http.StatusBadRequest)
 		return
 	}
-	groupID := parts[3]
+	groupID := parts[0]
 
 	// Get group details
 	var group struct {
