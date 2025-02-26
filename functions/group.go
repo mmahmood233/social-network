@@ -557,13 +557,22 @@ func RequestToJoinGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	defer tx.Rollback()
 
 	// Insert join request
-	_, err = tx.Exec(`
+	var requestID int64
+	result, err := tx.Exec(`
 		INSERT INTO group_join_requests (group_id, user_id, status, created_at)
 		VALUES (?, ?, 'pending', CURRENT_TIMESTAMP)
 	`, requestData.GroupID, session.UserID)
 	if err != nil {
 		log.Printf("Error creating join request: %v", err)
 		http.Error(w, "Error creating join request", http.StatusInternalServerError)
+		return
+	}
+	
+	// Get the last inserted ID (request ID)
+	requestID, err = result.LastInsertId()
+	if err != nil {
+		log.Printf("Error getting request ID: %v", err)
+		http.Error(w, "Error processing request", http.StatusInternalServerError)
 		return
 	}
 
@@ -590,8 +599,9 @@ func RequestToJoinGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
-	// Create notification for group creator
-	notificationMessage := fmt.Sprintf("%s has requested to join your group '%s'", userNickname, groupTitle)
+	// Create notification for group creator with request ID and group ID embedded
+	notificationMessage := fmt.Sprintf("%s has requested to join your group '%s' (requestId:%d,groupId:%d)", 
+		userNickname, groupTitle, requestID, requestData.GroupID)
 	_, err = tx.Exec(`
 		INSERT INTO notifications (user_id, sender_id, type, message, created_at)
 		VALUES (?, ?, 'group_join_request', ?, CURRENT_TIMESTAMP)

@@ -101,11 +101,36 @@ export default function GroupNotifications() {
 
   const handleAcceptRequest = async (notification: Notification) => {
     try {
-      // This would need to be implemented on the backend
-      // For now, we'll just mark it as read
-      await markAsRead(notification.id);
-      toast.success('Request accepted');
-      fetchNotifications();
+      // Extract request ID and group ID from notification data
+      // For this to work properly, we need to store the request ID and group ID in the notification
+      // As a temporary solution, we'll parse it from the message
+      const requestIdMatch = notification.message.match(/requestId:(\d+)/);
+      const groupIdMatch = notification.message.match(/groupId:(\d+)/);
+      
+      if (!requestIdMatch || !groupIdMatch) {
+        toast.error('Could not extract request information');
+        return;
+      }
+      
+      const requestId = parseInt(requestIdMatch[1]);
+      const groupId = parseInt(groupIdMatch[1]);
+      
+      // Call the API to accept the request
+      const response = await axios.post(`${BASE_URL}/api/groups/requests/accept`, {
+        requestId,
+        groupId
+      }, {
+        withCredentials: true
+      });
+      
+      if (response.data.success) {
+        // Mark notification as read
+        await markAsRead(notification.id);
+        toast.success('Join request accepted');
+        fetchNotifications();
+      } else {
+        toast.error(response.data.error || 'Failed to accept request');
+      }
     } catch (error) {
       console.error('Error accepting request:', error);
       toast.error('Failed to accept request');
@@ -114,11 +139,34 @@ export default function GroupNotifications() {
 
   const handleRejectRequest = async (notification: Notification) => {
     try {
-      // This would need to be implemented on the backend
-      // For now, we'll just mark it as read
-      await markAsRead(notification.id);
-      toast.success('Request rejected');
-      fetchNotifications();
+      // Extract request ID and group ID from notification data
+      const requestIdMatch = notification.message.match(/requestId:(\d+)/);
+      const groupIdMatch = notification.message.match(/groupId:(\d+)/);
+      
+      if (!requestIdMatch || !groupIdMatch) {
+        toast.error('Could not extract request information');
+        return;
+      }
+      
+      const requestId = parseInt(requestIdMatch[1]);
+      const groupId = parseInt(groupIdMatch[1]);
+      
+      // Call the API to reject the request
+      const response = await axios.post(`${BASE_URL}/api/groups/requests/reject`, {
+        requestId,
+        groupId
+      }, {
+        withCredentials: true
+      });
+      
+      if (response.data.success) {
+        // Mark notification as read
+        await markAsRead(notification.id);
+        toast.success('Join request rejected');
+        fetchNotifications();
+      } else {
+        toast.error(response.data.error || 'Failed to reject request');
+      }
     } catch (error) {
       console.error('Error rejecting request:', error);
       toast.error('Failed to reject request');
