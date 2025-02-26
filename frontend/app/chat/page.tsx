@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import data from '@emoji-mart/data'
 import Picker from '@emoji-mart/react'
 import Image from 'next/image';
+import Link from 'next/link';
 
 // Configure axios defaults
 axios.defaults.withCredentials = true;
@@ -67,6 +68,8 @@ export default function ChatPage() {
   const [newMessage, setNewMessage] = useState('');
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [error, setError] = useState('');
+  const [canMessage, setCanMessage] = useState(true);
+  const [lastStatusUpdate, setLastStatusUpdate] = useState<number>(Date.now());
 
   const onEmojiSelect = (emoji: any) => {
     setNewMessage(prev => prev + emoji.native);
@@ -103,6 +106,8 @@ export default function ChatPage() {
       
       ws.onopen = () => {
         console.log('WebSocket Connected');
+        // Request initial user list on connection
+        ws.send(JSON.stringify({ type: 'getUserList' }));
       };
 
       ws.onmessage = (event) => {
@@ -115,13 +120,20 @@ export default function ChatPage() {
         }
 
         if (data.type === 'status') {
-          // Update user status in the users list
-          setUsers(prevUsers => prevUsers.map(user => {
-            if (user.userId === parseInt(data.content.userID)) {
-              return { ...user, status: data.content.status };
-            }
-            return user;
-          }));
+          const now = Date.now();
+          // Only update if it's been more than 100ms since last update
+          if (now - lastStatusUpdate > 100) {
+            setLastStatusUpdate(now);
+            setUsers(prevUsers => {
+              const updatedUsers = prevUsers.map(user => {
+                if (user.userId === parseInt(data.content.userID)) {
+                  return { ...user, status: data.content.status };
+                }
+                return user;
+              });
+              return updatedUsers;
+            });
+          }
           return;
         }
 
@@ -158,12 +170,37 @@ export default function ChatPage() {
 
       ws.onclose = () => {
         console.log('WebSocket disconnected');
+        // When WebSocket closes, mark user as offline
+        setUsers(prevUsers => prevUsers.map(user => {
+          if (user.userId === currentUserId) {
+            return { ...user, status: 'offline' };
+          }
+          return user;
+        }));
       };
 
       setSocket(ws);
 
+      // Send a heartbeat every 30 seconds to keep the connection alive
+      const heartbeatInterval = setInterval(() => {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'heartbeat' }));
+        }
+      }, 30000);
+
       return () => {
-        ws.close();
+        clearInterval(heartbeatInterval);
+        if (ws.readyState === WebSocket.OPEN) {
+          // Send offline status before closing
+          ws.send(JSON.stringify({ 
+            type: 'status',
+            content: {
+              userID: currentUserId,
+              status: 'offline'
+            }
+          }));
+          ws.close();
+        }
       };
     }
   }, [currentUserId, selectedUser]);
@@ -198,6 +235,35 @@ export default function ChatPage() {
       }
     }
   };
+
+  useEffect(() => {
+    if (selectedUser) {
+      // Check if we can message the selected user
+      const checkMessagePermission = async () => {
+        try {
+          const response = await fetch(`${BASE_URL}/api/messages/can-message?userId=${selectedUser.userId}`, {
+            credentials: 'include'
+          });
+          
+          if (response.ok) {
+            const data = await response.json();
+            setCanMessage(data.success);
+            if (!data.success) {
+              setError(data.error);
+            } else {
+              setError('');
+            }
+          }
+        } catch (error) {
+          console.error('Error checking message permissions:', error);
+          setCanMessage(false);
+          setError('Unable to verify messaging permissions');
+        }
+      };
+      
+      checkMessagePermission();
+    }
+  }, [selectedUser]);
 
   const fetchMessages = async (otherUserId: number) => {
     if (!currentUserId) return;
@@ -247,22 +313,59 @@ export default function ChatPage() {
 
   const sendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedUser || !currentUserId || !newMessage.trim() || !socket) return;
-
-    const messageData = {
-      type: 'chat',
-      senderId: currentUserId,
-      receiverId: selectedUser.userId,
-      content: newMessage.trim(),
-      createdAt: new Date().toISOString(),
-      senderName: 'John Doe', // Add senderName property
-    };
+    if (!selectedUser || !currentUserId || !newMessage.trim() || !socket || !canMessage) {
+      if (!canMessage) {
+        setError('You cannot send messages to this user');
+      }
+      return;
+    }
 
     try {
+      const messageData = {
+        type: 'chat',
+        senderId: currentUserId,
+        receiverId: selectedUser.userId,
+        content: newMessage.trim(),
+        createdAt: new Date().toISOString(),
+        senderName: 'John Doe', // Add senderName property
+      };
+
       socket.send(JSON.stringify(messageData));
       setNewMessage('');
+      setError(''); // Clear any previous errors
     } catch (error) {
       console.error('Failed to send message:', error);
+      setError('Failed to send message');
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      // Send offline status through WebSocket if connected
+      if (socket && socket.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify({
+          type: 'status',
+          content: {
+            userID: currentUserId,
+            status: 'offline'
+          }
+        }));
+      }
+
+      // Call logout endpoint
+      await axios.post(`${BASE_URL}/api/logout`, {}, {
+        withCredentials: true
+      });
+
+      // Close WebSocket connection
+      if (socket) {
+        socket.close();
+      }
+
+      // Redirect to login page
+      router.push('/login');
+    } catch (error) {
+      console.error('Logout failed:', error);
     }
   };
 
@@ -344,7 +447,13 @@ export default function ChatPage() {
                 {/* User Info */}
                 <div className="flex-1 min-w-0">
                   <div className="flex justify-between items-baseline">
-                    <h3 className="text-white font-medium truncate">{user.nickName}</h3>
+                    <Link 
+                      href={`/${user.nickName}`}
+                      className="text-white hover:underline"
+                      onClick={(e) => e.stopPropagation()} // Prevent triggering handleUserSelect
+                    >
+                      {user.nickName}
+                    </Link>
                     <span className="text-xs text-gray-400">12:00</span>
                   </div>
                   <p className="text-sm text-gray-400 truncate">
@@ -362,7 +471,7 @@ export default function ChatPage() {
         {selectedUser ? (
           <>
             {/* Chat Header */}
-            <div className="p-4 bg-[#202c33] border-b border-[#313d45] flex items-center space-x-3">
+            <div className="bg-[#202c33] p-4 flex items-center border-b border-[#313d45]">
               {/* User Avatar in Header */}
               <div className="relative">
                 {selectedUser.avatar && getAvatarUrl(selectedUser.avatar) ? (
@@ -399,8 +508,16 @@ export default function ChatPage() {
                   </div>
                 )}
               </div>
-              <div>
-                <h2 className="text-white font-semibold">{selectedUser.nickName}</h2>
+              <div className="ml-4">
+                <Link 
+                  href={`/${selectedUser.nickName}`}
+                  className="text-white hover:underline"
+                >
+                  {selectedUser.nickName}
+                </Link>
+                <p className="text-sm text-gray-400">
+                  {selectedUser.status === 'online' ? 'online' : 'offline'}
+                </p>
               </div>
             </div>
 
@@ -420,20 +537,19 @@ export default function ChatPage() {
                     }`}
                   >
                     <div
-                      className={`max-w-[70%] p-3 rounded-lg ${
+                      className={`max-w-[70%] break-words rounded-lg px-4 py-2 ${
                         message.senderId === currentUserId
-                          ? 'bg-[#005c4b] text-white rounded-tr-none'
-                          : 'bg-[#202c33] text-white rounded-tl-none'
+                          ? 'bg-[#005c4b] text-white'
+                          : 'bg-[#202c33] text-white'
                       }`}
                     >
-                      {/* Sender name for received messages */}
-                      {message.senderId !== currentUserId && (
-                        <p className="text-xs text-[#06cf9c] font-medium mb-1">{message.senderName}</p>
-                      )}
-                      <p className="text-[0.9375rem]">{message.content}</p>
-                      <p className="text-[0.6875rem] text-gray-300 text-right mt-1">
-                        {new Date(message.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                      </p>
+                      <p>{message.content}</p>
+                      <span className="text-xs text-gray-400 block mt-1">
+                        {new Date(message.createdAt).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </span>
                     </div>
                   </div>
                 ))}
@@ -441,64 +557,31 @@ export default function ChatPage() {
             </div>
 
             {/* Message Input */}
-            <div className="bg-[#202c33] p-4 relative">
-              <div className="flex items-center space-x-4">
-                {/* Emoji Button */}
-                <div className="relative">
-                  <button 
-                    className="text-gray-400 hover:text-gray-300"
-                    onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+            <div className="p-4 bg-[#202c33] border-t border-[#313d45]">
+              {canMessage ? (
+                <form onSubmit={sendMessage} className="flex items-center space-x-2">
+                  <div className="relative flex-1">
+                    <input
+                      type="text"
+                      value={newMessage}
+                      onChange={(e) => setNewMessage(e.target.value)}
+                      placeholder="Type a message"
+                      className="w-full py-2 px-4 bg-[#2a3942] text-white rounded-lg focus:outline-none"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={!newMessage.trim()}
+                    className="px-4 py-2 bg-[#00a884] hover:bg-[#008f6f] text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
-                      <path d="M12 2C6.477 2 2 6.477 2 12c0 5.524 4.477 10 10 10s10-4.476 10-10c0-5.523-4.477-10-10-10zm0 18c-4.411 0-8-3.589-8-8s3.589-8 8-8 8 3.589 8 8-3.589 8-8 8zm-4-9c2.208 0 4-1.792 4-4h-8c0 2.208 1.792 4 4 4z" />
-                    </svg>
+                    Send
                   </button>
-                  {showEmojiPicker && (
-                    <div className="absolute bottom-12 left-0 z-50">
-                      <div className="relative">
-                        <div 
-                          className="fixed inset-0" 
-                          onClick={() => setShowEmojiPicker(false)}
-                        />
-                        <div className="relative">
-                          <Picker
-                            data={data}
-                            onEmojiSelect={onEmojiSelect}
-                            theme="dark"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  )}
+                </form>
+              ) : (
+                <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-lg p-3">
+                  <p className="text-yellow-500 text-sm">{error || 'You cannot send messages to this user'}</p>
                 </div>
-
-                {/* Attachment Button */}
-                <button className="text-gray-400 hover:text-gray-300">
-                  <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M21.586 10.461l-10.05 10.075c-1.95 1.949-5.122 1.949-7.071 0s-1.95-5.122 0-7.072l10.628-10.585c1.17-1.17 3.073-1.17 4.243 0 1.169 1.17 1.169 3.072 0 4.242l-8.507 8.464c-.39.39-1.024.39-1.414 0s-.39-1.024 0-1.414l7.093-7.05-1.415-1.414-7.093 7.049c-1.17 1.17-1.17 3.073 0 4.243 1.17 1.169 3.072 1.169 4.244 0l8.507-8.464c1.95-1.95 1.95-5.123 0-7.072-1.95-1.949-5.123-1.949-7.072 0L3.051 13.036c-2.73 2.729-2.73 7.171 0 9.9 2.73 2.729 7.17 2.729 9.9 0l10.05-10.075-1.415-1.414z" />
-                  </svg>
-                </button>
-
-                {/* Input Field */}
-                <input
-                  type="text"
-                  value={newMessage}
-                  onChange={(e) => setNewMessage(e.target.value)}
-                  onKeyPress={(e) => e.key === 'Enter' && sendMessage(e)}
-                  placeholder="Type a message"
-                  className="flex-1 py-2 px-4 bg-[#2a3942] text-white rounded-lg focus:outline-none"
-                />
-
-                {/* Send Button */}
-                <button
-                  onClick={sendMessage}
-                  className="text-gray-400 hover:text-gray-300 p-2 rounded-full hover:bg-[#2a3942]"
-                >
-                  <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
-                  </svg>
-                </button>
-              </div>
+              )}
             </div>
           </>
         ) : (
@@ -512,6 +595,7 @@ export default function ChatPage() {
           </div>
         )}
       </div>
+      <button onClick={handleLogout}>Logout</button>
     </div>
   );
 }

@@ -136,22 +136,33 @@ func GetSession(r *http.Request, db *sql.DB) (*Session, error) {
 
 func RemoveSession(db *sql.DB, sessionID string) error {
 	log.Printf("Removing session: %s", sessionID)
-
-	stmt, err := db.Prepare("DELETE FROM sessions WHERE session_id = ?")
+	
+	// Start a transaction
+	tx, err := db.Begin()
 	if err != nil {
+		log.Printf("Error starting transaction: %v", err)
 		return err
 	}
-	defer stmt.Close()
+	defer tx.Rollback() // Will rollback if not committed
 
-	result, err := stmt.Exec(sessionID)
+	// Delete session from database
+	_, err = tx.Exec("DELETE FROM sessions WHERE session_id = ?", sessionID)
 	if err != nil {
+		log.Printf("Error deleting session from database: %v", err)
 		return err
 	}
 
-	rowsAffected, _ := result.RowsAffected()
-	log.Printf("Session removal affected %d rows", rowsAffected)
-
+	// Delete from memory map
 	delete(sessionData, sessionID)
+
+	// Commit the transaction
+	err = tx.Commit()
+	if err != nil {
+		log.Printf("Error committing transaction: %v", err)
+		return err
+	}
+
+	log.Printf("Successfully removed session: %s", sessionID)
 	return nil
 }
 
@@ -205,4 +216,58 @@ func GetUserSession(r *http.Request, db *sql.DB) (int, error) {
 		return 0, err
 	}
 	return session.UserID, nil
+}
+
+func HandleLogout(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+	SetupCORS(w)
+	w.Header().Set("Content-Type", "application/json")
+
+	// Get session cookie
+	cookie, err := r.Cookie("session_id")
+	if err != nil {
+		log.Printf("No session cookie found during logout: %v", err)
+		w.WriteHeader(http.StatusUnauthorized)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "No session found",
+		})
+		return
+	}
+
+	// Get user ID from session before removing it
+	session, err := GetSession(r, db)
+	if err == nil && session != nil {
+		// Set user as offline in the database
+		SetUserOffline(db, session.UserID)
+	}
+
+	// Remove session from database and memory
+	err = RemoveSession(db, cookie.Value)
+	if err != nil {
+		log.Printf("Error removing session: %v", err)
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Failed to logout",
+		})
+		return
+	}
+
+	// Clear the session cookie
+	http.SetCookie(w, &http.Cookie{
+		Name:     "session_id",
+		Value:    "",
+		Path:     "/",
+		Domain:   "localhost",
+		MaxAge:   -1,
+		HttpOnly: true,
+		Secure:   false,
+		SameSite: http.SameSiteLaxMode,
+	})
+
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+		"message": "Successfully logged out",
+	})
 }

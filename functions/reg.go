@@ -36,33 +36,37 @@ func HandleReg(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	}
 
 	var userData struct {
-		Nickname    string `json:"nickname"`
-		DateOfBirth string `json:"date_of_birth"`
-		Gender      string `json:"gender"`
-		Firstname   string `json:"firstname"`
-		Lastname    string `json:"lastname"`
-		Email       string `json:"email"`
-		Password    string `json:"password"`
-		AboutMe     string `json:"about_me"`
+		Nickname          string `json:"nickname"`
+		DateOfBirth       string `json:"date_of_birth"`
+		Gender            string `json:"gender"`
+		Firstname         string `json:"firstname"`
+		Lastname          string `json:"lastname"`
+		Email             string `json:"email"`
+		Password          string `json:"password"`
+		AboutMe           string `json:"about_me"`
+		ProfileVisibility string `json:"profile_visibility"`
 	}
 
 	// Get form values
 	userData.DateOfBirth = r.FormValue("date_of_birth")
+	userData.Gender = r.FormValue("gender")
 	userData.Firstname = r.FormValue("firstname")
 	userData.Lastname = r.FormValue("lastname")
 	userData.Email = r.FormValue("email")
 	userData.Password = r.FormValue("password")
 	userData.Nickname = r.FormValue("nickname")
 	userData.AboutMe = r.FormValue("about_me")
+	userData.ProfileVisibility = r.FormValue("profile_visibility")
 
 	// Trim required fields
 	userData.DateOfBirth = strings.TrimSpace(userData.DateOfBirth)
+	userData.Gender = strings.TrimSpace(userData.Gender)
 	userData.Firstname = strings.TrimSpace(userData.Firstname)
 	userData.Lastname = strings.TrimSpace(userData.Lastname)
 	userData.Email = strings.TrimSpace(userData.Email)
 
 	// Validate required fields only
-	if userData.DateOfBirth == "" || userData.Firstname == "" || userData.Lastname == "" ||
+	if userData.DateOfBirth == "" || userData.Gender == "" || userData.Firstname == "" || userData.Lastname == "" ||
 		userData.Email == "" || userData.Password == "" {
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
@@ -112,14 +116,16 @@ func HandleReg(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
 	// Create user instance
 	user := &User{
-		NickName:    userData.Nickname,
-		DateOfBirth: userData.DateOfBirth,
-		FirstName:   userData.Firstname,
-		LastName:    userData.Lastname,
-		Email:       userData.Email,
-		Password:    string(hashedPassword),
-		Avatar:      avatarPath,
-		AboutMe:     userData.AboutMe,
+		NickName:          userData.Nickname,
+		DateOfBirth:       userData.DateOfBirth,
+		Gender:            userData.Gender,
+		FirstName:         userData.Firstname,
+		LastName:          userData.Lastname,
+		Email:             userData.Email,
+		Password:          string(hashedPassword),
+		Avatar:            avatarPath,
+		AboutMe:           userData.AboutMe,
+		ProfileVisibility: userData.ProfileVisibility,
 	}
 
 	// Insert user into the database

@@ -92,33 +92,61 @@ func HandleWebSocket(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     // Send initial list of online users
     sendOnlineUsers(db, client)
 
-    defer func() {
-        clientsMu.Lock()
-        delete(clients, client)
-        clientsMu.Unlock()
-        conn.Close()
-        // Update user status in database and notify others
-        SetUserOffline(db, client.UserID)
-        broadcastUserStatus(db, client.UserID, "offline")
-    }()
+    // Set up ping handler
+    client.Connection.SetPingHandler(func(appData string) error {
+        return client.Connection.WriteControl(websocket.PongMessage, []byte{}, time.Now().Add(10*time.Second))
+    })
 
-    for {
-        _, msg, err := conn.ReadMessage()
-        if err != nil {
-            if websocket.IsUnexpectedCloseError(err, websocket.CloseGoingAway, websocket.CloseAbnormalClosure) {
-                log.Printf("WebSocket error: %v", err)
+    // Start a goroutine to handle client messages
+    go func() {
+        defer func() {
+            clientsMu.Lock()
+            delete(clients, client)
+            clientsMu.Unlock()
+            conn.Close()
+            // Update user status in database and notify others
+            SetUserOffline(db, client.UserID)
+            broadcastUserStatus(db, client.UserID, "offline")
+        }()
+
+        for {
+            messageType, p, err := conn.ReadMessage()
+            if err != nil {
+                if websocket.IsUnexpectedCloseError(err, websocket.CloseGoingAway, websocket.CloseAbnormalClosure) {
+                    log.Printf("WebSocket error: %v", err)
+                }
+                return
             }
-            break
-        }
 
-        var message Message
-        if err := json.Unmarshal(msg, &message); err != nil {
-            log.Printf("Message parsing error: %v", err)
-            continue
-        }
+            if messageType == websocket.TextMessage {
+                var msg Message
+                if err := json.Unmarshal(p, &msg); err != nil {
+                    log.Printf("Error unmarshaling message: %v", err)
+                    continue
+                }
 
-        handleMessage(db, client, &message)
-    }
+                // Handle different message types
+                switch msg.Type {
+                case "heartbeat":
+                    // Respond to heartbeat
+                    conn.WriteMessage(websocket.TextMessage, []byte(`{"type":"heartbeat","content":"pong"}`))
+                case "status":
+                    // Handle status update
+                    if msg.Content != nil {
+                        if status, ok := msg.Content.(map[string]interface{})["status"].(string); ok {
+                            if status == "offline" {
+                                SetUserOffline(db, client.UserID)
+                                broadcastUserStatus(db, client.UserID, "offline")
+                            }
+                        }
+                    }
+                default:
+                    // Handle regular messages
+                    handleMessage(db, client, &msg)
+                }
+            }
+        }
+    }()
 }
 
 // CanMessage checks if a user can message another user based on privacy settings and follow status

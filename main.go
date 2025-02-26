@@ -58,11 +58,15 @@ func main() {
 	})))
 
 	http.HandleFunc("/api/logout", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.Logout(w, r, database)
+		forum.HandleLogout(w, r, database)
 	})))
 
 	http.HandleFunc("/api/posts", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.GetPosts(w, r, database)
+	})))
+
+	http.HandleFunc("/api/user/posts", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.GetUserPosts(w, r, database)
 	})))
 
 	http.HandleFunc("/api/posts/user/", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
@@ -151,6 +155,10 @@ func main() {
 		forum.GetMessages(w, r, database)
 	})))
 
+	http.HandleFunc("/api/messages/can-message", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.CanMessageHandler(w, r, database)
+	})))
+
 	http.HandleFunc("/api/follow", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.HandleFollow(w, r, database)
 	})))
@@ -219,6 +227,10 @@ func main() {
 		forum.UpdateProfile(w, r, database)
 	})))
 
+	http.HandleFunc("/api/users/search", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.SearchUsers(w, r, database)
+	})))
+
 	http.HandleFunc("/api/group/events", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.GetGroupEvents(w, r, database)
 	})))
@@ -238,6 +250,19 @@ func main() {
 			return
 		}
 		forum.GetGroups(w, r, database)
+	})))
+
+	http.HandleFunc("/api/groups/", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		path := strings.TrimPrefix(r.URL.Path, "/api/groups/")
+		parts := strings.Split(path, "/")
+		
+		if len(parts) >= 2 && parts[1] == "members" {
+			forum.GetGroupMembers(w, r, database)
+			return
+		}
+		
+		// Handle other group-specific routes here if needed
+		http.NotFound(w, r)
 	})))
 
 	http.HandleFunc("/api/groups/join", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
@@ -260,19 +285,6 @@ func main() {
 		forum.RejectJoinRequest(w, r, database)
 	})))
 
-	http.HandleFunc("/api/groups/", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		// Extract the group ID and action from the URL path
-		path := strings.TrimPrefix(r.URL.Path, "/api/groups/")
-		parts := strings.Split(path, "/")
-		
-		if len(parts) >= 2 && parts[1] == "members" {
-			forum.GetGroupMembers(w, r, database)
-			return
-		}
-		
-		http.NotFound(w, r)
-	})))
-
 	http.HandleFunc("/api/groups/invite", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.InviteToGroup(w, r, database)
 	})))
@@ -285,22 +297,40 @@ func main() {
 		forum.RespondToInvitation(w, r, database)
 	})))
 
+	// Group post routes
 	http.HandleFunc("/api/groups/posts/create", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.CreateGroupPost(w, r, database)
+	})))
+
+	http.HandleFunc("/api/groups/posts/react", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.HandleGroupPostReaction(w, r, database)
 	})))
 
 	http.HandleFunc("/api/groups/posts", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.GetGroupPosts(w, r, database)
 	})))
 
+	// Group comments routes - simplified
 	http.HandleFunc("/api/groups/comments/create", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.CreateGroupComment(w, r, database)
 	})))
 
-	http.HandleFunc("/api/groups/comments", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+	http.HandleFunc("/api/groups/comments/react", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.HandleGroupCommentReaction(w, r, database)
+	})))
+
+	http.HandleFunc("/api/groups/comments/", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		// Extract post ID from the URL
+		postId := strings.TrimPrefix(r.URL.Path, "/api/groups/comments/")
+		if postId != "" {
+			q := r.URL.Query()
+			q.Set("postId", postId)
+			r.URL.RawQuery = q.Encode()
+		}
 		forum.GetGroupComments(w, r, database)
 	})))
 
+	// Group events routes
 	http.HandleFunc("/api/groups/events/create", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.CreateGroupEvent(w, r, database)
 	})))

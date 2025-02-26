@@ -18,6 +18,30 @@ func InsertUser(db *sql.DB, user *User) error {
 	// Set default values
 	if user.Gender == "" {
 		user.Gender = "Not specified"
+	} else {
+		// Validate gender value
+		switch strings.ToLower(user.Gender) {
+		case "male", "female", "other":
+			// Valid values, keep as is but ensure consistent casing
+			user.Gender = strings.ToLower(user.Gender)
+		default:
+			user.Gender = "Not specified"
+		}
+	}
+	if user.ProfileVisibility == "" {
+		user.ProfileVisibility = "public" // Default to public profile only if not specified
+	} else {
+		// Validate profile visibility value
+		switch user.ProfileVisibility {
+		case "public", "private":
+			// Valid values, do nothing
+		default:
+			user.ProfileVisibility = "public" // Default to public if invalid value
+		}
+	}
+	if user.NickName == "" {
+		// Use the full email as the nickname
+		user.NickName = user.Email
 	}
 
 	// Check if email or username already exists
@@ -147,11 +171,12 @@ func GetUserProfile(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	username := r.URL.Query().Get("username")
 	if username != "" {
 		// Query by username
-		var userIDStr string
-		err := db.QueryRow("SELECT user_id FROM users WHERE nickname = ?", username).Scan(&userIDStr)
+		var userID int
+		err := db.QueryRow("SELECT user_id FROM users WHERE LOWER(nickname) = LOWER(?)", username).Scan(&userID)
 		if err != nil {
 			if err == sql.ErrNoRows {
 				log.Printf("User not found with username: %s", username)
+				w.WriteHeader(http.StatusNotFound)
 				json.NewEncoder(w).Encode(map[string]interface{}{
 					"success": false,
 					"error":   fmt.Sprintf("User with username %s not found", username),
@@ -159,18 +184,14 @@ func GetUserProfile(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 				return
 			}
 			log.Printf("Database error when fetching user by username %s: %v", username, err)
+			w.WriteHeader(http.StatusInternalServerError)
 			json.NewEncoder(w).Encode(map[string]interface{}{
 				"success": false,
 				"error":   fmt.Sprintf("Database error: %v", err),
 			})
 			return
 		}
-		targetID, err = strconv.Atoi(userIDStr)
-		if err != nil {
-			log.Printf("Invalid user ID format: %v", err)
-			http.Error(w, "Invalid user ID format", http.StatusInternalServerError)
-			return
-		}
+		targetID = userID
 	} else {
 		// Try to get by ID if username is not provided
 		userIDStr := r.URL.Query().Get("id")
@@ -296,6 +317,7 @@ func SearchUsers(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	session, err := GetSession(r, db)
 	if err != nil {
 		log.Printf("Session error in SearchUsers: %v", err)
+		w.WriteHeader(http.StatusUnauthorized)
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
 			"error":   "Unauthorized",
@@ -305,6 +327,7 @@ func SearchUsers(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
 	query := r.URL.Query().Get("query")
 	if query == "" {
+		w.WriteHeader(http.StatusBadRequest)
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
 			"error":   "Search query is required",
@@ -326,6 +349,7 @@ func SearchUsers(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
 	if err != nil {
 		log.Printf("Search query error: %v", err)
+		w.WriteHeader(http.StatusInternalServerError)
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
 			"error":   "Failed to search users",
@@ -371,6 +395,7 @@ func SearchUsers(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
 	if err = rows.Err(); err != nil {
 		log.Printf("Error iterating rows: %v", err)
+		w.WriteHeader(http.StatusInternalServerError)
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
 			"error":   "Error processing search results",
@@ -378,11 +403,20 @@ func SearchUsers(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
-	if err := json.NewEncoder(w).Encode(map[string]interface{}{
+	response := map[string]interface{}{
 		"success": true,
 		"users":   users,
-	}); err != nil {
+	}
+
+	w.WriteHeader(http.StatusOK)
+	if err := json.NewEncoder(w).Encode(response); err != nil {
 		log.Printf("Error encoding response: %v", err)
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Error encoding response",
+		})
+		return
 	}
 }
 

@@ -16,6 +16,8 @@ import GroupInvitations from './components/GroupInvitations'
 import CreateEventModal from './components/CreateEventModal'
 import GroupEvents from './components/GroupEvents'
 import GroupJoinRequests from './components/GroupJoinRequests'
+import CreatePostModal from './components/CreatePostModal'
+import GroupPosts from './components/GroupPosts'
 
 // Configure axios defaults
 axios.defaults.withCredentials = true
@@ -41,6 +43,30 @@ interface Member {
   role: string
 }
 
+interface Post {
+  id: number
+  userId: number
+  content: string
+  createdAt: string
+  nickname: string
+  avatar?: string
+  likes: number
+  dislikes: number
+  userReaction: string | null
+  groupId: number
+  comments: Array<{
+    id: number
+    content: string
+    userId: number
+    nickname: string
+    avatar?: string
+    createdAt: string
+    likes: number
+    dislikes: number
+    userReaction: string | null
+  }>
+}
+
 export default function GroupPage() {
   const router = useRouter()
   const [groups, setGroups] = useState<Group[] | null>(null)
@@ -54,6 +80,8 @@ export default function GroupPage() {
   const [currentUserId, setCurrentUserId] = useState<number | null>(null)
   const [members, setMembers] = useState<Member[]>([])
   const [showAddMember, setShowAddMember] = useState(false)
+  const [isPostModalOpen, setIsPostModalOpen] = useState(false)
+  const [posts, setPosts] = useState<Post[]>([])
 
   useEffect(() => {
     fetchGroups()
@@ -71,8 +99,15 @@ export default function GroupPage() {
   useEffect(() => {
     if (selectedGroup) {
       fetchMembers()
+      fetchPosts()
     }
   }, [selectedGroup])
+
+  useEffect(() => {
+    if (selectedGroup) {
+      fetchPosts();
+    }
+  }, [selectedGroup]);
 
   const fetchGroups = async () => {
     try {
@@ -102,6 +137,42 @@ export default function GroupPage() {
       console.error('Error fetching members:', err)
     }
   }
+
+  const fetchPosts = async () => {
+    if (!selectedGroup) return
+    
+    try {
+      const response = await axios.get(`${BASE_URL}/api/groups/posts`, {
+        params: { groupId: selectedGroup.id },
+        withCredentials: true,
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      })
+      
+      if (response.data.success) {
+        console.log('Fetched posts:', response.data.posts);
+        const transformedPosts = response.data.posts.map((post: any) => ({
+          id: post.id,
+          userId: post.userId,
+          content: post.content,
+          createdAt: post.createdAt,
+          nickname: post.nickname || 'Anonymous',
+          avatar: post.avatar || undefined,
+          likes: post.likes,
+          dislikes: post.dislikes,
+          userReaction: post.userReaction || null,
+          comments: post.comments || [],
+          groupId: selectedGroup.id
+        }));
+        console.log('Transformed posts:', transformedPosts);
+        setPosts(transformedPosts);
+      }
+    } catch (err) {
+      console.error('Error fetching posts:', err)
+      setPosts([])
+    }
+  };
 
   const handleCreateGroup = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -152,6 +223,85 @@ export default function GroupPage() {
     setNewGroup({ title: '', description: '' })
   }
 
+  const handlePostModalClose = () => {
+    setIsPostModalOpen(false);
+    fetchPosts(); // Fetch posts when modal closes
+  };
+
+  const handlePostReaction = async (postId: number, type: 'like' | 'dislike') => {
+    try {
+      const response = await axios.post(`${BASE_URL}/api/groups/posts/react`, {
+        postId,
+        type
+      }, {
+        withCredentials: true,
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (response.data.success) {
+        setPosts(prevPosts => prevPosts.map(post => {
+          if (post.id === postId) {
+            const currentReaction = post.userReaction;
+            const newReaction = currentReaction === type ? null : type;
+            
+            return {
+              ...post,
+              likes: response.data.likes,
+              dislikes: response.data.dislikes,
+              userReaction: newReaction
+            };
+          }
+          return post;
+        }));
+      }
+    } catch (error) {
+      console.error('Error reacting to post:', error);
+    }
+  };
+
+  const handleCommentReaction = async (commentId: number, type: 'like' | 'dislike', postId: number) => {
+    try {
+      const response = await axios.post(`${BASE_URL}/api/groups/comments/react`, {
+        commentId,
+        type
+      }, {
+        withCredentials: true,
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (response.data.success) {
+        setPosts(prevPosts => prevPosts.map(post => {
+          if (post.id === postId && post.comments) {
+            return {
+              ...post,
+              comments: post.comments.map(comment => {
+                if (comment.id === commentId) {
+                  const currentReaction = comment.userReaction;
+                  const newReaction = currentReaction === type ? null : type;
+                  
+                  return {
+                    ...comment,
+                    likes: response.data.likes,
+                    dislikes: response.data.dislikes,
+                    userReaction: newReaction
+                  };
+                }
+                return comment;
+              })
+            };
+          }
+          return post;
+        }));
+      }
+    } catch (error) {
+      console.error('Error reacting to comment:', error);
+    }
+  };
+
   return (
     <div className="container mx-auto px-4 py-8">
       {selectedGroup ? (
@@ -188,6 +338,7 @@ export default function GroupPage() {
             <Button
               color="primary"
               startContent={<PlusIcon className="w-4 h-4" />}
+              onPress={() => setIsPostModalOpen(true)}
             >
               Create Post
             </Button>
@@ -268,10 +419,44 @@ export default function GroupPage() {
           </Card>
 
           {/* Events Section */}
-          <Card>
+          <Card className="mt-4">
             <CardBody>
-              <h2 className="text-lg font-semibold mb-4">Events</h2>
               <GroupEvents groupId={selectedGroup.id} refreshTrigger={refreshEvents} />
+            </CardBody>
+          </Card>
+
+          {/* Posts Section */}
+          <Card className="mt-4">
+            <CardBody>
+              {selectedGroup && (
+                <div className="space-y-4">
+                  <div className="flex flex-col gap-4">
+                    <div className="flex justify-between items-center">
+                      <h2 className="text-2xl font-bold">{selectedGroup.title}</h2>
+                      <div className="flex gap-2">
+                        <Button
+                          color="primary"
+                          startContent={<PlusIcon className="h-5 w-5" />}
+                          onPress={() => setIsPostModalOpen(true)}
+                        >
+                          Create Post
+                        </Button>
+                      </div>
+                    </div>
+                    <GroupPosts 
+                      posts={posts} 
+                      currentUserId={currentUserId} 
+                      onPostsChange={fetchPosts}
+                    />
+                    <CreatePostModal
+                      isOpen={isPostModalOpen}
+                      onClose={handlePostModalClose}
+                      groupId={selectedGroup.id}
+                      onPostCreated={fetchPosts}
+                    />
+                  </div>
+                </div>
+              )}
             </CardBody>
           </Card>
         </div>
@@ -295,7 +480,7 @@ export default function GroupPage() {
             {isLoading ? (
               <div className="col-span-full text-center py-8">Loading groups...</div>
             ) : groups === null ? (
-              <div className="col-span-full text-center py-8">Error loading groups</div>
+              <div className="col-span-full text-center py-8">No groups yet</div>
             ) : groups.length === 0 ? (
               <div className="col-span-full text-center py-8">No groups found. Create one to get started!</div>
             ) : (
@@ -376,6 +561,16 @@ export default function GroupPage() {
           onClose={() => setIsEventModalOpen(false)}
           groupId={selectedGroup.id}
           onEventCreated={() => setRefreshEvents(prev => prev + 1)}
+        />
+      )}
+
+      {/* Create Post Modal */}
+      {selectedGroup && (
+        <CreatePostModal
+          isOpen={isPostModalOpen}
+          onClose={handlePostModalClose}
+          groupId={selectedGroup.id}
+          onPostCreated={fetchPosts}
         />
       )}
 
