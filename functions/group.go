@@ -247,8 +247,20 @@ func InviteToGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
+	// Start a transaction for atomic operations
+	tx, err := db.Begin()
+	if err != nil {
+		log.Printf("Error starting transaction: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Internal server error",
+		})
+		return
+	}
+	defer tx.Rollback()
+
 	// Create invitation
-	_, err = db.Exec(`
+	result, err := tx.Exec(`
 		INSERT INTO group_invitations (group_id, inviter_id, invitee_id, status, created_at)
 		VALUES (?, ?, ?, 'pending', CURRENT_TIMESTAMP)`,
 		inviteData.GroupID, inviterID, inviteData.InviteeID)
@@ -256,6 +268,67 @@ func InviteToGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
 			"error":   "Failed to create invitation",
+		})
+		return
+	}
+
+	// Get the last inserted ID (invitation ID)
+	invitationID, err := result.LastInsertId()
+	if err != nil {
+		log.Printf("Error getting invitation ID: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Internal server error",
+		})
+		return
+	}
+
+	// Get group information
+	var groupTitle string
+	err = tx.QueryRow(`SELECT title FROM groups WHERE group_id = ?`, inviteData.GroupID).Scan(&groupTitle)
+	if err != nil {
+		log.Printf("Error fetching group info: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Internal server error",
+		})
+		return
+	}
+
+	// Get inviter's nickname
+	var inviterNickname string
+	err = tx.QueryRow(`SELECT nickname FROM users WHERE user_id = ?`, inviterID).Scan(&inviterNickname)
+	if err != nil {
+		log.Printf("Error fetching inviter nickname: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Internal server error",
+		})
+		return
+	}
+
+	// Create notification for the invited user
+	notificationMessage := fmt.Sprintf("%s has invited you to join the group '%s' (invitationId:%d,groupId:%d)", 
+		inviterNickname, groupTitle, invitationID, inviteData.GroupID)
+	_, err = tx.Exec(`
+		INSERT INTO notifications (user_id, sender_id, type, message, created_at)
+		VALUES (?, ?, 'group_invitation', ?, CURRENT_TIMESTAMP)
+	`, inviteData.InviteeID, inviterID, notificationMessage)
+	if err != nil {
+		log.Printf("Error creating notification: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Failed to create notification",
+		})
+		return
+	}
+
+	// Commit the transaction
+	if err = tx.Commit(); err != nil {
+		log.Printf("Error committing transaction: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Internal server error",
 		})
 		return
 	}

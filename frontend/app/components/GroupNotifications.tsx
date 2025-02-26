@@ -73,11 +73,9 @@ export default function GroupNotifications() {
     }
   };
 
-  const handleNotificationClick = async (notification: Notification) => {
+  const handleNotificationClick = (notification: Notification) => {
     // Mark as read
-    if (!notification.read) {
-      await markAsRead(notification.id);
-    }
+    markAsRead(notification.id);
     
     // Handle different notification types
     if (notification.type === 'group_join_request') {
@@ -92,6 +90,9 @@ export default function GroupNotifications() {
       } else {
         router.push('/group');
       }
+    } else if (notification.type === 'group_invitation') {
+      router.push('/group');
+      toast.success(`Navigated to groups to view your invitations`);
     } else if (notification.type === 'message') {
       router.push('/chat');
     } else if (notification.type === 'follow_request') {
@@ -173,6 +174,76 @@ export default function GroupNotifications() {
     }
   };
 
+  const handleAcceptInvitation = async (notification: Notification) => {
+    try {
+      // Extract invitation ID and group ID from notification data
+      const invitationIdMatch = notification.message.match(/invitationId:(\d+)/);
+      const groupIdMatch = notification.message.match(/groupId:(\d+)/);
+      
+      if (!invitationIdMatch || !groupIdMatch) {
+        toast.error('Could not extract invitation information');
+        return;
+      }
+      
+      const invitationId = parseInt(invitationIdMatch[1]);
+      const groupId = parseInt(groupIdMatch[1]);
+      
+      // Call the API to accept the invitation
+      const response = await axios.post(`${BASE_URL}/api/groups/invitations/respond`, {
+        invitationId: invitationId,
+        response: 'accept'
+      }, {
+        withCredentials: true
+      });
+      
+      if (response.data.success) {
+        // Mark notification as read
+        await markAsRead(notification.id);
+        toast.success('Group invitation accepted');
+        fetchNotifications();
+      } else {
+        toast.error(response.data.error || 'Failed to accept invitation');
+      }
+    } catch (error) {
+      console.error('Error accepting invitation:', error);
+      toast.error('Failed to accept invitation');
+    }
+  };
+
+  const handleRejectInvitation = async (notification: Notification) => {
+    try {
+      // Extract invitation ID from notification data
+      const invitationIdMatch = notification.message.match(/invitationId:(\d+)/);
+      
+      if (!invitationIdMatch) {
+        toast.error('Could not extract invitation information');
+        return;
+      }
+      
+      const invitationId = parseInt(invitationIdMatch[1]);
+      
+      // Call the API to reject the invitation
+      const response = await axios.post(`${BASE_URL}/api/groups/invitations/respond`, {
+        invitationId: invitationId,
+        response: 'reject'
+      }, {
+        withCredentials: true
+      });
+      
+      if (response.data.success) {
+        // Mark notification as read
+        await markAsRead(notification.id);
+        toast.success('Group invitation rejected');
+        fetchNotifications();
+      } else {
+        toast.error(response.data.error || 'Failed to reject invitation');
+      }
+    } catch (error) {
+      console.error('Error rejecting invitation:', error);
+      toast.error('Failed to reject invitation');
+    }
+  };
+
   return (
     <Dropdown>
       <DropdownTrigger>
@@ -231,6 +302,27 @@ export default function GroupNotifications() {
                       color="danger" 
                       variant="flat"
                       onPress={() => handleRejectRequest(notification)}
+                    >
+                      Reject
+                    </Button>
+                  </div>
+                )}
+                
+                {notification.type === 'group_invitation' && !notification.read && (
+                  <div className="flex gap-2 mt-2">
+                    <Button 
+                      size="sm" 
+                      color="success" 
+                      variant="flat"
+                      onPress={() => handleAcceptInvitation(notification)}
+                    >
+                      Accept
+                    </Button>
+                    <Button 
+                      size="sm" 
+                      color="danger" 
+                      variant="flat"
+                      onPress={() => handleRejectInvitation(notification)}
                     >
                       Reject
                     </Button>
