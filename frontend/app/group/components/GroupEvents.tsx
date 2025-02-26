@@ -31,6 +31,7 @@ export default function GroupEvents({ groupId, refreshTrigger }: GroupEventsProp
     const [error, setError] = useState('');
     const [selectedEvent, setSelectedEvent] = useState<number | null>(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [updatingEventId, setUpdatingEventId] = useState<number | null>(null);
 
     const fetchEvents = async () => {
         if (!groupId) return;
@@ -65,6 +66,7 @@ export default function GroupEvents({ groupId, refreshTrigger }: GroupEventsProp
 
     const handleResponse = async (eventId: number, status: string) => {
         try {
+            setUpdatingEventId(eventId);
             const response = await axios.post(`${BASE_URL}/api/group/events/respond`, {
                 eventId,
                 groupId,
@@ -74,13 +76,37 @@ export default function GroupEvents({ groupId, refreshTrigger }: GroupEventsProp
             });
 
             if (response.data.success) {
-                // Update the event status locally
+                // Update the event status and counts locally
                 setEvents(prevEvents => 
-                    prevEvents.map(event => 
-                        event.eventId === eventId 
-                            ? {...event, userResponse: status} 
-                            : event
-                    )
+                    prevEvents.map(event => {
+                        if (event.eventId === eventId) {
+                            // Calculate the new counts based on previous response and new response
+                            let newGoingCount = event.goingCount;
+                            let newNotGoingCount = event.notGoingCount;
+                            
+                            // First, revert the previous response if there was one
+                            if (event.userResponse === 'going') {
+                                newGoingCount = Math.max(0, newGoingCount - 1);
+                            } else if (event.userResponse === 'not_going') {
+                                newNotGoingCount = Math.max(0, newNotGoingCount - 1);
+                            }
+                            
+                            // Then, add the new response
+                            if (status === 'going') {
+                                newGoingCount += 1;
+                            } else if (status === 'not_going') {
+                                newNotGoingCount += 1;
+                            }
+                            
+                            return {
+                                ...event, 
+                                userResponse: status,
+                                goingCount: newGoingCount,
+                                notGoingCount: newNotGoingCount
+                            };
+                        }
+                        return event;
+                    })
                 );
             } else {
                 setError('Failed to update response');
@@ -88,6 +114,8 @@ export default function GroupEvents({ groupId, refreshTrigger }: GroupEventsProp
         } catch (err) {
             setError('Failed to update response');
             console.error('Error updating response:', err);
+        } finally {
+            setUpdatingEventId(null);
         }
     };
 
@@ -179,6 +207,8 @@ export default function GroupEvents({ groupId, refreshTrigger }: GroupEventsProp
                                     variant={event.userResponse === 'going' ? 'solid' : 'bordered'}
                                     startContent={<CheckIcon className="w-4 h-4" />}
                                     onClick={(e) => handleGoingClick(event.eventId, e)}
+                                    isLoading={updatingEventId === event.eventId}
+                                    isDisabled={updatingEventId !== null}
                                 >
                                     Going
                                 </Button>
@@ -188,6 +218,8 @@ export default function GroupEvents({ groupId, refreshTrigger }: GroupEventsProp
                                     variant={event.userResponse === 'not_going' ? 'solid' : 'bordered'}
                                     startContent={<XMarkIcon className="w-4 h-4" />}
                                     onClick={(e) => handleNotGoingClick(event.eventId, e)}
+                                    isLoading={updatingEventId === event.eventId}
+                                    isDisabled={updatingEventId !== null}
                                 >
                                     Not Going
                                 </Button>
