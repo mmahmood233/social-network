@@ -132,6 +132,10 @@ func main() {
 		forum.GetNotifications(w, r, database)
 	})))
 
+	http.HandleFunc("/api/notifications/read", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.MarkNotificationAsRead(w, r, database)
+	})))
+
 	http.HandleFunc("/api/user", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		session, err := forum.GetSession(r, database)
 		if err != nil {
@@ -258,6 +262,13 @@ func main() {
 		
 		if len(parts) >= 2 && parts[1] == "members" {
 			forum.GetGroupMembers(w, r, database)
+			return
+		}
+		
+		// Handle group details request (single group by ID)
+		if len(parts) == 1 && parts[0] != "" {
+			// This is a request for a specific group by ID
+			forum.GetGroupDetails(w, r, database)
 			return
 		}
 		
