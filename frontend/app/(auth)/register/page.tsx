@@ -135,9 +135,15 @@ export default function RegisterPage() {
       return
     }
 
+    // If nickname is empty, use email username as nickname
+    const dataToSend = { ...formData }
+    if (!dataToSend.nickname.trim()) {
+      dataToSend.nickname = formData.email.split('@')[0]
+    }
+
     try {
       const formDataToSend = new FormData()
-      Object.entries(formData).forEach(([key, value]) => {
+      Object.entries(dataToSend).forEach(([key, value]) => {
         if (key !== 'confirmPassword') {
           formDataToSend.append(
             key === 'dateOfBirth' ? 'date_of_birth' : 
