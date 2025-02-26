@@ -14,6 +14,7 @@ import {
 import axios from 'axios'
 import data from '@emoji-mart/data'
 import Picker from '@emoji-mart/react'
+import { withAuth } from '@/utils/auth'
 
 interface Message {
   id: number
@@ -33,7 +34,7 @@ interface GroupDetails {
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'
 
-export default function GroupChatPage() {
+function GroupChatPage() {
   const router = useRouter()
   const params = useParams()
   const groupId = params.groupId as string
@@ -241,3 +242,5 @@ export default function GroupChatPage() {
     </div>
   )
 }
+
+export default withAuth(GroupChatPage)

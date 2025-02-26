@@ -18,6 +18,7 @@ import GroupEvents from './components/GroupEvents'
 import GroupJoinRequests from './components/GroupJoinRequests'
 import CreatePostModal from './components/CreatePostModal'
 import GroupPosts from './components/GroupPosts'
+import { withAuth } from '@/utils/auth'
 
 // Configure axios defaults
 axios.defaults.withCredentials = true
@@ -67,7 +68,7 @@ interface Post {
   }>
 }
 
-export default function GroupPage() {
+function GroupPage() {
   const router = useRouter()
   const [groups, setGroups] = useState<Group[] | null>(null)
   const [isOpen, setIsOpen] = useState(false)
@@ -590,3 +591,5 @@ export default function GroupPage() {
     </div>
   )
 }
+
+export default withAuth(GroupPage)
