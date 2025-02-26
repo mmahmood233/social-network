@@ -58,7 +58,7 @@ func main() {
 	})))
 
 	http.HandleFunc("/api/logout", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.Logout(w, r, database)
+		forum.HandleLogout(w, r, database)
 	})))
 
 	http.HandleFunc("/api/posts", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
@@ -252,6 +252,19 @@ func main() {
 		forum.GetGroups(w, r, database)
 	})))
 
+	http.HandleFunc("/api/groups/", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		path := strings.TrimPrefix(r.URL.Path, "/api/groups/")
+		parts := strings.Split(path, "/")
+		
+		if len(parts) >= 2 && parts[1] == "members" {
+			forum.GetGroupMembers(w, r, database)
+			return
+		}
+		
+		// Handle other group-specific routes here if needed
+		http.NotFound(w, r)
+	})))
+
 	http.HandleFunc("/api/groups/join", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.RequestToJoinGroup(w, r, database)
 	})))
@@ -289,8 +302,32 @@ func main() {
 		forum.CreateGroupPost(w, r, database)
 	})))
 
+	http.HandleFunc("/api/groups/posts/react", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.HandleGroupPostReaction(w, r, database)
+	})))
+
 	http.HandleFunc("/api/groups/posts", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.GetGroupPosts(w, r, database)
+	})))
+
+	// Group comments routes - simplified
+	http.HandleFunc("/api/groups/comments/create", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.CreateGroupComment(w, r, database)
+	})))
+
+	http.HandleFunc("/api/groups/comments/react", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.HandleGroupCommentReaction(w, r, database)
+	})))
+
+	http.HandleFunc("/api/groups/comments/", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		// Extract post ID from the URL
+		postId := strings.TrimPrefix(r.URL.Path, "/api/groups/comments/")
+		if postId != "" {
+			q := r.URL.Query()
+			q.Set("postId", postId)
+			r.URL.RawQuery = q.Encode()
+		}
+		forum.GetGroupComments(w, r, database)
 	})))
 
 	// Group events routes
@@ -326,22 +363,6 @@ func main() {
 			log.Printf("Invalid group chat path: %s", r.URL.Path)
 			http.NotFound(w, r)
 		}
-	})))
-
-	// Group comments routes - simplified
-	http.HandleFunc("/api/groups/comments/create", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.CreateGroupComment(w, r, database)
-	})))
-
-	http.HandleFunc("/api/groups/comments/", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		// Extract post ID from the URL
-		postId := strings.TrimPrefix(r.URL.Path, "/api/groups/comments/")
-		if postId != "" {
-			q := r.URL.Query()
-			q.Set("postId", postId)
-			r.URL.RawQuery = q.Encode()
-		}
-		forum.GetGroupComments(w, r, database)
 	})))
 
 	fmt.Println("Server is running on http://localhost:8080")

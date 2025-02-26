@@ -18,6 +18,15 @@ func InsertUser(db *sql.DB, user *User) error {
 	// Set default values
 	if user.Gender == "" {
 		user.Gender = "Not specified"
+	} else {
+		// Validate gender value
+		switch strings.ToLower(user.Gender) {
+		case "male", "female", "other":
+			// Valid values, keep as is but ensure consistent casing
+			user.Gender = strings.ToLower(user.Gender)
+		default:
+			user.Gender = "Not specified"
+		}
 	}
 	if user.ProfileVisibility == "" {
 		user.ProfileVisibility = "public" // Default to public profile only if not specified
@@ -31,44 +40,8 @@ func InsertUser(db *sql.DB, user *User) error {
 		}
 	}
 	if user.NickName == "" {
-		// Generate a default nickname based on firstname and lastname
-		baseNickname := strings.ToLower(user.FirstName + user.LastName)
-		user.NickName = baseNickname
-
-		// Query to find existing users with similar nicknames
-		rows, err := db.Query(`
-			SELECT nickname 
-			FROM users 
-			WHERE nickname LIKE ? || '%'
-			ORDER BY nickname
-		`, baseNickname)
-		if err != nil {
-			return fmt.Errorf("error checking existing nicknames: %w", err)
-		}
-		defer rows.Close()
-
-		// Find the next available number
-		existingNicknames := make(map[string]bool)
-		for rows.Next() {
-			var nickname string
-			if err := rows.Scan(&nickname); err != nil {
-				return fmt.Errorf("error scanning nickname: %w", err)
-			}
-			existingNicknames[nickname] = true
-		}
-
-		// If base nickname exists, find the next available number
-		if existingNicknames[baseNickname] {
-			counter := 1
-			for {
-				newNickname := fmt.Sprintf("%s%d", baseNickname, counter)
-				if !existingNicknames[newNickname] {
-					user.NickName = newNickname
-					break
-				}
-				counter++
-			}
-		}
+		// Use the full email as the nickname
+		user.NickName = user.Email
 	}
 
 	// Check if email or username already exists

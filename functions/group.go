@@ -911,6 +911,15 @@ func GetGroupMembers(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		members = append(members, memberMap)
 	}
 
+	if err := rows.Err(); err != nil {
+		log.Printf("Error iterating member rows: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Error processing members",
+		})
+		return
+	}
+
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
 		"members": members,
