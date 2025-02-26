@@ -6,6 +6,27 @@ import { Input, Button, Card, CardBody, CardHeader, Link, Select, SelectItem } f
 import { EyeFilledIcon } from "../login/EyeFilledIcon"
 import { EyeSlashFilledIcon } from "../login/EyeSlashFilledIcon"
 
+// Current time from the server
+const CURRENT_TIME = new Date('2025-02-26T23:39:41+03:00')
+
+// Calculate min and max dates for the date input
+const MAX_DATE = new Date(CURRENT_TIME)
+MAX_DATE.setFullYear(MAX_DATE.getFullYear() - 16)
+const MIN_DATE = new Date(CURRENT_TIME)
+MIN_DATE.setFullYear(MIN_DATE.getFullYear() - 130)
+
+const calculateAge = (birthDate: string): number => {
+  const birth = new Date(birthDate)
+  let age = CURRENT_TIME.getFullYear() - birth.getFullYear()
+  const monthDiff = CURRENT_TIME.getMonth() - birth.getMonth()
+  
+  if (monthDiff < 0 || (monthDiff === 0 && CURRENT_TIME.getDate() < birth.getDate())) {
+    age--
+  }
+  
+  return age
+}
+
 export default function RegisterPage() {
   const router = useRouter()
   const [formData, setFormData] = useState({
@@ -23,6 +44,7 @@ export default function RegisterPage() {
   const [avatar, setAvatar] = useState<File | null>(null)
   const [avatarPreview, setAvatarPreview] = useState<string>('')
   const [error, setError] = useState('')
+  const [dateError, setDateError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [isVisible, setIsVisible] = useState(false)
 
@@ -39,6 +61,24 @@ export default function RegisterPage() {
     setFormData({
       ...formData,
       [e.target.name]: e.target.value,
+    })
+  }
+
+  const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selectedDate = new Date(e.target.value)
+    const age = calculateAge(e.target.value)
+    
+    if (age < 16) {
+      setDateError('You must be older than 16 years old to register')
+    } else if (age > 130) {
+      setDateError('Please enter a valid date of birth')
+    } else {
+      setDateError('')
+    }
+    
+    setFormData({
+      ...formData,
+      dateOfBirth: e.target.value
     })
   }
 
@@ -67,12 +107,14 @@ export default function RegisterPage() {
     setIsLoading(true)
     setError('')
     
+    // Validate password match
     if (formData.password !== formData.confirmPassword) {
       setError('Passwords do not match')
       setIsLoading(false)
       return
     }
 
+    // Validate required fields
     if (!formData.dateOfBirth || !formData.gender || 
         !formData.firstname || !formData.lastname || !formData.email || !formData.password) {
       setError('Please fill in all required fields')
@@ -80,9 +122,28 @@ export default function RegisterPage() {
       return
     }
 
+    // Validate age
+    const age = calculateAge(formData.dateOfBirth)
+    if (age < 16) {
+      setError('You must be older than 16 years old to register')
+      setIsLoading(false)
+      return
+    }
+    if (age > 130) {
+      setError('Please enter a valid date of birth')
+      setIsLoading(false)
+      return
+    }
+
+    // If nickname is empty, use email username as nickname
+    const dataToSend = { ...formData }
+    if (!dataToSend.nickname.trim()) {
+      dataToSend.nickname = formData.email.split('@')[0]
+    }
+
     try {
       const formDataToSend = new FormData()
-      Object.entries(formData).forEach(([key, value]) => {
+      Object.entries(dataToSend).forEach(([key, value]) => {
         if (key !== 'confirmPassword') {
           formDataToSend.append(
             key === 'dateOfBirth' ? 'date_of_birth' : 
@@ -141,9 +202,19 @@ export default function RegisterPage() {
                 label="Date of Birth"
                 name="dateOfBirth"
                 value={formData.dateOfBirth}
-                onChange={handleChange}
+                onChange={handleDateChange}
                 isRequired
                 variant="bordered"
+                max={MAX_DATE.toISOString().split('T')[0]}
+                min={MIN_DATE.toISOString().split('T')[0]}
+                errorMessage={dateError}
+                isInvalid={!!dateError}
+                classNames={{
+                  label: "text-gray-600",
+                  input: ["bg-transparent"],
+                  innerWrapper: "bg-transparent",
+                  inputWrapper: ["shadow-sm", "bg-default-100", "hover:bg-default-200", "focus-within:!bg-default-100"],
+                }}
               />
               <Select 
                 label="Gender" 
