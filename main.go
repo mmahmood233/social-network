@@ -132,6 +132,10 @@ func main() {
 		forum.GetNotifications(w, r, database)
 	})))
 
+	http.HandleFunc("/api/notifications/read", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.MarkNotificationAsRead(w, r, database)
+	})))
+
 	http.HandleFunc("/api/user", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		session, err := forum.GetSession(r, database)
 		if err != nil {

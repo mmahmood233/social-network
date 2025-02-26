@@ -18,6 +18,7 @@ import GroupEvents from './components/GroupEvents'
 import GroupJoinRequests from './components/GroupJoinRequests'
 import CreatePostModal from './components/CreatePostModal'
 import GroupPosts from './components/GroupPosts'
+import GroupNotifications from '../components/GroupNotifications'
 
 // Configure axios defaults
 axios.defaults.withCredentials = true
@@ -464,13 +465,16 @@ export default function GroupPage() {
         <>
           <div className="flex justify-between items-center mb-6">
             <h1 className="text-2xl font-bold">Groups</h1>
-            <Button
-              onPress={onOpen}
-              color="primary"
-              endContent={<PlusIcon className="w-4 h-4" />}
-            >
-              Create Group
-            </Button>
+            <div className="flex items-center gap-4">
+              <GroupNotifications />
+              <Button 
+                color="primary" 
+                onClick={() => setIsOpen(true)}
+                startContent={<PlusIcon className="w-5 h-5" />}
+              >
+                Create Group
+              </Button>
+            </div>
           </div>
 
           <GroupInvitations />

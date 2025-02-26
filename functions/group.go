@@ -547,14 +547,65 @@ func RequestToJoinGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
+	// Start a transaction for atomic operations
+	tx, err := db.Begin()
+	if err != nil {
+		log.Printf("Error starting transaction: %v", err)
+		http.Error(w, "Error processing request", http.StatusInternalServerError)
+		return
+	}
+	defer tx.Rollback()
+
 	// Insert join request
-	_, err = db.Exec(`
+	_, err = tx.Exec(`
 		INSERT INTO group_join_requests (group_id, user_id, status, created_at)
 		VALUES (?, ?, 'pending', CURRENT_TIMESTAMP)
 	`, requestData.GroupID, session.UserID)
 	if err != nil {
 		log.Printf("Error creating join request: %v", err)
 		http.Error(w, "Error creating join request", http.StatusInternalServerError)
+		return
+	}
+
+	// Get group information and creator ID
+	var groupTitle string
+	var creatorID int
+	err = tx.QueryRow(`
+		SELECT title, creator_id FROM groups WHERE group_id = ?
+	`, requestData.GroupID).Scan(&groupTitle, &creatorID)
+	if err != nil {
+		log.Printf("Error fetching group info: %v", err)
+		http.Error(w, "Error processing request", http.StatusInternalServerError)
+		return
+	}
+
+	// Get user's nickname for the notification message
+	var userNickname string
+	err = tx.QueryRow(`
+		SELECT nickname FROM users WHERE user_id = ?
+	`, session.UserID).Scan(&userNickname)
+	if err != nil {
+		log.Printf("Error fetching user nickname: %v", err)
+		http.Error(w, "Error processing request", http.StatusInternalServerError)
+		return
+	}
+
+	// Create notification for group creator
+	notificationMessage := fmt.Sprintf("%s has requested to join your group '%s'", userNickname, groupTitle)
+	_, err = tx.Exec(`
+		INSERT INTO notifications (user_id, sender_id, type, message, created_at)
+		VALUES (?, ?, 'group_join_request', ?, CURRENT_TIMESTAMP)
+	`, creatorID, session.UserID, notificationMessage)
+	if err != nil {
+		log.Printf("Error creating notification: %v", err)
+		http.Error(w, "Error processing request", http.StatusInternalServerError)
+		return
+	}
+
+	// Commit the transaction
+	if err = tx.Commit(); err != nil {
+		log.Printf("Error committing transaction: %v", err)
+		http.Error(w, "Error processing request", http.StatusInternalServerError)
 		return
 	}
 

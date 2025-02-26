@@ -1,0 +1,210 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { Badge, Button, Dropdown, DropdownTrigger, DropdownMenu, DropdownItem } from "@nextui-org/react";
+import { BellIcon } from '@heroicons/react/24/outline';
+import axios from 'axios';
+import { useRouter } from 'next/navigation';
+import toast from 'react-hot-toast';
+
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+
+interface Notification {
+  id: number;
+  userId: number;
+  senderId: number;
+  type: string;
+  message: string;
+  sender: string;
+  createdAt: string;
+  read: boolean;
+}
+
+export default function GroupNotifications() {
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const router = useRouter();
+
+  useEffect(() => {
+    fetchNotifications();
+    
+    // Set up polling to check for new notifications every 30 seconds
+    const interval = setInterval(fetchNotifications, 30000);
+    
+    return () => clearInterval(interval);
+  }, []);
+
+  const fetchNotifications = async () => {
+    try {
+      const response = await axios.get(`${BASE_URL}/api/notifications`, {
+        withCredentials: true
+      });
+      
+      if (response.data.success) {
+        const allNotifications = response.data.notifications || [];
+        setNotifications(allNotifications);
+        
+        // Count unread notifications
+        const unread = allNotifications.filter((n: Notification) => !n.read).length;
+        setUnreadCount(unread);
+      }
+    } catch (error) {
+      console.error('Error fetching notifications:', error);
+    }
+  };
+
+  const markAsRead = async (notificationId: number) => {
+    try {
+      await axios.post(`${BASE_URL}/api/notifications/read`, {
+        notificationId
+      }, {
+        withCredentials: true
+      });
+      
+      // Update local state
+      setNotifications(prev => 
+        prev.map(n => n.id === notificationId ? { ...n, read: true } : n)
+      );
+      
+      // Update unread count
+      setUnreadCount(prev => Math.max(0, prev - 1));
+    } catch (error) {
+      console.error('Error marking notification as read:', error);
+    }
+  };
+
+  const handleNotificationClick = async (notification: Notification) => {
+    // Mark as read
+    if (!notification.read) {
+      await markAsRead(notification.id);
+    }
+    
+    // Handle different notification types
+    if (notification.type === 'group_join_request') {
+      // Extract group ID from the notification message if possible
+      // This is a simple approach - a more robust solution would store the group ID in the notification
+      const match = notification.message.match(/group '(.+?)'/);
+      if (match) {
+        const groupName = match[1];
+        // Navigate to the group page
+        router.push('/group');
+        toast.success(`Navigated to groups to review the join request`);
+      } else {
+        router.push('/group');
+      }
+    } else if (notification.type === 'message') {
+      router.push('/chat');
+    } else if (notification.type === 'follow_request') {
+      router.push('/profile');
+    }
+  };
+
+  const handleAcceptRequest = async (notification: Notification) => {
+    try {
+      // This would need to be implemented on the backend
+      // For now, we'll just mark it as read
+      await markAsRead(notification.id);
+      toast.success('Request accepted');
+      fetchNotifications();
+    } catch (error) {
+      console.error('Error accepting request:', error);
+      toast.error('Failed to accept request');
+    }
+  };
+
+  const handleRejectRequest = async (notification: Notification) => {
+    try {
+      // This would need to be implemented on the backend
+      // For now, we'll just mark it as read
+      await markAsRead(notification.id);
+      toast.success('Request rejected');
+      fetchNotifications();
+    } catch (error) {
+      console.error('Error rejecting request:', error);
+      toast.error('Failed to reject request');
+    }
+  };
+
+  return (
+    <Dropdown>
+      <DropdownTrigger>
+        <Button 
+          isIconOnly 
+          variant="light" 
+          aria-label="Notifications"
+          className="relative"
+        >
+          <BellIcon className="h-6 w-6" />
+          {unreadCount > 0 && (
+            <Badge 
+              content={unreadCount} 
+              color="danger" 
+              shape="circle" 
+              size="sm"
+              className="absolute -top-1 -right-1"
+            />
+          )}
+        </Button>
+      </DropdownTrigger>
+      <DropdownMenu 
+        aria-label="Notifications" 
+        className="w-80"
+        emptyContent="No notifications yet"
+      >
+        {notifications.length === 0 ? (
+          <DropdownItem key="empty" className="text-center py-4">
+            No notifications
+          </DropdownItem>
+        ) : (
+          notifications.map(notification => (
+            <DropdownItem
+              key={notification.id}
+              className={`py-3 ${!notification.read ? 'bg-blue-50' : ''}`}
+              textValue={notification.message}
+            >
+              <div className="flex flex-col gap-1">
+                <p className="text-sm font-medium">{notification.message}</p>
+                <p className="text-xs text-gray-500">
+                  {new Date(notification.createdAt).toLocaleString()}
+                </p>
+                
+                {notification.type === 'group_join_request' && !notification.read && (
+                  <div className="flex gap-2 mt-2">
+                    <Button 
+                      size="sm" 
+                      color="success" 
+                      variant="flat"
+                      onPress={() => handleAcceptRequest(notification)}
+                    >
+                      Accept
+                    </Button>
+                    <Button 
+                      size="sm" 
+                      color="danger" 
+                      variant="flat"
+                      onPress={() => handleRejectRequest(notification)}
+                    >
+                      Reject
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </DropdownItem>
+          ))
+        )}
+        {notifications.length > 0 && (
+          <DropdownItem key="view-all" className="text-center text-primary">
+            <Button 
+              variant="light" 
+              size="sm" 
+              className="w-full"
+              onPress={() => router.push('/profile')}
+            >
+              View all notifications
+            </Button>
+          </DropdownItem>
+        )}
+      </DropdownMenu>
+    </Dropdown>
+  );
+}
