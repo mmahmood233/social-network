@@ -62,8 +62,22 @@ export default function EditProfilePage() {
   const updateVisibility = async (newVisibility: 'public' | 'private') => {
     if (!profile || isUpdating) return;
     
+    // Just update the local state, don't make API call yet
+    setFormData(prev => ({
+      ...prev,
+      profileVisibility: newVisibility
+    }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!profile) return;
+
     setIsUpdating(true);
+    setError('');
+
     try {
+      // Make the API call with all form data including visibility
       const response = await fetch('http://localhost:8080/api/user/update-profile', {
         method: 'POST',
         headers: {
@@ -72,45 +86,109 @@ export default function EditProfilePage() {
         credentials: 'include',
         body: JSON.stringify({
           userId: parseInt(profile.userID),
-          firstName: profile.firstName,
-          lastName: profile.lastName,
-          nickName: profile.username,
-          aboutMe: profile.bio,
-          gender: profile.gender,
-          avatar: profile.avatar,
-          profileVisibility: newVisibility
+          firstName: formData.firstName,
+          lastName: formData.lastName,
+          nickName: formData.username,
+          aboutMe: formData.bio,
+          gender: formData.gender,
+          avatar: selectedImage || profile.avatar,
+          profileVisibility: formData.profileVisibility // This will include the current visibility state
         })
       });
 
       if (response.ok) {
-        // Update both formData and profile state
-        setFormData(prev => ({
-          ...prev,
-          profileVisibility: newVisibility
-        }));
-        setProfile(prev => ({
-          ...prev!,
-          profileVisibility: newVisibility
-        }));
+        const data = await response.json();
+        if (data.success) {
+          // Update local state with all the form data including visibility
+          setProfile(prev => ({
+            ...prev!,
+            firstName: formData.firstName,
+            lastName: formData.lastName,
+            username: formData.username,
+            bio: formData.bio,
+            gender: formData.gender,
+            profileVisibility: formData.profileVisibility
+          }));
+          router.push(`/${formData.username}`);
+        } else {
+          setError(data.error || 'Failed to update profile');
+          // Revert form data to previous state if update failed
+          if (profile) {
+            setFormData({
+              firstName: profile.firstName,
+              lastName: profile.lastName,
+              username: profile.username,
+              bio: profile.bio,
+              gender: profile.gender,
+              profileVisibility: profile.profileVisibility,
+            });
+          }
+        }
       } else {
-        const data = await response.json().catch(() => response.text());
-        console.error('Server response:', data);
-        // Revert the visibility state if update failed
-        setFormData(prev => ({
-          ...prev,
-          profileVisibility: prev.profileVisibility
-        }));
+        setError('Failed to update profile');
+        // Revert form data to previous state if update failed
+        if (profile) {
+          setFormData({
+            firstName: profile.firstName,
+            lastName: profile.lastName,
+            username: profile.username,
+            bio: profile.bio,
+            gender: profile.gender,
+            profileVisibility: profile.profileVisibility,
+          });
+        }
       }
-    } catch (err) {
-      console.error('Error updating visibility:', err);
-      // Revert the visibility state if update failed
-      setFormData(prev => ({
-        ...prev,
-        profileVisibility: prev.profileVisibility
-      }));
+    } catch (error) {
+      setError('An error occurred while updating the profile');
+      console.error('Error updating profile:', error);
+      // Revert form data to previous state if update failed
+      if (profile) {
+        setFormData({
+          firstName: profile.firstName,
+          lastName: profile.lastName,
+          username: profile.username,
+          bio: profile.bio,
+          gender: profile.gender,
+          profileVisibility: profile.profileVisibility,
+        });
+      }
     } finally {
       setIsUpdating(false);
     }
+  };
+
+  const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const formData = new FormData();
+      formData.append('avatar', file);
+
+      try {
+        const response = await fetch('http://localhost:8080/api/upload-avatar', {
+          method: 'POST',
+          credentials: 'include',
+          body: formData,
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          if (data.success) {
+            setAvatarUrl(getAvatarUrl(data.avatarUrl));
+            setSelectedImage(URL.createObjectURL(file));
+          }
+        }
+      } catch (error) {
+        console.error('Error uploading avatar:', error);
+      }
+    }
+  };
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: value
+    }));
   };
 
   useEffect(() => {
@@ -183,93 +261,6 @@ export default function EditProfilePage() {
       });
     }
   }, [profile]);
-
-  const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const formData = new FormData();
-      formData.append('avatar', file);
-
-      try {
-        const response = await fetch('http://localhost:8080/api/upload-avatar', {
-          method: 'POST',
-          credentials: 'include',
-          body: formData,
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          if (data.success) {
-            setAvatarUrl(getAvatarUrl(data.avatarUrl));
-            setSelectedImage(URL.createObjectURL(file));
-          }
-        }
-      } catch (error) {
-        console.error('Error uploading avatar:', error);
-      }
-    }
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!profile) return;
-
-    setIsUpdating(true);
-    setError('');
-
-    try {
-      const response = await fetch('http://localhost:8080/api/user/update-profile', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        credentials: 'include',
-        body: JSON.stringify({
-          userId: parseInt(profile.userID),
-          firstName: formData.firstName,
-          lastName: formData.lastName,
-          nickName: formData.username,
-          aboutMe: formData.bio,
-          gender: formData.gender,
-          avatar: selectedImage || profile.avatar,
-          profileVisibility: formData.profileVisibility
-        })
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        if (data.success) {
-          setProfile(prev => ({
-            ...prev!,
-            firstName: formData.firstName,
-            lastName: formData.lastName,
-            username: formData.username,
-            bio: formData.bio,
-            gender: formData.gender,
-            profileVisibility: formData.profileVisibility
-          }));
-          router.push(`/${formData.username}`);
-        } else {
-          setError(data.error || 'Failed to update profile');
-        }
-      } else {
-        setError('Failed to update profile');
-      }
-    } catch (error) {
-      setError('An error occurred while updating the profile');
-      console.error('Error updating profile:', error);
-    } finally {
-      setIsUpdating(false);
-    }
-  };
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
-  };
 
   if (isLoading) {
     return <div className={styles.loading}>Loading...</div>;
