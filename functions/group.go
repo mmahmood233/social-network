@@ -1250,3 +1250,271 @@ func LeaveGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		"message": "Successfully left the group",
 	})
 }
+
+// DeleteGroup allows a group creator to delete their group
+func DeleteGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+	w.Header().Set("Content-Type", "application/json")
+	log.Printf("DeleteGroup endpoint called with method: %s", r.Method)
+	
+	if r.Method == "OPTIONS" {
+		return
+	}
+
+	// Check if the method is POST
+	if r.Method != "POST" {
+		log.Printf("Invalid method for DeleteGroup: %s", r.Method)
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Method not allowed",
+		})
+		return
+	}
+
+	// Get user session
+	session, err := GetSession(r, db)
+	if err != nil {
+		log.Printf("Session validation error: %v", err)
+		w.WriteHeader(http.StatusUnauthorized)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "You must be logged in to delete a group",
+		})
+		return
+	}
+	log.Printf("User ID from session: %d", session.UserID)
+
+	// Parse request body
+	var request struct {
+		GroupID int `json:"groupId"`
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+		log.Printf("Error decoding request body: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Invalid request format",
+		})
+		return
+	}
+	log.Printf("Request to delete group ID: %d", request.GroupID)
+
+	// Verify the user is the creator of the group
+	var creatorID int
+	err = db.QueryRow("SELECT creator_id FROM groups WHERE group_id = ?", request.GroupID).Scan(&creatorID)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			json.NewEncoder(w).Encode(map[string]interface{}{
+				"success": false,
+				"error":   "Group not found",
+			})
+		} else {
+			log.Printf("Error querying group: %v", err)
+			json.NewEncoder(w).Encode(map[string]interface{}{
+				"success": false,
+				"error":   "Internal server error",
+			})
+		}
+		return
+	}
+
+	// Check if the user is the creator
+	if session.UserID != creatorID {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Only the group creator can delete the group",
+		})
+		return
+	}
+
+	// Start transaction
+	tx, err := db.Begin()
+	if err != nil {
+		log.Printf("Error starting transaction: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Internal server error",
+		})
+		return
+	}
+	defer tx.Rollback()
+
+	// Delete all group-related data in the correct order to maintain referential integrity
+	
+	// 1. Delete group chat messages
+	_, err = tx.Exec("DELETE FROM group_messages WHERE group_id = ?", request.GroupID)
+	if err != nil {
+		log.Printf("Error deleting group messages: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Error deleting group data",
+		})
+		return
+	}
+	
+	// 2. Delete group events and responses
+	_, err = tx.Exec("DELETE FROM event_responses WHERE event_id IN (SELECT event_id FROM group_events WHERE group_id = ?)", request.GroupID)
+	if err != nil {
+		log.Printf("Error deleting event responses: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Error deleting group data",
+		})
+		return
+	}
+	
+	_, err = tx.Exec("DELETE FROM group_events WHERE group_id = ?", request.GroupID)
+	if err != nil {
+		log.Printf("Error deleting group events: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Error deleting group data",
+		})
+		return
+	}
+	
+	// 3. Delete group posts, comments, and reactions
+	// First, handle comments and reactions for group posts
+	_, err = tx.Exec(`DELETE FROM comment_likes 
+					WHERE comment_id IN (
+						SELECT comment_id FROM comments 
+						WHERE post_id IN (
+							SELECT post_id FROM group_posts WHERE group_id = ?
+						)
+					)`, request.GroupID)
+	if err != nil {
+		log.Printf("Error deleting comment likes: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Error deleting group data",
+		})
+		return
+	}
+	
+	_, err = tx.Exec(`DELETE FROM comment_dislikes 
+					WHERE comment_id IN (
+						SELECT comment_id FROM comments 
+						WHERE post_id IN (
+							SELECT post_id FROM group_posts WHERE group_id = ?
+						)
+					)`, request.GroupID)
+	if err != nil {
+		log.Printf("Error deleting comment dislikes: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Error deleting group data",
+		})
+		return
+	}
+	
+	_, err = tx.Exec(`DELETE FROM comments 
+					WHERE post_id IN (
+						SELECT post_id FROM group_posts WHERE group_id = ?
+					)`, request.GroupID)
+	if err != nil {
+		log.Printf("Error deleting comments: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Error deleting group data",
+		})
+		return
+	}
+	
+	// Now handle post reactions
+	_, err = tx.Exec(`DELETE FROM post_likes 
+					WHERE post_id IN (
+						SELECT post_id FROM group_posts WHERE group_id = ?
+					)`, request.GroupID)
+	if err != nil {
+		log.Printf("Error deleting post likes: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Error deleting group data",
+		})
+		return
+	}
+	
+	_, err = tx.Exec(`DELETE FROM post_dislikes 
+					WHERE post_id IN (
+						SELECT post_id FROM group_posts WHERE group_id = ?
+					)`, request.GroupID)
+	if err != nil {
+		log.Printf("Error deleting post dislikes: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Error deleting group data",
+		})
+		return
+	}
+	
+	// Finally delete the posts
+	_, err = tx.Exec("DELETE FROM group_posts WHERE group_id = ?", request.GroupID)
+	if err != nil {
+		log.Printf("Error deleting group posts: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Error deleting group data",
+		})
+		return
+	}
+	
+	// 4. Delete group invitations
+	_, err = tx.Exec("DELETE FROM group_invitations WHERE group_id = ?", request.GroupID)
+	if err != nil {
+		log.Printf("Error deleting group invitations: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Error deleting group data",
+		})
+		return
+	}
+	
+	// 5. Delete group join requests
+	_, err = tx.Exec("DELETE FROM group_join_requests WHERE group_id = ?", request.GroupID)
+	if err != nil {
+		log.Printf("Error deleting group join requests: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Error deleting group data",
+		})
+		return
+	}
+	
+	// 6. Delete group members
+	_, err = tx.Exec("DELETE FROM group_memberships WHERE group_id = ?", request.GroupID)
+	if err != nil {
+		log.Printf("Error deleting group members: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Error deleting group data",
+		})
+		return
+	}
+	
+	// 7. Finally, delete the group itself
+	_, err = tx.Exec("DELETE FROM groups WHERE group_id = ?", request.GroupID)
+	if err != nil {
+		log.Printf("Error deleting group: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Error deleting group",
+		})
+		return
+	}
+
+	// Commit the transaction
+	if err := tx.Commit(); err != nil {
+		log.Printf("Error committing transaction: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Error finalizing group deletion",
+		})
+		return
+	}
+
+	// Return success
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+		"message": "Group deleted successfully",
+	})
+}

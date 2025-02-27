@@ -90,6 +90,9 @@ export default function GroupPage() {
   const [isLeaveModalOpen, setIsLeaveModalOpen] = useState(false)
   const [isLeavingGroup, setIsLeavingGroup] = useState(false)
   const [leaveError, setLeaveError] = useState('')
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false)
+  const [isDeletingGroup, setIsDeletingGroup] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
 
   useEffect(() => {
     // Check for group ID in URL query parameters
@@ -388,6 +391,69 @@ export default function GroupPage() {
     }
   };
 
+  const handleDeleteGroup = async () => {
+    if (!selectedGroup) return;
+    
+    console.log("Attempting to delete group:", selectedGroup.id);
+    
+    // Check if user is logged in first
+    try {
+      const sessionResponse = await axios.get(`${BASE_URL}/api/session`, {
+        withCredentials: true
+      });
+      console.log("Session check response:", sessionResponse.data);
+      
+      if (!sessionResponse.data.loggedIn) {
+        setDeleteError('You must be logged in to delete a group');
+        return;
+      }
+    } catch (err) {
+      console.error("Error checking session:", err);
+      setDeleteError('Unable to verify login status');
+      return;
+    }
+    
+    setIsDeletingGroup(true);
+    setDeleteError('');
+    
+    try {
+      console.log("Making API call to delete group");
+      const response = await axios.post(`${BASE_URL}/api/groups/delete`, {
+        groupId: selectedGroup.id
+      }, {
+        withCredentials: true,
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      console.log("Delete group API response:", response.data);
+      if (response.data.success) {
+        // Close the modal
+        setIsDeleteModalOpen(false);
+        // Reset selected group and go back to groups list
+        setSelectedGroup(null);
+        // Refresh the groups list
+        fetchGroups();
+      } else {
+        setDeleteError(response.data.error || 'Failed to delete group');
+      }
+    } catch (err: any) {
+      console.error('Error deleting group:', err);
+      if (err.response) {
+        console.error('Error response:', err.response);
+        setDeleteError(err.response.data?.error || `Server error: ${err.response.status}`);
+      } else if (err.request) {
+        console.error('Error request:', err.request);
+        setDeleteError('No response received from server');
+      } else {
+        setDeleteError(`Error: ${err.message}`);
+      }
+    } finally {
+      setIsDeletingGroup(false);
+    }
+  };
+
   return (
     <div className="container mx-auto px-4 py-8">
       {/* Access Denied Modal */}
@@ -450,6 +516,41 @@ export default function GroupPage() {
         </ModalContent>
       </Modal>
 
+      {/* Delete Group Confirmation Modal */}
+      <Modal 
+        isOpen={isDeleteModalOpen} 
+        onClose={() => setIsDeleteModalOpen(false)}
+      >
+        <ModalContent>
+          <ModalHeader className="flex gap-1">
+            <ExclamationCircleIcon className="w-6 h-6 text-danger" />
+            Delete Group
+          </ModalHeader>
+          <ModalBody>
+            <p>Are you sure you want to delete this group?</p>
+            {deleteError && (
+              <div className="text-danger mt-2">{deleteError}</div>
+            )}
+          </ModalBody>
+          <ModalFooter>
+            <Button 
+              color="default" 
+              variant="light"
+              onPress={() => setIsDeleteModalOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button 
+              color="danger" 
+              onPress={handleDeleteGroup}
+              isLoading={isDeletingGroup}
+            >
+              Delete Group
+            </Button>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
+
       {selectedGroup ? (
         <div className="space-y-6">
           {/* Group Header */}
@@ -481,14 +582,25 @@ export default function GroupPage() {
                 >
                   Create Event
                 </Button>
-                <Button
-                  color="danger"
-                  variant="light"
-                  startContent={<ArrowRightStartOnRectangleIcon className="h-5 w-5" />}
-                  onClick={() => setIsLeaveModalOpen(true)}
-                >
-                  Leave Group
-                </Button>
+                {currentUserId && selectedGroup && currentUserId === selectedGroup.creatorId ? (
+                  <Button
+                    color="danger"
+                    variant="light"
+                    startContent={<ExclamationCircleIcon className="h-5 w-5" />}
+                    onClick={() => setIsDeleteModalOpen(true)}
+                  >
+                    Delete Group
+                  </Button>
+                ) : (
+                  <Button
+                    color="danger"
+                    variant="light"
+                    startContent={<ArrowRightStartOnRectangleIcon className="h-5 w-5" />}
+                    onClick={() => setIsLeaveModalOpen(true)}
+                  >
+                    Leave Group
+                  </Button>
+                )}
               </div>
             </div>
             <p className="text-gray-500">{selectedGroup.description}</p>
