@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
+import { LockClosedIcon, LockOpenIcon } from '@heroicons/react/24/solid';
 import styles from './edit.module.css';
 
 interface UserProfile {
@@ -13,8 +14,30 @@ interface UserProfile {
   bio: string;
   gender: string;
   avatar?: string;
-  isPrivate: boolean;
+  profileVisibility: 'public' | 'private';
 }
+
+const DEFAULT_AVATAR = "http://localhost:8080/uploads/avatars/avatar.png";
+
+const getAvatarUrl = (avatarPath: string | null | undefined) => {
+  if (!avatarPath) return DEFAULT_AVATAR;
+  
+  // If it's already a full URL, return it as is
+  if (avatarPath.startsWith('http://') || avatarPath.startsWith('https://')) {
+    return avatarPath;
+  }
+  
+  // Remove any leading slash
+  const cleanPath = avatarPath.startsWith('/') ? avatarPath.slice(1) : avatarPath;
+  
+  // If the path already includes 'uploads/avatars', don't add it again
+  if (cleanPath.includes('uploads/avatars')) {
+    return `http://localhost:8080/${cleanPath}`;
+  }
+  
+  // Otherwise, add the full path
+  return `http://localhost:8080/uploads/avatars/${cleanPath}`;
+};
 
 export default function EditProfilePage() {
   const router = useRouter();
@@ -30,8 +53,65 @@ export default function EditProfilePage() {
     lastName: '',
     username: '',
     bio: '',
-    isPrivate: false,
+    gender: '',
+    profileVisibility: 'public' as 'public' | 'private',
   });
+
+  const [isUpdating, setIsUpdating] = useState(false);
+
+  const updateVisibility = async (newVisibility: 'public' | 'private') => {
+    if (!profile || isUpdating) return;
+    
+    setIsUpdating(true);
+    try {
+      const response = await fetch('http://localhost:8080/api/user/update-profile', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          userId: parseInt(profile.userID),
+          firstName: profile.firstName,
+          lastName: profile.lastName,
+          nickName: profile.username,
+          aboutMe: profile.bio,
+          gender: profile.gender,
+          avatar: profile.avatar,
+          profileVisibility: newVisibility
+        })
+      });
+
+      if (response.ok) {
+        // Update both formData and profile state
+        setFormData(prev => ({
+          ...prev,
+          profileVisibility: newVisibility
+        }));
+        setProfile(prev => ({
+          ...prev!,
+          profileVisibility: newVisibility
+        }));
+      } else {
+        const data = await response.json().catch(() => response.text());
+        console.error('Server response:', data);
+        // Revert the visibility state if update failed
+        setFormData(prev => ({
+          ...prev,
+          profileVisibility: prev.profileVisibility
+        }));
+      }
+    } catch (err) {
+      console.error('Error updating visibility:', err);
+      // Revert the visibility state if update failed
+      setFormData(prev => ({
+        ...prev,
+        profileVisibility: prev.profileVisibility
+      }));
+    } finally {
+      setIsUpdating(false);
+    }
+  };
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -74,15 +154,15 @@ export default function EditProfilePage() {
             lastName: profileData.lastName || '',
             username: profileData.username || '',
             bio: profileData.bio || '',
-            isPrivate: typeof profileData.isPrivate === 'boolean' ? profileData.isPrivate : false,
+            gender: profileData.gender || '',
+            profileVisibility: profileData.profileVisibility || 'public',
           });
           
-          // Set the avatar URL
-          setAvatarUrl(profileData.avatar || 'http://localhost:8080/uploads/avatars/avatar.png');
+          // Set the avatar URL using getAvatarUrl
+          setAvatarUrl(getAvatarUrl(profileData.avatar));
         }
       } catch (err) {
         setError('Failed to load profile');
-        setIsLoading(false);
       } finally {
         setIsLoading(false);
       }
@@ -90,6 +170,19 @@ export default function EditProfilePage() {
 
     fetchProfile();
   }, [router]);
+
+  useEffect(() => {
+    if (profile) {
+      setFormData({
+        firstName: profile.firstName,
+        lastName: profile.lastName,
+        username: profile.username,
+        bio: profile.bio,
+        gender: profile.gender,
+        profileVisibility: profile.profileVisibility,
+      });
+    }
+  }, [profile]);
 
   const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -107,7 +200,7 @@ export default function EditProfilePage() {
         if (response.ok) {
           const data = await response.json();
           if (data.success) {
-            setAvatarUrl(data.avatarUrl);
+            setAvatarUrl(getAvatarUrl(data.avatarUrl));
             setSelectedImage(URL.createObjectURL(file));
           }
         }
@@ -117,21 +210,14 @@ export default function EditProfilePage() {
     }
   };
 
-  const handleSave = async () => {
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
     if (!profile) return;
 
-    try {
-      console.log('Sending update with data:', {
-        userId: parseInt(profile.userID),
-        firstName: formData.firstName,
-        lastName: formData.lastName,
-        nickName: formData.username,
-        aboutMe: formData.bio,
-        gender: profile.gender,
-        avatar: selectedImage || profile.avatar || '/profile/avatar.png',
-        isPrivate: formData.isPrivate
-      });
+    setIsUpdating(true);
+    setError('');
 
+    try {
       const response = await fetch('http://localhost:8080/api/user/update-profile', {
         method: 'POST',
         headers: {
@@ -144,22 +230,36 @@ export default function EditProfilePage() {
           lastName: formData.lastName,
           nickName: formData.username,
           aboutMe: formData.bio,
-          gender: profile.gender,
-          avatar: selectedImage || profile.avatar || '/profile/avatar.png',
-          isPrivate: formData.isPrivate
+          gender: formData.gender,
+          avatar: selectedImage || profile.avatar,
+          profileVisibility: formData.profileVisibility
         })
       });
 
       if (response.ok) {
-        router.push('/profile');
+        const data = await response.json();
+        if (data.success) {
+          setProfile(prev => ({
+            ...prev!,
+            firstName: formData.firstName,
+            lastName: formData.lastName,
+            username: formData.username,
+            bio: formData.bio,
+            gender: formData.gender,
+            profileVisibility: formData.profileVisibility
+          }));
+          router.push(`/${formData.username}`);
+        } else {
+          setError(data.error || 'Failed to update profile');
+        }
       } else {
-        const data = await response.json().catch(() => response.text());
-        console.error('Server response:', data);
-        setError(typeof data === 'string' ? data : data.error || 'Failed to save changes');
+        setError('Failed to update profile');
       }
-    } catch (err) {
-      console.error('Error saving profile:', err);
-      setError('Failed to save changes');
+    } catch (error) {
+      setError('An error occurred while updating the profile');
+      console.error('Error updating profile:', error);
+    } finally {
+      setIsUpdating(false);
     }
   };
 
@@ -186,7 +286,7 @@ export default function EditProfilePage() {
           Cancel
         </button>
         <h1 className={styles.title}>Edit profile</h1>
-        <button onClick={handleSave} className={styles.doneButton}>
+        <button onClick={handleSubmit} className={styles.doneButton}>
           Done
         </button>
       </header>
@@ -194,7 +294,7 @@ export default function EditProfilePage() {
       <main className={styles.main}>
         <div className={styles.avatarSection}>
           <Image
-            src={selectedImage || avatarUrl}
+            src={selectedImage || getAvatarUrl(profile?.avatar)}
             alt="Profile Picture"
             width={80}
             height={80}
@@ -203,7 +303,7 @@ export default function EditProfilePage() {
             onError={(e) => {
               console.log('Avatar load error, falling back to default');
               // @ts-ignore
-              e.target.src = 'http://localhost:8080/uploads/avatars/avatar.png';
+              e.target.src = DEFAULT_AVATAR;
             }}
           />
           <button 
@@ -259,12 +359,14 @@ export default function EditProfilePage() {
           </div>
 
           <div className={styles.formGroup}>
-            <label>Gender</label>
+            <label className={styles.label}>Gender</label>
             <input
               type="text"
-              value={profile?.gender || 'Not specified'}
-              readOnly
-              className={`${styles.input} ${styles.readonly}`}
+              name="gender"
+              value={formData.gender}
+              onChange={handleInputChange}
+              placeholder="Gender"
+              className={styles.input}
             />
           </div>
 
@@ -281,25 +383,22 @@ export default function EditProfilePage() {
           </div>
 
           <div className={styles.formGroup}>
-            <label>Privacy Setting</label>
-            <div className={styles.toggleContainer}>
-              <div className={styles.toggleWrapper}>
-                <span className={`${styles.toggleOption} ${!formData.isPrivate ? styles.active : ''}`}>
-                  Public
-                </span>
-                <input
-                  type="checkbox"
-                  name="isPrivate"
-                  checked={formData.isPrivate}
-                  onChange={(e) => setFormData(prev => ({ ...prev, isPrivate: e.target.checked }))}
-                  className={styles.toggleInput}
-                  id="privacyToggle"
-                />
-                <label htmlFor="privacyToggle" className={styles.toggleLabel} />
-                <span className={`${styles.toggleOption} ${formData.isPrivate ? styles.active : ''}`}>
-                  Private
-                </span>
-              </div>
+            <label className={styles.label}>Profile Visibility</label>
+            <div className={styles.visibilityToggle}>
+              <button 
+                className={`${styles.visibilityButton} ${formData.profileVisibility === 'private' ? styles.private : styles.public}`}
+                onClick={() => {
+                  const newVisibility = formData.profileVisibility === 'private' ? 'public' : 'private';
+                  updateVisibility(newVisibility);
+                }}
+                disabled={isUpdating}
+                aria-label={`Toggle profile visibility - currently ${formData.profileVisibility}`}
+              >
+                {formData.profileVisibility === 'private' ? 
+                  <LockClosedIcon className={styles.visibilityIcon} /> :
+                  <LockOpenIcon className={styles.visibilityIcon} />
+                }
+              </button>
             </div>
           </div>
         </div>
