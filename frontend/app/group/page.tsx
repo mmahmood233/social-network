@@ -8,7 +8,8 @@ import {
   UserPlusIcon, 
   ChatBubbleLeftIcon,
   CalendarIcon,
-  UserGroupIcon
+  UserGroupIcon,
+  ExclamationCircleIcon
 } from "@heroicons/react/24/outline"
 import axios from 'axios'
 import AddMemberModal from './components/AddMemberModal'
@@ -84,6 +85,7 @@ export default function GroupPage() {
   const [isPostModalOpen, setIsPostModalOpen] = useState(false)
   const [posts, setPosts] = useState<Post[]>([])
   const [initialGroupId, setInitialGroupId] = useState<number | null>(null)
+  const [showAccessDeniedModal, setShowAccessDeniedModal] = useState(false)
 
   useEffect(() => {
     // Check for group ID in URL query parameters
@@ -128,10 +130,20 @@ export default function GroupPage() {
     if (initialGroupId) {
       const group = groups?.find(g => g.id === initialGroupId);
       if (group) {
-        setSelectedGroup(group);
+        handleGroupSelection(group);
       }
     }
   }, [groups, initialGroupId]);
+
+  const handleGroupSelection = (group: Group) => {
+    if (!group.isMember) {
+      // User is not a member, show access denied modal
+      setShowAccessDeniedModal(true);
+    } else {
+      // User is a member, show group details
+      setSelectedGroup(group);
+    }
+  }
 
   const fetchGroups = async () => {
     try {
@@ -144,7 +156,7 @@ export default function GroupPage() {
           const group = response.data.groups.find((g: Group) => g.id === initialGroupId)
           if (group) {
             console.log('Auto-selecting group:', group.title);
-            setSelectedGroup(group)
+            handleGroupSelection(group);
           } else {
             console.log('Group with ID', initialGroupId, 'not found in loaded groups');
           }
@@ -339,6 +351,31 @@ export default function GroupPage() {
 
   return (
     <div className="container mx-auto px-4 py-8">
+      {/* Access Denied Modal */}
+      <Modal 
+        isOpen={showAccessDeniedModal} 
+        onClose={() => setShowAccessDeniedModal(false)}
+      >
+        <ModalContent>
+          <ModalHeader className="flex gap-1">
+            <ExclamationCircleIcon className="w-6 h-6 text-danger" />
+            Access Denied
+          </ModalHeader>
+          <ModalBody>
+            <p>You must be a member of the group to view this page.</p>
+            <p>Please request to join the group first.</p>
+          </ModalBody>
+          <ModalFooter>
+            <Button 
+              color="primary" 
+              onPress={() => setShowAccessDeniedModal(false)}
+            >
+              Back to Groups
+            </Button>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
+
       {selectedGroup ? (
         <div className="space-y-6">
           {/* Group Header */}
@@ -527,7 +564,7 @@ export default function GroupPage() {
                   key={group.id} 
                   className="w-full cursor-pointer hover:shadow-lg transition-shadow"
                   isPressable
-                  onPress={() => setSelectedGroup(group)}
+                  onPress={() => handleGroupSelection(group)}
                 >
                   <CardBody>
                     <div className="flex justify-between items-start mb-4">
