@@ -9,7 +9,8 @@ import {
   ChatBubbleLeftIcon,
   CalendarIcon,
   UserGroupIcon,
-  ExclamationCircleIcon
+  ExclamationCircleIcon,
+  ArrowRightStartOnRectangleIcon
 } from "@heroicons/react/24/outline"
 import axios from 'axios'
 import AddMemberModal from './components/AddMemberModal'
@@ -86,6 +87,9 @@ export default function GroupPage() {
   const [posts, setPosts] = useState<Post[]>([])
   const [initialGroupId, setInitialGroupId] = useState<number | null>(null)
   const [showAccessDeniedModal, setShowAccessDeniedModal] = useState(false)
+  const [isLeaveModalOpen, setIsLeaveModalOpen] = useState(false)
+  const [isLeavingGroup, setIsLeavingGroup] = useState(false)
+  const [leaveError, setLeaveError] = useState('')
 
   useEffect(() => {
     // Check for group ID in URL query parameters
@@ -349,6 +353,41 @@ export default function GroupPage() {
     }
   };
 
+  const handleLeaveGroup = async () => {
+    if (!selectedGroup) return;
+    
+    setIsLeavingGroup(true);
+    setLeaveError('');
+    
+    try {
+      const response = await axios.post(`${BASE_URL}/api/groups/leave`, {
+        groupId: selectedGroup.id
+      }, {
+        withCredentials: true
+      });
+      
+      if (response.data.success) {
+        // Close the modal
+        setIsLeaveModalOpen(false);
+        // Reset selected group and go back to groups list
+        setSelectedGroup(null);
+        // Refresh the groups list
+        fetchGroups();
+      } else {
+        setLeaveError(response.data.error || 'Failed to leave group');
+      }
+    } catch (err: any) {
+      console.error('Error leaving group:', err);
+      if (err.response?.data?.error) {
+        setLeaveError(err.response.data.error);
+      } else {
+        setLeaveError('An error occurred while trying to leave the group');
+      }
+    } finally {
+      setIsLeavingGroup(false);
+    }
+  };
+
   return (
     <div className="container mx-auto px-4 py-8">
       {/* Access Denied Modal */}
@@ -376,25 +415,83 @@ export default function GroupPage() {
         </ModalContent>
       </Modal>
 
+      {/* Leave Group Confirmation Modal */}
+      <Modal 
+        isOpen={isLeaveModalOpen} 
+        onClose={() => setIsLeaveModalOpen(false)}
+      >
+        <ModalContent>
+          <ModalHeader className="flex gap-1">
+            <ArrowRightStartOnRectangleIcon className="w-6 h-6 text-warning" />
+            Leave Group
+          </ModalHeader>
+          <ModalBody>
+            <p>Are you sure you want to leave this group?</p>
+            {leaveError && (
+              <div className="text-danger mt-2">{leaveError}</div>
+            )}
+          </ModalBody>
+          <ModalFooter>
+            <Button 
+              color="default" 
+              variant="light"
+              onPress={() => setIsLeaveModalOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button 
+              color="danger" 
+              onPress={handleLeaveGroup}
+              isLoading={isLeavingGroup}
+            >
+              Leave Group
+            </Button>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
+
       {selectedGroup ? (
         <div className="space-y-6">
           {/* Group Header */}
-          <div>
-            <div className="flex items-center gap-4 mb-2">
-              <Button
-                isIconOnly
-                variant="light"
-                onClick={() => setSelectedGroup(null)}
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
-                </svg>
-              </Button>
-              <div>
+          <div className="flex flex-col gap-2">
+            <div className="flex justify-between items-center">
+              <div className="flex items-center gap-2">
+                <button 
+                  onClick={() => setSelectedGroup(null)}
+                  className="text-primary hover:text-primary-dark"
+                >
+                  ← Back to Groups
+                </button>
                 <h1 className="text-2xl font-bold">{selectedGroup.title}</h1>
-                <p className="text-gray-500">{selectedGroup.description}</p>
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  color="primary"
+                  variant="flat"
+                  startContent={<ChatBubbleLeftIcon className="h-5 w-5" />}
+                  onClick={() => handleOpenChat(selectedGroup.id)}
+                >
+                  Chat
+                </Button>
+                <Button
+                  color="primary"
+                  variant="flat"
+                  startContent={<CalendarIcon className="h-5 w-5" />}
+                  onClick={() => setIsEventModalOpen(true)}
+                >
+                  Create Event
+                </Button>
+                <Button
+                  color="danger"
+                  variant="light"
+                  startContent={<ArrowRightStartOnRectangleIcon className="h-5 w-5" />}
+                  onClick={() => setIsLeaveModalOpen(true)}
+                >
+                  Leave Group
+                </Button>
               </div>
             </div>
+            <p className="text-gray-500">{selectedGroup.description}</p>
             <div className="flex items-center gap-2 text-sm text-gray-500">
               <span className="flex items-center gap-1">
                 <UserGroupIcon className="w-4 h-4" />

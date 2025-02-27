@@ -308,6 +308,11 @@ func main() {
 		forum.RespondToInvitation(w, r, database)
 	})))
 
+	// Add endpoint for leaving a group
+	http.HandleFunc("/api/groups/leave", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.LeaveGroup(w, r, database)
+	})))
+
 	// Group post routes
 	http.HandleFunc("/api/groups/posts/create", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.CreateGroupPost(w, r, database)
