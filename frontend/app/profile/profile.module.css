@@ -533,7 +533,7 @@
   font-weight: 500;
 }
 
-.privateAccount p {
+/* .privateAccount p {
   color: #666;
   font-size: 1rem;
 }
@@ -561,6 +561,71 @@
   color: #536471;
   font-size: 15px;
   margin: 0;
+} */
+.privateAccountContainer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 400px;
+  padding: 2rem;
+  text-align: center;
+  background-color: #fafafa;
+  border-radius: 8px;
+  margin-top: 2rem;
+}
+
+.privateAccountContent {
+  max-width: 400px;
+}
+
+.lockIconContainer {
+  margin-bottom: 1.5rem;
+}
+
+.lockIcon {
+  color: #8e8e8e;
+  width: 48px;
+  height: 48px;
+}
+
+.privateAccountTitle {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: #262626;
+  margin-bottom: 0.75rem;
+}
+
+.privateAccountMessage {
+  color: #8e8e8e;
+  font-size: 0.875rem;
+  margin-bottom: 2rem;
+}
+
+.privateAccountStats {
+  display: flex;
+  justify-content: center;
+  gap: 2rem;
+  padding: 1rem 0;
+  border-top: 1px solid #dbdbdb;
+}
+
+.statItem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.statCount {
+  font-weight: 600;
+  color: #262626;
+  font-size: 1.125rem;
+}
+
+.statLabel {
+  color: #8e8e8e;
+  font-size: 0.875rem;
+  margin-top: 0.25rem;
 }
 
 .userStats {

@@ -266,45 +266,35 @@
 }
 
 .followButton {
-  padding: 8px 16px;
-  border-radius: 8px;
+  padding: 8px 24px;
   font-size: 14px;
   font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
-  background-color: #4b5563;
-  color: white;
+  border-radius: 8px;
   border: none;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  background-color: #0095f6;
+  color: white;
 }
 
 .followButton:hover {
-  background-color: #374151;
+  background-color: #0081d6;
 }
 
-.followButton:disabled {
-  background-color: #9ca3af;
+.followButton[disabled] {
+  opacity: 0.7;
   cursor: not-allowed;
-}
-
-.followButton.following {
-  background-color: #e5e7eb;
-  color: #4b5563;
-}
-
-.followButton.following:hover {
-  background-color: #f3f4f6;
+  background-color: #ccc;
 }
 
 .followButton.pending {
-  background-color: #efefef;
-  color: #8e8e8e;
-  border: 1px solid #dbdbdb;
+  background-color: #ccc;
   cursor: default;
 }
 
-.followButton.pending:hover {
-  background-color: #efefef;
-  border-color: #dbdbdb;
+.followButton.rejected {
+  background-color: #0095f6;
+  color: white;
 }
 
 .followRequestBanner {
@@ -337,36 +327,56 @@
   gap: 8px;
 }
 
-.acceptButton {
-  padding: 6px 16px;
-  background-color: #0095f6;
-  color: white;
-  border: none;
-  border-radius: 4px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.2s;
-  font-size: 14px;
+.acceptButton,
+.rejectButton {
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-weight: 500;
+  transition: all 0.2s ease;
+  min-width: 80px;
 }
 
-.acceptButton:hover {
-  background-color: #0081d6;
+.acceptButton {
+  background-color: #10b981;
+  color: white;
+  border: 1px solid #059669;
+}
+
+.acceptButton:hover:not(:disabled) {
+  background-color: #059669;
 }
 
 .rejectButton {
-  padding: 6px 16px;
-  background-color: #dbdbdb;
-  color: #262626;
-  border: none;
-  border-radius: 4px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.2s;
-  font-size: 14px;
+  background-color: #ef4444;
+  color: white;
+  border: 1px solid #dc2626;
 }
 
-.rejectButton:hover {
-  background-color: #c7c7c7;
+.rejectButton:hover:not(:disabled) {
+  background-color: #dc2626;
+}
+
+.loading {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.loading:after {
+  content: '';
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-left: 8px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-radius: 50%;
+  border-top-color: #fff;
+  animation: spin 1s ease-in-out infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .followRequestsButton {
@@ -649,35 +659,49 @@
   font-size: 0.9rem;
 }
 
-.privateAccountMessage {
+.privateAccount {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   text-align: center;
-  padding: 40px;
-  background: #fafafa;
-  border-radius: 8px;
-  margin: 20px 0;
+  padding: 3rem;
+  background: rgba(241, 245, 249, 0.6);
+  backdrop-filter: blur(8px);
+  border-radius: 16px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
 }
 
-.privateAccountMessage h2 {
-  font-size: 20px;
+.lockIconWrapper {
+  background: rgba(255, 255, 255, 0.8);
+  padding: 1rem;
+  border-radius: 50%;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.lockIcon {
+  width: 48px;
+  height: 48px;
+  color: #64748b;
+  animation: float 3s ease-in-out infinite;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+.privateAccount h1 {
+  font-size: 1.5rem;
   font-weight: 600;
-  color: #262626;
-  margin-bottom: 8px;
+  color: #1e293b;
+  margin-bottom: 0.5rem;
 }
 
-.privateAccountMessage p {
-  color: #8e8e8e;
-  font-size: 14px;
-}
-
-.noComments {
-  text-align: center;
-  padding: 20px;
-  color: #8e8e8e;
-  font-size: 14px;
-}
-
-.commentsSection {
-  margin-top: 16px;
+.privateAccount p {
+  color: #64748b;
+  font-size: 1rem;
 }
 
 .modalImageSection {
@@ -744,4 +768,51 @@
   color: #8e8e8e;
   font-size: 12px;
   margin-top: 8px;
+}
+
+.privateAccountMessage {
+  text-align: center;
+  padding: 40px;
+  background: #fafafa;
+  border-radius: 8px;
+  margin: 20px 0;
+}
+
+.privateAccountMessage h2 {
+  font-size: 20px;
+  font-weight: 600;
+  color: #262626;
+  margin-bottom: 8px;
+}
+
+.privateAccountMessage p {
+  color: #8e8e8e;
+  font-size: 14px;
+}
+
+.noComments {
+  text-align: center;
+  padding: 20px;
+  color: #8e8e8e;
+  font-size: 14px;
+}
+
+.commentsSection {
+  margin-top: 16px;
+}
+
+.followButton {
+  margin-top: 1rem;
+  padding: 0.75rem 1.5rem;
+  background-color: #007bff;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 1rem;
+  transition: background-color 0.3s ease;
+}
+
+.followButton:hover {
+  background-color: #0056b3;
 }

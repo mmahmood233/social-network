@@ -18,6 +18,7 @@ import GroupEvents from './components/GroupEvents'
 import GroupJoinRequests from './components/GroupJoinRequests'
 import CreatePostModal from './components/CreatePostModal'
 import GroupPosts from './components/GroupPosts'
+import GroupNotifications from '../components/GroupNotifications'
 
 // Configure axios defaults
 axios.defaults.withCredentials = true
@@ -82,8 +83,22 @@ export default function GroupPage() {
   const [showAddMember, setShowAddMember] = useState(false)
   const [isPostModalOpen, setIsPostModalOpen] = useState(false)
   const [posts, setPosts] = useState<Post[]>([])
+  const [initialGroupId, setInitialGroupId] = useState<number | null>(null)
 
   useEffect(() => {
+    // Check for group ID in URL query parameters
+    if (typeof window !== 'undefined') {
+      const urlParams = new URLSearchParams(window.location.search);
+      const groupId = urlParams.get('id');
+      if (groupId) {
+        const id = parseInt(groupId);
+        if (!isNaN(id)) {
+          console.log('Found group ID in URL:', id);
+          setInitialGroupId(id);
+        }
+      }
+    }
+
     fetchGroups()
     // Fetch current user ID
     fetch(`${BASE_URL}/api/user`, {
@@ -109,11 +124,31 @@ export default function GroupPage() {
     }
   }, [selectedGroup]);
 
+  useEffect(() => {
+    if (initialGroupId) {
+      const group = groups?.find(g => g.id === initialGroupId);
+      if (group) {
+        setSelectedGroup(group);
+      }
+    }
+  }, [groups, initialGroupId]);
+
   const fetchGroups = async () => {
     try {
       const response = await axios.get(`${BASE_URL}/api/groups`)
       if (response.data.success) {
         setGroups(response.data.groups)
+        
+        // If we have an initial group ID, select that group
+        if (initialGroupId && response.data.groups) {
+          const group = response.data.groups.find((g: Group) => g.id === initialGroupId)
+          if (group) {
+            console.log('Auto-selecting group:', group.title);
+            setSelectedGroup(group)
+          } else {
+            console.log('Group with ID', initialGroupId, 'not found in loaded groups');
+          }
+        }
       }
     } catch (err) {
       console.error('Error fetching groups:', err)
@@ -464,13 +499,16 @@ export default function GroupPage() {
         <>
           <div className="flex justify-between items-center mb-6">
             <h1 className="text-2xl font-bold">Groups</h1>
-            <Button
-              onPress={onOpen}
-              color="primary"
-              endContent={<PlusIcon className="w-4 h-4" />}
-            >
-              Create Group
-            </Button>
+            <div className="flex items-center gap-4">
+              <GroupNotifications />
+              <Button 
+                color="primary" 
+                onClick={() => setIsOpen(true)}
+                startContent={<PlusIcon className="w-5 h-5" />}
+              >
+                Create Group
+              </Button>
+            </div>
           </div>
 
           <GroupInvitations />

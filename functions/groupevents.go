@@ -3,6 +3,7 @@ package forum
 import (
     "database/sql"
     "encoding/json"
+    "fmt"
     "log"
     "net/http"
     "strings"
@@ -64,8 +65,20 @@ func CreateGroupEvent(w http.ResponseWriter, r *http.Request, db *sql.DB) {
         return
     }
 
+    // Start a transaction for atomic operations
+    tx, err := db.Begin()
+    if err != nil {
+        log.Printf("Error starting transaction: %v", err)
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Internal server error",
+        })
+        return
+    }
+    defer tx.Rollback()
+
     // Create the event
-    result, err := db.Exec(
+    result, err := tx.Exec(
         "INSERT INTO group_events (group_id, creator_id, title, description, event_date, created_at) VALUES (?, ?, ?, ?, ?, ?)",
         eventData.GroupID, session.UserID, eventData.Title, eventData.Description, eventData.DateTime, time.Now(),
     )
@@ -80,6 +93,79 @@ func CreateGroupEvent(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
     eventID, _ := result.LastInsertId()
     log.Printf("New group event created: ID %d in group %d by user %d", eventID, eventData.GroupID, session.UserID)
+
+    // Get group information
+    var groupTitle string
+    err = tx.QueryRow("SELECT title FROM groups WHERE group_id = ?", eventData.GroupID).Scan(&groupTitle)
+    if err != nil {
+        log.Printf("Error fetching group info: %v", err)
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Internal server error",
+        })
+        return
+    }
+
+    // Get creator's nickname
+    var creatorNickname string
+    err = tx.QueryRow("SELECT nickname FROM users WHERE user_id = ?", session.UserID).Scan(&creatorNickname)
+    if err != nil {
+        log.Printf("Error fetching creator nickname: %v", err)
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Internal server error",
+        })
+        return
+    }
+
+    // Get all group members except the creator
+    rows, err := tx.Query(`
+        SELECT user_id FROM group_memberships 
+        WHERE group_id = ? AND user_id != ? AND status = 'accepted'
+    `, eventData.GroupID, session.UserID)
+    if err != nil {
+        log.Printf("Error fetching group members: %v", err)
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Internal server error",
+        })
+        return
+    }
+    defer rows.Close()
+
+    // Create notification message
+    formattedDate := eventData.DateTime.Format("Jan 2, 2006 at 3:04 PM")
+    notificationMessage := fmt.Sprintf("%s created a new event '%s' in group '%s' on %s (eventId:%d,groupId:%d)", 
+        creatorNickname, eventData.Title, groupTitle, formattedDate, eventID, eventData.GroupID)
+
+    // Send notifications to all group members
+    for rows.Next() {
+        var memberID int
+        if err := rows.Scan(&memberID); err != nil {
+            log.Printf("Error scanning member ID: %v", err)
+            continue
+        }
+
+        // Create notification for this member
+        _, err = tx.Exec(`
+            INSERT INTO notifications (user_id, sender_id, type, message, created_at)
+            VALUES (?, ?, 'group_event', ?, CURRENT_TIMESTAMP)
+        `, memberID, session.UserID, notificationMessage)
+        if err != nil {
+            log.Printf("Error creating notification for user %d: %v", memberID, err)
+            // Continue with other members even if one fails
+        }
+    }
+
+    // Commit transaction
+    if err = tx.Commit(); err != nil {
+        log.Printf("Error committing transaction: %v", err)
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Internal server error",
+        })
+        return
+    }
 
     json.NewEncoder(w).Encode(map[string]interface{}{
         "success": true,

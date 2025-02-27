@@ -191,6 +191,8 @@ export default function UserProfilePage() {
   const [followRequestError, setFollowRequestError] = useState<string | null>(null);
   const [showFollowersModal, setShowFollowersModal] = useState(false);
   const [showFollowingModal, setShowFollowingModal] = useState(false);
+  const [followLoading, setFollowLoading] = useState(false);
+  const [followRequestLoading, setFollowRequestLoading] = useState<number | null>(null);
 
   const fetchPosts = async () => {
     if (!userProfile?.userID) return;
@@ -398,37 +400,35 @@ export default function UserProfilePage() {
           credentials: 'include'
         });
 
-        let followersData = { success: false, users: [] };
-        let followingData = { success: false, users: [] };
-
-        if (followersResponse.ok) {
-          try {
-            followersData = await followersResponse.json();
-          } catch (error) {
-            console.error('Error parsing followers response:', error);
+        // Handle 403 or other errors gracefully
+        if (!followersResponse.ok || !followingResponse.ok) {
+          if (followersResponse.status === 403 || followingResponse.status === 403) {
+            // Private account, just return without error
+            return;
           }
-        } else {
-          console.error('Followers response not ok:', followersResponse.status);
+          // For other errors, throw normally
+          throw new Error('Failed to fetch user data');
         }
 
-        if (followingResponse.ok) {
-          try {
-            followingData = await followingResponse.json();
-          } catch (error) {
-            console.error('Error parsing following response:', error);
-          }
-        } else {
-          console.error('Following response not ok:', followingResponse.status);
+        const followersData = await followersResponse.json();
+        const followingData = await followingResponse.json();
+
+        if (followersData.success) {
+          setFollowers(followersData.users || []);
         }
-
-        // Set followers and following data
-        setFollowers(followersData.users || []);
-        setFollowing(followingData.users || []);
-
+        if (followingData.success) {
+          setFollowing(followingData.users || []);
+        }
       } catch (error) {
         console.error('Error fetching users:', error);
-        setFollowers([]);
-        setFollowing([]);
+        // Don't set error state for 403
+        if (error instanceof Error) {
+          if (error.message !== 'Failed to fetch user data') {
+            setError('Failed to load user data');
+          }
+        } else {
+          setError('An unexpected error occurred');
+        }
       }
     };
 
@@ -450,7 +450,21 @@ export default function UserProfilePage() {
     if (!userProfile?.userID) return;
     
     try {
+      setFollowLoading(true);
       setFollowError(null);
+      
+      // Optimistically update UI
+      const isPrivate = userProfile.profileVisibility === 'private';
+      const newStatus = isPrivate ? 'pending' : 'accepted';
+      setFollowStatus(newStatus);
+      
+      if (newStatus === 'accepted') {
+        setUserProfile(prev => prev ? {
+          ...prev,
+          followersCount: prev.followersCount + 1
+        } : null);
+      }
+
       const response = await fetch('http://localhost:8080/api/follow', {
         method: 'POST',
         headers: {
@@ -464,7 +478,15 @@ export default function UserProfilePage() {
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        // Don't show error for already following/requested
+        // Revert optimistic update
+        setFollowStatus('none');
+        if (newStatus === 'accepted') {
+          setUserProfile(prev => prev ? {
+            ...prev,
+            followersCount: prev.followersCount - 1
+          } : null);
+        }
+        
         if (errorData.error && !errorData.error.includes('Already following')) {
           throw new Error(errorData.error);
         }
@@ -476,18 +498,12 @@ export default function UserProfilePage() {
       const data = await response.json();
       if (data.success) {
         setFollowStatus(data.status);
-        
-        // Only update follower count if the follow was accepted (public account)
-        if (data.status === 'accepted' && userProfile) {
-          setUserProfile({
-            ...userProfile,
-            followersCount: userProfile.followersCount + 1
-          });
-        }
       }
     } catch (error: any) {
       setFollowError(error.message || 'Failed to follow user');
       console.error('Error following user:', error);
+    } finally {
+      setFollowLoading(false);
     }
   };
 
@@ -495,7 +511,16 @@ export default function UserProfilePage() {
     if (!userProfile?.userID) return;
 
     try {
+      setFollowLoading(true);
       setFollowError(null);
+      
+      // Optimistically update UI
+      setFollowStatus('none');
+      setUserProfile(prev => prev ? {
+        ...prev,
+        followersCount: Math.max(0, prev.followersCount - 1)
+      } : null);
+
       const response = await fetch('http://localhost:8080/api/unfollow', {
         method: 'POST',
         headers: {
@@ -509,22 +534,29 @@ export default function UserProfilePage() {
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
+        // Revert optimistic update
+        setFollowStatus('accepted');
+        setUserProfile(prev => prev ? {
+          ...prev,
+          followersCount: prev.followersCount + 1
+        } : null);
         throw new Error(errorData.error || 'Failed to unfollow user');
       }
 
       const data = await response.json();
-      if (data.success) {
-        setFollowStatus('none');
-        if (userProfile) {
-          setUserProfile({
-            ...userProfile,
-            followersCount: Math.max(0, userProfile.followersCount - 1)
-          });
-        }
+      if (!data.success) {
+        // Revert optimistic update if server indicates failure
+        setFollowStatus('accepted');
+        setUserProfile(prev => prev ? {
+          ...prev,
+          followersCount: prev.followersCount + 1
+        } : null);
       }
     } catch (error: any) {
       setFollowError(error.message || 'Failed to unfollow user');
       console.error('Error unfollowing user:', error);
+    } finally {
+      setFollowLoading(false);
     }
   };
 
@@ -598,6 +630,9 @@ export default function UserProfilePage() {
   };
 
   const getFollowButtonText = () => {
+    if (followLoading) {
+      return '...';
+    }
     switch (followStatus) {
       case 'pending':
         return 'Requested';
@@ -610,7 +645,18 @@ export default function UserProfilePage() {
 
   const handleFollowRequestResponse = async (accept: boolean, requestId: number) => {
     try {
+      setFollowRequestLoading(requestId);
       setFollowRequestError(null);
+      
+      // Optimistically update UI
+      setFollowRequests(prev => prev.filter(request => request.id !== requestId));
+      if (accept) {
+        setUserProfile(prev => prev ? {
+          ...prev,
+          followersCount: prev.followersCount + 1
+        } : null);
+      }
+
       const endpoint = accept ? 'accept' : 'reject';
       const response = await fetch(`http://localhost:8080/api/follow-request/${endpoint}`, {
         method: 'POST',
@@ -626,20 +672,71 @@ export default function UserProfilePage() {
       const data = await response.json();
       
       if (!response.ok) {
+        // Revert optimistic updates
+        setFollowRequests(prev => [...prev, followRequests.find(r => r.id === requestId)!]);
+        if (accept) {
+          setUserProfile(prev => prev ? {
+            ...prev,
+            followersCount: prev.followersCount - 1
+          } : null);
+        }
         throw new Error(data.error || `Failed to ${accept ? 'accept' : 'reject'} follow request`);
       }
 
       if (data.success) {
+        setShowFollowRequests(prev => {
+          const updatedRequests = prev && followRequests.length > 1;
+          return updatedRequests;
+        });
         setPendingFollowRequest(false);
-        if (accept) {
-          setFollowStatus('accepted');
-        }
-        // Refresh the follow requests list
-        fetchFollowRequests();
+        setFollowStatus(accept ? 'accepted' : 'none');
       }
     } catch (error) {
       setFollowRequestError(error instanceof Error ? error.message : 'Failed to process request');
       console.error('Error handling follow request:', error);
+    } finally {
+      setFollowRequestLoading(null);
+    }
+  };
+
+  const handleRejectFollowRequest = async (requestId: number) => {
+    try {
+      const response = await fetch('http://localhost:8080/api/follow/reject', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({ requestId }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to reject follow request');
+      }
+
+      const data = await response.json();
+      if (data.success) {
+        // Update local state immediately
+        setFollowRequests(prev => prev.filter(request => request.id !== requestId));
+        setShowFollowRequests(prev => {
+          const updatedRequests = prev && followRequests.length > 1;
+          return updatedRequests;
+        });
+        setPendingFollowRequest(false);
+        setPendingRequest(null);
+        setFollowStatus('none');
+        
+        if (userProfile) {
+          const updatedProfile = {
+            ...userProfile,
+            followersCount: Math.max(0, userProfile.followersCount)
+          };
+          setUserProfile(updatedProfile);
+        }
+      }
+    } catch (error) {
+      console.error('Error rejecting follow request:', error);
+      setFollowStatus('none');
     }
   };
 
@@ -703,15 +800,6 @@ export default function UserProfilePage() {
       console.error('Error handling follow request:', error);
     }
   };
-
-  useEffect(() => {
-    if (userProfile?.isCurrentUser) {
-      fetchFollowRequests();
-      // Fetch follow requests periodically
-      const interval = setInterval(fetchFollowRequests, 30000);
-      return () => clearInterval(interval);
-    }
-  }, [userProfile]);
 
   const handleAcceptFollow = async (requestId: number) => {
     try {
@@ -795,37 +883,25 @@ export default function UserProfilePage() {
     }
   }, [userProfile]);
 
-  useEffect(() => {
-    const checkFollowRequests = async () => {
-      try {
-        const response = await fetch('http://localhost:8080/api/follow-requests', {
-          credentials: 'include'
-        });
-        if (!response.ok) {
-          throw new Error('Failed to fetch follow requests');
-        }
-        const data = await response.json();
-        if (data.success && Array.isArray(data.requests)) {
-          setFollowRequests(data.requests);
-          // Check if this profile's user has requested to follow the logged-in user
-          const hasRequested = data.requests.some(
-            (request: FollowRequest) => request.nickname === userProfile?.nickname
-          );
-          setHasRequestedToFollow(hasRequested);
-        }
-      } catch (error) {
-        console.error('Error fetching follow requests:', error);
-      }
-    };
-
-    // Only check follow requests if this is not the logged-in user's profile
-    if (userProfile && !userProfile.isCurrentUser) {
-      checkFollowRequests();
-    }
-  }, [userProfile]);
-
   const renderContent = () => {
     if (!userProfile) return null;
+  
+    const isPrivateAccount = userProfile.profileVisibility === 'private';
+    const isFollowing = followStatus === 'accepted';
+  
+    if (isPrivateAccount && !isFollowing && !userProfile.isCurrentUser) {
+      return (
+        <div className={styles.privateAccount}>
+          <div className={styles.lockIconWrapper}>
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className={styles.lockIcon}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 01-.53.93l-1.457.443a2.25 2.25 0 01-3.182.75l-.50-.035a.75.75 0 01-.802-.53 2.25 2.25 0 01-.75-3.181l-2.836-.708a.75.75 0 01-.852-1.063l.02-.041-.02-.041a.75.75 0 01.852-1.063l2.836-.708a2.25 2.25 0 013.182-.75l.50.035a.75.75 0 01.802.53 2.25 2.25 0 013.181.75l.708 2.836a.75.75 0 01.53.93l1.457.443a2.25 2.25 0 013.182.75l.50.035a.75.75 0 01.802.53 2.25 2.25 0 013.181.75l.708 2.836a.75.75 0 01.53.93V12.75a.75.75 0 01-.41.617l-.708-.035a.75.75 0 01-.616-.41V9.917l.041-.02a.75.75 0 01.063-.852l-.708-2.836a.75.75 0 01.53-.93l1.457-.443a2.25 2.25 0 013.182-.75l.50.035a.75.75 0 01.802.53 2.25 2.25 0 013.181.75l.708 2.836a.75.75 0 01.53.93V15a.75.75 0 01-.41.617l-.708.035a.75.75 0 01-.616.41z" />
+            </svg>
+          </div>
+          <h1>This account is private</h1>
+          <p>Follow @{username} to see their posts and updates!</p>
+        </div>
+      );
+    }
 
     return (
       <>
@@ -930,6 +1006,28 @@ export default function UserProfilePage() {
             No {showFollowersModal ? 'followers' : 'following'} yet
           </div>
         )}
+      </div>
+    );
+  };
+
+  const renderFollowRequestActions = (request: FollowRequest) => {
+    const isLoading = followRequestLoading === request.id;
+    return (
+      <div className={styles.followRequestActions}>
+        <button
+          onClick={() => handleFollowRequestResponse(true, request.id)}
+          className={`${styles.acceptButton} ${isLoading ? styles.loading : ''}`}
+          disabled={isLoading}
+        >
+          {isLoading ? '...' : 'Accept'}
+        </button>
+        <button
+          onClick={() => handleFollowRequestResponse(false, request.id)}
+          className={`${styles.rejectButton} ${isLoading ? styles.loading : ''}`}
+          disabled={isLoading}
+        >
+          {isLoading ? '...' : 'Reject'}
+        </button>
       </div>
     );
   };
@@ -1187,12 +1285,16 @@ export default function UserProfilePage() {
                 </div>
 
                 <div className={styles.profileStats}>
-                  <div className={styles.statItem} onClick={() => setActiveTab('posts')}>
+                  <div 
+                    className={styles.statItem} 
+                    onClick={() => setActiveTab('posts')}
+                    style={{ cursor: 'pointer' }}
+                  >
                     <span className={styles.statValue}>{userProfile?.postsCount || 0}</span>
                     <span className={styles.statLabel}> Posts</span>
                   </div>
                   <div 
-                    className={styles.statItem} 
+                    className={styles.statItem}
                     onClick={() => setShowFollowersModal(true)}
                     style={{ cursor: 'pointer' }}
                   >
@@ -1232,72 +1334,7 @@ export default function UserProfilePage() {
           </div>
 
           <div className={styles.contentArea}>
-            {activeTab === 'posts' && (
-              <div className={styles.postsGrid}>
-                {posts.map((post) => (
-                  <div key={post.post_id} className={styles.postCard}>
-                    <div className={styles.postHeader}>
-                      <Image
-                        src={getAvatarUrl(post.avatar)}
-                        alt={post.nickname}
-                        width={32}
-                        height={32}
-                        className={styles.postAvatar}
-                      />
-                      <span className={styles.postUsername}>{post.nickname}</span>
-                    </div>
-                    <div className={styles.postContent}>{post.post_content}</div>
-                    <div className={styles.postStats}>
-                      <span className={styles.postStat}>
-                        ❤️ {post.like_count}
-                      </span>
-                      <span className={styles.postStat}>
-                        ⚡ {post.dislike_count}
-                      </span>
-                    </div>
-                    <div className={styles.postDate}>
-                      {new Date(post.post_created_at).toLocaleDateString()}
-                    </div>
-                  </div>
-                ))}
-                {posts.length === 0 && (
-                  <div className={styles.noPostsMessage}>No posts yet</div>
-                )}
-              </div>
-            )}
-            {activeTab === 'liked' && (
-              <div className={styles.postsGrid}>
-                {likedPosts.map((post) => (
-                  <div key={post.post_id} className={styles.postCard}>
-                    <div className={styles.postHeader}>
-                      <Image
-                        src={getAvatarUrl(post.avatar)}
-                        alt={post.nickname}
-                        width={32}
-                        height={32}
-                        className={styles.postAvatar}
-                      />
-                      <span className={styles.postUsername}>{post.nickname}</span>
-                    </div>
-                    <div className={styles.postContent}>{post.post_content}</div>
-                    <div className={styles.postStats}>
-                      <span className={styles.postStat}>
-                        ❤️ {post.like_count}
-                      </span>
-                      <span className={styles.postStat}>
-                        ⚡ {post.dislike_count}
-                      </span>
-                    </div>
-                    <div className={styles.postDate}>
-                      {new Date(post.post_created_at).toLocaleDateString()}
-                    </div>
-                  </div>
-                ))}
-                {likedPosts.length === 0 && (
-                  <div className={styles.noPostsMessage}>No liked posts yet</div>
-                )}
-              </div>
-            )}
+            {renderContent()}
           </div>
 
           {/* Followers Modal */}
@@ -1351,18 +1388,7 @@ export default function UserProfilePage() {
                 </div>
               </div>
               <div className={styles.requestActions}>
-                <button
-                  className={`${styles.requestButton} ${styles.acceptButton}`}
-                  onClick={() => handleAcceptFollow(request.id)}
-                >
-                  Accept
-                </button>
-                <button
-                  className={`${styles.requestButton} ${styles.rejectButton}`}
-                  onClick={() => handleRejectFollow(request.id)}
-                >
-                  Reject
-                </button>
+                {renderFollowRequestActions(request)}
               </div>
             </div>
           ))}

@@ -613,7 +613,7 @@ export default function ProfilePage() {
                   <div key={post.post_id} className={styles.postCard}>
                     <div className={styles.postHeader}>
                       <Image
-                        src={post.avatar || DEFAULT_AVATAR}
+                        src={getAvatarUrl(post.avatar)}
                         alt={post.nickname}
                         width={40}
                         height={40}
@@ -696,15 +696,17 @@ export default function ProfilePage() {
               {posts.map((post) => (
                 <div key={post.post_id} className={styles.postCard}>
                   <div className={styles.postHeader}>
-                    <Image
-                      src={post.avatar || DEFAULT_AVATAR}
-                      alt={post.nickname}
-                      width={40}
-                      height={40}
-                      className={styles.postAvatar}
-                    />
+                    <Link href={`/${post.nickname}`}>
+                      <Image
+                        src={getAvatarUrl(post.avatar)}
+                        alt={post.nickname}
+                        width={40}
+                        height={40}
+                        className={styles.postAvatar}
+                      />
+                    </Link>
                     <div className={styles.postUserInfo}>
-                      <span className={styles.postUsername}>{post.nickname}</span>
+                      <Link href={`/${post.nickname}`} className={styles.postUsername}>{post.nickname}</Link>
                     </div>
                   </div>
                   <div className={styles.postContent}>
