@@ -313,6 +313,11 @@ func main() {
 		forum.LeaveGroup(w, r, database)
 	})))
 
+	// Add endpoint for deleting a group
+	http.HandleFunc("/api/groups/delete", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.DeleteGroup(w, r, database)
+	})))
+
 	// Group post routes
 	http.HandleFunc("/api/groups/posts/create", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.CreateGroupPost(w, r, database)
