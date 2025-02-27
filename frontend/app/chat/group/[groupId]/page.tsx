@@ -8,9 +8,13 @@ import {
   VideoCameraIcon, 
   PaperClipIcon, 
   PaperAirplaneIcon,
-  ArrowLeftIcon
+  ArrowLeftIcon,
+  FaceSmileIcon
 } from "@heroicons/react/24/outline"
 import axios from 'axios'
+import data from '@emoji-mart/data'
+import Picker from '@emoji-mart/react'
+import { withAuth } from '@/utils/auth'
 
 interface Message {
   id: number
@@ -30,13 +34,14 @@ interface GroupDetails {
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'
 
-export default function GroupChatPage() {
+function GroupChatPage() {
   const router = useRouter()
   const params = useParams()
   const groupId = params.groupId as string
   const [messages, setMessages] = useState<Message[]>([])
   const [newMessage, setNewMessage] = useState('')
   const [groupDetails, setGroupDetails] = useState<GroupDetails | null>(null)
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const pollingInterval = useRef<NodeJS.Timeout>()
 
@@ -115,6 +120,11 @@ export default function GroupChatPage() {
     }
   }
 
+  const onEmojiSelect = (emoji: any) => {
+    setNewMessage(prev => prev + emoji.native)
+    setShowEmojiPicker(false)
+  }
+
   return (
     <div className="min-h-screen bg-[#f5f5f5]">
       {/* Header */}
@@ -188,22 +198,43 @@ export default function GroupChatPage() {
               <Button isIconOnly variant="light">
                 <PaperClipIcon className="w-5 h-5" />
               </Button>
-              <Input
-                placeholder="Type a message..."
-                value={newMessage}
-                onChange={(e) => setNewMessage(e.target.value)}
-                onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
-                endContent={
-                  <Button 
-                    isIconOnly 
-                    size="sm" 
-                    color="primary"
-                    onClick={handleSendMessage}
-                  >
-                    <PaperAirplaneIcon className="w-4 h-4" />
-                  </Button>
-                }
-              />
+              <div className="relative flex-1">
+                <Input
+                  placeholder="Type a message..."
+                  value={newMessage}
+                  onChange={(e) => setNewMessage(e.target.value)}
+                  onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
+                  endContent={
+                    <div className="flex items-center space-x-2">
+                      <Button
+                        isIconOnly
+                        variant="light"
+                        size="sm"
+                        onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+                      >
+                        <FaceSmileIcon className="w-5 h-5" />
+                      </Button>
+                      <Button 
+                        isIconOnly 
+                        size="sm" 
+                        color="primary"
+                        onClick={handleSendMessage}
+                      >
+                        <PaperAirplaneIcon className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  }
+                />
+                {showEmojiPicker && (
+                  <div className="absolute bottom-full right-0 mb-2">
+                    <Picker
+                      data={data}
+                      onEmojiSelect={onEmojiSelect}
+                      theme="light"
+                    />
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -211,3 +242,5 @@ export default function GroupChatPage() {
     </div>
   )
 }
+
+export default withAuth(GroupChatPage)

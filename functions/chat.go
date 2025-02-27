@@ -158,9 +158,23 @@ func MarkNotificationAsRead(w http.ResponseWriter, r *http.Request, db *sql.DB) 
         return
     }
 
-    notificationID := r.URL.Query().Get("id")
-    _, err := db.Exec("DELETE FROM notifications WHERE id = ?", notificationID)
+    var requestData struct {
+        NotificationID int `json:"notificationId"`
+    }
+
+    if err := json.NewDecoder(r.Body).Decode(&requestData); err != nil {
+        log.Printf("Error decoding request data: %v", err)
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error":   "Invalid request format",
+        })
+        return
+    }
+
+    // Update the notification as read instead of deleting it
+    _, err := db.Exec("UPDATE notifications SET read = TRUE WHERE id = ?", requestData.NotificationID)
     if err != nil {
+        log.Printf("Error marking notification as read: %v", err)
         json.NewEncoder(w).Encode(map[string]interface{}{
             "success": false,
             "error":   err.Error(),
@@ -170,15 +184,35 @@ func MarkNotificationAsRead(w http.ResponseWriter, r *http.Request, db *sql.DB) 
 
     json.NewEncoder(w).Encode(map[string]interface{}{
         "success": true,
+        "message": "Notification marked as read",
     })
 }
 
 func GetNotifications(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     w.Header().Set("Content-Type", "application/json")
-    userID := r.URL.Query().Get("userId")
+    
+    var userID string
+    
+    // Get userID from query parameter
+    userID = r.URL.Query().Get("userId")
+    
+    // If no userID provided, get it from the session
+    if userID == "" {
+        session, err := GetSession(r, db)
+        if err != nil {
+            log.Printf("Session validation error: %v", err)
+            json.NewEncoder(w).Encode(map[string]interface{}{
+                "success": false,
+                "error":   "Unauthorized",
+                "notifications": []Notification{},
+            })
+            return
+        }
+        userID = fmt.Sprintf("%d", session.UserID)
+    }
 
     rows, err := db.Query(`
-        SELECT n.id, n.sender_id, u.nickname, n.message, n.created_at, n.read
+        SELECT n.id, n.sender_id, n.type, u.nickname, n.message, n.created_at, n.read
         FROM notifications n
         JOIN users u ON n.sender_id = u.user_id
         WHERE n.user_id = ?
@@ -189,6 +223,7 @@ func GetNotifications(w http.ResponseWriter, r *http.Request, db *sql.DB) {
         json.NewEncoder(w).Encode(map[string]interface{}{
             "success": false,
             "error":   err.Error(),
+            "notifications": []Notification{},
         })
         return
     }
@@ -197,20 +232,16 @@ func GetNotifications(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     var notifications []Notification
     for rows.Next() {
         var n Notification
-        err := rows.Scan(&n.ID, &n.SenderID, &n.Sender, &n.Message, &n.CreatedAt, &n.Read)
+        err := rows.Scan(&n.ID, &n.SenderID, &n.Type, &n.Sender, &n.Message, &n.CreatedAt, &n.Read)
         if err != nil {
             log.Printf("Error scanning notification row: %v", err)
-            json.NewEncoder(w).Encode(map[string]interface{}{
-                "success": false,
-                "error":   err.Error(),
-            })
-            return
+            continue
         }
         notifications = append(notifications, n)
     }
 
     // Log the notifications for debugging
-    log.Printf("Notifications fetched: %+v", notifications)
+    log.Printf("Notifications fetched for user %s: %d notifications", userID, len(notifications))
 
     json.NewEncoder(w).Encode(map[string]interface{}{
         "success":       true,
