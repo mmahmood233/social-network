@@ -208,7 +208,7 @@ func InviteToGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
 	// Check if user is already a member
 	var isMember bool
-	err = db.QueryRow("SELECT EXISTS(SELECT 1 FROM group_memberships WHERE group_id = ? AND user_id = ?)", 
+	err = db.QueryRow("SELECT EXISTS(SELECT 1 FROM group_memberships WHERE group_id = ? AND user_id = ? AND status = 'accepted')", 
 		inviteData.GroupID, inviteData.InviteeID).Scan(&isMember)
 	if err != nil {
 		json.NewEncoder(w).Encode(map[string]interface{}{
@@ -1100,5 +1100,153 @@ func RemoveGroupMember(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
 		"message": "Member removed successfully",
+	})
+}
+
+// LeaveGroup allows a user to leave a group they are a member of
+func LeaveGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+	w.Header().Set("Content-Type", "application/json")
+	if r.Method == "OPTIONS" {
+		return
+	}
+
+	if r.Method != http.MethodPost {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Method not allowed",
+		})
+		return
+	}
+
+	// Get user session
+	session, err := GetSession(r, db)
+	if err != nil {
+		log.Printf("Session validation error: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Unauthorized",
+		})
+		return
+	}
+
+	// Parse request body
+	var request struct {
+		GroupID int `json:"groupId"`
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+		log.Printf("Error decoding request body: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Invalid request format",
+		})
+		return
+	}
+
+	// Check if user is a member of the group
+	var count int
+	err = db.QueryRow("SELECT COUNT(*) FROM group_memberships WHERE group_id = ? AND user_id = ?", 
+		request.GroupID, session.UserID).Scan(&count)
+	if err != nil {
+		log.Printf("Database error checking membership: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Internal server error",
+		})
+		return
+	}
+
+	if count == 0 {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "You are not a member of this group",
+		})
+		return
+	}
+
+	// Check if user is the creator of the group
+	var creatorID int
+	err = db.QueryRow("SELECT creator_id FROM groups WHERE group_id = ?", request.GroupID).Scan(&creatorID)
+	if err != nil {
+		log.Printf("Database error checking creator: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Internal server error",
+		})
+		return
+	}
+
+	if creatorID == session.UserID {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Group creator cannot leave the group. Transfer ownership first or delete the group.",
+		})
+		return
+	}
+
+	// Start transaction
+	tx, err := db.Begin()
+	if err != nil {
+		log.Printf("Error starting transaction: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Internal server error",
+		})
+		return
+	}
+	defer tx.Rollback()
+
+	// Remove user from group
+	_, err = tx.Exec("DELETE FROM group_memberships WHERE group_id = ? AND user_id = ?", 
+		request.GroupID, session.UserID)
+	if err != nil {
+		log.Printf("Error removing user from group: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Failed to leave group",
+		})
+		return
+	}
+
+	// Also delete any invitation records to allow the user to be invited again in the future
+	_, err = tx.Exec("DELETE FROM group_invitations WHERE group_id = ? AND invitee_id = ?", 
+		request.GroupID, session.UserID)
+	if err != nil {
+		log.Printf("Error removing invitations: %v", err)
+		// Don't return error here, continue with the process
+	}
+
+	// Also delete any join requests to allow the user to request to join again in the future
+	_, err = tx.Exec("DELETE FROM group_join_requests WHERE group_id = ? AND user_id = ?", 
+		request.GroupID, session.UserID)
+	if err != nil {
+		log.Printf("Error removing join requests: %v", err)
+		// Don't return error here, continue with the process
+	}
+
+	// Update member count
+	_, err = tx.Exec("UPDATE groups SET members = members - 1 WHERE group_id = ?", request.GroupID)
+	if err != nil {
+		log.Printf("Error updating member count: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Failed to update group",
+		})
+		return
+	}
+
+	// Commit transaction
+	if err := tx.Commit(); err != nil {
+		log.Printf("Error committing transaction: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Internal server error",
+		})
+		return
+	}
+
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+		"message": "Successfully left the group",
 	})
 }
