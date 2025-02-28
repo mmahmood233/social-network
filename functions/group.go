@@ -247,6 +247,21 @@ func InviteToGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
+	// Check if there's a rejected invitation and update it to pending
+	var rejectedInvitation bool
+	err = db.QueryRow(`
+		SELECT EXISTS(
+			SELECT 1 FROM group_invitations 
+			WHERE group_id = ? AND invitee_id = ? AND status = 'rejected'
+		)`, inviteData.GroupID, inviteData.InviteeID).Scan(&rejectedInvitation)
+	if err != nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Failed to check existing invitations",
+		})
+		return
+	}
+
 	// Start a transaction for atomic operations
 	tx, err := db.Begin()
 	if err != nil {
@@ -259,28 +274,60 @@ func InviteToGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	}
 	defer tx.Rollback()
 
-	// Create invitation
-	result, err := tx.Exec(`
-		INSERT INTO group_invitations (group_id, inviter_id, invitee_id, status, created_at)
-		VALUES (?, ?, ?, 'pending', CURRENT_TIMESTAMP)`,
-		inviteData.GroupID, inviterID, inviteData.InviteeID)
-	if err != nil {
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"success": false,
-			"error":   "Failed to create invitation",
-		})
-		return
-	}
+	var invitationID int64
 
-	// Get the last inserted ID (invitation ID)
-	invitationID, err := result.LastInsertId()
-	if err != nil {
-		log.Printf("Error getting invitation ID: %v", err)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"success": false,
-			"error":   "Internal server error",
-		})
-		return
+	if rejectedInvitation {
+		// Update the rejected invitation to pending
+		_, err = tx.Exec(`
+			UPDATE group_invitations 
+			SET status = 'pending', created_at = CURRENT_TIMESTAMP, inviter_id = ?
+			WHERE group_id = ? AND invitee_id = ? AND status = 'rejected'
+		`, inviterID, inviteData.GroupID, inviteData.InviteeID)
+		if err != nil {
+			json.NewEncoder(w).Encode(map[string]interface{}{
+				"success": false,
+				"error":   "Failed to update invitation",
+			})
+			return
+		}
+
+		// Get the invitation ID
+		err = tx.QueryRow(`
+			SELECT invitation_id FROM group_invitations 
+			WHERE group_id = ? AND invitee_id = ? AND status = 'pending'
+		`, inviteData.GroupID, inviteData.InviteeID).Scan(&invitationID)
+		if err != nil {
+			log.Printf("Error getting invitation ID: %v", err)
+			json.NewEncoder(w).Encode(map[string]interface{}{
+				"success": false,
+				"error":   "Internal server error",
+			})
+			return
+		}
+	} else {
+		// Create a new invitation
+		result, err := tx.Exec(`
+			INSERT INTO group_invitations (group_id, inviter_id, invitee_id, status, created_at)
+			VALUES (?, ?, ?, 'pending', CURRENT_TIMESTAMP)`,
+			inviteData.GroupID, inviterID, inviteData.InviteeID)
+		if err != nil {
+			json.NewEncoder(w).Encode(map[string]interface{}{
+				"success": false,
+				"error":   "Failed to create invitation",
+			})
+			return
+		}
+
+		// Get the last inserted ID (invitation ID)
+		invitationID, err = result.LastInsertId()
+		if err != nil {
+			log.Printf("Error getting invitation ID: %v", err)
+			json.NewEncoder(w).Encode(map[string]interface{}{
+				"success": false,
+				"error":   "Internal server error",
+			})
+			return
+		}
 	}
 
 	// Get group information
@@ -629,24 +676,66 @@ func RequestToJoinGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	}
 	defer tx.Rollback()
 
-	// Insert join request
-	var requestID int64
-	result, err := tx.Exec(`
-		INSERT INTO group_join_requests (group_id, user_id, status, created_at)
-		VALUES (?, ?, 'pending', CURRENT_TIMESTAMP)
-	`, requestData.GroupID, session.UserID)
+	// Check if there's a rejected request that can be updated
+	var hasRejectedRequest bool
+	var rejectedRequestID int64
+	err = tx.QueryRow(`
+		SELECT EXISTS(
+			SELECT 1 FROM group_join_requests 
+			WHERE group_id = ? AND user_id = ? AND status = 'rejected'
+		)
+	`, requestData.GroupID, session.UserID).Scan(&hasRejectedRequest)
 	if err != nil {
-		log.Printf("Error creating join request: %v", err)
-		http.Error(w, "Error creating join request", http.StatusInternalServerError)
+		log.Printf("Error checking rejected requests: %v", err)
+		http.Error(w, "Error checking rejected requests", http.StatusInternalServerError)
 		return
 	}
-	
-	// Get the last inserted ID (request ID)
-	requestID, err = result.LastInsertId()
-	if err != nil {
-		log.Printf("Error getting request ID: %v", err)
-		http.Error(w, "Error processing request", http.StatusInternalServerError)
-		return
+
+	var requestID int64
+	if hasRejectedRequest {
+		// Get the rejected request ID
+		err = tx.QueryRow(`
+			SELECT id FROM group_join_requests 
+			WHERE group_id = ? AND user_id = ? AND status = 'rejected'
+			ORDER BY created_at DESC LIMIT 1
+		`, requestData.GroupID, session.UserID).Scan(&rejectedRequestID)
+		if err != nil {
+			log.Printf("Error getting rejected request ID: %v", err)
+			http.Error(w, "Error processing request", http.StatusInternalServerError)
+			return
+		}
+
+		// Update the rejected request to pending
+		_, err = tx.Exec(`
+			UPDATE group_join_requests 
+			SET status = 'pending', created_at = CURRENT_TIMESTAMP
+			WHERE id = ?
+		`, rejectedRequestID)
+		if err != nil {
+			log.Printf("Error updating rejected request: %v", err)
+			http.Error(w, "Error updating request", http.StatusInternalServerError)
+			return
+		}
+		requestID = rejectedRequestID
+	} else {
+		// Insert new join request
+		result, err := tx.Exec(`
+			INSERT INTO group_join_requests (group_id, user_id, status, created_at)
+			VALUES (?, ?, 'pending', CURRENT_TIMESTAMP)
+		`, requestData.GroupID, session.UserID)
+		if err != nil {
+			log.Printf("Error creating join request: %v", err)
+			http.Error(w, "Error creating join request", http.StatusInternalServerError)
+			return
+		}
+		
+		// Get the last inserted ID (request ID)
+		requestID, err = result.LastInsertId()
+		if err != nil {
+			log.Printf("Error getting request ID: %v", err)
+			http.Error(w, "Error processing request", http.StatusInternalServerError)
+			return
+		}
 	}
 
 	// Get group information and creator ID
