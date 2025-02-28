@@ -1518,3 +1518,114 @@ func DeleteGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		"message": "Group deleted successfully",
 	})
 }
+
+// KickGroupMember allows a group creator to remove a member from their group
+func KickGroupMember(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+	w.Header().Set("Content-Type", "application/json")
+	log.Printf("KickGroupMember endpoint called with method: %s", r.Method)
+	
+	if r.Method == "OPTIONS" {
+		return
+	}
+
+	// Check if the method is POST
+	if r.Method != "POST" {
+		log.Printf("Invalid method for KickGroupMember: %s", r.Method)
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Method not allowed",
+		})
+		return
+	}
+
+	// Get user session
+	session, err := GetSession(r, db)
+	if err != nil {
+		log.Printf("Session validation error: %v", err)
+		w.WriteHeader(http.StatusUnauthorized)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "You must be logged in to kick a member",
+		})
+		return
+	}
+	log.Printf("User ID from session: %d", session.UserID)
+
+	// Parse request body
+	var request struct {
+		GroupID  int `json:"groupId"`
+		MemberID int `json:"memberId"`
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+		log.Printf("Error decoding request body: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Invalid request format",
+		})
+		return
+	}
+	log.Printf("Request to kick member ID: %d from group ID: %d", request.MemberID, request.GroupID)
+
+	// Verify the user is the creator of the group
+	var creatorID int
+	err = db.QueryRow("SELECT creator_id FROM groups WHERE group_id = ?", request.GroupID).Scan(&creatorID)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			json.NewEncoder(w).Encode(map[string]interface{}{
+				"success": false,
+				"error":   "Group not found",
+			})
+		} else {
+			log.Printf("Error querying group: %v", err)
+			json.NewEncoder(w).Encode(map[string]interface{}{
+				"success": false,
+				"error":   "Internal server error",
+			})
+		}
+		return
+	}
+
+	// Check if the user is the creator
+	if session.UserID != creatorID {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Only the group creator can kick members",
+		})
+		return
+	}
+	
+	// Check that the user is not trying to kick themselves (the creator)
+	if request.MemberID == creatorID {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Group creator cannot be kicked",
+		})
+		return
+	}
+
+	// Remove the member from the group
+	_, err = db.Exec("DELETE FROM group_memberships WHERE group_id = ? AND user_id = ?", request.GroupID, request.MemberID)
+	if err != nil {
+		log.Printf("Error removing member: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Failed to remove member from group",
+		})
+		return
+	}
+
+	// Update the members count in the groups table
+	_, err = db.Exec("UPDATE groups SET members = members - 1 WHERE group_id = ?", request.GroupID)
+	if err != nil {
+		log.Printf("Error updating members count: %v", err)
+		// Not returning an error here as the member was successfully removed
+	}
+
+	// Return success
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+		"message": "Member kicked successfully",
+	})
+}

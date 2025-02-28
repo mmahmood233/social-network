@@ -80,30 +80,45 @@ export default function GroupEvents({ groupId, refreshTrigger }: GroupEventsProp
                 setEvents(prevEvents => 
                     prevEvents.map(event => {
                         if (event.eventId === eventId) {
-                            // Calculate the new counts based on previous response and new response
-                            let newGoingCount = event.goingCount;
-                            let newNotGoingCount = event.notGoingCount;
+                            // Get the current event
+                            const currentEvent = { ...event };
                             
-                            // First, revert the previous response if there was one
-                            if (event.userResponse === 'going') {
-                                newGoingCount = Math.max(0, newGoingCount - 1);
-                            } else if (event.userResponse === 'not_going') {
-                                newNotGoingCount = Math.max(0, newNotGoingCount - 1);
+                            // If clicking the same button (toggle off)
+                            if (currentEvent.userResponse === status) {
+                                // Remove the response
+                                return {
+                                    ...currentEvent,
+                                    userResponse: '',
+                                    goingCount: status === 'going' ? Math.max(0, currentEvent.goingCount - 1) : currentEvent.goingCount,
+                                    notGoingCount: status === 'not_going' ? Math.max(0, currentEvent.notGoingCount - 1) : currentEvent.notGoingCount
+                                };
+                            } 
+                            // If changing response or adding new response
+                            else {
+                                // First, revert the previous response if there was one
+                                let newGoingCount = currentEvent.goingCount;
+                                let newNotGoingCount = currentEvent.notGoingCount;
+                                
+                                if (currentEvent.userResponse === 'going') {
+                                    newGoingCount = Math.max(0, newGoingCount - 1);
+                                } else if (currentEvent.userResponse === 'not_going') {
+                                    newNotGoingCount = Math.max(0, newNotGoingCount - 1);
+                                }
+                                
+                                // Then, add the new response
+                                if (status === 'going') {
+                                    newGoingCount += 1;
+                                } else if (status === 'not_going') {
+                                    newNotGoingCount += 1;
+                                }
+                                
+                                return {
+                                    ...currentEvent,
+                                    userResponse: status,
+                                    goingCount: newGoingCount,
+                                    notGoingCount: newNotGoingCount
+                                };
                             }
-                            
-                            // Then, add the new response
-                            if (status === 'going') {
-                                newGoingCount += 1;
-                            } else if (status === 'not_going') {
-                                newNotGoingCount += 1;
-                            }
-                            
-                            return {
-                                ...event, 
-                                userResponse: status,
-                                goingCount: newGoingCount,
-                                notGoingCount: newNotGoingCount
-                            };
                         }
                         return event;
                     })
@@ -119,18 +134,26 @@ export default function GroupEvents({ groupId, refreshTrigger }: GroupEventsProp
         }
     };
 
-    const handleGoingClick = (eventId: number, e: React.MouseEvent) => {
+    const handleGoingClick = (eventId: number, e: any) => {
         // Stop the event from bubbling up
-        e.preventDefault();
-        e.stopPropagation?.();
+        if (e && e.preventDefault) {
+            e.preventDefault();
+            if (typeof e.stopPropagation === 'function') {
+                e.stopPropagation();
+            }
+        }
         handleResponse(eventId, 'going');
         return false;
     };
 
-    const handleNotGoingClick = (eventId: number, e: React.MouseEvent) => {
+    const handleNotGoingClick = (eventId: number, e: any) => {
         // Stop the event from bubbling up
-        e.preventDefault();
-        e.stopPropagation?.();
+        if (e && e.preventDefault) {
+            e.preventDefault();
+            if (typeof e.stopPropagation === 'function') {
+                e.stopPropagation();
+            }
+        }
         handleResponse(eventId, 'not_going');
         return false;
     };
@@ -200,28 +223,28 @@ export default function GroupEvents({ groupId, refreshTrigger }: GroupEventsProp
                                     <span>{event.notGoingCount} not going</span>
                                 </div>
                             </div>
-                            <div className="flex space-x-2">
+                            <div className="flex gap-1 mt-2">
                                 <Button
                                     size="sm"
                                     color={event.userResponse === 'going' ? 'success' : 'default'}
-                                    variant={event.userResponse === 'going' ? 'solid' : 'bordered'}
-                                    startContent={<CheckIcon className="w-4 h-4" />}
-                                    onClick={(e) => handleGoingClick(event.eventId, e)}
+                                    variant={event.userResponse === 'going' ? 'solid' : 'light'}
+                                    startContent={<CheckIcon className="h-4 w-4" />}
+                                    onPress={(e) => handleGoingClick(event.eventId, e)}
                                     isLoading={updatingEventId === event.eventId}
                                     isDisabled={updatingEventId !== null}
                                 >
-                                    Going
+                                    {event.goingCount > 0 && `${event.goingCount} `}Going
                                 </Button>
                                 <Button
                                     size="sm"
                                     color={event.userResponse === 'not_going' ? 'danger' : 'default'}
-                                    variant={event.userResponse === 'not_going' ? 'solid' : 'bordered'}
-                                    startContent={<XMarkIcon className="w-4 h-4" />}
-                                    onClick={(e) => handleNotGoingClick(event.eventId, e)}
+                                    variant={event.userResponse === 'not_going' ? 'solid' : 'light'}
+                                    startContent={<XMarkIcon className="h-4 w-4" />}
+                                    onPress={(e) => handleNotGoingClick(event.eventId, e)}
                                     isLoading={updatingEventId === event.eventId}
                                     isDisabled={updatingEventId !== null}
                                 >
-                                    Not Going
+                                    {event.notGoingCount > 0 && `${event.notGoingCount} `}Not Going
                                 </Button>
                             </div>
                         </div>

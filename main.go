@@ -256,6 +256,16 @@ func main() {
 		forum.GetGroups(w, r, database)
 	})))
 
+	// Add endpoint for deleting a group
+	http.HandleFunc("/api/groups/delete", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.DeleteGroup(w, r, database)
+	})))
+	
+	// Add endpoint for kicking a member from a group
+	http.HandleFunc("/api/groups/kick-member", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.KickGroupMember(w, r, database)
+	})))
+	
 	http.HandleFunc("/api/groups/", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		path := strings.TrimPrefix(r.URL.Path, "/api/groups/")
 		parts := strings.Split(path, "/")
@@ -311,11 +321,6 @@ func main() {
 	// Add endpoint for leaving a group
 	http.HandleFunc("/api/groups/leave", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.LeaveGroup(w, r, database)
-	})))
-
-	// Add endpoint for deleting a group
-	http.HandleFunc("/api/groups/delete", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.DeleteGroup(w, r, database)
 	})))
 
 	// Group post routes
@@ -418,4 +423,7 @@ func logRequest(handler http.HandlerFunc) http.HandlerFunc {
 		handler(w, r)
 	}
 }
-//
+
+func enableCors(w *http.ResponseWriter) {
+	(*w).Header().Set("Access-Control-Allow-Origin", "*")
+}

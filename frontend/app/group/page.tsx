@@ -93,6 +93,8 @@ export default function GroupPage() {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false)
   const [isDeletingGroup, setIsDeletingGroup] = useState(false)
   const [deleteError, setDeleteError] = useState('')
+  const [isKickingMember, setIsKickingMember] = useState(false)
+  const [kickError, setKickError] = useState('')
 
   useEffect(() => {
     // Check for group ID in URL query parameters
@@ -454,6 +456,47 @@ export default function GroupPage() {
     }
   };
 
+  const handleKickMember = async (memberId: number) => {
+    if (!selectedGroup) return;
+    
+    console.log("Attempting to kick member:", memberId, "from group:", selectedGroup.id);
+    setIsKickingMember(true);
+    setKickError('');
+    
+    try {
+      const response = await axios.post(`${BASE_URL}/api/groups/kick-member`, {
+        groupId: selectedGroup.id,
+        memberId: memberId
+      }, {
+        withCredentials: true,
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      console.log("Kick member API response:", response.data);
+      if (response.data.success) {
+        // Refresh the members list
+        fetchMembers();
+      } else {
+        setKickError(response.data.error || 'Failed to kick member');
+      }
+    } catch (err: any) {
+      console.error('Error kicking member:', err);
+      if (err.response) {
+        console.error('Error response:', err.response);
+        setKickError(err.response.data?.error || `Server error: ${err.response.status}`);
+      } else if (err.request) {
+        console.error('Error request:', err.request);
+        setKickError('No response received from server');
+      } else {
+        setKickError(`Error: ${err.message}`);
+      }
+    } finally {
+      setIsKickingMember(false);
+    }
+  };
+
   return (
     <div className="container mx-auto px-4 py-8">
       {/* Access Denied Modal */}
@@ -692,8 +735,25 @@ export default function GroupPage() {
                           <p className="text-xs text-gray-500">{member.role}</p>
                         </div>
                       </div>
+                      {/* Show kick button only if current user is the creator and member is not the creator */}
+                      {selectedGroup && 
+                       currentUserId === selectedGroup.creatorId && 
+                       member.role !== 'creator' && (
+                        <Button 
+                          color="danger" 
+                          size="sm" 
+                          variant="flat"
+                          isLoading={isKickingMember}
+                          onPress={() => handleKickMember(member.id)}
+                        >
+                          Kick
+                        </Button>
+                      )}
                     </div>
                   ))}
+                  {kickError && (
+                    <div className="text-red-500 text-sm mt-2">{kickError}</div>
+                  )}
                 </div>
               )}
             </CardBody>
