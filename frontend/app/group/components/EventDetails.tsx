@@ -79,7 +79,12 @@ export default function EventDetails({ eventId, groupId }: EventDetailsProps) {
       });
 
       if (response.data.success) {
-        toast.success(`You are ${status === 'going' ? 'attending' : 'not attending'} this event`);
+        // If the status is 'none', it means the response was removed (toggled off)
+        if (response.data.status === 'none' || (event.userResponse === status)) {
+          toast.success(`Response removed`);
+        } else {
+          toast.success(`You are ${status === 'going' ? 'attending' : 'not attending'} this event`);
+        }
         fetchEventDetails(); // Refresh event details
       } else {
         toast.error(response.data.error || 'Failed to update response');
@@ -193,23 +198,23 @@ export default function EventDetails({ eventId, groupId }: EventDetailsProps) {
           <div className="flex gap-2">
             <Button
               color={event.userResponse === 'going' ? 'success' : 'default'}
-              variant={event.userResponse === 'going' ? 'solid' : 'bordered'}
+              variant={event.userResponse === 'going' ? 'solid' : 'light'}
               startContent={<CheckIcon className="h-4 w-4" />}
               onPress={() => handleResponse('going')}
               isLoading={responding}
               isDisabled={responding}
             >
-              Going
+              {event.goingCount > 0 && `${event.goingCount} `}Going
             </Button>
             <Button
               color={event.userResponse === 'not_going' ? 'danger' : 'default'}
-              variant={event.userResponse === 'not_going' ? 'solid' : 'bordered'}
+              variant={event.userResponse === 'not_going' ? 'solid' : 'light'}
               startContent={<XMarkIcon className="h-4 w-4" />}
               onPress={() => handleResponse('not_going')}
               isLoading={responding}
               isDisabled={responding}
             >
-              Not Going
+              {event.notGoingCount > 0 && `${event.notGoingCount} `}Not Going
             </Button>
           </div>
         )}

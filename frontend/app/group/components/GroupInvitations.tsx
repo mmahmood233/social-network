@@ -28,6 +28,20 @@ export default function GroupInvitations({ onInvitationAccepted }: Props) {
 
   useEffect(() => {
     fetchInvitations()
+    
+    // Add event listener for new notifications
+    const handleNewNotification = (event: CustomEvent) => {
+      const data = event.detail;
+      if (data.type === 'groupInvitation') {
+        fetchInvitations();
+      }
+    };
+    
+    window.addEventListener('newNotification', handleNewNotification as EventListener);
+    
+    return () => {
+      window.removeEventListener('newNotification', handleNewNotification as EventListener);
+    };
   }, [])
 
   const fetchInvitations = async () => {

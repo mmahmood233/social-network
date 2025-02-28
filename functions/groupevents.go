@@ -214,6 +214,9 @@ func RespondToEvent(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
     // Check if response exists
     var exists bool
+    var currentStatus string
+    
+    // First check if the response exists
     err = db.QueryRow(
         "SELECT EXISTS(SELECT 1 FROM event_responses WHERE event_id = ? AND user_id = ?)",
         responseData.EventID, session.UserID,
@@ -228,8 +231,47 @@ func RespondToEvent(w http.ResponseWriter, r *http.Request, db *sql.DB) {
         return
     }
 
+    // If exists, get the current status
     if exists {
-        // Update existing response
+        err = db.QueryRow(
+            "SELECT response_status FROM event_responses WHERE event_id = ? AND user_id = ?",
+            responseData.EventID, session.UserID,
+        ).Scan(&currentStatus)
+
+        if err != nil {
+            log.Printf("Error getting current response status: %v", err)
+            json.NewEncoder(w).Encode(map[string]interface{}{
+                "success": false,
+                "error": "Failed to get current response status",
+            })
+            return
+        }
+    }
+
+    if exists && currentStatus == responseData.Status {
+        // If the user is clicking the same button again, remove their response
+        _, err = db.Exec(
+            "DELETE FROM event_responses WHERE event_id = ? AND user_id = ?",
+            responseData.EventID, session.UserID,
+        )
+        
+        if err != nil {
+            log.Printf("Error removing event response: %v", err)
+            json.NewEncoder(w).Encode(map[string]interface{}{
+                "success": false,
+                "error": "Failed to remove response",
+            })
+            return
+        }
+        
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": true,
+            "message": "Response removed successfully",
+            "status": "none",
+        })
+        return
+    } else if exists {
+        // Update existing response to the new status
         _, err = db.Exec(
             "UPDATE event_responses SET response_status = ?, updated_at = ? WHERE event_id = ? AND user_id = ?",
             responseData.Status, time.Now(), responseData.EventID, session.UserID,

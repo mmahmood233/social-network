@@ -134,9 +134,59 @@ func CreateGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
+	// Get user's nickname for the group creator
+	var creatorNickname string
+	err = db.QueryRow("SELECT nickname FROM users WHERE user_id = ?", session.UserID).Scan(&creatorNickname)
+	if err != nil {
+		log.Printf("Error getting creator nickname: %v", err)
+		creatorNickname = "Unknown User"
+	}
+
+	// Create group object for response and WebSocket broadcast
+	newGroup := map[string]interface{}{
+		"id":          groupID,
+		"title":       group.Title,
+		"description": group.Description,
+		"creatorId":   session.UserID,
+		"creatorName": creatorNickname,
+		"members":     1,
+		"isMember":    true,
+		"createdAt":   time.Now().Format(time.RFC3339),
+	}
+
+	// Broadcast to all connected clients
+	clientsMu.Lock()
+	for client := range clients {
+		// Don't send back to the creator
+		if client.UserID != session.UserID {
+			// Create a copy of the group data with isMember set to false for other users
+			groupCopy := make(map[string]interface{})
+			for k, v := range newGroup {
+				groupCopy[k] = v
+			}
+			groupCopy["isMember"] = false
+			
+			clientMsg := &Message{
+				Type: "groupEvent",
+				Content: map[string]interface{}{
+					"eventType": "newGroup",
+					"group":     groupCopy,
+				},
+				SenderID:  session.UserID,
+				CreatedAt: time.Now().Format(time.RFC3339),
+			}
+			
+			if err := client.Connection.WriteJSON(clientMsg); err != nil {
+				log.Printf("Error sending group creation event: %v", err)
+			}
+		}
+	}
+	clientsMu.Unlock()
+
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
 		"groupId": groupID,
+		"group":   newGroup,
 	})
 }
 
@@ -247,6 +297,21 @@ func InviteToGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
+	// Check if there's a rejected invitation and update it to pending
+	var rejectedInvitation bool
+	err = db.QueryRow(`
+		SELECT EXISTS(
+			SELECT 1 FROM group_invitations 
+			WHERE group_id = ? AND invitee_id = ? AND status = 'rejected'
+		)`, inviteData.GroupID, inviteData.InviteeID).Scan(&rejectedInvitation)
+	if err != nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Failed to check existing invitations",
+		})
+		return
+	}
+
 	// Start a transaction for atomic operations
 	tx, err := db.Begin()
 	if err != nil {
@@ -259,28 +324,60 @@ func InviteToGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	}
 	defer tx.Rollback()
 
-	// Create invitation
-	result, err := tx.Exec(`
-		INSERT INTO group_invitations (group_id, inviter_id, invitee_id, status, created_at)
-		VALUES (?, ?, ?, 'pending', CURRENT_TIMESTAMP)`,
-		inviteData.GroupID, inviterID, inviteData.InviteeID)
-	if err != nil {
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"success": false,
-			"error":   "Failed to create invitation",
-		})
-		return
-	}
+	var invitationID int64
 
-	// Get the last inserted ID (invitation ID)
-	invitationID, err := result.LastInsertId()
-	if err != nil {
-		log.Printf("Error getting invitation ID: %v", err)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"success": false,
-			"error":   "Internal server error",
-		})
-		return
+	if rejectedInvitation {
+		// Update the rejected invitation to pending
+		_, err = tx.Exec(`
+			UPDATE group_invitations 
+			SET status = 'pending', created_at = CURRENT_TIMESTAMP, inviter_id = ?
+			WHERE group_id = ? AND invitee_id = ? AND status = 'rejected'
+		`, inviterID, inviteData.GroupID, inviteData.InviteeID)
+		if err != nil {
+			json.NewEncoder(w).Encode(map[string]interface{}{
+				"success": false,
+				"error":   "Failed to update invitation",
+			})
+			return
+		}
+
+		// Get the invitation ID
+		err = tx.QueryRow(`
+			SELECT invitation_id FROM group_invitations 
+			WHERE group_id = ? AND invitee_id = ? AND status = 'pending'
+		`, inviteData.GroupID, inviteData.InviteeID).Scan(&invitationID)
+		if err != nil {
+			log.Printf("Error getting invitation ID: %v", err)
+			json.NewEncoder(w).Encode(map[string]interface{}{
+				"success": false,
+				"error":   "Internal server error",
+			})
+			return
+		}
+	} else {
+		// Create a new invitation
+		result, err := tx.Exec(`
+			INSERT INTO group_invitations (group_id, inviter_id, invitee_id, status, created_at)
+			VALUES (?, ?, ?, 'pending', CURRENT_TIMESTAMP)`,
+			inviteData.GroupID, inviterID, inviteData.InviteeID)
+		if err != nil {
+			json.NewEncoder(w).Encode(map[string]interface{}{
+				"success": false,
+				"error":   "Failed to create invitation",
+			})
+			return
+		}
+
+		// Get the last inserted ID (invitation ID)
+		invitationID, err = result.LastInsertId()
+		if err != nil {
+			log.Printf("Error getting invitation ID: %v", err)
+			json.NewEncoder(w).Encode(map[string]interface{}{
+				"success": false,
+				"error":   "Internal server error",
+			})
+			return
+		}
 	}
 
 	// Get group information
@@ -332,6 +429,34 @@ func InviteToGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		})
 		return
 	}
+
+	// Send WebSocket notification to the invited user
+	broadcastMsg := &Message{
+		Type: "notification",
+		Content: map[string]interface{}{
+			"type":        "groupInvitation",
+			"groupId":     inviteData.GroupID,
+			"groupTitle":  groupTitle,
+			"inviterId":   inviterID,
+			"inviterName": inviterNickname,
+			"message":     fmt.Sprintf("%s invited you to join group '%s'", inviterNickname, groupTitle),
+		},
+		SenderID:   inviterID,
+		ReceiverID: inviteData.InviteeID,
+		CreatedAt:  time.Now().Format(time.RFC3339),
+	}
+
+	// Send to the specific user if they're online
+	clientsMu.Lock()
+	for client := range clients {
+		if client.UserID == inviteData.InviteeID {
+			if err := client.Connection.WriteJSON(broadcastMsg); err != nil {
+				log.Printf("Error sending invitation notification via WebSocket: %v", err)
+			}
+			break
+		}
+	}
+	clientsMu.Unlock()
 
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
@@ -629,24 +754,66 @@ func RequestToJoinGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	}
 	defer tx.Rollback()
 
-	// Insert join request
-	var requestID int64
-	result, err := tx.Exec(`
-		INSERT INTO group_join_requests (group_id, user_id, status, created_at)
-		VALUES (?, ?, 'pending', CURRENT_TIMESTAMP)
-	`, requestData.GroupID, session.UserID)
+	// Check if there's a rejected request that can be updated
+	var hasRejectedRequest bool
+	var rejectedRequestID int64
+	err = tx.QueryRow(`
+		SELECT EXISTS(
+			SELECT 1 FROM group_join_requests 
+			WHERE group_id = ? AND user_id = ? AND status = 'rejected'
+		)
+	`, requestData.GroupID, session.UserID).Scan(&hasRejectedRequest)
 	if err != nil {
-		log.Printf("Error creating join request: %v", err)
-		http.Error(w, "Error creating join request", http.StatusInternalServerError)
+		log.Printf("Error checking rejected requests: %v", err)
+		http.Error(w, "Error checking rejected requests", http.StatusInternalServerError)
 		return
 	}
-	
-	// Get the last inserted ID (request ID)
-	requestID, err = result.LastInsertId()
-	if err != nil {
-		log.Printf("Error getting request ID: %v", err)
-		http.Error(w, "Error processing request", http.StatusInternalServerError)
-		return
+
+	var requestID int64
+	if hasRejectedRequest {
+		// Get the rejected request ID
+		err = tx.QueryRow(`
+			SELECT id FROM group_join_requests 
+			WHERE group_id = ? AND user_id = ? AND status = 'rejected'
+			ORDER BY created_at DESC LIMIT 1
+		`, requestData.GroupID, session.UserID).Scan(&rejectedRequestID)
+		if err != nil {
+			log.Printf("Error getting rejected request ID: %v", err)
+			http.Error(w, "Error processing request", http.StatusInternalServerError)
+			return
+		}
+
+		// Update the rejected request to pending
+		_, err = tx.Exec(`
+			UPDATE group_join_requests 
+			SET status = 'pending', created_at = CURRENT_TIMESTAMP
+			WHERE id = ?
+		`, rejectedRequestID)
+		if err != nil {
+			log.Printf("Error updating rejected request: %v", err)
+			http.Error(w, "Error updating request", http.StatusInternalServerError)
+			return
+		}
+		requestID = rejectedRequestID
+	} else {
+		// Insert new join request
+		result, err := tx.Exec(`
+			INSERT INTO group_join_requests (group_id, user_id, status, created_at)
+			VALUES (?, ?, 'pending', CURRENT_TIMESTAMP)
+		`, requestData.GroupID, session.UserID)
+		if err != nil {
+			log.Printf("Error creating join request: %v", err)
+			http.Error(w, "Error creating join request", http.StatusInternalServerError)
+			return
+		}
+		
+		// Get the last inserted ID (request ID)
+		requestID, err = result.LastInsertId()
+		if err != nil {
+			log.Printf("Error getting request ID: %v", err)
+			http.Error(w, "Error processing request", http.StatusInternalServerError)
+			return
+		}
 	}
 
 	// Get group information and creator ID
@@ -691,6 +858,34 @@ func RequestToJoinGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		http.Error(w, "Error processing request", http.StatusInternalServerError)
 		return
 	}
+
+	// Send WebSocket notification to the group creator
+	broadcastMsg := &Message{
+		Type: "notification",
+		Content: map[string]interface{}{
+			"type":          "groupJoinRequest",
+			"groupId":       requestData.GroupID,
+			"groupTitle":    groupTitle,
+			"requesterId":   session.UserID,
+			"requesterName": userNickname,
+			"message":       fmt.Sprintf("%s requested to join your group '%s'", userNickname, groupTitle),
+		},
+		SenderID:   session.UserID,
+		ReceiverID: creatorID,
+		CreatedAt:  time.Now().Format(time.RFC3339),
+	}
+
+	// Send to the group creator if they're online
+	clientsMu.Lock()
+	for client := range clients {
+		if client.UserID == creatorID {
+			if err := client.Connection.WriteJSON(broadcastMsg); err != nil {
+				log.Printf("Error sending join request notification via WebSocket: %v", err)
+			}
+			break
+		}
+	}
+	clientsMu.Unlock()
 
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
@@ -1248,5 +1443,384 @@ func LeaveGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
 		"message": "Successfully left the group",
+	})
+}
+
+// DeleteGroup allows a group creator to delete their group
+func DeleteGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+	w.Header().Set("Content-Type", "application/json")
+	log.Printf("DeleteGroup endpoint called with method: %s", r.Method)
+	
+	if r.Method == "OPTIONS" {
+		return
+	}
+
+	// Check if the method is POST
+	if r.Method != "POST" {
+		log.Printf("Invalid method for DeleteGroup: %s", r.Method)
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Method not allowed",
+		})
+		return
+	}
+
+	// Get user session
+	session, err := GetSession(r, db)
+	if err != nil {
+		log.Printf("Session validation error: %v", err)
+		w.WriteHeader(http.StatusUnauthorized)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "You must be logged in to delete a group",
+		})
+		return
+	}
+	log.Printf("User ID from session: %d", session.UserID)
+
+	// Parse request body
+	var request struct {
+		GroupID int `json:"groupId"`
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+		log.Printf("Error decoding request body: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Invalid request format",
+		})
+		return
+	}
+	log.Printf("Request to delete group ID: %d", request.GroupID)
+
+	// Verify the user is the creator of the group
+	var creatorID int
+	err = db.QueryRow("SELECT creator_id FROM groups WHERE group_id = ?", request.GroupID).Scan(&creatorID)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			json.NewEncoder(w).Encode(map[string]interface{}{
+				"success": false,
+				"error":   "Group not found",
+			})
+		} else {
+			log.Printf("Error querying group: %v", err)
+			json.NewEncoder(w).Encode(map[string]interface{}{
+				"success": false,
+				"error":   "Internal server error",
+			})
+		}
+		return
+	}
+
+	// Check if the user is the creator
+	if session.UserID != creatorID {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Only the group creator can delete the group",
+		})
+		return
+	}
+
+	// Start transaction
+	tx, err := db.Begin()
+	if err != nil {
+		log.Printf("Error starting transaction: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Internal server error",
+		})
+		return
+	}
+	defer tx.Rollback()
+
+	// Delete all group-related data in the correct order to maintain referential integrity
+	
+	// 1. Delete group chat messages
+	_, err = tx.Exec("DELETE FROM group_messages WHERE group_id = ?", request.GroupID)
+	if err != nil {
+		log.Printf("Error deleting group messages: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Error deleting group data",
+		})
+		return
+	}
+	
+	// 2. Delete group events and responses
+	_, err = tx.Exec("DELETE FROM event_responses WHERE event_id IN (SELECT event_id FROM group_events WHERE group_id = ?)", request.GroupID)
+	if err != nil {
+		log.Printf("Error deleting event responses: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Error deleting group data",
+		})
+		return
+	}
+	
+	_, err = tx.Exec("DELETE FROM group_events WHERE group_id = ?", request.GroupID)
+	if err != nil {
+		log.Printf("Error deleting group events: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Error deleting group data",
+		})
+		return
+	}
+	
+	// 3. Delete group posts, comments, and reactions
+	// First, handle comments and reactions for group posts
+	_, err = tx.Exec(`DELETE FROM comment_likes 
+					WHERE comment_id IN (
+						SELECT comment_id FROM comments 
+						WHERE post_id IN (
+							SELECT post_id FROM group_posts WHERE group_id = ?
+						)
+					)`, request.GroupID)
+	if err != nil {
+		log.Printf("Error deleting comment likes: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Error deleting group data",
+		})
+		return
+	}
+	
+	_, err = tx.Exec(`DELETE FROM comment_dislikes 
+					WHERE comment_id IN (
+						SELECT comment_id FROM comments 
+						WHERE post_id IN (
+							SELECT post_id FROM group_posts WHERE group_id = ?
+						)
+					)`, request.GroupID)
+	if err != nil {
+		log.Printf("Error deleting comment dislikes: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Error deleting group data",
+		})
+		return
+	}
+	
+	_, err = tx.Exec(`DELETE FROM comments 
+					WHERE post_id IN (
+						SELECT post_id FROM group_posts WHERE group_id = ?
+					)`, request.GroupID)
+	if err != nil {
+		log.Printf("Error deleting comments: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Error deleting group data",
+		})
+		return
+	}
+	
+	// Now handle post reactions
+	_, err = tx.Exec(`DELETE FROM post_likes 
+					WHERE post_id IN (
+						SELECT post_id FROM group_posts WHERE group_id = ?
+					)`, request.GroupID)
+	if err != nil {
+		log.Printf("Error deleting post likes: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Error deleting group data",
+		})
+		return
+	}
+	
+	_, err = tx.Exec(`DELETE FROM post_dislikes 
+					WHERE post_id IN (
+						SELECT post_id FROM group_posts WHERE group_id = ?
+					)`, request.GroupID)
+	if err != nil {
+		log.Printf("Error deleting post dislikes: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Error deleting group data",
+		})
+		return
+	}
+	
+	// Finally delete the posts
+	_, err = tx.Exec("DELETE FROM group_posts WHERE group_id = ?", request.GroupID)
+	if err != nil {
+		log.Printf("Error deleting group posts: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Error deleting group data",
+		})
+		return
+	}
+	
+	// 4. Delete group invitations
+	_, err = tx.Exec("DELETE FROM group_invitations WHERE group_id = ?", request.GroupID)
+	if err != nil {
+		log.Printf("Error deleting group invitations: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Error deleting group data",
+		})
+		return
+	}
+	
+	// 5. Delete group join requests
+	_, err = tx.Exec("DELETE FROM group_join_requests WHERE group_id = ?", request.GroupID)
+	if err != nil {
+		log.Printf("Error deleting group join requests: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Error deleting group data",
+		})
+		return
+	}
+	
+	// 6. Delete group members
+	_, err = tx.Exec("DELETE FROM group_memberships WHERE group_id = ?", request.GroupID)
+	if err != nil {
+		log.Printf("Error deleting group members: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Error deleting group data",
+		})
+		return
+	}
+	
+	// 7. Finally, delete the group itself
+	_, err = tx.Exec("DELETE FROM groups WHERE group_id = ?", request.GroupID)
+	if err != nil {
+		log.Printf("Error deleting group: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Error deleting group",
+		})
+		return
+	}
+
+	// Commit the transaction
+	if err := tx.Commit(); err != nil {
+		log.Printf("Error committing transaction: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Error finalizing group deletion",
+		})
+		return
+	}
+
+	// Return success
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+		"message": "Group deleted successfully",
+	})
+}
+
+// KickGroupMember allows a group creator to remove a member from their group
+func KickGroupMember(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+	w.Header().Set("Content-Type", "application/json")
+	log.Printf("KickGroupMember endpoint called with method: %s", r.Method)
+	
+	if r.Method == "OPTIONS" {
+		return
+	}
+
+	// Check if the method is POST
+	if r.Method != "POST" {
+		log.Printf("Invalid method for KickGroupMember: %s", r.Method)
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Method not allowed",
+		})
+		return
+	}
+
+	// Get user session
+	session, err := GetSession(r, db)
+	if err != nil {
+		log.Printf("Session validation error: %v", err)
+		w.WriteHeader(http.StatusUnauthorized)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "You must be logged in to kick a member",
+		})
+		return
+	}
+	log.Printf("User ID from session: %d", session.UserID)
+
+	// Parse request body
+	var request struct {
+		GroupID  int `json:"groupId"`
+		MemberID int `json:"memberId"`
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+		log.Printf("Error decoding request body: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Invalid request format",
+		})
+		return
+	}
+	log.Printf("Request to kick member ID: %d from group ID: %d", request.MemberID, request.GroupID)
+
+	// Verify the user is the creator of the group
+	var creatorID int
+	err = db.QueryRow("SELECT creator_id FROM groups WHERE group_id = ?", request.GroupID).Scan(&creatorID)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			json.NewEncoder(w).Encode(map[string]interface{}{
+				"success": false,
+				"error":   "Group not found",
+			})
+		} else {
+			log.Printf("Error querying group: %v", err)
+			json.NewEncoder(w).Encode(map[string]interface{}{
+				"success": false,
+				"error":   "Internal server error",
+			})
+		}
+		return
+	}
+
+	// Check if the user is the creator
+	if session.UserID != creatorID {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Only the group creator can kick members",
+		})
+		return
+	}
+	
+	// Check that the user is not trying to kick themselves (the creator)
+	if request.MemberID == creatorID {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Group creator cannot be kicked",
+		})
+		return
+	}
+
+	// Remove the member from the group
+	_, err = db.Exec("DELETE FROM group_memberships WHERE group_id = ? AND user_id = ?", request.GroupID, request.MemberID)
+	if err != nil {
+		log.Printf("Error removing member: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Failed to remove member from group",
+		})
+		return
+	}
+
+	// Update the members count in the groups table
+	_, err = db.Exec("UPDATE groups SET members = members - 1 WHERE group_id = ?", request.GroupID)
+	if err != nil {
+		log.Printf("Error updating members count: %v", err)
+		// Not returning an error here as the member was successfully removed
+	}
+
+	// Return success
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+		"message": "Member kicked successfully",
 	})
 }
