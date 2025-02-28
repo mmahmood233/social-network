@@ -134,9 +134,59 @@ func CreateGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
+	// Get user's nickname for the group creator
+	var creatorNickname string
+	err = db.QueryRow("SELECT nickname FROM users WHERE user_id = ?", session.UserID).Scan(&creatorNickname)
+	if err != nil {
+		log.Printf("Error getting creator nickname: %v", err)
+		creatorNickname = "Unknown User"
+	}
+
+	// Create group object for response and WebSocket broadcast
+	newGroup := map[string]interface{}{
+		"id":          groupID,
+		"title":       group.Title,
+		"description": group.Description,
+		"creatorId":   session.UserID,
+		"creatorName": creatorNickname,
+		"members":     1,
+		"isMember":    true,
+		"createdAt":   time.Now().Format(time.RFC3339),
+	}
+
+	// Broadcast to all connected clients
+	clientsMu.Lock()
+	for client := range clients {
+		// Don't send back to the creator
+		if client.UserID != session.UserID {
+			// Create a copy of the group data with isMember set to false for other users
+			groupCopy := make(map[string]interface{})
+			for k, v := range newGroup {
+				groupCopy[k] = v
+			}
+			groupCopy["isMember"] = false
+			
+			clientMsg := &Message{
+				Type: "groupEvent",
+				Content: map[string]interface{}{
+					"eventType": "newGroup",
+					"group":     groupCopy,
+				},
+				SenderID:  session.UserID,
+				CreatedAt: time.Now().Format(time.RFC3339),
+			}
+			
+			if err := client.Connection.WriteJSON(clientMsg); err != nil {
+				log.Printf("Error sending group creation event: %v", err)
+			}
+		}
+	}
+	clientsMu.Unlock()
+
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
 		"groupId": groupID,
+		"group":   newGroup,
 	})
 }
 
@@ -379,6 +429,34 @@ func InviteToGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		})
 		return
 	}
+
+	// Send WebSocket notification to the invited user
+	broadcastMsg := &Message{
+		Type: "notification",
+		Content: map[string]interface{}{
+			"type":        "groupInvitation",
+			"groupId":     inviteData.GroupID,
+			"groupTitle":  groupTitle,
+			"inviterId":   inviterID,
+			"inviterName": inviterNickname,
+			"message":     fmt.Sprintf("%s invited you to join group '%s'", inviterNickname, groupTitle),
+		},
+		SenderID:   inviterID,
+		ReceiverID: inviteData.InviteeID,
+		CreatedAt:  time.Now().Format(time.RFC3339),
+	}
+
+	// Send to the specific user if they're online
+	clientsMu.Lock()
+	for client := range clients {
+		if client.UserID == inviteData.InviteeID {
+			if err := client.Connection.WriteJSON(broadcastMsg); err != nil {
+				log.Printf("Error sending invitation notification via WebSocket: %v", err)
+			}
+			break
+		}
+	}
+	clientsMu.Unlock()
 
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
@@ -780,6 +858,34 @@ func RequestToJoinGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		http.Error(w, "Error processing request", http.StatusInternalServerError)
 		return
 	}
+
+	// Send WebSocket notification to the group creator
+	broadcastMsg := &Message{
+		Type: "notification",
+		Content: map[string]interface{}{
+			"type":          "groupJoinRequest",
+			"groupId":       requestData.GroupID,
+			"groupTitle":    groupTitle,
+			"requesterId":   session.UserID,
+			"requesterName": userNickname,
+			"message":       fmt.Sprintf("%s requested to join your group '%s'", userNickname, groupTitle),
+		},
+		SenderID:   session.UserID,
+		ReceiverID: creatorID,
+		CreatedAt:  time.Now().Format(time.RFC3339),
+	}
+
+	// Send to the group creator if they're online
+	clientsMu.Lock()
+	for client := range clients {
+		if client.UserID == creatorID {
+			if err := client.Connection.WriteJSON(broadcastMsg); err != nil {
+				log.Printf("Error sending join request notification via WebSocket: %v", err)
+			}
+			break
+		}
+	}
+	clientsMu.Unlock()
 
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,

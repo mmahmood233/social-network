@@ -579,6 +579,10 @@ func handleMessage(db *sql.DB, client *Client, msg *Message) {
         handleTypingMessage(db, client, &typingMsg)
     case "subscribe":
         handleSubscribe(client, msg)
+    case "groupEvent":
+        handleGroupEvent(db, client, msg)
+    case "groupSubscribe":
+        handleGroupSubscribe(db, client, msg)
     default:
         log.Printf("Unknown message type: %s", msg.Type)
     }
@@ -747,4 +751,275 @@ func HandleSetUserOffline(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     }
 
     w.WriteHeader(http.StatusOK)
+}
+
+func handleGroupEvent(db *sql.DB, client *Client, msg *Message) {
+    // Extract event type from content
+    var eventType string
+    var groupID int
+    
+    if content, ok := msg.Content.(map[string]interface{}); ok {
+        if et, ok := content["eventType"].(string); ok {
+            eventType = et
+        }
+        if gid, ok := content["groupId"].(float64); ok {
+            groupID = int(gid)
+        }
+    }
+    
+    log.Printf("Group event received: %s for group %d from user %d", eventType, groupID, client.UserID)
+    
+    switch eventType {
+    case "newGroup":
+        // Broadcast new group creation to all users
+        broadcastGroupCreation(db, client, msg)
+    case "groupUpdated":
+        // Broadcast group update to all members
+        broadcastGroupUpdate(db, client, msg)
+    case "memberJoined":
+        // Broadcast member joined event to all group members
+        broadcastMemberEvent(db, client, msg, "joined")
+    case "memberLeft":
+        // Broadcast member left event to all group members
+        broadcastMemberEvent(db, client, msg, "left")
+    case "invitation":
+        // Send invitation notification to specific user
+        sendGroupInvitation(db, client, msg)
+    case "joinRequest":
+        // Send join request notification to group admin
+        sendGroupJoinRequest(db, client, msg)
+    default:
+        log.Printf("Unknown group event type: %s", eventType)
+    }
+}
+
+func handleGroupSubscribe(db *sql.DB, client *Client, msg *Message) {
+    if content, ok := msg.Content.(map[string]interface{}); ok {
+        if groupID, ok := content["groupId"].(float64); ok {
+            // Add group to client's subscribed groups
+            client.mu.Lock()
+            client.Groups[int(groupID)] = true
+            client.mu.Unlock()
+            
+            log.Printf("User %d subscribed to group %d events", client.UserID, int(groupID))
+        }
+    }
+}
+
+func broadcastGroupCreation(db *sql.DB, client *Client, msg *Message) {
+    // Create a new message to broadcast
+    broadcastMsg := &Message{
+        Type:      "groupEvent",
+        Content: map[string]interface{}{
+            "eventType": "newGroup",
+            "group":     msg.Content.(map[string]interface{})["group"],
+        },
+        SenderID:  client.UserID,
+        CreatedAt: time.Now().Format(time.RFC3339),
+    }
+    
+    // Broadcast to all clients
+    clientsMu.Lock()
+    for c := range clients {
+        if c.UserID != client.UserID { // Don't send back to the sender
+            if err := c.Connection.WriteJSON(broadcastMsg); err != nil {
+                log.Printf("Error sending group creation event: %v", err)
+            }
+        }
+    }
+    clientsMu.Unlock()
+}
+
+func broadcastGroupUpdate(db *sql.DB, client *Client, msg *Message) {
+    var groupID int
+    if content, ok := msg.Content.(map[string]interface{}); ok {
+        if gid, ok := content["groupId"].(float64); ok {
+            groupID = int(gid)
+        }
+    }
+    
+    // Create a new message to broadcast
+    broadcastMsg := &Message{
+        Type:      "groupEvent",
+        Content:   msg.Content,
+        SenderID:  client.UserID,
+        CreatedAt: time.Now().Format(time.RFC3339),
+    }
+    
+    // Broadcast to all clients subscribed to this group
+    clientsMu.Lock()
+    for c := range clients {
+        c.mu.Lock()
+        isSubscribed := c.Groups[groupID]
+        c.mu.Unlock()
+        
+        if isSubscribed {
+            if err := c.Connection.WriteJSON(broadcastMsg); err != nil {
+                log.Printf("Error sending group update event: %v", err)
+            }
+        }
+    }
+    clientsMu.Unlock()
+}
+
+func broadcastMemberEvent(db *sql.DB, client *Client, msg *Message, eventAction string) {
+    var groupID int
+    var userID int
+    
+    if content, ok := msg.Content.(map[string]interface{}); ok {
+        if gid, ok := content["groupId"].(float64); ok {
+            groupID = int(gid)
+        }
+        if uid, ok := content["userId"].(float64); ok {
+            userID = int(uid)
+        }
+    }
+    
+    // Get user nickname
+    var nickname string
+    err := db.QueryRow("SELECT nickname FROM users WHERE user_id = ?", userID).Scan(&nickname)
+    if err != nil {
+        log.Printf("Error getting user nickname: %v", err)
+        nickname = "Unknown User"
+    }
+    
+    // Create a new message to broadcast
+    broadcastMsg := &Message{
+        Type: "groupEvent",
+        Content: map[string]interface{}{
+            "eventType": "member" + eventAction,
+            "groupId":   groupID,
+            "userId":    userID,
+            "nickname":  nickname,
+        },
+        SenderID:  client.UserID,
+        CreatedAt: time.Now().Format(time.RFC3339),
+    }
+    
+    // Broadcast to all clients subscribed to this group
+    clientsMu.Lock()
+    for c := range clients {
+        c.mu.Lock()
+        isSubscribed := c.Groups[groupID]
+        c.mu.Unlock()
+        
+        if isSubscribed {
+            if err := c.Connection.WriteJSON(broadcastMsg); err != nil {
+                log.Printf("Error sending member event: %v", err)
+            }
+        }
+    }
+    clientsMu.Unlock()
+}
+
+func sendGroupInvitation(db *sql.DB, client *Client, msg *Message) {
+    var inviteeID int
+    var groupID int
+    var groupTitle string
+    
+    if content, ok := msg.Content.(map[string]interface{}); ok {
+        if iid, ok := content["inviteeId"].(float64); ok {
+            inviteeID = int(iid)
+        }
+        if gid, ok := content["groupId"].(float64); ok {
+            groupID = int(gid)
+        }
+        if gt, ok := content["groupTitle"].(string); ok {
+            groupTitle = gt
+        }
+    }
+    
+    // Get sender nickname
+    var senderNickname string
+    err := db.QueryRow("SELECT nickname FROM users WHERE user_id = ?", client.UserID).Scan(&senderNickname)
+    if err != nil {
+        log.Printf("Error getting sender nickname: %v", err)
+        senderNickname = "Someone"
+    }
+    
+    // Create invitation notification
+    invitationMsg := &Message{
+        Type: "notification",
+        Content: map[string]interface{}{
+            "type":        "groupInvitation",
+            "groupId":     groupID,
+            "groupTitle":  groupTitle,
+            "inviterId":   client.UserID,
+            "inviterName": senderNickname,
+            "message":     fmt.Sprintf("%s invited you to join group '%s'", senderNickname, groupTitle),
+        },
+        SenderID:  client.UserID,
+        ReceiverID: inviteeID,
+        CreatedAt: time.Now().Format(time.RFC3339),
+    }
+    
+    // Send to the specific user if they're online
+    clientsMu.Lock()
+    for c := range clients {
+        if c.UserID == inviteeID {
+            if err := c.Connection.WriteJSON(invitationMsg); err != nil {
+                log.Printf("Error sending invitation notification: %v", err)
+            }
+            break
+        }
+    }
+    clientsMu.Unlock()
+}
+
+func sendGroupJoinRequest(db *sql.DB, client *Client, msg *Message) {
+    var groupID int
+    var groupTitle string
+    
+    if content, ok := msg.Content.(map[string]interface{}); ok {
+        if gid, ok := content["groupId"].(float64); ok {
+            groupID = int(gid)
+        }
+        if gt, ok := content["groupTitle"].(string); ok {
+            groupTitle = gt
+        }
+    }
+    
+    // Get group creator ID
+    var creatorID int
+    err := db.QueryRow("SELECT creator_id FROM groups WHERE group_id = ?", groupID).Scan(&creatorID)
+    if err != nil {
+        log.Printf("Error getting group creator: %v", err)
+        return
+    }
+    
+    // Get requester nickname
+    var requesterNickname string
+    err = db.QueryRow("SELECT nickname FROM users WHERE user_id = ?", client.UserID).Scan(&requesterNickname)
+    if err != nil {
+        log.Printf("Error getting requester nickname: %v", err)
+        requesterNickname = "Someone"
+    }
+    
+    // Create join request notification
+    requestMsg := &Message{
+        Type: "notification",
+        Content: map[string]interface{}{
+            "type":          "groupJoinRequest",
+            "groupId":       groupID,
+            "groupTitle":    groupTitle,
+            "requesterId":   client.UserID,
+            "requesterName": requesterNickname,
+            "message":       fmt.Sprintf("%s requested to join your group '%s'", requesterNickname, groupTitle),
+        },
+        SenderID:   client.UserID,
+        ReceiverID: creatorID,
+        CreatedAt:  time.Now().Format(time.RFC3339),
+    }
+    
+    // Send to the group creator if they're online
+    clientsMu.Lock()
+    for c := range clients {
+        if c.UserID == creatorID {
+            if err := c.Connection.WriteJSON(requestMsg); err != nil {
+                log.Printf("Error sending join request notification: %v", err)
+            }
+            break
+        }
+    }
+    clientsMu.Unlock()
 }

@@ -1,26 +1,25 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import { Button, Input, Card, CardBody, Modal, ModalContent, ModalHeader, ModalBody, ModalFooter, Divider } from "@nextui-org/react"
-import { 
-  PlusIcon, 
-  UserPlusIcon, 
-  ChatBubbleLeftIcon,
-  CalendarIcon,
-  UserGroupIcon,
-  ExclamationCircleIcon,
-  ArrowRightStartOnRectangleIcon
-} from "@heroicons/react/24/outline"
 import axios from 'axios'
+import { 
+  Card, CardBody, CardHeader, Button, Modal, ModalContent, ModalHeader, 
+  ModalBody, ModalFooter, Input, Textarea, useDisclosure, Spinner,
+  Divider
+} from "@nextui-org/react"
+import { 
+  PlusIcon, UserGroupIcon, UserPlusIcon, ChatBubbleLeftIcon,
+  ArrowRightStartOnRectangleIcon, ExclamationCircleIcon, CalendarIcon
+} from '@heroicons/react/24/outline'
+import GroupJoinRequests from './components/GroupJoinRequests'
 import AddMemberModal from './components/AddMemberModal'
-import GroupInvitations from './components/GroupInvitations'
 import CreateEventModal from './components/CreateEventModal'
 import GroupEvents from './components/GroupEvents'
-import GroupJoinRequests from './components/GroupJoinRequests'
 import CreatePostModal from './components/CreatePostModal'
 import GroupPosts from './components/GroupPosts'
 import GroupNotifications from '../components/GroupNotifications'
+import GroupInvitations from './components/GroupInvitations'
 
 // Configure axios defaults
 axios.defaults.withCredentials = true
@@ -95,6 +94,8 @@ export default function GroupPage() {
   const [deleteError, setDeleteError] = useState('')
   const [isKickingMember, setIsKickingMember] = useState(false)
   const [kickError, setKickError] = useState('')
+  const [socket, setSocket] = useState<WebSocket | null>(null)
+  const [isConnected, setIsConnected] = useState(false)
 
   useEffect(() => {
     // Check for group ID in URL query parameters
@@ -121,6 +122,288 @@ export default function GroupPage() {
     })
     .catch(err => console.error('Error fetching user:', err))
   }, [])
+
+  // Initialize WebSocket connection
+  useEffect(() => {
+    if (currentUserId) {
+      // Initialize WebSocket connection
+      const wsUrl = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8080/ws';
+      const ws = new WebSocket(wsUrl);
+      
+      ws.onopen = () => {
+        console.log('WebSocket Connected');
+        setIsConnected(true);
+        
+        // Subscribe to relevant groups if any are selected
+        if (selectedGroup) {
+          ws.send(JSON.stringify({
+            type: 'groupSubscribe',
+            content: {
+              groupId: selectedGroup.id
+            }
+          }));
+        }
+      };
+
+      ws.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        console.log('WebSocket message received:', data);
+        
+        if (data.type === 'error') {
+          setError(data.content);
+          return;
+        }
+
+        // Handle group-related events
+        if (data.type === 'groupEvent') {
+          handleGroupEvent(data);
+        }
+        
+        // Handle notifications
+        if (data.type === 'notification') {
+          handleNotification(data);
+        }
+      };
+
+      ws.onerror = (error) => {
+        console.error('WebSocket error:', error);
+        setIsConnected(false);
+      };
+
+      ws.onclose = () => {
+        console.log('WebSocket disconnected');
+        setIsConnected(false);
+      };
+
+      setSocket(ws);
+
+      // Send a heartbeat every 30 seconds to keep the connection alive
+      const heartbeatInterval = setInterval(() => {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'heartbeat' }));
+        }
+      }, 30000);
+
+      return () => {
+        clearInterval(heartbeatInterval);
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.close();
+        }
+      };
+    }
+  }, [currentUserId]);
+
+  // Subscribe to group events when a group is selected
+  useEffect(() => {
+    if (socket && socket.readyState === WebSocket.OPEN && selectedGroup) {
+      socket.send(JSON.stringify({
+        type: 'groupSubscribe',
+        content: {
+          groupId: selectedGroup.id
+        }
+      }));
+    }
+  }, [selectedGroup, socket]);
+
+  // Handle group events from WebSocket
+  const handleGroupEvent = (data: any) => {
+    const { eventType } = data.content;
+    
+    switch (eventType) {
+      case 'newGroup':
+        // Add the new group to the list if it's not already there
+        const newGroup = data.content.group;
+        
+        // Set isMember to false if the group was created by someone else
+        if (newGroup.creatorId !== currentUserId) {
+          newGroup.isMember = false;
+        }
+        
+        setGroups(prevGroups => {
+          if (!prevGroups) return [newGroup];
+          
+          // Check if group already exists
+          const exists = prevGroups.some(g => g.id === newGroup.id);
+          if (exists) return prevGroups;
+          
+          return [...prevGroups, newGroup];
+        });
+        break;
+        
+      case 'groupUpdated':
+        // Update the group in the list
+        const updatedGroup = data.content.group;
+        setGroups(prevGroups => {
+          if (!prevGroups) return prevGroups;
+          
+          return prevGroups.map(g => 
+            g.id === updatedGroup.id ? { ...g, ...updatedGroup } : g
+          );
+        });
+        
+        // If this is the currently selected group, update it
+        if (selectedGroup && selectedGroup.id === updatedGroup.id) {
+          setSelectedGroup(prev => ({ ...prev!, ...updatedGroup }));
+        }
+        break;
+        
+      case 'memberJoined':
+      case 'memberLeft':
+        // If this affects the currently selected group, refresh members
+        if (selectedGroup && selectedGroup.id === data.content.groupId) {
+          fetchMembers();
+        }
+        break;
+        
+      default:
+        console.log('Unknown group event type:', eventType);
+    }
+  };
+
+  // Handle notification events from WebSocket
+  const handleNotification = (data: any) => {
+    const { type } = data.content;
+    
+    // Dispatch a custom event for the notification component to update
+    const notificationEvent = new CustomEvent('newNotification', { detail: data.content });
+    window.dispatchEvent(notificationEvent);
+    
+    switch (type) {
+      case 'groupInvitation':
+        // Show a notification for the invitation
+        alert(data.content.message);
+        
+        // Refresh the groups list to show the new invitation
+        fetchGroups();
+        break;
+        
+      case 'groupJoinRequest':
+        // Show a notification for the join request
+        alert(data.content.message);
+        
+        // If the user is viewing the group that received the join request, refresh the join requests
+        if (selectedGroup && selectedGroup.id === data.content.groupId && selectedGroup.creatorId === currentUserId) {
+          // This will trigger a refresh of the join requests component
+          const event = new CustomEvent('refreshJoinRequests', { detail: { groupId: data.content.groupId } });
+          window.dispatchEvent(event);
+        }
+        break;
+        
+      default:
+        console.log('Unknown notification type:', type);
+    }
+  };
+
+  const createGroup = async () => {
+    if (!newGroup.title.trim()) {
+      setError('Group title is required')
+      return
+    }
+
+    try {
+      const response = await axios.post(`${BASE_URL}/api/groups/create`, newGroup)
+      
+      if (response.data.success) {
+        // Add the new group to the list
+        const createdGroup = response.data.group;
+        setGroups(prevGroups => {
+          if (!prevGroups) return [createdGroup];
+          return [...prevGroups, createdGroup];
+        });
+        
+        // Close the modal and reset form
+        setIsOpen(false)
+        setNewGroup({ title: '', description: '' })
+        setError('')
+        
+        // Notify via WebSocket (server will also broadcast to others)
+        if (socket && socket.readyState === WebSocket.OPEN) {
+          socket.send(JSON.stringify({
+            type: 'groupEvent',
+            content: {
+              eventType: 'newGroup',
+              group: createdGroup
+            }
+          }));
+        }
+        
+        // Select the newly created group
+        handleGroupSelection(createdGroup);
+      } else {
+        setError(response.data.error || 'Failed to create group')
+      }
+    } catch (err) {
+      console.error('Error creating group:', err)
+      setError('Error creating group')
+    }
+  }
+
+  const inviteUser = async (userId: number) => {
+    if (!selectedGroup) return
+    
+    try {
+      const response = await axios.post(`${BASE_URL}/api/groups/invite`, {
+        groupId: selectedGroup.id,
+        inviteeId: userId
+      })
+      
+      if (response.data.success) {
+        // Notify via WebSocket
+        if (socket && socket.readyState === WebSocket.OPEN) {
+          socket.send(JSON.stringify({
+            type: 'groupEvent',
+            content: {
+              eventType: 'invitation',
+              groupId: selectedGroup.id,
+              groupTitle: selectedGroup.title,
+              inviteeId: userId
+            }
+          }));
+        }
+        
+        // Close the modal
+        setShowAddMember(false)
+      } else {
+        setError(response.data.error || 'Failed to invite user')
+      }
+    } catch (err) {
+      console.error('Error inviting user:', err)
+      setError('Error inviting user')
+    }
+  }
+
+  const requestToJoin = async (groupId: number) => {
+    try {
+      const response = await axios.post(`${BASE_URL}/api/groups/request`, {
+        groupId
+      })
+      
+      if (response.data.success) {
+        // Get the group title
+        const group = groups?.find(g => g.id === groupId);
+        
+        // Notify via WebSocket
+        if (socket && socket.readyState === WebSocket.OPEN && group) {
+          socket.send(JSON.stringify({
+            type: 'groupEvent',
+            content: {
+              eventType: 'joinRequest',
+              groupId: groupId,
+              groupTitle: group.title
+            }
+          }));
+        }
+        
+        // Show success message
+        alert('Join request sent successfully')
+      } else {
+        setError(response.data.error || 'Failed to send join request')
+      }
+    } catch (err) {
+      console.error('Error requesting to join group:', err)
+      setError('Error requesting to join group')
+    }
+  }
 
   useEffect(() => {
     if (selectedGroup) {
@@ -383,10 +666,9 @@ export default function GroupPage() {
       }
     } catch (err: any) {
       console.error('Error leaving group:', err);
-      if (err.response?.data?.error) {
-        setLeaveError(err.response.data.error);
-      } else {
-        setLeaveError('An error occurred while trying to leave the group');
+      if (err.response?.data?.message) {
+        // Handle specific error messages
+        console.log(err.response.data.message)
       }
     } finally {
       setIsLeavingGroup(false);
@@ -710,7 +992,7 @@ export default function GroupPage() {
           <Card>
             <CardBody>
               <div className="flex justify-between items-center mb-4">
-                <h2 className="text-lg font-semibold">Members</h2>
+                <h2 className="text-lg font-bold">Members</h2>
                 {selectedGroup.creatorId === currentUserId && (
                   <Button
                     color="primary"

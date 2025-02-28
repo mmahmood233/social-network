@@ -28,10 +28,21 @@ export default function GroupNotifications() {
   useEffect(() => {
     fetchNotifications();
     
-    // Set up polling to check for new notifications every 30 seconds
+    // Set up event listener for WebSocket notifications
+    const handleWebSocketNotification = (event: CustomEvent) => {
+      fetchNotifications();
+    };
+    
+    // Add event listener for WebSocket notifications
+    window.addEventListener('newNotification', handleWebSocketNotification as EventListener);
+    
+    // Set up polling as a fallback
     const interval = setInterval(fetchNotifications, 30000);
     
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('newNotification', handleWebSocketNotification as EventListener);
+    };
   }, []);
 
   const fetchNotifications = async () => {
