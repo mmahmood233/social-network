@@ -11,9 +11,10 @@ interface CreatePostModalProps {
     onClose: () => void
     groupId: number
     onPostCreated: () => void
+    socket: WebSocket | null
 }
 
-export default function CreatePostModal({ isOpen, onClose, groupId, onPostCreated }: CreatePostModalProps) {
+export default function CreatePostModal({ isOpen, onClose, groupId, onPostCreated, socket }: CreatePostModalProps) {
     const [content, setContent] = useState('')
     const [isLoading, setIsLoading] = useState(false)
 
@@ -22,22 +23,41 @@ export default function CreatePostModal({ isOpen, onClose, groupId, onPostCreate
 
         setIsLoading(true)
         try {
-            const response = await axios.post(`${BASE_URL}/api/groups/posts/create`, {
-                groupId: groupId,
-                content: content.trim()
-            }, {
-                withCredentials: true,
-                headers: {
-                    'Content-Type': 'application/json'
-                }
-            })
-
-            if (response.data.success) {
-                setContent('')
-                onPostCreated()
-                onClose()
+            // Check if WebSocket is available and connected
+            if (socket && socket.readyState === WebSocket.OPEN) {
+                // Send post via WebSocket for real-time updates
+                socket.send(JSON.stringify({
+                    type: 'groupPostEvent',
+                    content: {
+                        eventType: 'newPost',
+                        groupId: groupId,
+                        content: content.trim()
+                    }
+                }));
+                
+                // Clear content and close modal immediately
+                // The post will be added to the UI when the WebSocket response is received
+                setContent('');
+                onClose();
             } else {
-                console.error('Error creating post:', response.data.error)
+                // Fallback to REST API if WebSocket is not available
+                const response = await axios.post(`${BASE_URL}/api/groups/posts/create`, {
+                    groupId: groupId,
+                    content: content.trim()
+                }, {
+                    withCredentials: true,
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                })
+
+                if (response.data.success) {
+                    setContent('')
+                    onPostCreated()
+                    onClose()
+                } else {
+                    console.error('Error creating post:', response.data.error)
+                }
             }
         } catch (error) {
             console.error('Error creating post:', error)

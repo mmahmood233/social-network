@@ -1361,7 +1361,8 @@ func LeaveGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
 	// Check if user is the creator of the group
 	var creatorID int
-	err = db.QueryRow("SELECT creator_id FROM groups WHERE group_id = ?", request.GroupID).Scan(&creatorID)
+	var groupTitle string
+	err = db.QueryRow("SELECT creator_id, title FROM groups WHERE group_id = ?", request.GroupID).Scan(&creatorID, &groupTitle)
 	if err != nil {
 		log.Printf("Database error checking creator: %v", err)
 		json.NewEncoder(w).Encode(map[string]interface{}{
@@ -1377,6 +1378,14 @@ func LeaveGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			"error":   "Group creator cannot leave the group. Transfer ownership first or delete the group.",
 		})
 		return
+	}
+
+	// Get user's nickname for the WebSocket notification
+	var userNickname string
+	err = db.QueryRow("SELECT nickname FROM users WHERE user_id = ?", session.UserID).Scan(&userNickname)
+	if err != nil {
+		log.Printf("Error getting user nickname: %v", err)
+		userNickname = "Unknown User"
 	}
 
 	// Start transaction
@@ -1440,6 +1449,48 @@ func LeaveGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
+	// Send WebSocket notification to all group members and the user who left
+	clientsMu.Lock()
+	log.Printf("LeaveGroup: Sending WebSocket notifications for user %d leaving group %d", session.UserID, request.GroupID)
+	
+	for client := range clients {
+		// Create a message for the WebSocket notification
+		clientMsg := &Message{
+			Type: "groupEvent",
+			Content: map[string]interface{}{
+				"eventType":    "memberLeft",
+				"groupId":      request.GroupID,
+				"groupTitle":   groupTitle,
+				"userId":       session.UserID,
+				"userNickname": userNickname,
+				"message":      fmt.Sprintf("%s has left the group %s", userNickname, groupTitle),
+			},
+			SenderID:  session.UserID,
+			CreatedAt: time.Now().Format(time.RFC3339),
+		}
+		
+		// Send to all members still in the group
+		if client.Groups[request.GroupID] {
+			log.Printf("LeaveGroup: Sending notification to group member with ID %d", client.UserID)
+			if err := client.Connection.WriteJSON(clientMsg); err != nil {
+				log.Printf("Error sending member left event to group member: %v", err)
+			}
+		}
+		
+		// Also send to the user who left the group
+		if client.UserID == session.UserID {
+			log.Printf("LeaveGroup: Sending notification to leaving user with ID %d", client.UserID)
+			if err := client.Connection.WriteJSON(clientMsg); err != nil {
+				log.Printf("Error sending member left event to leaving user: %v", err)
+			}
+			
+			// Remove the user from the group's subscription list
+			log.Printf("LeaveGroup: Removing group %d from user %d's subscriptions", request.GroupID, session.UserID)
+			delete(client.Groups, request.GroupID)
+		}
+	}
+	clientsMu.Unlock()
+
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
 		"message": "Successfully left the group",
@@ -1496,7 +1547,8 @@ func DeleteGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
 	// Verify the user is the creator of the group
 	var creatorID int
-	err = db.QueryRow("SELECT creator_id FROM groups WHERE group_id = ?", request.GroupID).Scan(&creatorID)
+	var groupTitle string
+	err = db.QueryRow("SELECT creator_id, title FROM groups WHERE group_id = ?", request.GroupID).Scan(&creatorID, &groupTitle)
 	if err != nil {
 		if err == sql.ErrNoRows {
 			json.NewEncoder(w).Encode(map[string]interface{}{
@@ -1520,6 +1572,39 @@ func DeleteGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			"error":   "Only the group creator can delete the group",
 		})
 		return
+	}
+
+	// Get all members of the group for WebSocket notification
+	rows, err := db.Query(`
+		SELECT u.user_id
+		FROM group_memberships gm
+		JOIN users u ON gm.user_id = u.user_id
+		WHERE gm.group_id = ?
+	`, request.GroupID)
+	if err != nil {
+		log.Printf("Error fetching group members: %v", err)
+		// Continue with deletion even if we can't fetch members for notification
+	}
+
+	memberIDs := []int{}
+	if rows != nil {
+		defer rows.Close()
+		for rows.Next() {
+			var userID int
+			if err := rows.Scan(&userID); err != nil {
+				log.Printf("Error scanning member ID: %v", err)
+				continue
+			}
+			memberIDs = append(memberIDs, userID)
+		}
+	}
+
+	// Get creator's nickname for the notification
+	var creatorNickname string
+	err = db.QueryRow("SELECT nickname FROM users WHERE user_id = ?", session.UserID).Scan(&creatorNickname)
+	if err != nil {
+		log.Printf("Error getting creator nickname: %v", err)
+		creatorNickname = "Unknown User"
 	}
 
 	// Start transaction
@@ -1707,6 +1792,33 @@ func DeleteGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
+	// Send WebSocket notification to all members
+	clientsMu.Lock()
+	for client := range clients {
+		// Send to all members who were in the group
+		if contains(memberIDs, client.UserID) {
+			// Create a message for the WebSocket notification
+			clientMsg := &Message{
+				Type: "groupEvent",
+				Content: map[string]interface{}{
+					"eventType":      "groupDeleted",
+					"groupId":        request.GroupID,
+					"groupTitle":     groupTitle,
+					"creatorId":      session.UserID,
+					"creatorNickname": creatorNickname,
+					"message":        fmt.Sprintf("The group '%s' has been deleted by %s", groupTitle, creatorNickname),
+				},
+				SenderID:  session.UserID,
+				CreatedAt: time.Now().Format(time.RFC3339),
+			}
+			
+			if err := client.Connection.WriteJSON(clientMsg); err != nil {
+				log.Printf("Error sending group deleted event: %v", err)
+			}
+		}
+	}
+	clientsMu.Unlock()
+
 	// Return success
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
@@ -1765,7 +1877,8 @@ func KickGroupMember(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
 	// Verify the user is the creator of the group
 	var creatorID int
-	err = db.QueryRow("SELECT creator_id FROM groups WHERE group_id = ?", request.GroupID).Scan(&creatorID)
+	var groupTitle string
+	err = db.QueryRow("SELECT creator_id, title FROM groups WHERE group_id = ?", request.GroupID).Scan(&creatorID, &groupTitle)
 	if err != nil {
 		if err == sql.ErrNoRows {
 			json.NewEncoder(w).Encode(map[string]interface{}{
@@ -1800,6 +1913,14 @@ func KickGroupMember(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
+	// Get the kicked member's nickname for notification
+	var memberNickname string
+	err = db.QueryRow("SELECT nickname FROM users WHERE user_id = ?", request.MemberID).Scan(&memberNickname)
+	if err != nil {
+		log.Printf("Error fetching member nickname: %v", err)
+		// Continue even if we can't get the nickname
+	}
+
 	// Remove the member from the group
 	_, err = db.Exec("DELETE FROM group_memberships WHERE group_id = ? AND user_id = ?", request.GroupID, request.MemberID)
 	if err != nil {
@@ -1811,6 +1932,20 @@ func KickGroupMember(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
+	// Also delete any join requests for this user and group
+	_, err = db.Exec("DELETE FROM group_join_requests WHERE group_id = ? AND user_id = ?", request.GroupID, request.MemberID)
+	if err != nil {
+		log.Printf("Error removing join requests: %v", err)
+		// Continue even if this fails
+	}
+
+	// Also delete any invitations for this user and group
+	_, err = db.Exec("DELETE FROM group_invitations WHERE group_id = ? AND invitee_id = ?", request.GroupID, request.MemberID)
+	if err != nil {
+		log.Printf("Error removing invitations: %v", err)
+		// Continue even if this fails
+	}
+
 	// Update the members count in the groups table
 	_, err = db.Exec("UPDATE groups SET members = members - 1 WHERE group_id = ?", request.GroupID)
 	if err != nil {
@@ -1818,9 +1953,74 @@ func KickGroupMember(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		// Not returning an error here as the member was successfully removed
 	}
 
+	// Send WebSocket notification to all members including the kicked member
+	log.Printf("Sending WebSocket notification for member kicked from group %d", request.GroupID)
+	
+	// Get all members of the group for notification
+	rows, err := db.Query(`
+		SELECT u.user_id
+		FROM group_memberships gm
+		JOIN users u ON gm.user_id = u.user_id
+		WHERE gm.group_id = ?
+	`, request.GroupID)
+	
+	memberIDs := []int{}
+	if err == nil && rows != nil {
+		defer rows.Close()
+		for rows.Next() {
+			var userID int
+			if err := rows.Scan(&userID); err != nil {
+				log.Printf("Error scanning member ID: %v", err)
+				continue
+			}
+			memberIDs = append(memberIDs, userID)
+		}
+	}
+	
+	// Add the kicked member to the notification list
+	if !contains(memberIDs, request.MemberID) {
+		memberIDs = append(memberIDs, request.MemberID)
+	}
+	
+	// Send notification to all members and the kicked member
+	clientsMu.Lock()
+	for client := range clients {
+		if contains(memberIDs, client.UserID) {
+			// Create a message for the WebSocket notification
+			clientMsg := &Message{
+				Type: "groupEvent",
+				Content: map[string]interface{}{
+					"eventType":     "memberKicked",
+					"groupId":       request.GroupID,
+					"groupTitle":    groupTitle,
+					"userId":        request.MemberID,
+					"userNickname":  memberNickname,
+					"kickedByUserId": session.UserID,
+				},
+				SenderID:  session.UserID,
+				CreatedAt: time.Now().Format(time.RFC3339),
+			}
+			
+			if err := client.Connection.WriteJSON(clientMsg); err != nil {
+				log.Printf("Error sending member kicked event: %v", err)
+			}
+		}
+	}
+	clientsMu.Unlock()
+
 	// Return success
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
 		"message": "Member kicked successfully",
 	})
+}
+
+// Helper function to check if an int slice contains a value
+func contains(slice []int, val int) bool {
+	for _, item := range slice {
+		if item == val {
+			return true
+		}
+	}
+	return false
 }

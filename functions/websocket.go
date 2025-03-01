@@ -579,10 +579,12 @@ func handleMessage(db *sql.DB, client *Client, msg *Message) {
         handleTypingMessage(db, client, &typingMsg)
     case "subscribe":
         handleSubscribe(client, msg)
-    case "groupEvent":
-        handleGroupEvent(db, client, msg)
     case "groupSubscribe":
         handleGroupSubscribe(db, client, msg)
+    case "groupEvent":
+        handleGroupEvent(db, client, msg)
+    case "groupPostEvent":
+        handleGroupPostEvent(db, client, msg)
     default:
         log.Printf("Unknown message type: %s", msg.Type)
     }
@@ -788,6 +790,12 @@ func handleGroupEvent(db *sql.DB, client *Client, msg *Message) {
     case "joinRequest":
         // Send join request notification to group admin
         sendGroupJoinRequest(db, client, msg)
+    case "newEvent":
+        // Broadcast new event creation to all group members
+        broadcastNewGroupEvent(db, client, msg)
+    case "eventResponse":
+        // Broadcast event response update to all group members
+        broadcastEventResponse(db, client, msg)
     default:
         log.Printf("Unknown group event type: %s", eventType)
     }
@@ -1022,4 +1030,383 @@ func sendGroupJoinRequest(db *sql.DB, client *Client, msg *Message) {
         }
     }
     clientsMu.Unlock()
+}
+
+func handleGroupPostEvent(db *sql.DB, client *Client, msg *Message) {
+    if msg.Content == nil {
+        sendErrorMessage(client, "Invalid group post event format")
+        return
+    }
+
+    content, ok := msg.Content.(map[string]interface{})
+    if !ok {
+        sendErrorMessage(client, "Invalid group post event content format")
+        return
+    }
+
+    eventType, ok := content["eventType"].(string)
+    if !ok {
+        sendErrorMessage(client, "Missing event type")
+        return
+    }
+
+    groupID, ok := content["groupId"].(float64)
+    if !ok {
+        sendErrorMessage(client, "Missing group ID")
+        return
+    }
+
+    // Check if user is a member of the group
+    var isMember bool
+    err := db.QueryRow(
+        "SELECT EXISTS(SELECT 1 FROM group_memberships WHERE group_id = ? AND user_id = ? AND status = 'accepted')",
+        int(groupID), client.UserID,
+    ).Scan(&isMember)
+
+    if err != nil || !isMember {
+        sendErrorMessage(client, "You must be a member of this group to perform this action")
+        return
+    }
+
+    switch eventType {
+    case "newPost":
+        handleNewGroupPost(db, client, msg, content, int(groupID))
+    case "newComment":
+        handleNewGroupComment(db, client, msg, content, int(groupID))
+    case "reaction":
+        handleGroupReaction(db, client, msg, content, int(groupID))
+    default:
+        sendErrorMessage(client, "Unknown group post event type")
+    }
+}
+
+func handleNewGroupPost(db *sql.DB, client *Client, msg *Message, content map[string]interface{}, groupID int) {
+    postContent, ok := content["content"].(string)
+    if !ok || strings.TrimSpace(postContent) == "" {
+        sendErrorMessage(client, "Post content cannot be empty")
+        return
+    }
+
+    // Insert post into database
+    result, err := db.Exec(
+        "INSERT INTO group_posts (group_id, user_id, content, created_at) VALUES (?, ?, ?, ?)",
+        groupID, client.UserID, postContent, time.Now(),
+    )
+    if err != nil {
+        log.Printf("Error creating group post: %v", err)
+        sendErrorMessage(client, "Failed to create post")
+        return
+    }
+
+    postID, _ := result.LastInsertId()
+    
+    // Get user info for the response
+    var nickname, avatar string
+    err = db.QueryRow("SELECT nickname, avatar FROM users WHERE user_id = ?", client.UserID).Scan(&nickname, &avatar)
+    if err != nil {
+        log.Printf("Error fetching user info: %v", err)
+        nickname = "Unknown User"
+    }
+
+    // Create response message
+    responseMsg := Message{
+        Type: "groupPostEvent",
+        Content: map[string]interface{}{
+            "eventType": "newPost",
+            "groupId": groupID,
+            "post": map[string]interface{}{
+                "id": postID,
+                "userId": client.UserID,
+                "content": postContent,
+                "createdAt": time.Now().Format(time.RFC3339),
+                "nickname": nickname,
+                "avatar": avatar,
+                "likes": 0,
+                "dislikes": 0,
+                "userReaction": nil,
+            },
+        },
+        SenderID: client.UserID,
+        SenderName: nickname,
+        CreatedAt: time.Now().Format(time.RFC3339),
+    }
+
+    // Broadcast to all members of the group
+    broadcastToGroupMembers(db, groupID, responseMsg)
+}
+
+func handleNewGroupComment(db *sql.DB, client *Client, msg *Message, content map[string]interface{}, groupID int) {
+    postID, ok := content["postId"].(float64)
+    if !ok {
+        sendErrorMessage(client, "Missing post ID")
+        return
+    }
+
+    commentContent, ok := content["content"].(string)
+    if !ok || strings.TrimSpace(commentContent) == "" {
+        sendErrorMessage(client, "Comment content cannot be empty")
+        return
+    }
+
+    // Insert comment into database
+    result, err := db.Exec(
+        "INSERT INTO group_comments (post_id, user_id, content, created_at) VALUES (?, ?, ?, ?)",
+        int(postID), client.UserID, commentContent, time.Now(),
+    )
+    if err != nil {
+        log.Printf("Error creating group comment: %v", err)
+        sendErrorMessage(client, "Failed to create comment")
+        return
+    }
+
+    commentID, _ := result.LastInsertId()
+    
+    // Get user info for the response
+    var nickname, avatar string
+    err = db.QueryRow("SELECT nickname, avatar FROM users WHERE user_id = ?", client.UserID).Scan(&nickname, &avatar)
+    if err != nil {
+        log.Printf("Error fetching user info: %v", err)
+        nickname = "Unknown User"
+    }
+
+    // Create response message
+    responseMsg := Message{
+        Type: "groupPostEvent",
+        Content: map[string]interface{}{
+            "eventType": "newComment",
+            "groupId": groupID,
+            "postId": int(postID),
+            "comment": map[string]interface{}{
+                "id": commentID,
+                "userId": client.UserID,
+                "content": commentContent,
+                "createdAt": time.Now().Format(time.RFC3339),
+                "nickname": nickname,
+                "avatar": avatar,
+                "likes": 0,
+                "dislikes": 0,
+                "userReaction": nil,
+            },
+        },
+        SenderID: client.UserID,
+        SenderName: nickname,
+        CreatedAt: time.Now().Format(time.RFC3339),
+    }
+
+    // Broadcast to all members of the group
+    broadcastToGroupMembers(db, groupID, responseMsg)
+}
+
+func handleGroupReaction(db *sql.DB, client *Client, msg *Message, content map[string]interface{}, groupID int) {
+    targetType, ok := content["targetType"].(string)
+    if !ok || (targetType != "post" && targetType != "comment") {
+        sendErrorMessage(client, "Invalid target type")
+        return
+    }
+
+    targetID, ok := content["targetId"].(float64)
+    if !ok {
+        sendErrorMessage(client, "Missing target ID")
+        return
+    }
+
+    reactionType, ok := content["reactionType"].(string)
+    if !ok || (reactionType != "like" && reactionType != "dislike") {
+        sendErrorMessage(client, "Invalid reaction type")
+        return
+    }
+
+    // Start transaction
+    tx, err := db.Begin()
+    if err != nil {
+        sendErrorMessage(client, "Internal server error")
+        return
+    }
+    defer tx.Rollback()
+
+    var table, idColumn string
+    if targetType == "post" {
+        table = "group_post_reactions"
+        idColumn = "post_id"
+    } else {
+        table = "group_comment_reactions"
+        idColumn = "comment_id"
+    }
+
+    // Check if user has already reacted
+    var existingType string
+    err = tx.QueryRow(
+        "SELECT type FROM "+table+" WHERE "+idColumn+" = ? AND user_id = ?",
+        int(targetID), client.UserID,
+    ).Scan(&existingType)
+
+    var action string
+    if err == nil {
+        // User has already reacted
+        if existingType == reactionType {
+            // Remove reaction if clicking the same type
+            _, err = tx.Exec(
+                "DELETE FROM "+table+" WHERE "+idColumn+" = ? AND user_id = ?",
+                int(targetID), client.UserID,
+            )
+            action = "removed"
+        } else {
+            // Update reaction type if different
+            _, err = tx.Exec(
+                "UPDATE "+table+" SET type = ? WHERE "+idColumn+" = ? AND user_id = ?",
+                reactionType, int(targetID), client.UserID,
+            )
+            action = "changed"
+        }
+    } else if err == sql.ErrNoRows {
+        // Add new reaction
+        _, err = tx.Exec(
+            "INSERT INTO "+table+" ("+idColumn+", user_id, type) VALUES (?, ?, ?)",
+            int(targetID), client.UserID, reactionType,
+        )
+        action = "added"
+    } else {
+        sendErrorMessage(client, "Failed to process reaction")
+        return
+    }
+
+    if err != nil {
+        sendErrorMessage(client, "Failed to update reaction")
+        return
+    }
+
+    // Get updated reaction counts
+    var likes, dislikes int
+    err = tx.QueryRow(
+        "SELECT COUNT(*) FROM "+table+" WHERE "+idColumn+" = ? AND type = 'like'",
+        int(targetID),
+    ).Scan(&likes)
+    if err != nil {
+        sendErrorMessage(client, "Failed to get reaction counts")
+        return
+    }
+
+    err = tx.QueryRow(
+        "SELECT COUNT(*) FROM "+table+" WHERE "+idColumn+" = ? AND type = 'dislike'",
+        int(targetID),
+    ).Scan(&dislikes)
+    if err != nil {
+        sendErrorMessage(client, "Failed to get reaction counts")
+        return
+    }
+
+    // Commit transaction
+    if err := tx.Commit(); err != nil {
+        sendErrorMessage(client, "Failed to save reaction")
+        return
+    }
+
+    // Create response message
+    responseMsg := Message{
+        Type: "groupPostEvent",
+        Content: map[string]interface{}{
+            "eventType": "reaction",
+            "groupId": groupID,
+            "targetType": targetType,
+            "targetId": int(targetID),
+            "userId": client.UserID,
+            "reactionType": reactionType,
+            "action": action,
+            "likes": likes,
+            "dislikes": dislikes,
+        },
+        SenderID: client.UserID,
+        CreatedAt: time.Now().Format(time.RFC3339),
+    }
+
+    // Broadcast to all members of the group
+    broadcastToGroupMembers(db, groupID, responseMsg)
+}
+
+func broadcastToGroupMembers(db *sql.DB, groupID int, msg Message) {
+    // Get all members of the group
+    rows, err := db.Query(
+        "SELECT user_id FROM group_memberships WHERE group_id = ? AND status = 'accepted'",
+        groupID,
+    )
+    if err != nil {
+        log.Printf("Error fetching group members: %v", err)
+        return
+    }
+    defer rows.Close()
+
+    var memberIDs []int
+    for rows.Next() {
+        var userID int
+        if err := rows.Scan(&userID); err != nil {
+            log.Printf("Error scanning member ID: %v", err)
+            continue
+        }
+        memberIDs = append(memberIDs, userID)
+    }
+
+    // Convert message to JSON
+    msgJSON, err := json.Marshal(msg)
+    if err != nil {
+        log.Printf("Error marshaling message: %v", err)
+        return
+    }
+
+    // Send to all connected clients who are members of the group
+    clientsMu.Lock()
+    for client := range clients {
+        for _, memberID := range memberIDs {
+            if client.UserID == memberID {
+                if err := client.Connection.WriteMessage(websocket.TextMessage, msgJSON); err != nil {
+                    log.Printf("Error sending message to client %d: %v", client.UserID, err)
+                }
+                break
+            }
+        }
+    }
+    clientsMu.Unlock()
+}
+
+func broadcastNewGroupEvent(db *sql.DB, client *Client, msg *Message) {
+    var groupID int
+    var eventData map[string]interface{}
+    
+    if content, ok := msg.Content.(map[string]interface{}); ok {
+        if gid, ok := content["groupId"].(float64); ok {
+            groupID = int(gid)
+        }
+        if event, ok := content["event"].(map[string]interface{}); ok {
+            eventData = event
+        }
+    }
+    
+    if groupID == 0 || eventData == nil {
+        log.Printf("Invalid group event data")
+        return
+    }
+    
+    // Broadcast to all group members
+    broadcastToGroupMembers(db, groupID, *msg)
+}
+
+func broadcastEventResponse(db *sql.DB, client *Client, msg *Message) {
+    var groupID int
+    var eventID int
+    
+    if content, ok := msg.Content.(map[string]interface{}); ok {
+        if gid, ok := content["groupId"].(float64); ok {
+            groupID = int(gid)
+        }
+        if eid, ok := content["eventId"].(float64); ok {
+            eventID = int(eid)
+        }
+    }
+    
+    if groupID == 0 || eventID == 0 {
+        log.Printf("Invalid event response data")
+        return
+    }
+    
+    // Broadcast to all group members
+    broadcastToGroupMembers(db, groupID, *msg)
 }

@@ -155,6 +155,37 @@ func CreateGroupEvent(w http.ResponseWriter, r *http.Request, db *sql.DB) {
             log.Printf("Error creating notification for user %d: %v", memberID, err)
             // Continue with other members even if one fails
         }
+        
+        // Send real-time notification to this member via WebSocket if they're online
+        notificationMsg := Message{
+            Type: "notification",
+            Content: map[string]interface{}{
+                "type":        "group_event",
+                "eventId":     eventID,
+                "groupId":     eventData.GroupID,
+                "groupTitle":  groupTitle,
+                "creatorId":   session.UserID,
+                "creatorName": creatorNickname,
+                "eventTitle":  eventData.Title,
+                "eventDate":   eventData.DateTime.Format(time.RFC3339),
+                "message":     notificationMessage,
+            },
+            SenderID:   session.UserID,
+            ReceiverID: memberID,
+            CreatedAt:  time.Now().Format(time.RFC3339),
+        }
+        
+        // Send to the specific user if they're online
+        clientsMu.Lock()
+        for c := range clients {
+            if c.UserID == memberID {
+                if err := c.Connection.WriteJSON(notificationMsg); err != nil {
+                    log.Printf("Error sending event notification: %v", err)
+                }
+                break
+            }
+        }
+        clientsMu.Unlock()
     }
 
     // Commit transaction
@@ -166,6 +197,35 @@ func CreateGroupEvent(w http.ResponseWriter, r *http.Request, db *sql.DB) {
         })
         return
     }
+
+    // Create event object for WebSocket broadcast
+    newEvent := map[string]interface{}{
+        "eventId":      eventID,
+        "title":        eventData.Title,
+        "description":  eventData.Description,
+        "eventDate":    eventData.DateTime.Format(time.RFC3339),
+        "createdAt":    time.Now().Format(time.RFC3339),
+        "creatorId":    session.UserID,
+        "creatorName":  creatorNickname,
+        "goingCount":   0,
+        "notGoingCount": 0,
+        "userResponse": "",
+    }
+
+    // Broadcast the new event to all group members via WebSocket
+    broadcastMsg := Message{
+        Type: "groupEvent",
+        Content: map[string]interface{}{
+            "eventType": "newEvent",
+            "groupId":   eventData.GroupID,
+            "event":     newEvent,
+        },
+        SenderID:  session.UserID,
+        CreatedAt: time.Now().Format(time.RFC3339),
+    }
+
+    // Broadcast to all connected clients who are members of this group
+    broadcastToGroupMembers(db, eventData.GroupID, broadcastMsg)
 
     json.NewEncoder(w).Encode(map[string]interface{}{
         "success": true,
@@ -248,6 +308,9 @@ func RespondToEvent(w http.ResponseWriter, r *http.Request, db *sql.DB) {
         }
     }
 
+    // Variable to track the new status for WebSocket broadcast
+    var newStatus string = responseData.Status
+    
     if exists && currentStatus == responseData.Status {
         // If the user is clicking the same button again, remove their response
         _, err = db.Exec(
@@ -264,41 +327,105 @@ func RespondToEvent(w http.ResponseWriter, r *http.Request, db *sql.DB) {
             return
         }
         
+        // Set newStatus to "none" for the broadcast
+        newStatus = "none"
+        
         json.NewEncoder(w).Encode(map[string]interface{}{
             "success": true,
             "message": "Response removed successfully",
             "status": "none",
         })
-        return
     } else if exists {
         // Update existing response to the new status
         _, err = db.Exec(
             "UPDATE event_responses SET response_status = ?, updated_at = ? WHERE event_id = ? AND user_id = ?",
             responseData.Status, time.Now(), responseData.EventID, session.UserID,
         )
+        
+        if err != nil {
+            log.Printf("Error saving event response: %v", err)
+            json.NewEncoder(w).Encode(map[string]interface{}{
+                "success": false,
+                "error": "Failed to save response",
+            })
+            return
+        }
+        
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": true,
+            "message": "Response updated successfully",
+            "status": responseData.Status,
+        })
     } else {
         // Insert new response
         _, err = db.Exec(
             "INSERT INTO event_responses (event_id, user_id, response_status, updated_at) VALUES (?, ?, ?, ?)",
             responseData.EventID, session.UserID, responseData.Status, time.Now(),
         )
-    }
-
-    if err != nil {
-        log.Printf("Error saving event response: %v", err)
+        
+        if err != nil {
+            log.Printf("Error saving event response: %v", err)
+            json.NewEncoder(w).Encode(map[string]interface{}{
+                "success": false,
+                "error": "Failed to save response",
+            })
+            return
+        }
+        
         json.NewEncoder(w).Encode(map[string]interface{}{
-            "success": false,
-            "error": "Failed to save response",
+            "success": true,
+            "message": "Response recorded successfully",
+            "status": responseData.Status,
         })
-        return
     }
 
     log.Printf("User %d responded '%s' to event %d", session.UserID, responseData.Status, responseData.EventID)
 
-    json.NewEncoder(w).Encode(map[string]interface{}{
-        "success": true,
-        "message": "Response recorded successfully",
-    })
+    // Get updated counts for going and not going
+    var goingCount, notGoingCount int
+    err = db.QueryRow(
+        "SELECT COUNT(*) FROM event_responses WHERE event_id = ? AND response_status = 'going'",
+        responseData.EventID,
+    ).Scan(&goingCount)
+    if err != nil {
+        log.Printf("Error getting going count: %v", err)
+    }
+
+    err = db.QueryRow(
+        "SELECT COUNT(*) FROM event_responses WHERE event_id = ? AND response_status = 'not_going'",
+        responseData.EventID,
+    ).Scan(&notGoingCount)
+    if err != nil {
+        log.Printf("Error getting not going count: %v", err)
+    }
+
+    // Get user's nickname for the broadcast
+    var userNickname string
+    err = db.QueryRow("SELECT nickname FROM users WHERE user_id = ?", session.UserID).Scan(&userNickname)
+    if err != nil {
+        log.Printf("Error getting user nickname: %v", err)
+        userNickname = "Unknown User"
+    }
+
+    // Broadcast the response update to all group members via WebSocket
+    broadcastMsg := Message{
+        Type: "groupEvent",
+        Content: map[string]interface{}{
+            "eventType": "eventResponse",
+            "groupId":   responseData.GroupID,
+            "eventId":   responseData.EventID,
+            "userId":    session.UserID,
+            "userName":  userNickname,
+            "status":    newStatus,
+            "goingCount": goingCount,
+            "notGoingCount": notGoingCount,
+        },
+        SenderID:  session.UserID,
+        CreatedAt: time.Now().Format(time.RFC3339),
+    }
+
+    // Broadcast to all connected clients who are members of this group
+    broadcastToGroupMembers(db, responseData.GroupID, broadcastMsg)
 }
 
 func GetGroupEvents(w http.ResponseWriter, r *http.Request, db *sql.DB) {
