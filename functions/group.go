@@ -1449,19 +1449,21 @@ func LeaveGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
-	// Send WebSocket notification to all group members
+	// Send WebSocket notification to all group members and the user who left
 	clientsMu.Lock()
+	log.Printf("LeaveGroup: Sending WebSocket notifications for user %d leaving group %d", session.UserID, request.GroupID)
+	
 	for client := range clients {
 		// Create a message for the WebSocket notification
 		clientMsg := &Message{
 			Type: "groupEvent",
 			Content: map[string]interface{}{
-				"eventType":   "memberLeft",
-				"groupId":     request.GroupID,
-				"groupTitle":  groupTitle,
-				"userId":      session.UserID,
+				"eventType":    "memberLeft",
+				"groupId":      request.GroupID,
+				"groupTitle":   groupTitle,
+				"userId":       session.UserID,
 				"userNickname": userNickname,
-				"message":     fmt.Sprintf("%s has left the group %s", userNickname, groupTitle),
+				"message":      fmt.Sprintf("%s has left the group %s", userNickname, groupTitle),
 			},
 			SenderID:  session.UserID,
 			CreatedAt: time.Now().Format(time.RFC3339),
@@ -1469,6 +1471,7 @@ func LeaveGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		
 		// Send to all members still in the group
 		if client.Groups[request.GroupID] {
+			log.Printf("LeaveGroup: Sending notification to group member with ID %d", client.UserID)
 			if err := client.Connection.WriteJSON(clientMsg); err != nil {
 				log.Printf("Error sending member left event to group member: %v", err)
 			}
@@ -1476,9 +1479,14 @@ func LeaveGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		
 		// Also send to the user who left the group
 		if client.UserID == session.UserID {
+			log.Printf("LeaveGroup: Sending notification to leaving user with ID %d", client.UserID)
 			if err := client.Connection.WriteJSON(clientMsg); err != nil {
 				log.Printf("Error sending member left event to leaving user: %v", err)
 			}
+			
+			// Remove the user from the group's subscription list
+			log.Printf("LeaveGroup: Removing group %d from user %d's subscriptions", request.GroupID, session.UserID)
+			delete(client.Groups, request.GroupID)
 		}
 	}
 	clientsMu.Unlock()

@@ -108,6 +108,25 @@ export default function GroupPage() {
       setCurrentUserId(data.userId)
     })
     .catch(err => console.error('Error fetching user:', err))
+    
+    // Check if we need to refresh based on URL parameter
+    if (typeof window !== 'undefined') {
+      const urlParams = new URLSearchParams(window.location.search);
+      const shouldRefresh = urlParams.get('refresh');
+      
+      if (shouldRefresh === 'true') {
+        console.log('Refresh parameter detected, refreshing groups');
+        // Remove the parameter from URL to prevent repeated refreshes
+        const newUrl = new URL(window.location.href);
+        newUrl.searchParams.delete('refresh');
+        window.history.replaceState({}, '', newUrl.toString());
+        
+        // Add a small delay to ensure the refresh happens after redirect is complete
+        setTimeout(() => {
+          fetchGroups();
+        }, 500);
+      }
+    }
   }, [])
 
   // Initialize WebSocket connection
@@ -123,12 +142,28 @@ export default function GroupPage() {
         
         // Subscribe to relevant groups if any are selected
         if (selectedGroup) {
+          console.log(`Subscribing to selected group: ${selectedGroup.id}`);
           ws.send(JSON.stringify({
             type: 'groupSubscribe',
             content: {
               groupId: selectedGroup.id
             }
           }));
+        }
+        
+        // Also subscribe to all groups the user is a member of
+        if (groups && groups.length > 0) {
+          groups.forEach(group => {
+            if (group.isMember) {
+              console.log(`Subscribing to group: ${group.id}`);
+              ws.send(JSON.stringify({
+                type: 'groupSubscribe',
+                content: {
+                  groupId: group.id
+                }
+              }));
+            }
+          });
         }
       };
 
@@ -183,23 +218,13 @@ export default function GroupPage() {
         }
       };
     }
-  }, [currentUserId]);
-
-  // Subscribe to group events when a group is selected
-  useEffect(() => {
-    if (socket && socket.readyState === WebSocket.OPEN && selectedGroup) {
-      socket.send(JSON.stringify({
-        type: 'groupSubscribe',
-        content: {
-          groupId: selectedGroup.id
-        }
-      }));
-    }
-  }, [selectedGroup, socket]);
+  }, [currentUserId, groups, selectedGroup]);
 
   // Handle group events from WebSocket
   const handleGroupEvent = (data: any) => {
     const { eventType } = data.content;
+    
+    console.log('Group event received:', eventType, data.content);
     
     switch (eventType) {
       case 'newGroup':
@@ -240,14 +265,17 @@ export default function GroupPage() {
         break;
         
       case 'memberLeft':
-        const { groupId: leftGroupId, userId: leftUserId } = data.content;
+        const leftGroupId = parseInt(data.content.groupId);
+        const leftUserId = data.content.userId;
+        const userNickname = data.content.userNickname;
         
-        // Get current user ID from localStorage
-        const currentUserId = localStorage.getItem('userId');
         const isCurrentUser = currentUserId && parseInt(currentUserId) === leftUserId;
         
         // If the current user is the one who left
         if (isCurrentUser) {
+          // Use toast instead of alert to avoid blocking UI
+          toast.success(`You have left the group "${data.content.groupTitle}"`);
+          
           // Remove the group from the groups list
           setGroups(prevGroups => {
             if (!prevGroups) return prevGroups;
@@ -259,15 +287,15 @@ export default function GroupPage() {
             setSelectedGroup(null);
           }
           
-          // Show a toast notification
-          toast.success('You have left the group successfully');
+          // Fetch groups to ensure the list is up-to-date
+          fetchGroups();
         } 
         // If another user left the group
         else {
           // If this affects the currently selected group, refresh members
           if (selectedGroup && selectedGroup.id === leftGroupId) {
             // Show a toast notification
-            toast.info(`${data.content.userNickname} has left the group`);
+            toast.success(`${userNickname} has left the group`);
             
             // Refresh members list
             fetchMembers();
@@ -748,8 +776,24 @@ export default function GroupPage() {
       if (response.data.success) {
         // Close the modal
         setIsLeaveModalOpen(false);
-        // The UI will be updated via WebSocket notification
-        // We don't need to manually update the UI here
+        
+        // Use toast instead of alert to avoid blocking UI
+        toast.success(`You have left the group "${selectedGroup.title}"`);
+        
+        // Immediately update the UI for better user experience
+        // Remove the group from the list
+        setGroups(prevGroups => {
+          if (!prevGroups) return prevGroups;
+          return prevGroups.filter(g => g.id !== selectedGroup.id);
+        });
+        
+        // Clear selected group
+        setSelectedGroup(null);
+        
+        // Fetch groups to ensure the list is up-to-date
+        fetchGroups();
+        
+        // The WebSocket will handle notifying other users
       } else {
         setLeaveError(response.data.error || 'Failed to leave group');
       }

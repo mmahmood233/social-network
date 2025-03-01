@@ -72,52 +72,71 @@ export default function GroupEvents({ groupId, refreshTrigger, socket }: GroupEv
         const handleWebSocketMessage = (event: MessageEvent) => {
             try {
                 const data = JSON.parse(event.data);
+                console.log('WebSocket message in GroupEvents:', data);
                 
-                // Only process groupEvent messages
-                if (data.type !== 'groupEvent') return;
-                
-                const { eventType, groupId: eventGroupId } = data.content;
-                
-                // Only process events for the current group
-                if (eventGroupId !== groupId) return;
-                
-                console.log('Group event received:', data);
-                
-                switch (eventType) {
-                    case 'newEvent':
-                        // Add the new event to the list
-                        const newEvent = data.content.event;
-                        setEvents(prevEvents => {
-                            // Check if event already exists
-                            const exists = prevEvents.some(e => e.eventId === newEvent.eventId);
-                            if (exists) return prevEvents;
+                // Handle group events
+                if (data.type === 'groupEvent') {
+                    const { eventType, groupId: eventGroupId } = data.content;
+                    
+                    // Only process events for the current group
+                    if (parseInt(eventGroupId) !== groupId) {
+                        console.log('Ignoring event for different group', eventGroupId, 'current:', groupId);
+                        return;
+                    }
+                    
+                    console.log('Processing group event:', eventType, 'for group:', groupId);
+                    
+                    switch (eventType) {
+                        case 'newEvent':
+                            // Add the new event to the list
+                            const newEvent = data.content.event;
+                            setEvents(prevEvents => {
+                                // Check if event already exists
+                                const exists = prevEvents.some(e => e.eventId === newEvent.eventId);
+                                if (exists) return prevEvents;
+                                
+                                return [...prevEvents, newEvent];
+                            });
+                            break;
                             
-                            return [...prevEvents, newEvent];
-                        });
-                        break;
-                        
-                    case 'eventResponse':
-                        // Update event response counts and status
-                        const { eventId, status, goingCount, notGoingCount, userId } = data.content;
-                        
-                        setEvents(prevEvents => 
-                            prevEvents.map(event => {
-                                if (event.eventId === eventId) {
-                                    // Update the event with new counts
-                                    return {
-                                        ...event,
-                                        goingCount,
-                                        notGoingCount,
-                                        // Only update userResponse if this is the current user's response
-                                        userResponse: userId === parseInt(localStorage.getItem('userId') || '0') 
-                                            ? status 
-                                            : event.userResponse
-                                    };
-                                }
-                                return event;
-                            })
-                        );
-                        break;
+                        case 'eventResponse':
+                            // Update event response counts and status
+                            const { eventId, status, goingCount, notGoingCount, userId } = data.content;
+                            
+                            setEvents(prevEvents => 
+                                prevEvents.map(event => {
+                                    if (event.eventId === eventId) {
+                                        // Update the event with new counts
+                                        return {
+                                            ...event,
+                                            goingCount,
+                                            notGoingCount,
+                                            // Only update userResponse if this is the current user's response
+                                            userResponse: userId === parseInt(localStorage.getItem('userId') || '0') 
+                                                ? status 
+                                                : event.userResponse
+                                        };
+                                    }
+                                    return event;
+                                })
+                            );
+                            break;
+                            
+                        case 'memberLeft':
+                            // If the current user left, we don't need to do anything here
+                            // as the parent component will handle the redirect
+                            // For other users, we'll just refresh the events to get updated data
+                            const { userId: leftUserId } = data.content;
+                            const currentUserId = parseInt(localStorage.getItem('userId') || '0');
+                            
+                            if (leftUserId !== currentUserId) {
+                                console.log('Another member left, refreshing events');
+                                fetchEvents();
+                            } else {
+                                console.log('Current user left, parent component will handle redirect');
+                            }
+                            break;
+                    }
                 }
             } catch (error) {
                 console.error('Error processing WebSocket message:', error);
