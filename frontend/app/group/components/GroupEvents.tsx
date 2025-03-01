@@ -23,9 +23,10 @@ interface Event {
 interface GroupEventsProps {
     groupId: number;
     refreshTrigger: number;
+    socket: WebSocket | null;
 }
 
-export default function GroupEvents({ groupId, refreshTrigger }: GroupEventsProps) {
+export default function GroupEvents({ groupId, refreshTrigger, socket }: GroupEventsProps) {
     const [events, setEvents] = useState<Event[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
@@ -64,6 +65,72 @@ export default function GroupEvents({ groupId, refreshTrigger }: GroupEventsProp
         }
     }, [groupId, refreshTrigger]);
 
+    // Handle WebSocket messages for real-time updates
+    useEffect(() => {
+        if (!socket) return;
+
+        const handleWebSocketMessage = (event: MessageEvent) => {
+            try {
+                const data = JSON.parse(event.data);
+                
+                // Only process groupEvent messages
+                if (data.type !== 'groupEvent') return;
+                
+                const { eventType, groupId: eventGroupId } = data.content;
+                
+                // Only process events for the current group
+                if (eventGroupId !== groupId) return;
+                
+                console.log('Group event received:', data);
+                
+                switch (eventType) {
+                    case 'newEvent':
+                        // Add the new event to the list
+                        const newEvent = data.content.event;
+                        setEvents(prevEvents => {
+                            // Check if event already exists
+                            const exists = prevEvents.some(e => e.eventId === newEvent.eventId);
+                            if (exists) return prevEvents;
+                            
+                            return [...prevEvents, newEvent];
+                        });
+                        break;
+                        
+                    case 'eventResponse':
+                        // Update event response counts and status
+                        const { eventId, status, goingCount, notGoingCount, userId } = data.content;
+                        
+                        setEvents(prevEvents => 
+                            prevEvents.map(event => {
+                                if (event.eventId === eventId) {
+                                    // Update the event with new counts
+                                    return {
+                                        ...event,
+                                        goingCount,
+                                        notGoingCount,
+                                        // Only update userResponse if this is the current user's response
+                                        userResponse: userId === parseInt(localStorage.getItem('userId') || '0') 
+                                            ? status 
+                                            : event.userResponse
+                                    };
+                                }
+                                return event;
+                            })
+                        );
+                        break;
+                }
+            } catch (error) {
+                console.error('Error processing WebSocket message:', error);
+            }
+        };
+
+        socket.addEventListener('message', handleWebSocketMessage);
+        
+        return () => {
+            socket.removeEventListener('message', handleWebSocketMessage);
+        };
+    }, [socket, groupId]);
+
     const handleResponse = async (eventId: number, status: string) => {
         try {
             setUpdatingEventId(eventId);
@@ -76,53 +143,8 @@ export default function GroupEvents({ groupId, refreshTrigger }: GroupEventsProp
             });
 
             if (response.data.success) {
-                // Update the event status and counts locally
-                setEvents(prevEvents => 
-                    prevEvents.map(event => {
-                        if (event.eventId === eventId) {
-                            // Get the current event
-                            const currentEvent = { ...event };
-                            
-                            // If clicking the same button (toggle off)
-                            if (currentEvent.userResponse === status) {
-                                // Remove the response
-                                return {
-                                    ...currentEvent,
-                                    userResponse: '',
-                                    goingCount: status === 'going' ? Math.max(0, currentEvent.goingCount - 1) : currentEvent.goingCount,
-                                    notGoingCount: status === 'not_going' ? Math.max(0, currentEvent.notGoingCount - 1) : currentEvent.notGoingCount
-                                };
-                            } 
-                            // If changing response or adding new response
-                            else {
-                                // First, revert the previous response if there was one
-                                let newGoingCount = currentEvent.goingCount;
-                                let newNotGoingCount = currentEvent.notGoingCount;
-                                
-                                if (currentEvent.userResponse === 'going') {
-                                    newGoingCount = Math.max(0, newGoingCount - 1);
-                                } else if (currentEvent.userResponse === 'not_going') {
-                                    newNotGoingCount = Math.max(0, newNotGoingCount - 1);
-                                }
-                                
-                                // Then, add the new response
-                                if (status === 'going') {
-                                    newGoingCount += 1;
-                                } else if (status === 'not_going') {
-                                    newNotGoingCount += 1;
-                                }
-                                
-                                return {
-                                    ...currentEvent,
-                                    userResponse: status,
-                                    goingCount: newGoingCount,
-                                    notGoingCount: newNotGoingCount
-                                };
-                            }
-                        }
-                        return event;
-                    })
-                );
+                // The UI will be updated via WebSocket in real-time
+                // We don't need to update the local state here
             } else {
                 setError('Failed to update response');
             }
@@ -263,7 +285,7 @@ export default function GroupEvents({ groupId, refreshTrigger }: GroupEventsProp
                             <ModalHeader className="flex flex-col gap-1">Event Details</ModalHeader>
                             <ModalBody className="pb-6">
                                 {selectedEvent && (
-                                    <EventDetails eventId={selectedEvent} groupId={groupId} />
+                                    <EventDetails eventId={selectedEvent} groupId={groupId} socket={socket} />
                                 )}
                             </ModalBody>
                         </>

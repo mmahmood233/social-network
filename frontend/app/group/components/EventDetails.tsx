@@ -11,6 +11,7 @@ const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 interface EventDetailsProps {
   eventId: number;
   groupId: number;
+  socket?: WebSocket | null;
 }
 
 interface EventDetail {
@@ -32,7 +33,7 @@ interface EventDetail {
   }>;
 }
 
-export default function EventDetails({ eventId, groupId }: EventDetailsProps) {
+export default function EventDetails({ eventId, groupId, socket }: EventDetailsProps) {
   const [event, setEvent] = useState<EventDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -41,6 +42,45 @@ export default function EventDetails({ eventId, groupId }: EventDetailsProps) {
   useEffect(() => {
     fetchEventDetails();
   }, [eventId, groupId]);
+
+  // Handle WebSocket messages for real-time updates
+  useEffect(() => {
+    if (!socket) return;
+
+    const handleWebSocketMessage = (event: MessageEvent) => {
+      try {
+        const data = JSON.parse(event.data);
+        
+        // Only process groupEvent messages
+        if (data.type !== 'groupEvent') return;
+        
+        const { eventType, groupId: eventGroupId } = data.content;
+        
+        // Only process events for the current group
+        if (eventGroupId !== groupId) return;
+        
+        // Only process events related to the current event
+        if (data.content.eventId !== eventId) return;
+        
+        console.log('Event detail WebSocket message received:', data);
+        
+        switch (eventType) {
+          case 'eventResponse':
+            // Update event response counts and status
+            fetchEventDetails(); // Refresh event details to get updated attendees list
+            break;
+        }
+      } catch (error) {
+        console.error('Error processing WebSocket message:', error);
+      }
+    };
+
+    socket.addEventListener('message', handleWebSocketMessage);
+    
+    return () => {
+      socket.removeEventListener('message', handleWebSocketMessage);
+    };
+  }, [socket, groupId, eventId]);
 
   const fetchEventDetails = async () => {
     if (!eventId || !groupId) return;

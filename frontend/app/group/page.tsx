@@ -1059,11 +1059,25 @@ export default function GroupPage() {
           </Card>
 
           {/* Events Section */}
-          <Card className="mt-4">
-            <CardBody>
-              <GroupEvents groupId={selectedGroup.id} refreshTrigger={refreshEvents} />
-            </CardBody>
-          </Card>
+          <div className="mt-4">
+            <div className="flex justify-between items-center mb-2">
+              <h2 className="text-xl font-bold flex items-center">
+                <CalendarIcon className="h-5 w-5 mr-2" />
+                Events
+              </h2>
+              <Button 
+                size="sm" 
+                color="primary" 
+                startContent={<PlusIcon className="h-4 w-4" />}
+                onPress={() => setIsEventModalOpen(true)}
+              >
+                Create Event
+              </Button>
+            </div>
+            <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4">
+              <GroupEvents groupId={selectedGroup.id} refreshTrigger={refreshEvents} socket={socket} />
+            </div>
+          </div>
 
           {/* Posts Section */}
           <Card className="mt-4">

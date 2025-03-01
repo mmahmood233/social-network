@@ -790,6 +790,12 @@ func handleGroupEvent(db *sql.DB, client *Client, msg *Message) {
     case "joinRequest":
         // Send join request notification to group admin
         sendGroupJoinRequest(db, client, msg)
+    case "newEvent":
+        // Broadcast new event creation to all group members
+        broadcastNewGroupEvent(db, client, msg)
+    case "eventResponse":
+        // Broadcast event response update to all group members
+        broadcastEventResponse(db, client, msg)
     default:
         log.Printf("Unknown group event type: %s", eventType)
     }
@@ -1359,4 +1365,48 @@ func broadcastToGroupMembers(db *sql.DB, groupID int, msg Message) {
         }
     }
     clientsMu.Unlock()
+}
+
+func broadcastNewGroupEvent(db *sql.DB, client *Client, msg *Message) {
+    var groupID int
+    var eventData map[string]interface{}
+    
+    if content, ok := msg.Content.(map[string]interface{}); ok {
+        if gid, ok := content["groupId"].(float64); ok {
+            groupID = int(gid)
+        }
+        if event, ok := content["event"].(map[string]interface{}); ok {
+            eventData = event
+        }
+    }
+    
+    if groupID == 0 || eventData == nil {
+        log.Printf("Invalid group event data")
+        return
+    }
+    
+    // Broadcast to all group members
+    broadcastToGroupMembers(db, groupID, *msg)
+}
+
+func broadcastEventResponse(db *sql.DB, client *Client, msg *Message) {
+    var groupID int
+    var eventID int
+    
+    if content, ok := msg.Content.(map[string]interface{}); ok {
+        if gid, ok := content["groupId"].(float64); ok {
+            groupID = int(gid)
+        }
+        if eid, ok := content["eventId"].(float64); ok {
+            eventID = int(eid)
+        }
+    }
+    
+    if groupID == 0 || eventID == 0 {
+        log.Printf("Invalid event response data")
+        return
+    }
+    
+    // Broadcast to all group members
+    broadcastToGroupMembers(db, groupID, *msg)
 }

@@ -22,6 +22,8 @@ export default function GroupEventsPage({ params }: { params: { id: string } }) 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [refreshTrigger, setRefreshTrigger] = useState(0);
+  const [socket, setSocket] = useState<WebSocket | null>(null);
+  const [isConnected, setIsConnected] = useState(false);
 
   // Add debugging for params
   console.log('Events page params:', params);
@@ -29,6 +31,59 @@ export default function GroupEventsPage({ params }: { params: { id: string } }) 
   // Ensure we have a valid groupId
   const groupId = params && params.id ? parseInt(params.id) : NaN;
   console.log('Parsed groupId:', groupId);
+
+  // Initialize WebSocket connection
+  useEffect(() => {
+    if (isNaN(groupId)) return;
+    
+    // Initialize WebSocket connection
+    const wsUrl = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8080/ws';
+    const ws = new WebSocket(wsUrl);
+    
+    ws.onopen = () => {
+      console.log('WebSocket Connected');
+      setIsConnected(true);
+      
+      // Subscribe to the group
+      ws.send(JSON.stringify({
+        type: 'groupSubscribe',
+        content: {
+          groupId: groupId
+        }
+      }));
+    };
+
+    ws.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+      console.log('WebSocket message received:', data);
+    };
+
+    ws.onerror = (error) => {
+      console.error('WebSocket error:', error);
+      setIsConnected(false);
+    };
+
+    ws.onclose = () => {
+      console.log('WebSocket disconnected');
+      setIsConnected(false);
+    };
+
+    setSocket(ws);
+
+    // Send a heartbeat every 30 seconds to keep the connection alive
+    const heartbeatInterval = setInterval(() => {
+      if (ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: 'heartbeat' }));
+      }
+    }, 30000);
+
+    return () => {
+      clearInterval(heartbeatInterval);
+      if (ws.readyState === WebSocket.OPEN) {
+        ws.close();
+      }
+    };
+  }, [groupId]);
 
   useEffect(() => {
     if (isNaN(groupId)) {
@@ -119,7 +174,7 @@ export default function GroupEventsPage({ params }: { params: { id: string } }) 
         >
           Refresh Events
         </Button>
-        <GroupEvents groupId={groupId} refreshTrigger={refreshTrigger} />
+        <GroupEvents groupId={groupId} refreshTrigger={refreshTrigger} socket={socket} />
       </div>
     </div>
   );
