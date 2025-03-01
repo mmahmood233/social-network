@@ -239,12 +239,77 @@ export default function GroupPage() {
         }
         break;
         
-      case 'memberJoined':
       case 'memberLeft':
-        // If this affects the currently selected group, refresh members
-        if (selectedGroup && selectedGroup.id === data.content.groupId) {
-          fetchMembers();
+        const { groupId: leftGroupId, userId: leftUserId } = data.content;
+        
+        // Get current user ID from localStorage
+        const currentUserId = localStorage.getItem('userId');
+        const isCurrentUser = currentUserId && parseInt(currentUserId) === leftUserId;
+        
+        // If the current user is the one who left
+        if (isCurrentUser) {
+          // Remove the group from the groups list
+          setGroups(prevGroups => {
+            if (!prevGroups) return prevGroups;
+            return prevGroups.filter(g => g.id !== leftGroupId);
+          });
+          
+          // If this is the currently selected group, clear the selection
+          if (selectedGroup && selectedGroup.id === leftGroupId) {
+            setSelectedGroup(null);
+          }
+          
+          // Show a toast notification
+          toast.success('You have left the group successfully');
+        } 
+        // If another user left the group
+        else {
+          // If this affects the currently selected group, refresh members
+          if (selectedGroup && selectedGroup.id === leftGroupId) {
+            // Show a toast notification
+            toast.info(`${data.content.userNickname} has left the group`);
+            
+            // Refresh members list
+            fetchMembers();
+            
+            // Update the group member count in the UI
+            setSelectedGroup(prev => {
+              if (prev && prev.id === leftGroupId) {
+                return { ...prev, members: prev.members - 1 };
+              }
+              return prev;
+            });
+          }
+          
+          // Also update the groups list to reflect the member count change
+          setGroups(prevGroups => {
+            if (!prevGroups) return prevGroups;
+            
+            return prevGroups.map(g => 
+              g.id === leftGroupId ? { ...g, members: g.members - 1 } : g
+            );
+          });
         }
+        break;
+        
+      case 'groupDeleted':
+        // If the deleted group is the currently selected group, clear the selection
+        if (selectedGroup && selectedGroup.id === data.content.groupId) {
+          setSelectedGroup(null);
+          
+          // Show an alert to inform the user
+          alert(`The group "${data.content.groupTitle}" has been deleted by ${data.content.creatorNickname}`);
+        }
+        
+        // Remove the group from the groups list
+        setGroups(prevGroups => {
+          if (!prevGroups) return prevGroups;
+          
+          return prevGroups.filter(g => g.id !== data.content.groupId);
+        });
+        
+        // Show a toast notification
+        toast.info(`Group "${data.content.groupTitle}" has been deleted`);
         break;
         
       default:
@@ -528,7 +593,6 @@ export default function GroupPage() {
           likes: post.likes,
           dislikes: post.dislikes,
           userReaction: post.userReaction || null,
-          comments: post.comments || [],
           groupId: selectedGroup.id
         }));
         console.log('Transformed posts:', transformedPosts);
@@ -684,19 +748,14 @@ export default function GroupPage() {
       if (response.data.success) {
         // Close the modal
         setIsLeaveModalOpen(false);
-        // Reset selected group and go back to groups list
-        setSelectedGroup(null);
-        // Refresh the groups list
-        fetchGroups();
+        // The UI will be updated via WebSocket notification
+        // We don't need to manually update the UI here
       } else {
         setLeaveError(response.data.error || 'Failed to leave group');
       }
     } catch (err: any) {
       console.error('Error leaving group:', err);
-      if (err.response?.data?.message) {
-        // Handle specific error messages
-        console.log(err.response.data.message)
-      }
+      setLeaveError(err.response?.data?.error || 'An error occurred while leaving the group');
     } finally {
       setIsLeavingGroup(false);
     }
@@ -705,30 +764,10 @@ export default function GroupPage() {
   const handleDeleteGroup = async () => {
     if (!selectedGroup) return;
     
-    console.log("Attempting to delete group:", selectedGroup.id);
-    
-    // Check if user is logged in first
-    try {
-      const sessionResponse = await axios.get(`${BASE_URL}/api/session`, {
-        withCredentials: true
-      });
-      console.log("Session check response:", sessionResponse.data);
-      
-      if (!sessionResponse.data.loggedIn) {
-        setDeleteError('You must be logged in to delete a group');
-        return;
-      }
-    } catch (err) {
-      console.error("Error checking session:", err);
-      setDeleteError('Unable to verify login status');
-      return;
-    }
-    
     setIsDeletingGroup(true);
     setDeleteError('');
     
     try {
-      console.log("Making API call to delete group");
       const response = await axios.post(`${BASE_URL}/api/groups/delete`, {
         groupId: selectedGroup.id
       }, {
@@ -738,24 +777,22 @@ export default function GroupPage() {
         }
       });
       
-      console.log("Delete group API response:", response.data);
       if (response.data.success) {
         // Close the modal
         setIsDeleteModalOpen(false);
-        // Reset selected group and go back to groups list
-        setSelectedGroup(null);
-        // Refresh the groups list
-        fetchGroups();
+        // The UI will be updated via WebSocket notification
+        // We don't need to manually update the UI here
+        
+        // Show a toast notification for the user who deleted the group
+        toast.success('Group deleted successfully');
       } else {
         setDeleteError(response.data.error || 'Failed to delete group');
       }
     } catch (err: any) {
       console.error('Error deleting group:', err);
       if (err.response) {
-        console.error('Error response:', err.response);
         setDeleteError(err.response.data?.error || `Server error: ${err.response.status}`);
       } else if (err.request) {
-        console.error('Error request:', err.request);
         setDeleteError('No response received from server');
       } else {
         setDeleteError(`Error: ${err.message}`);

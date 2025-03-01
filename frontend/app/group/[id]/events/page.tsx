@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import axios from 'axios';
 import GroupEvents from '../../components/GroupEvents';
 import React from 'react';
+import toast from 'react-hot-toast';
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
@@ -56,6 +57,41 @@ export default function GroupEventsPage({ params }: { params: { id: string } }) 
     ws.onmessage = (event) => {
       const data = JSON.parse(event.data);
       console.log('WebSocket message received:', data);
+      
+      // Handle different event types
+      if (data.type === 'groupDeleted' && data.content.groupId === groupId) {
+        console.log('Group deleted event received');
+        // Show notification
+        alert('This group has been deleted by the creator');
+        // Redirect to groups page
+        router.push('/group');
+      } 
+      else if (data.type === 'memberLeft') {
+        console.log('Member left event received');
+        const { groupId: eventGroupId, userId, userNickname } = data.content;
+        
+        // Check if this event is for the current group
+        if (parseInt(eventGroupId) === groupId) {
+          // Get current user ID from localStorage (set during login)
+          const currentUserId = localStorage.getItem('userId');
+          
+          // If the current user is the one who left, redirect to groups page
+          if (currentUserId && parseInt(currentUserId) === userId) {
+            toast.success('You have left the group successfully');
+            router.push('/group');
+          } else {
+            // Otherwise just refresh the group data to update member count
+            toast.info(`${userNickname} has left the group`);
+            fetchGroup();
+            // Trigger a refresh of the events component
+            setRefreshTrigger(prev => prev + 1);
+          }
+        }
+      }
+      else if (data.type === 'eventCreated' || data.type === 'eventResponse') {
+        // Trigger a refresh of the events component
+        setRefreshTrigger(prev => prev + 1);
+      }
     };
 
     ws.onerror = (error) => {
