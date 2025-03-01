@@ -20,6 +20,7 @@ import CreatePostModal from './components/CreatePostModal'
 import GroupPosts from './components/GroupPosts'
 import GroupNotifications from '../components/GroupNotifications'
 import GroupInvitations from './components/GroupInvitations'
+import toast from 'react-hot-toast'
 
 // Configure axios defaults
 axios.defaults.withCredentials = true
@@ -84,7 +85,6 @@ export default function GroupPage() {
   const [showAddMember, setShowAddMember] = useState(false)
   const [isPostModalOpen, setIsPostModalOpen] = useState(false)
   const [posts, setPosts] = useState<Post[]>([])
-  const [initialGroupId, setInitialGroupId] = useState<number | null>(null)
   const [showAccessDeniedModal, setShowAccessDeniedModal] = useState(false)
   const [isLeaveModalOpen, setIsLeaveModalOpen] = useState(false)
   const [isLeavingGroup, setIsLeavingGroup] = useState(false)
@@ -98,19 +98,6 @@ export default function GroupPage() {
   const [isConnected, setIsConnected] = useState(false)
 
   useEffect(() => {
-    // Check for group ID in URL query parameters
-    if (typeof window !== 'undefined') {
-      const urlParams = new URLSearchParams(window.location.search);
-      const groupId = urlParams.get('id');
-      if (groupId) {
-        const id = parseInt(groupId);
-        if (!isNaN(id)) {
-          console.log('Found group ID in URL:', id);
-          setInitialGroupId(id);
-        }
-      }
-    }
-
     fetchGroups()
     // Fetch current user ID
     fetch(`${BASE_URL}/api/user`, {
@@ -294,6 +281,21 @@ export default function GroupPage() {
         }
         break;
         
+      case 'group_event':
+        // Show a notification for the new event
+        alert(data.content.message);
+        
+        // If the user is viewing the group that received the event, refresh the events
+        if (selectedGroup && selectedGroup.id === data.content.groupId) {
+          // This will trigger a refresh of the events component
+          const event = new CustomEvent('refreshGroupEvents', { detail: { groupId: data.content.groupId } });
+          window.dispatchEvent(event);
+        }
+        
+        // Show a toast notification
+        toast.success(`New event: ${data.content.eventTitle} in ${data.content.groupTitle}`);
+        break;
+        
       default:
         console.log('Unknown notification type:', type);
     }
@@ -310,6 +312,44 @@ export default function GroupPage() {
       }
     }
   };
+
+  useEffect(() => {
+    // Check for group ID in URL query parameters on initial load
+    if (typeof window !== 'undefined' && groups) {
+      const urlParams = new URLSearchParams(window.location.search);
+      const groupId = urlParams.get('id');
+      if (groupId) {
+        const id = parseInt(groupId);
+        if (!isNaN(id)) {
+          const group = groups.find(g => g.id === id);
+          if (group && group.isMember) {
+            // Only set the selected group if the user is a member
+            setSelectedGroup(group);
+          }
+          // IMPORTANT: Never show access denied modal on page load/refresh
+          // The modal should only appear when a user explicitly clicks on a group
+        }
+      }
+    }
+  }, [groups]);
+
+  const handleGroupSelection = (group: Group) => {
+    if (!group.isMember) {
+      // User is not a member, show access denied modal
+      setShowAccessDeniedModal(true);
+      // Update URL with group ID to maintain state, but only when user explicitly clicks
+      const url = new URL(window.location.href);
+      url.searchParams.set('id', group.id.toString());
+      window.history.pushState({}, '', url.toString());
+    } else {
+      // User is a member, show group details
+      setSelectedGroup(group);
+      // Update URL with group ID to maintain state
+      const url = new URL(window.location.href);
+      url.searchParams.set('id', group.id.toString());
+      window.history.pushState({}, '', url.toString());
+    }
+  }
 
   const createGroup = async () => {
     if (!newGroup.title.trim()) {
@@ -435,41 +475,11 @@ export default function GroupPage() {
     }
   }, [selectedGroup]);
 
-  useEffect(() => {
-    if (initialGroupId) {
-      const group = groups?.find(g => g.id === initialGroupId);
-      if (group) {
-        handleGroupSelection(group);
-      }
-    }
-  }, [groups, initialGroupId]);
-
-  const handleGroupSelection = (group: Group) => {
-    if (!group.isMember) {
-      // User is not a member, show access denied modal
-      setShowAccessDeniedModal(true);
-    } else {
-      // User is a member, show group details
-      setSelectedGroup(group);
-    }
-  }
-
   const fetchGroups = async () => {
     try {
       const response = await axios.get(`${BASE_URL}/api/groups`)
       if (response.data.success) {
         setGroups(response.data.groups)
-        
-        // If we have an initial group ID, select that group
-        if (initialGroupId && response.data.groups) {
-          const group = response.data.groups.find((g: Group) => g.id === initialGroupId)
-          if (group) {
-            console.log('Auto-selecting group:', group.title);
-            handleGroupSelection(group);
-          } else {
-            console.log('Group with ID', initialGroupId, 'not found in loaded groups');
-          }
-        }
       }
     } catch (err) {
       console.error('Error fetching groups:', err)
@@ -796,12 +806,20 @@ export default function GroupPage() {
     }
   };
 
+  const handleCloseAccessDeniedModal = () => {
+    setShowAccessDeniedModal(false);
+    // Remove the id parameter from the URL when closing the modal
+    const url = new URL(window.location.href);
+    url.searchParams.delete('id');
+    window.history.pushState({}, '', url.toString());
+  };
+
   return (
     <div className="container mx-auto px-4 py-8">
       {/* Access Denied Modal */}
       <Modal 
         isOpen={showAccessDeniedModal} 
-        onClose={() => setShowAccessDeniedModal(false)}
+        onClose={handleCloseAccessDeniedModal}
       >
         <ModalContent>
           <ModalHeader className="flex gap-1">
@@ -815,7 +833,7 @@ export default function GroupPage() {
           <ModalFooter>
             <Button 
               color="primary" 
-              onPress={() => setShowAccessDeniedModal(false)}
+              onPress={handleCloseAccessDeniedModal}
             >
               Back to Groups
             </Button>
@@ -1074,7 +1092,7 @@ export default function GroupPage() {
                 Create Event
               </Button>
             </div>
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4">
+            <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-4">
               <GroupEvents groupId={selectedGroup.id} refreshTrigger={refreshEvents} socket={socket} />
             </div>
           </div>

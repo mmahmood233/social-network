@@ -155,6 +155,37 @@ func CreateGroupEvent(w http.ResponseWriter, r *http.Request, db *sql.DB) {
             log.Printf("Error creating notification for user %d: %v", memberID, err)
             // Continue with other members even if one fails
         }
+        
+        // Send real-time notification to this member via WebSocket if they're online
+        notificationMsg := Message{
+            Type: "notification",
+            Content: map[string]interface{}{
+                "type":        "group_event",
+                "eventId":     eventID,
+                "groupId":     eventData.GroupID,
+                "groupTitle":  groupTitle,
+                "creatorId":   session.UserID,
+                "creatorName": creatorNickname,
+                "eventTitle":  eventData.Title,
+                "eventDate":   eventData.DateTime.Format(time.RFC3339),
+                "message":     notificationMessage,
+            },
+            SenderID:   session.UserID,
+            ReceiverID: memberID,
+            CreatedAt:  time.Now().Format(time.RFC3339),
+        }
+        
+        // Send to the specific user if they're online
+        clientsMu.Lock()
+        for c := range clients {
+            if c.UserID == memberID {
+                if err := c.Connection.WriteJSON(notificationMsg); err != nil {
+                    log.Printf("Error sending event notification: %v", err)
+                }
+                break
+            }
+        }
+        clientsMu.Unlock()
     }
 
     // Commit transaction
