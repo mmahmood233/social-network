@@ -1932,6 +1932,20 @@ func KickGroupMember(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
+	// Also delete any join requests for this user and group
+	_, err = db.Exec("DELETE FROM group_join_requests WHERE group_id = ? AND user_id = ?", request.GroupID, request.MemberID)
+	if err != nil {
+		log.Printf("Error removing join requests: %v", err)
+		// Continue even if this fails
+	}
+
+	// Also delete any invitations for this user and group
+	_, err = db.Exec("DELETE FROM group_invitations WHERE group_id = ? AND invitee_id = ?", request.GroupID, request.MemberID)
+	if err != nil {
+		log.Printf("Error removing invitations: %v", err)
+		// Continue even if this fails
+	}
+
 	// Update the members count in the groups table
 	_, err = db.Exec("UPDATE groups SET members = members - 1 WHERE group_id = ?", request.GroupID)
 	if err != nil {
