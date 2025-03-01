@@ -1877,7 +1877,8 @@ func KickGroupMember(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
 	// Verify the user is the creator of the group
 	var creatorID int
-	err = db.QueryRow("SELECT creator_id FROM groups WHERE group_id = ?", request.GroupID).Scan(&creatorID)
+	var groupTitle string
+	err = db.QueryRow("SELECT creator_id, title FROM groups WHERE group_id = ?", request.GroupID).Scan(&creatorID, &groupTitle)
 	if err != nil {
 		if err == sql.ErrNoRows {
 			json.NewEncoder(w).Encode(map[string]interface{}{
@@ -1912,6 +1913,14 @@ func KickGroupMember(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
+	// Get the kicked member's nickname for notification
+	var memberNickname string
+	err = db.QueryRow("SELECT nickname FROM users WHERE user_id = ?", request.MemberID).Scan(&memberNickname)
+	if err != nil {
+		log.Printf("Error fetching member nickname: %v", err)
+		// Continue even if we can't get the nickname
+	}
+
 	// Remove the member from the group
 	_, err = db.Exec("DELETE FROM group_memberships WHERE group_id = ? AND user_id = ?", request.GroupID, request.MemberID)
 	if err != nil {
@@ -1929,6 +1938,61 @@ func KickGroupMember(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		log.Printf("Error updating members count: %v", err)
 		// Not returning an error here as the member was successfully removed
 	}
+
+	// Send WebSocket notification to all members including the kicked member
+	log.Printf("Sending WebSocket notification for member kicked from group %d", request.GroupID)
+	
+	// Get all members of the group for notification
+	rows, err := db.Query(`
+		SELECT u.user_id
+		FROM group_memberships gm
+		JOIN users u ON gm.user_id = u.user_id
+		WHERE gm.group_id = ?
+	`, request.GroupID)
+	
+	memberIDs := []int{}
+	if err == nil && rows != nil {
+		defer rows.Close()
+		for rows.Next() {
+			var userID int
+			if err := rows.Scan(&userID); err != nil {
+				log.Printf("Error scanning member ID: %v", err)
+				continue
+			}
+			memberIDs = append(memberIDs, userID)
+		}
+	}
+	
+	// Add the kicked member to the notification list
+	if !contains(memberIDs, request.MemberID) {
+		memberIDs = append(memberIDs, request.MemberID)
+	}
+	
+	// Send notification to all members and the kicked member
+	clientsMu.Lock()
+	for client := range clients {
+		if contains(memberIDs, client.UserID) {
+			// Create a message for the WebSocket notification
+			clientMsg := &Message{
+				Type: "groupEvent",
+				Content: map[string]interface{}{
+					"eventType":     "memberKicked",
+					"groupId":       request.GroupID,
+					"groupTitle":    groupTitle,
+					"userId":        request.MemberID,
+					"userNickname":  memberNickname,
+					"kickedByUserId": session.UserID,
+				},
+				SenderID:  session.UserID,
+				CreatedAt: time.Now().Format(time.RFC3339),
+			}
+			
+			if err := client.Connection.WriteJSON(clientMsg); err != nil {
+				log.Printf("Error sending member kicked event: %v", err)
+			}
+		}
+	}
+	clientsMu.Unlock()
 
 	// Return success
 	json.NewEncoder(w).Encode(map[string]interface{}{

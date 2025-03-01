@@ -66,6 +66,26 @@ export default function GroupEventsPage({ params }: { params: { id: string } }) 
         // Redirect to groups page
         router.push('/group');
       } 
+      
+      // Handle member kicked event
+      if (data.type === 'groupEvent' && data.content.eventType === 'memberKicked') {
+        console.log('Member kicked event received:', data);
+        
+        const kickedUserId = data.content.userId;
+        const currentUserId = localStorage.getItem('userId');
+        const isCurrentUserKicked = currentUserId && parseInt(currentUserId) === kickedUserId;
+        
+        // If the current user is the one who was kicked
+        if (isCurrentUserKicked && data.content.groupId === groupId) {
+          console.log('Current user was kicked from this group');
+          // Use toast instead of alert to avoid blocking UI
+          toast.error(`You have been kicked from the group "${data.content.groupTitle}"`);
+          // Redirect to groups page with refresh parameter
+          router.push('/group?refresh=true');
+        }
+      }
+      
+      // Handle member left event
       else if (data.type === 'groupEvent' && data.content.eventType === 'memberLeft') {
         console.log('Member left event received:', data.content);
         const { groupId: eventGroupId, userId, userNickname } = data.content;

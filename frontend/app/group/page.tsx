@@ -325,8 +325,8 @@ export default function GroupPage() {
         if (selectedGroup && selectedGroup.id === data.content.groupId) {
           setSelectedGroup(null);
           
-          // Show an alert to inform the user
-          alert(`The group "${data.content.groupTitle}" has been deleted by ${data.content.creatorNickname}`);
+          // Use toast instead of alert to avoid blocking UI
+          toast.error(`The group "${data.content.groupTitle}" has been deleted by ${data.content.creatorNickname}`);
         }
         
         // Remove the group from the groups list
@@ -338,6 +338,61 @@ export default function GroupPage() {
         
         // Show a toast notification
         toast.info(`Group "${data.content.groupTitle}" has been deleted`);
+        break;
+        
+      case 'memberKicked':
+        const kickedGroupId = parseInt(data.content.groupId);
+        const kickedUserId = data.content.userId;
+        const kickedUserNickname = data.content.userNickname;
+        const isCurrentUserKicked = currentUserId && parseInt(currentUserId) === kickedUserId;
+        
+        // If the current user is the one who was kicked
+        if (isCurrentUserKicked) {
+          // Use toast instead of alert to avoid blocking UI
+          toast.error(`You have been kicked from the group "${data.content.groupTitle}"`);
+          
+          // Remove the group from the groups list
+          setGroups(prevGroups => {
+            if (!prevGroups) return prevGroups;
+            return prevGroups.filter(g => g.id !== kickedGroupId);
+          });
+          
+          // If this is the currently selected group, clear the selection
+          if (selectedGroup && selectedGroup.id === kickedGroupId) {
+            setSelectedGroup(null);
+          }
+          
+          // Fetch groups to ensure the list is up-to-date
+          fetchGroups();
+        } 
+        // If another user was kicked
+        else {
+          // If this affects the currently selected group, refresh members
+          if (selectedGroup && selectedGroup.id === kickedGroupId) {
+            // Show a toast notification
+            toast.info(`${kickedUserNickname} has been kicked from the group`);
+            
+            // Refresh members list
+            fetchMembers();
+            
+            // Update the group member count in the UI
+            setSelectedGroup(prev => {
+              if (prev && prev.id === kickedGroupId) {
+                return { ...prev, members: prev.members - 1 };
+              }
+              return prev;
+            });
+          }
+          
+          // Also update the groups list to reflect the member count change
+          setGroups(prevGroups => {
+            if (!prevGroups) return prevGroups;
+            
+            return prevGroups.map(g => 
+              g.id === kickedGroupId ? { ...g, members: g.members - 1 } : g
+            );
+          });
+        }
         break;
         
       default:
@@ -866,8 +921,28 @@ export default function GroupPage() {
       
       console.log("Kick member API response:", response.data);
       if (response.data.success) {
+        // Show a toast notification
+        toast.success(`Member kicked successfully`);
+        
         // Refresh the members list
         fetchMembers();
+        
+        // Update the group member count in the UI
+        setSelectedGroup(prev => {
+          if (prev) {
+            return { ...prev, members: prev.members - 1 };
+          }
+          return prev;
+        });
+        
+        // Also update the groups list to reflect the member count change
+        setGroups(prevGroups => {
+          if (!prevGroups) return prevGroups;
+          
+          return prevGroups.map(g => 
+            g.id === selectedGroup.id ? { ...g, members: g.members - 1 } : g
+          );
+        });
       } else {
         setKickError(response.data.error || 'Failed to kick member');
       }

@@ -136,6 +136,16 @@ export default function GroupEvents({ groupId, refreshTrigger, socket }: GroupEv
                                 console.log('Current user left, parent component will handle redirect');
                             }
                             break;
+                        case 'memberKicked':
+                            const kickedUserId = data.content.userId;
+                            const isCurrentUserKicked = localStorage.getItem('userId') && parseInt(localStorage.getItem('userId') || '0') === kickedUserId;
+                            
+                            // If the current user is the one who was kicked from this group
+                            if (isCurrentUserKicked && data.content.groupId === groupId) {
+                                console.log('Current user was kicked from this group in GroupEvents');
+                                // The redirect will be handled by the parent component
+                            }
+                            break;
                     }
                 }
             } catch (error) {
