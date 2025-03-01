@@ -163,6 +163,11 @@ export default function GroupPage() {
         if (data.type === 'notification') {
           handleNotification(data);
         }
+        
+        // Handle group post events
+        if (data.type === 'groupPostEvent') {
+          handleGroupPostEvent(data);
+        }
       };
 
       ws.onerror = (error) => {
@@ -291,6 +296,18 @@ export default function GroupPage() {
         
       default:
         console.log('Unknown notification type:', type);
+    }
+  };
+
+  // Handle group post events from WebSocket
+  const handleGroupPostEvent = (data: any) => {
+    // If we receive a post event for the current group, refresh posts
+    if (selectedGroup && data.content.groupId === selectedGroup.id) {
+      // No need to fetch posts here as the GroupPosts component will handle the updates
+      // Just update the post count for UI indicators if needed
+      if (data.content.eventType === 'newPost') {
+        setPostCount(prev => prev + 1);
+      }
     }
   };
 
@@ -1070,12 +1087,15 @@ export default function GroupPage() {
                       posts={posts} 
                       currentUserId={currentUserId} 
                       onPostsChange={fetchPosts}
+                      groupId={selectedGroup.id}
+                      socket={socket}
                     />
                     <CreatePostModal
                       isOpen={isPostModalOpen}
                       onClose={handlePostModalClose}
                       groupId={selectedGroup.id}
                       onPostCreated={fetchPosts}
+                      socket={socket}
                     />
                   </div>
                 </div>
@@ -1197,6 +1217,7 @@ export default function GroupPage() {
           onClose={handlePostModalClose}
           groupId={selectedGroup.id}
           onPostCreated={fetchPosts}
+          socket={socket}
         />
       )}
 
