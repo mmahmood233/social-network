@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import axios from 'axios';
 import GroupEvents from '../../components/GroupEvents';
 import React from 'react';
+import toast from 'react-hot-toast';
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
@@ -22,6 +23,8 @@ export default function GroupEventsPage({ params }: { params: { id: string } }) 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [refreshTrigger, setRefreshTrigger] = useState(0);
+  const [socket, setSocket] = useState<WebSocket | null>(null);
+  const [isConnected, setIsConnected] = useState(false);
 
   // Add debugging for params
   console.log('Events page params:', params);
@@ -29,6 +32,120 @@ export default function GroupEventsPage({ params }: { params: { id: string } }) 
   // Ensure we have a valid groupId
   const groupId = params && params.id ? parseInt(params.id) : NaN;
   console.log('Parsed groupId:', groupId);
+
+  // Initialize WebSocket connection
+  useEffect(() => {
+    if (isNaN(groupId)) return;
+    
+    // Initialize WebSocket connection
+    const wsUrl = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8080/ws';
+    const ws = new WebSocket(wsUrl);
+    
+    ws.onopen = () => {
+      console.log('WebSocket Connected');
+      setIsConnected(true);
+      
+      // Subscribe to the group
+      ws.send(JSON.stringify({
+        type: 'groupSubscribe',
+        content: {
+          groupId: groupId
+        }
+      }));
+    };
+
+    ws.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+      console.log('WebSocket message received:', data);
+      
+      // Handle different event types
+      if (data.type === 'groupEvent' && data.content.eventType === 'groupDeleted' && data.content.groupId === groupId) {
+        console.log('Group deleted event received');
+        // Use toast instead of alert to avoid blocking UI
+        toast.error('This group has been deleted by the creator');
+        // Redirect to groups page
+        router.push('/group');
+      } 
+      
+      // Handle member kicked event
+      if (data.type === 'groupEvent' && data.content.eventType === 'memberKicked') {
+        console.log('Member kicked event received:', data);
+        
+        const kickedUserId = data.content.userId;
+        const currentUserId = localStorage.getItem('userId');
+        const isCurrentUserKicked = currentUserId && parseInt(currentUserId) === kickedUserId;
+        
+        // If the current user is the one who was kicked
+        if (isCurrentUserKicked && data.content.groupId === groupId) {
+          console.log('Current user was kicked from this group');
+          // Use toast instead of alert to avoid blocking UI
+          toast.error(`You have been kicked from the group "${data.content.groupTitle}"`);
+          // Redirect to groups page with refresh parameter
+          router.push('/group?refresh=true');
+        }
+      }
+      
+      // Handle member left event
+      else if (data.type === 'groupEvent' && data.content.eventType === 'memberLeft') {
+        console.log('Member left event received:', data.content);
+        const { groupId: eventGroupId, userId, userNickname } = data.content;
+        
+        // Check if this event is for the current group
+        if (parseInt(eventGroupId) === groupId) {
+          // Get current user ID from localStorage (set during login)
+          const currentUserId = localStorage.getItem('userId');
+          const parsedCurrentUserId = currentUserId ? parseInt(currentUserId) : null;
+          
+          console.log('Current user ID:', parsedCurrentUserId, 'Left user ID:', userId);
+          
+          // If the current user is the one who left, redirect to groups page
+          if (parsedCurrentUserId && parsedCurrentUserId === userId) {
+            console.log('Current user left the group, redirecting to groups page');
+            toast.success('You have left the group successfully');
+            // Add a query parameter to trigger a refresh when redirecting
+            router.push('/group?refresh=true');
+          } else {
+            // Otherwise just refresh the group data to update member count
+            console.log('Another user left the group, refreshing data');
+            toast.success(`${userNickname} has left the group`);
+            fetchGroup();
+            // Trigger a refresh of the events component
+            setRefreshTrigger(prev => prev + 1);
+          }
+        }
+      }
+      else if (data.type === 'eventCreated' || data.type === 'eventResponse') {
+        // Trigger a refresh of the events component
+        setRefreshTrigger(prev => prev + 1);
+      }
+    };
+
+    ws.onerror = (error) => {
+      console.error('WebSocket error:', error);
+      setIsConnected(false);
+    };
+
+    ws.onclose = () => {
+      console.log('WebSocket disconnected');
+      setIsConnected(false);
+    };
+
+    setSocket(ws);
+
+    // Send a heartbeat every 30 seconds to keep the connection alive
+    const heartbeatInterval = setInterval(() => {
+      if (ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: 'heartbeat' }));
+      }
+    }, 30000);
+
+    return () => {
+      clearInterval(heartbeatInterval);
+      if (ws.readyState === WebSocket.OPEN) {
+        ws.close();
+      }
+    };
+  }, [groupId]);
 
   useEffect(() => {
     if (isNaN(groupId)) {
@@ -119,7 +236,7 @@ export default function GroupEventsPage({ params }: { params: { id: string } }) 
         >
           Refresh Events
         </Button>
-        <GroupEvents groupId={groupId} refreshTrigger={refreshTrigger} />
+        <GroupEvents groupId={groupId} refreshTrigger={refreshTrigger} socket={socket} />
       </div>
     </div>
   );

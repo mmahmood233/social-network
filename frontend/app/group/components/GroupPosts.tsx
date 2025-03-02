@@ -35,6 +35,8 @@ interface GroupPostsProps {
     posts: Post[];
     currentUserId: number | null;
     onPostsChange: () => void;
+    groupId: number;
+    socket: WebSocket | null;
 }
 
 interface ReactionButtonsProps {
@@ -84,10 +86,278 @@ const ReactionButtons = ({ likes, dislikes, userReaction, onReact, className = '
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
-export default function GroupPosts({ posts, currentUserId, onPostsChange }: GroupPostsProps) {
-    const [comments, setComments] = useState<{ [key: number]: Comment[] }>({});
-    const [newComment, setNewComment] = useState<{ [key: number]: string }>({});
-    const [showComments, setShowComments] = useState<{ [key: number]: boolean }>({});
+export default function GroupPosts({ posts, currentUserId, onPostsChange, groupId, socket }: GroupPostsProps) {
+    const [expandedComments, setExpandedComments] = useState<{ [key: number]: boolean }>({});
+    const [commentInputs, setCommentInputs] = useState<{ [key: number]: string }>({});
+    const [submittingComment, setSubmittingComment] = useState<{ [key: number]: boolean }>({});
+    const [localPosts, setLocalPosts] = useState<Post[]>(posts);
+
+    // Update local posts when props change
+    useEffect(() => {
+        setLocalPosts(posts);
+    }, [posts]);
+
+    // Listen for real-time updates via WebSocket
+    useEffect(() => {
+        if (!socket) return;
+
+        const handleWebSocketMessage = (event: MessageEvent) => {
+            const data = JSON.parse(event.data);
+            
+            if (data.type === 'groupPostEvent' && data.content) {
+                const { eventType, groupId: eventGroupId } = data.content;
+                
+                // Only process events for the current group
+                if (eventGroupId !== groupId) return;
+                
+                switch (eventType) {
+                    case 'newPost':
+                        handleNewPost(data.content.post);
+                        break;
+                    case 'newComment':
+                        handleNewComment(data.content.postId, data.content.comment);
+                        break;
+                    case 'reaction':
+                        handleReaction(data.content);
+                        break;
+                }
+            }
+        };
+
+        socket.addEventListener('message', handleWebSocketMessage);
+
+        return () => {
+            socket.removeEventListener('message', handleWebSocketMessage);
+        };
+    }, [socket, groupId, localPosts]);
+
+    const handleNewPost = (post: Post) => {
+        setLocalPosts(prevPosts => [post, ...prevPosts]);
+    };
+
+    const handleNewComment = (postId: number, comment: Comment) => {
+        setLocalPosts(prevPosts => 
+            prevPosts.map(post => {
+                if (post.id === postId) {
+                    const updatedComments = post.comments ? [...post.comments, comment] : [comment];
+                    return { ...post, comments: updatedComments };
+                }
+                return post;
+            })
+        );
+    };
+
+    const handleReaction = (reactionData: any) => {
+        const { targetType, targetId, likes, dislikes, userId, reactionType, action } = reactionData;
+        
+        if (targetType === 'post') {
+            setLocalPosts(prevPosts => 
+                prevPosts.map(post => {
+                    if (post.id === targetId) {
+                        let userReaction = post.userReaction;
+                        
+                        // Update the user's reaction if it's the current user
+                        if (userId === currentUserId) {
+                            if (action === 'removed') {
+                                userReaction = null;
+                            } else {
+                                userReaction = reactionType;
+                            }
+                        }
+                        
+                        return { 
+                            ...post, 
+                            likes, 
+                            dislikes,
+                            userReaction
+                        };
+                    }
+                    return post;
+                })
+            );
+        } else if (targetType === 'comment') {
+            setLocalPosts(prevPosts => 
+                prevPosts.map(post => {
+                    if (post.comments) {
+                        const updatedComments = post.comments.map(comment => {
+                            if (comment.id === targetId) {
+                                let userReaction = comment.userReaction;
+                                
+                                // Update the user's reaction if it's the current user
+                                if (userId === currentUserId) {
+                                    if (action === 'removed') {
+                                        userReaction = null;
+                                    } else {
+                                        userReaction = reactionType;
+                                    }
+                                }
+                                
+                                return { 
+                                    ...comment, 
+                                    likes, 
+                                    dislikes,
+                                    userReaction
+                                };
+                            }
+                            return comment;
+                        });
+                        return { ...post, comments: updatedComments };
+                    }
+                    return post;
+                })
+            );
+        }
+    };
+
+    const toggleComments = async (postId: number) => {
+        // If comments are already expanded, just toggle the view
+        if (expandedComments[postId]) {
+            setExpandedComments(prev => ({ ...prev, [postId]: !prev[postId] }));
+            return;
+        }
+
+        // Otherwise, fetch comments first
+        try {
+            const response = await axios.get(`${BASE_URL}/api/groups/comments/${postId}`, {
+                withCredentials: true
+            });
+
+            if (response.data.success) {
+                // Update the local posts with fetched comments
+                setLocalPosts(prevPosts => 
+                    prevPosts.map(post => {
+                        if (post.id === postId) {
+                            return { ...post, comments: response.data.comments };
+                        }
+                        return post;
+                    })
+                );
+                
+                // Expand the comments section
+                setExpandedComments(prev => ({ ...prev, [postId]: true }));
+            }
+        } catch (error) {
+            console.error('Error fetching comments:', error);
+        }
+    };
+
+    const handleCommentChange = (postId: number, value: string) => {
+        setCommentInputs(prev => ({ ...prev, [postId]: value }));
+    };
+
+    const submitComment = async (postId: number) => {
+        const content = commentInputs[postId]?.trim();
+        if (!content || !currentUserId) return;
+
+        setSubmittingComment(prev => ({ ...prev, [postId]: true }));
+
+        try {
+            // Try to create comment via WebSocket first
+            if (socket && socket.readyState === WebSocket.OPEN) {
+                socket.send(JSON.stringify({
+                    type: 'groupPostEvent',
+                    content: {
+                        eventType: 'newComment',
+                        groupId: groupId,
+                        postId: postId,
+                        content: content
+                    }
+                }));
+                
+                // Clear the input field immediately
+                // The comment will be added to the UI when the WebSocket response is received
+                setCommentInputs(prev => ({ ...prev, [postId]: '' }));
+            } else {
+                // Fallback to REST API if WebSocket is not available
+                const response = await axios.post(`${BASE_URL}/api/groups/comments/create`, {
+                    postId,
+                    content: content
+                }, {
+                    withCredentials: true
+                });
+
+                if (response.data.success) {
+                    // Clear input
+                    setCommentInputs(prev => ({ ...prev, [postId]: '' }));
+                    
+                    // Fetch updated comments
+                    onPostsChange();
+                }
+            }
+        } catch (error) {
+            console.error('Error submitting comment:', error);
+        } finally {
+            setSubmittingComment(prev => ({ ...prev, [postId]: false }));
+        }
+    };
+
+    const handleReact = async (postId: number, type: 'like' | 'dislike') => {
+        if (!currentUserId) return;
+
+        try {
+            // Check if WebSocket is available and connected
+            if (socket && socket.readyState === WebSocket.OPEN) {
+                // Send reaction via WebSocket for real-time updates
+                socket.send(JSON.stringify({
+                    type: 'groupPostEvent',
+                    content: {
+                        eventType: 'reaction',
+                        groupId: groupId,
+                        targetType: 'post',
+                        targetId: postId,
+                        reactionType: type
+                    }
+                }));
+            } else {
+                // Fallback to REST API if WebSocket is not available
+                await axios.post(`${BASE_URL}/api/groups/posts/react`, {
+                    postId,
+                    type
+                }, {
+                    withCredentials: true
+                });
+                
+                // Refresh posts to get updated reaction counts
+                onPostsChange();
+            }
+        } catch (error) {
+            console.error('Error reacting to post:', error);
+        }
+    };
+
+    const handleCommentReact = async (commentId: number, type: 'like' | 'dislike') => {
+        if (!currentUserId) return;
+
+        try {
+            // Check if WebSocket is available and connected
+            if (socket && socket.readyState === WebSocket.OPEN) {
+                // Send reaction via WebSocket for real-time updates
+                socket.send(JSON.stringify({
+                    type: 'groupPostEvent',
+                    content: {
+                        eventType: 'reaction',
+                        groupId: groupId,
+                        targetType: 'comment',
+                        targetId: commentId,
+                        reactionType: type
+                    }
+                }));
+            } else {
+                // Fallback to REST API if WebSocket is not available
+                await axios.post(`${BASE_URL}/api/groups/comments/react`, {
+                    commentId,
+                    type
+                }, {
+                    withCredentials: true
+                });
+                
+                // Refresh posts to get updated reaction counts
+                onPostsChange();
+            }
+        } catch (error) {
+            console.error('Error reacting to comment:', error);
+        }
+    };
 
     // Helper function to format dates consistently
     const formatDate = (dateString: string) => {
@@ -118,103 +388,7 @@ export default function GroupPosts({ posts, currentUserId, onPostsChange }: Grou
         }
     };
 
-    const fetchComments = async (postId: number) => {
-        try {
-            const response = await axios.get(`${BASE_URL}/api/groups/comments/${postId}`, {
-                withCredentials: true
-            });
-            
-            if (response.data.success) {
-                setComments(prev => ({
-                    ...prev,
-                    [postId]: response.data.comments || []
-                }));
-            }
-        } catch (error) {
-            console.error('Error fetching comments:', error);
-            setComments(prev => ({
-                ...prev,
-                [postId]: []
-            }));
-        }
-    };
-
-    const handleCreateComment = async (postId: number) => {
-        if (!newComment[postId]?.trim()) return;
-
-        try {
-            const response = await axios.post(`${BASE_URL}/api/groups/comments/create`, {
-                postId: postId,
-                content: newComment[postId].trim(),
-                groupId: posts.find(post => post.id === postId)?.groupId
-            }, {
-                withCredentials: true
-            });
-
-            if (response.data.success) {
-                setNewComment(prev => ({ ...prev, [postId]: '' }));
-                await fetchComments(postId);
-            }
-        } catch (error) {
-            console.error('Error creating comment:', error);
-        }
-    };
-
-    const handlePostReaction = async (postId: number, type: 'like' | 'dislike') => {
-        try {
-            const response = await axios.post(`${BASE_URL}/api/groups/posts/react`, {
-                postId,
-                type
-            }, {
-                withCredentials: true,
-                headers: {
-                    'Content-Type': 'application/json'
-                }
-            });
-
-            if (response.data.success) {
-                onPostsChange();
-            }
-        } catch (error) {
-            console.error('Error handling post reaction:', error);
-        }
-    };
-
-    const handleCommentReaction = async (commentId: number, type: 'like' | 'dislike') => {
-        try {
-            const response = await axios.post(`${BASE_URL}/api/groups/comments/react`, {
-                commentId,
-                type
-            }, {
-                withCredentials: true,
-                headers: {
-                    'Content-Type': 'application/json'
-                }
-            });
-
-            if (response.data.success) {
-                // Refresh the comments for the specific post
-                const postId = Object.keys(comments).find(postId => 
-                    comments[parseInt(postId)].some(comment => comment.id === commentId)
-                );
-                if (postId) {
-                    await fetchComments(parseInt(postId));
-                }
-            }
-        } catch (error) {
-            console.error('Error handling comment reaction:', error);
-        }
-    };
-
-    useEffect(() => {
-        Object.entries(showComments).forEach(([postId, isShown]) => {
-            if (isShown) {
-                fetchComments(Number(postId));
-            }
-        });
-    }, [showComments]);
-
-    if (!posts || posts.length === 0) {
+    if (!localPosts || localPosts.length === 0) {
         return (
             <Card className="mt-4">
                 <CardBody>No posts yet</CardBody>
@@ -224,7 +398,7 @@ export default function GroupPosts({ posts, currentUserId, onPostsChange }: Grou
 
     return (
         <div className="space-y-4">
-            {posts.map((post) => (
+            {localPosts.map((post) => (
                 <div key={`post-${post.id}`} className="bg-white rounded-lg p-4 shadow">
                     {/* Post header */}
                     <div className="flex items-center gap-2 mb-2">
@@ -254,42 +428,38 @@ export default function GroupPosts({ posts, currentUserId, onPostsChange }: Grou
                             likes={post.likes}
                             dislikes={post.dislikes}
                             userReaction={post.userReaction}
-                            onReact={(type) => handlePostReaction(post.id, type)}
+                            onReact={(type) => handleReact(post.id, type)}
                         />
                         <Button
                             size="sm"
                             variant="light"
-                            onClick={() => {
-                                setShowComments(prev => ({
-                                    ...prev,
-                                    [post.id]: !prev[post.id]
-                                }));
-                            }}
+                            onClick={() => toggleComments(post.id)}
                             className="flex items-center gap-1"
                         >
                             <ChatBubbleLeftIcon className="w-5 h-5" />
-                            <span>{(comments[post.id] || []).length}</span>
+                            <span>{(post.comments || []).length}</span>
                         </Button>
                     </div>
 
                     {/* Comments section */}
-                    {showComments[post.id] && (
+                    {expandedComments[post.id] && (
                         <div className="mt-4">
                             {/* Comment input */}
                             <div className="flex gap-2 mb-4">
                                 <Input
-                                    value={newComment[post.id] || ''}
-                                    onChange={(e) => setNewComment(prev => ({ ...prev, [post.id]: e.target.value }))}
+                                    value={commentInputs[post.id] || ''}
+                                    onChange={(e) => handleCommentChange(post.id, e.target.value)}
                                     placeholder="Write a comment..."
                                     onKeyPress={(e) => {
                                         if (e.key === 'Enter') {
-                                            handleCreateComment(post.id);
+                                            submitComment(post.id);
                                         }
                                     }}
                                 />
                                 <Button
                                     color="primary"
-                                    onClick={() => handleCreateComment(post.id)}
+                                    onClick={() => submitComment(post.id)}
+                                    disabled={submittingComment[post.id]}
                                 >
                                     Post
                                 </Button>
@@ -297,7 +467,7 @@ export default function GroupPosts({ posts, currentUserId, onPostsChange }: Grou
 
                             {/* Comments list */}
                             <div className="space-y-3">
-                                {(comments[post.id] || []).map((comment: Comment) => (
+                                {(post.comments || []).map((comment: Comment) => (
                                     <div key={comment.id} className="flex items-start gap-2">
                                         <div className="w-8 h-8 rounded-full bg-gray-300 flex items-center justify-center text-sm font-medium text-gray-600">
                                             {comment.avatar ? (
@@ -318,7 +488,7 @@ export default function GroupPosts({ posts, currentUserId, onPostsChange }: Grou
                                                     likes={comment.likes}
                                                     dislikes={comment.dislikes}
                                                     userReaction={comment.userReaction}
-                                                    onReact={(type) => handleCommentReaction(comment.id, type)}
+                                                    onReact={(type) => handleCommentReact(comment.id, type)}
                                                     className="scale-90"
                                                 />
                                                 <span className="text-xs text-gray-500">
@@ -328,7 +498,7 @@ export default function GroupPosts({ posts, currentUserId, onPostsChange }: Grou
                                         </div>
                                     </div>
                                 ))}
-                                {(comments[post.id] || []).length === 0 && (
+                                {(post.comments || []).length === 0 && (
                                     <div className="text-center text-gray-500">
                                         No comments yet
                                     </div>
