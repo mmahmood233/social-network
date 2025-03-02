@@ -30,6 +30,19 @@ export default function GroupJoinRequests({ groupId, onRequestHandled }: GroupJo
 
   useEffect(() => {
     fetchRequests()
+    
+    // Add event listener for refresh requests
+    const handleRefreshEvent = (event: CustomEvent) => {
+      if (event.detail.groupId === groupId) {
+        fetchRequests();
+      }
+    };
+    
+    window.addEventListener('refreshJoinRequests', handleRefreshEvent as EventListener);
+    
+    return () => {
+      window.removeEventListener('refreshJoinRequests', handleRefreshEvent as EventListener);
+    };
   }, [groupId])
 
   const fetchRequests = async () => {
