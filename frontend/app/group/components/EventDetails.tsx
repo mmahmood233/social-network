@@ -11,6 +11,7 @@ const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 interface EventDetailsProps {
   eventId: number;
   groupId: number;
+  socket?: WebSocket | null;
 }
 
 interface EventDetail {
@@ -32,7 +33,7 @@ interface EventDetail {
   }>;
 }
 
-export default function EventDetails({ eventId, groupId }: EventDetailsProps) {
+export default function EventDetails({ eventId, groupId, socket }: EventDetailsProps) {
   const [event, setEvent] = useState<EventDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -41,6 +42,98 @@ export default function EventDetails({ eventId, groupId }: EventDetailsProps) {
   useEffect(() => {
     fetchEventDetails();
   }, [eventId, groupId]);
+
+  // Handle WebSocket messages for real-time updates
+  useEffect(() => {
+    if (!socket) return;
+
+    const handleWebSocketMessage = (event: MessageEvent) => {
+      try {
+        const data = JSON.parse(event.data);
+        console.log('EventDetails WebSocket message received:', data);
+        
+        // Handle group events
+        if (data.type === 'groupEvent') {
+          const { eventType, groupId: eventGroupId } = data.content;
+          
+          // Only process events for the current group
+          if (parseInt(eventGroupId) !== groupId) {
+            console.log('Ignoring event for different group', eventGroupId, 'current:', groupId);
+            return;
+          }
+          
+          console.log('Processing event:', eventType);
+          
+          switch (eventType) {
+            case 'eventResponse':
+              // Only process events related to the current event
+              if (data.content.eventId !== eventId) return;
+              
+              // Get current user ID
+              const currentUserId = parseInt(localStorage.getItem('userId') || '0');
+              const responseUserId = data.content.userId;
+              
+              if (currentUserId === responseUserId) {
+                console.log('Current user responded to event, refreshing details');
+                // If it's the current user's response, refresh everything
+                fetchEventDetails();
+              } else {
+                console.log('Another user responded to event, updating counts only');
+                // If it's another user, just update the counts without changing the current user's response
+                const { goingCount, notGoingCount } = data.content;
+                setEvent(prev => {
+                  if (!prev) return prev;
+                  return {
+                    ...prev,
+                    goingCount,
+                    notGoingCount,
+                    // Don't change the current user's response
+                  };
+                });
+                
+                // Still fetch the full details to update the attendees list
+                fetchEventDetails();
+              }
+              break;
+              
+            case 'memberLeft':
+              // If the current user left, we don't need to do anything here
+              // as the parent component will handle the redirect
+              // For other users, we'll just refresh the event details to get updated data
+              const { userId: leftUserId } = data.content;
+              const currUserId = parseInt(localStorage.getItem('userId') || '0');
+              
+              if (leftUserId !== currUserId) {
+                console.log('Another member left, refreshing event details');
+                fetchEventDetails();
+              } else {
+                console.log('Current user left, parent component will handle redirect');
+              }
+              break;
+            case 'memberKicked':
+              const kickedUserId = data.content.userId;
+              const userIdFromStorage = localStorage.getItem('userId');
+              const isCurrentUserKicked = userIdFromStorage && parseInt(userIdFromStorage) === kickedUserId;
+              
+              // If the current user is the one who was kicked from this group
+              if (isCurrentUserKicked && data.content.groupId === groupId) {
+                console.log('Current user was kicked from this group in EventDetails');
+                // The redirect will be handled by the parent component
+              }
+              break;
+          }
+        }
+      } catch (error) {
+        console.error('Error processing WebSocket message:', error);
+      }
+    };
+
+    socket.addEventListener('message', handleWebSocketMessage);
+    
+    return () => {
+      socket.removeEventListener('message', handleWebSocketMessage);
+    };
+  }, [socket, groupId, eventId]);
 
   const fetchEventDetails = async () => {
     if (!eventId || !groupId) return;
@@ -79,7 +172,12 @@ export default function EventDetails({ eventId, groupId }: EventDetailsProps) {
       });
 
       if (response.data.success) {
-        toast.success(`You are ${status === 'going' ? 'attending' : 'not attending'} this event`);
+        // If the status is 'none', it means the response was removed (toggled off)
+        if (response.data.status === 'none' || (event.userResponse === status)) {
+          toast.success(`Response removed`);
+        } else {
+          toast.success(`You are ${status === 'going' ? 'attending' : 'not attending'} this event`);
+        }
         fetchEventDetails(); // Refresh event details
       } else {
         toast.error(response.data.error || 'Failed to update response');
@@ -193,23 +291,23 @@ export default function EventDetails({ eventId, groupId }: EventDetailsProps) {
           <div className="flex gap-2">
             <Button
               color={event.userResponse === 'going' ? 'success' : 'default'}
-              variant={event.userResponse === 'going' ? 'solid' : 'bordered'}
+              variant={event.userResponse === 'going' ? 'solid' : 'light'}
               startContent={<CheckIcon className="h-4 w-4" />}
               onPress={() => handleResponse('going')}
               isLoading={responding}
               isDisabled={responding}
             >
-              Going
+              {event.goingCount > 0 && `${event.goingCount} `}Going
             </Button>
             <Button
               color={event.userResponse === 'not_going' ? 'danger' : 'default'}
-              variant={event.userResponse === 'not_going' ? 'solid' : 'bordered'}
+              variant={event.userResponse === 'not_going' ? 'solid' : 'light'}
               startContent={<XMarkIcon className="h-4 w-4" />}
               onPress={() => handleResponse('not_going')}
               isLoading={responding}
               isDisabled={responding}
             >
-              Not Going
+              {event.notGoingCount > 0 && `${event.notGoingCount} `}Not Going
             </Button>
           </div>
         )}
