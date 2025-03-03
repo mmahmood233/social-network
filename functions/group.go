@@ -219,21 +219,21 @@ func InviteToGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
-	// Check if inviter is admin of the group
-	var isAdmin bool
+	// Check if inviter is a member of the group
+	var isMember bool
 	err := db.QueryRow("SELECT EXISTS(SELECT 1 FROM group_memberships WHERE group_id = ? AND user_id = ? AND status = 'accepted')", 
-		inviteData.GroupID, inviterID).Scan(&isAdmin)
+		inviteData.GroupID, inviterID).Scan(&isMember)
 	if err != nil {
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
-			"error":   "Failed to verify admin status",
+			"error":   "Failed to verify membership status",
 		})
 		return
 	}
-	if !isAdmin {
+	if !isMember {
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
-			"error":   "Only group admins can invite users",
+			"error":   "Only group members can invite users",
 		})
 		return
 	}
@@ -257,9 +257,9 @@ func InviteToGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	}
 
 	// Check if user is already a member
-	var isMember bool
+	var isMemberInvitee bool
 	err = db.QueryRow("SELECT EXISTS(SELECT 1 FROM group_memberships WHERE group_id = ? AND user_id = ? AND status = 'accepted')", 
-		inviteData.GroupID, inviteData.InviteeID).Scan(&isMember)
+		inviteData.GroupID, inviteData.InviteeID).Scan(&isMemberInvitee)
 	if err != nil {
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
@@ -267,7 +267,7 @@ func InviteToGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		})
 		return
 	}
-	if isMember {
+	if isMemberInvitee {
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
 			"error":   "User is already a member of this group",
