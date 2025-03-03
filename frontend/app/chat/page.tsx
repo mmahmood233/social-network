@@ -1,12 +1,26 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import { useRouter } from 'next/navigation';
-import data from '@emoji-mart/data'
-import Picker from '@emoji-mart/react'
 import Image from 'next/image';
 import Link from 'next/link';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Separator } from '@/components/ui/separator';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { ChevronLeft, ChevronRight, Send, Smile, LogOut, Search, MoreVertical, Phone, Video, UserPlus, Bell, BellOff, Trash, Archive, Paperclip, Image as ImageIcon, Mic, Settings, Moon, Sun, Info } from 'lucide-react';
+import Picker from '@emoji-mart/react';
+import data from '@emoji-mart/data';
+import { format, isToday, isYesterday } from 'date-fns';
 
 // Configure axios defaults
 axios.defaults.withCredentials = true;
@@ -70,10 +84,58 @@ export default function ChatPage() {
   const [error, setError] = useState('');
   const [canMessage, setCanMessage] = useState(true);
   const [lastStatusUpdate, setLastStatusUpdate] = useState<number>(Date.now());
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isRecording, setIsRecording] = useState(false);
+  const [isDarkMode, setIsDarkMode] = useState(false);
+  const [showUserInfo, setShowUserInfo] = useState(false);
+  const [activeTab, setActiveTab] = useState('all');
+  const [unreadMessages, setUnreadMessages] = useState<{[key: number]: number}>({});
+  const [isAttachmentMenuOpen, setIsAttachmentMenuOpen] = useState(false);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  // Removed typing functionality
 
   const onEmojiSelect = (emoji: any) => {
     setNewMessage(prev => prev + emoji.native);
     setShowEmojiPicker(false);
+  };
+
+  const formatMessageTime = (dateString: string) => {
+    const date = new Date(dateString);
+    if (isToday(date)) {
+      return format(date, 'HH:mm');
+    } else if (isYesterday(date)) {
+      return 'Yesterday';
+    } else {
+      return format(date, 'dd/MM/yyyy');
+    }
+  };
+
+  const filteredUsers = users.filter(user => {
+    // Filter by search query
+    if (searchQuery && !user.nickName.toLowerCase().includes(searchQuery.toLowerCase())) {
+      return false;
+    }
+    
+    // Filter by active tab
+    if (activeTab === 'online' && user.status !== 'online') {
+      return false;
+    }
+    if (activeTab === 'unread' && !unreadMessages[user.userId]) {
+      return false;
+    }
+    
+    return true;
+  });
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+
+  const toggleDarkMode = () => {
+    setIsDarkMode(!isDarkMode);
+    document.documentElement.classList.toggle('dark');
   };
 
   useEffect(() => {
@@ -94,7 +156,7 @@ export default function ChatPage() {
         router.push('/login');
       }
     };
-
+    
     checkAuth();
   }, [router]);
 
@@ -151,17 +213,27 @@ export default function ChatPage() {
           return;
         }
         
-        if (data.type === 'chat' && selectedUser) {
-          console.log('Chat message received. Current user:', currentUserId, 'Selected user:', selectedUser.userId);
-          if (
+        if (data.type === 'chat') {
+          console.log('Chat message received. Current user:', currentUserId);
+          
+          // If message is for the current chat
+          if (selectedUser && (
             (data.senderId === currentUserId && data.receiverId === selectedUser.userId) ||
             (data.senderId === selectedUser.userId && data.receiverId === currentUserId)
-          ) {
-            console.log('Adding message to chat:', data);
+          )) {
+            console.log('Adding message to current chat:', data);
             setMessages(prev => [...prev, data]);
             setError(''); // Clear any previous errors
+          } 
+          // If message is from someone else, increment unread counter
+          else if (data.senderId !== currentUserId) {
+            setUnreadMessages(prev => ({
+              ...prev,
+              [data.senderId]: (prev[data.senderId] || 0) + 1
+            }));
           }
-        }
+        // Typing functionality completely removed
+      }
       };
 
       ws.onerror = (error) => {
@@ -301,8 +373,61 @@ export default function ChatPage() {
       setMessages([]); // Clear messages
       console.log('Selected user changed, fetching messages');
       fetchMessages(selectedUser.userId);
+      
+      // Clear unread messages for this user
+      if (unreadMessages[selectedUser.userId]) {
+        setUnreadMessages(prev => ({
+          ...prev,
+          [selectedUser.userId]: 0
+        }));
+      }
     }
   }, [selectedUser, currentUserId]);
+  
+  // Scroll to bottom when messages change
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
+  
+  // Set up activity tracking
+  useEffect(() => {
+    // Define the activity handler inside the effect to ensure it has access to the latest state
+    const handleUserActivity = () => {
+      // Only send status update if it's been more than 5 minutes since last update
+      const now = Date.now();
+      if (now - lastStatusUpdate > 5 * 60 * 1000 && socket && socket.readyState === WebSocket.OPEN) {
+        const statusData = {
+          type: 'status',
+          userId: currentUserId,
+          status: 'online'
+        };
+        socket.send(JSON.stringify(statusData));
+        setLastStatusUpdate(now);
+      }
+    };
+    
+    window.addEventListener('mousemove', handleUserActivity);
+    window.addEventListener('keydown', handleUserActivity);
+    window.addEventListener('click', handleUserActivity);
+    
+    return () => {
+      window.removeEventListener('mousemove', handleUserActivity);
+      window.removeEventListener('keydown', handleUserActivity);
+      window.removeEventListener('click', handleUserActivity);
+    };
+  }, [currentUserId, socket, lastStatusUpdate]);
+
+  // Clear unread messages when selecting a user
+  useEffect(() => {
+    if (selectedUser) {
+      // Clear unread messages for this user
+      setUnreadMessages(prev => {
+        const newState = { ...prev };
+        delete newState[selectedUser.userId];
+        return newState;
+      });
+    }
+  }, [selectedUser]);
 
   const handleUserSelect = (user: User) => {
     // Clear messages before loading new ones
@@ -321,6 +446,7 @@ export default function ChatPage() {
     }
 
     try {
+      // Send the message
       const messageData = {
         type: 'chat',
         senderId: currentUserId,
@@ -328,14 +454,60 @@ export default function ChatPage() {
         content: newMessage.trim(),
         createdAt: new Date().toISOString(),
         senderName: 'John Doe', // Add senderName property
+        // Add metadata for rich messages if needed
+        metadata: {
+          isAttachment: false,
+          attachmentType: null,
+          attachmentUrl: null
+        }
       };
 
       socket.send(JSON.stringify(messageData));
       setNewMessage('');
       setError(''); // Clear any previous errors
+      setIsAttachmentMenuOpen(false);
+      scrollToBottom();
+      
+      // Typing functionality removed
     } catch (error) {
       console.error('Failed to send message:', error);
       setError('Failed to send message');
+    }
+  };
+  
+  // Input change handler
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setNewMessage(value);
+    
+    // Typing functionality removed
+  };
+  
+  const sendAttachment = (type: string, url: string) => {
+    if (!selectedUser || !currentUserId || !socket || !canMessage) {
+      return;
+    }
+    
+    try {
+      const messageData = {
+        type: 'chat',
+        senderId: currentUserId,
+        receiverId: selectedUser.userId,
+        content: `Sent ${type}`,
+        createdAt: new Date().toISOString(),
+        senderName: 'John Doe',
+        metadata: {
+          isAttachment: true,
+          attachmentType: type,
+          attachmentUrl: url
+        }
+      };
+      
+      socket.send(JSON.stringify(messageData));
+      setIsAttachmentMenuOpen(false);
+    } catch (error) {
+      console.error('Failed to send attachment:', error);
+      setError('Failed to send attachment');
     }
   };
 
@@ -369,233 +541,402 @@ export default function ChatPage() {
     }
   };
 
+
   return (
-    <div className="flex h-screen bg-[#111b21]">
-      {/* User List Sidebar */}
-      <div className="w-[30%] bg-[#202c33] border-r border-[#313d45]">
-        {/* Search Bar */}
-        <div className="p-3 bg-[#202c33] border-b border-[#313d45]">
-          <div className="relative">
-            <input
-              type="text"
-              placeholder="Search or start new chat"
-              className="w-full py-1.5 px-4 pl-10 bg-[#2a3942] text-gray-200 rounded-lg focus:outline-none"
-            />
-            <svg
-              className="absolute left-3 top-2 h-5 w-5 text-gray-400"
-              fill="none"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
+    <div className="flex h-screen bg-background text-foreground">
+      {/* Sidebar */}
+      <div
+        className={`bg-card transition-all duration-300 ${isSidebarOpen ? 'w-80' : 'w-20'} flex flex-col border-r`}
+      >
+        {/* Sidebar Header */}
+        <div className="p-4 flex items-center justify-between bg-card border-b">
+          {isSidebarOpen && (
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl font-bold">Messages</h1>
+              <Badge variant="outline" className="ml-2">{users.length}</Badge>
+            </div>
+          )}
+          <div className="flex items-center gap-2">
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button variant="ghost" size="icon" onClick={toggleDarkMode}>
+                    {isDarkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">Toggle theme</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+            
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+                  >
+                    {isSidebarOpen ? <ChevronLeft className="h-5 w-5" /> : <ChevronRight className="h-5 w-5" />}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">{isSidebarOpen ? 'Collapse' : 'Expand'}</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
           </div>
         </div>
-
+        
+        {/* Search and Tabs */}
+        {isSidebarOpen && (
+          <div className="p-3 border-b">
+            <div className="relative mb-3">
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search conversations..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+            <Tabs defaultValue="all" onValueChange={setActiveTab} className="w-full">
+              <TabsList className="w-full">
+                <TabsTrigger value="all" className="flex-1">All</TabsTrigger>
+                <TabsTrigger value="online" className="flex-1">Online</TabsTrigger>
+                <TabsTrigger value="unread" className="flex-1">
+                  Unread
+                  {Object.values(unreadMessages).reduce((a, b) => a + b, 0) > 0 && (
+                    <Badge variant="destructive" className="ml-2">
+                      {Object.values(unreadMessages).reduce((a, b) => a + b, 0)}
+                    </Badge>
+                  )}
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+          </div>
+        )}
+        
         {/* Users List */}
-        <div className="overflow-y-auto h-[calc(100vh-64px)]">
-          {users.map((user) => (
-            user && user.userId ? (
-              <div
-                key={`user-${user.userId}`}
-                onClick={() => handleUserSelect(user)}
-                className={`p-3 flex items-center space-x-3 cursor-pointer hover:bg-[#2a3942] transition-colors ${
-                  selectedUser?.userId === user.userId ? 'bg-[#2a3942]' : ''
-                }`}
-              >
-                {/* User Avatar */}
-                <div className="relative">
-                  {user.avatar && getAvatarUrl(user.avatar) ? (
-                    <div className="w-12 h-12 rounded-full overflow-hidden relative">
-                      <Image
-                        src={getAvatarUrl(user.avatar) || ''}
-                        alt={user.nickName}
-                        width={48}
-                        height={48}
-                        className="object-cover rounded-full"
-                        onError={(e) => {
-                          console.error('Failed to load avatar for user:', {
-                            nickname: user.nickName,
-                            avatarPath: user.avatar,
-                            fullUrl: getAvatarUrl(user.avatar)
-                          });
-                          const target = e.target as HTMLImageElement;
-                          const parent = target.parentElement;
-                          if (parent) {
-                            parent.querySelector('.fallback-avatar')?.setAttribute('style', 'display: flex');
-                          }
-                          target.style.display = 'none';
-                        }}
-                      />
-                      <div className="fallback-avatar absolute inset-0 flex items-center justify-center bg-[#6b7c85]" style={{ display: 'none' }}>
-                        <span className="text-lg text-white">{user.nickName.charAt(0).toUpperCase()}</span>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="w-12 h-12 rounded-full bg-[#6b7c85] flex items-center justify-center">
-                      <span className="text-lg text-white">{user.nickName.charAt(0).toUpperCase()}</span>
-                    </div>
-                  )}
-                  {user.status === 'online' && (
-                    <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 rounded-full border-2 border-[#202c33]"></div>
-                  )}
-                </div>
-                
-                {/* User Info */}
+        <ScrollArea className="flex-1">
+          {filteredUsers.map((user) => (
+            <div
+              key={user.userId}
+              onClick={() => handleUserSelect(user)}
+              className={`p-4 flex items-center gap-3 cursor-pointer hover:bg-accent/50 transition-colors ${selectedUser?.userId === user.userId ? 'bg-accent' : ''}`}
+            >
+              <div className="relative">
+                <Avatar>
+                  <AvatarImage src={getAvatarUrl(user.avatar) || ''} />
+                  <AvatarFallback>{user.nickName[0].toUpperCase()}</AvatarFallback>
+                </Avatar>
+                {user.status === 'online' && (
+                  <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full bg-green-500 border-2 border-background"></span>
+                )}
+              </div>
+              
+              {isSidebarOpen && (
                 <div className="flex-1 min-w-0">
                   <div className="flex justify-between items-baseline">
-                    <Link 
-                      href={`/${user.nickName}`}
-                      className="text-white hover:underline"
-                      onClick={(e) => e.stopPropagation()} // Prevent triggering handleUserSelect
-                    >
-                      {user.nickName}
-                    </Link>
-                    <span className="text-xs text-gray-400">12:00</span>
+                    <p className="font-medium truncate">{user.nickName}</p>
+                    <span className="text-xs text-muted-foreground">
+                      {user.lastMessageTimestamp ? formatMessageTime(user.lastMessageTimestamp) : ''}
+                    </span>
                   </div>
-                  <p className="text-sm text-gray-400 truncate">
-                    {user.status === 'online' ? 'online' : 'offline'}
-                  </p>
+                  <div className="flex justify-between items-center">
+                    <p className="text-sm text-muted-foreground truncate">
+                      {user.status === 'online' ? 'Online' : 'Offline'}
+                    </p>
+                    {unreadMessages[user.userId] > 0 && (
+                      <Badge variant="destructive" className="ml-2">{unreadMessages[user.userId]}</Badge>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ) : null
+              )}
+            </div>
           ))}
+        </ScrollArea>
+        
+        {/* Sidebar Footer */}
+        <div className="p-4 border-t">
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="outline" size="icon" onClick={handleLogout}>
+                  <LogOut className="h-5 w-5" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side={isSidebarOpen ? 'top' : 'right'}>Logout</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
         </div>
       </div>
 
-      {/* Chat Area */}
-      <div className="flex-1 flex flex-col bg-[#0b141a]">
+      {/* Main Chat Area */}
+      <div className="flex-1 flex flex-col">
         {selectedUser ? (
           <>
-            {/* Chat Header */}
-            <div className="bg-[#202c33] p-4 flex items-center border-b border-[#313d45]">
-              {/* User Avatar in Header */}
-              <div className="relative">
-                {selectedUser.avatar && getAvatarUrl(selectedUser.avatar) ? (
-                  <div className="w-10 h-10 rounded-full overflow-hidden">
-                    <Image
-                      src={getAvatarUrl(selectedUser.avatar) || ''}
-                      alt={selectedUser.nickName}
-                      width={40}
-                      height={40}
-                      className="object-cover"
-                      onError={(e) => {
-                        console.error('Failed to load avatar for selected user:', {
-                          nickname: selectedUser.nickName,
-                          avatarPath: selectedUser.avatar,
-                          fullUrl: getAvatarUrl(selectedUser.avatar)
-                        });
-                        const target = e.target as HTMLImageElement;
-                        const parent = target.parentElement;
-                        if (parent) {
-                          parent.querySelector('.fallback-avatar')?.setAttribute('style', 'display: flex');
-                        }
-                        target.style.display = 'none';
-                      }}
-                    />
-                    <div className="fallback-avatar absolute inset-0 flex items-center justify-center bg-[#6b7c85]" style={{ display: 'none' }}>
-                      <span className="text-lg text-white">{selectedUser.nickName.charAt(0).toUpperCase()}</span>
-                    </div>
+            {/* Header */}
+            <div className="p-4 bg-card border-b flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <Avatar>
+                  <AvatarImage src={getAvatarUrl(selectedUser.avatar) || ''} />
+                  <AvatarFallback>{selectedUser.nickName[0].toUpperCase()}</AvatarFallback>
+                </Avatar>
+                <div>
+                  <Link href={`/${selectedUser.nickName}`} className="text-lg font-semibold hover:underline">
+                    {selectedUser.nickName}
+                  </Link>
+                  <div className="flex items-center gap-2">
+                    <span className={`h-2 w-2 rounded-full ${selectedUser.status === 'online' ? 'bg-green-500' : 'bg-gray-400'}`}></span>
+                    <p className="text-sm text-muted-foreground">{selectedUser.status === 'online' ? 'Online' : 'Offline'}</p>
+
+                    {/* Debug button */}
+
                   </div>
-                ) : (
-                  <div className="w-10 h-10 rounded-full bg-[#6b7c85] flex items-center justify-center">
-                    <span className="text-lg text-white">
-                      {selectedUser.nickName.charAt(0).toUpperCase()}
-                    </span>
-                  </div>
-                )}
+                </div>
               </div>
-              <div className="ml-4">
-                <Link 
-                  href={`/${selectedUser.nickName}`}
-                  className="text-white hover:underline"
-                >
-                  {selectedUser.nickName}
-                </Link>
-                <p className="text-sm text-gray-400">
-                  {selectedUser.status === 'online' ? 'online' : 'offline'}
-                </p>
+              
+              <div className="flex items-center gap-2">
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button variant="ghost" size="icon">
+                        <Phone className="h-5 w-5" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom">Voice call</TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+                
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button variant="ghost" size="icon">
+                        <Video className="h-5 w-5" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom">Video call</TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+                
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon">
+                      <MoreVertical className="h-5 w-5" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onClick={() => setShowUserInfo(!showUserInfo)}>
+                      <Info className="mr-2 h-4 w-4" /> View profile
+                    </DropdownMenuItem>
+                    <DropdownMenuItem>
+                      <Bell className="mr-2 h-4 w-4" /> Mute notifications
+                    </DropdownMenuItem>
+                    <DropdownMenuItem>
+                      <Archive className="mr-2 h-4 w-4" /> Archive chat
+                    </DropdownMenuItem>
+                    <DropdownMenuItem>
+                      <Trash className="mr-2 h-4 w-4" /> Delete chat
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             </div>
 
-            {/* Messages Area */}
-            <div className="flex-1 overflow-y-auto p-4 flex flex-col-reverse">
-              <div className="space-y-4 flex flex-col">
-                {error && (
-                  <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-3 mb-4">
-                    <p className="text-red-500 text-sm">{error}</p>
-                  </div>
-                )}
-                {messages.map((message) => (
-                  <div
-                    key={message.id}
-                    className={`flex ${
-                      message.senderId === currentUserId ? 'justify-end' : 'justify-start'
-                    }`}
-                  >
-                    <div
-                      className={`max-w-[70%] break-words rounded-lg px-4 py-2 ${
-                        message.senderId === currentUserId
-                          ? 'bg-[#005c4b] text-white'
-                          : 'bg-[#202c33] text-white'
-                      }`}
-                    >
-                      <p>{message.content}</p>
-                      <span className="text-xs text-gray-400 block mt-1">
-                        {new Date(message.createdAt).toLocaleTimeString([], {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
-                      </span>
+            <div className="flex flex-1 overflow-hidden">
+              {/* Main Messages Area */}
+              <div className="flex-1 flex flex-col overflow-hidden">
+                {/* Messages */}
+                <ScrollArea className="flex-1 p-6 bg-background">
+                  {error && (
+                    <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-3 mb-4">
+                      <p className="text-destructive text-sm">{error}</p>
                     </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+                  )}
+                  
+                  {messages.length === 0 ? (
+                    <div className="h-full flex items-center justify-center text-muted-foreground">
+                      <div className="text-center">
+                        <p className="text-lg font-medium">No messages yet</p>
+                        <p className="text-sm">Send a message to start the conversation</p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      {messages.map((message, index) => {
+                        const isFirstInGroup = index === 0 || messages[index - 1].senderId !== message.senderId;
+                        const isLastInGroup = index === messages.length - 1 || messages[index + 1].senderId !== message.senderId;
+                        
+                        return (
+                          <div
+                            key={message.id}
+                            className={`flex ${message.senderId === currentUserId ? 'justify-end' : 'justify-start'}`}
+                          >
+                            <div className="flex items-end gap-2">
+                              {message.senderId !== currentUserId && isLastInGroup && (
+                                <Avatar className="h-8 w-8">
+                                  <AvatarImage src={getAvatarUrl(selectedUser.avatar) || ''} />
+                                  <AvatarFallback>{selectedUser.nickName[0].toUpperCase()}</AvatarFallback>
+                                </Avatar>
+                              )}
+                              
+                              <div
+                                className={`max-w-[75%] p-3 ${isFirstInGroup ? 'rounded-t-lg' : ''} 
+                                  ${isLastInGroup ? 'rounded-b-lg' : ''} 
+                                  ${message.senderId === currentUserId 
+                                    ? `${isFirstInGroup ? 'rounded-tl-lg' : ''} ${isLastInGroup ? 'rounded-bl-lg' : ''} bg-primary text-primary-foreground` 
+                                    : `${isFirstInGroup ? 'rounded-tr-lg' : ''} ${isLastInGroup ? 'rounded-br-lg' : ''} bg-muted`
+                                  }`}
+                              >
+                                <p className="whitespace-pre-wrap break-words">{message.content}</p>
+                                <div className="flex justify-end items-center gap-1 mt-1">
+                                  <p className="text-xs opacity-70">
+                                    {formatMessageTime(message.createdAt)}
+                                  </p>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                      <div ref={messagesEndRef} />
+                    </div>
+                  )}
+                </ScrollArea>
 
-            {/* Message Input */}
-            <div className="p-4 bg-[#202c33] border-t border-[#313d45]">
-              {canMessage ? (
-                <form onSubmit={sendMessage} className="flex items-center space-x-2">
-                  <div className="relative flex-1">
-                    <input
-                      type="text"
-                      value={newMessage}
-                      onChange={(e) => setNewMessage(e.target.value)}
-                      placeholder="Type a message"
-                      className="w-full py-2 px-4 bg-[#2a3942] text-white rounded-lg focus:outline-none"
-                    />
+                {/* Message Input */}
+                <div className="p-4 bg-card border-t relative">
+                  {showEmojiPicker && (
+                    <div className="absolute bottom-16 left-4 z-10">
+                      <Picker data={data} onEmojiSelect={(e: any) => setNewMessage((prev) => prev + e.native)} />
+                    </div>
+                  )}
+                  
+                  {isAttachmentMenuOpen && (
+                    <div className="absolute bottom-16 right-4 bg-card rounded-lg shadow-lg border p-2 z-10">
+                      <div className="grid grid-cols-3 gap-2">
+                        <Button variant="outline" size="icon" className="h-10 w-10" onClick={() => sendAttachment('image', 'https://example.com/image.jpg')}>
+                          <ImageIcon className="h-5 w-5" />
+                        </Button>
+                        <Button variant="outline" size="icon" className="h-10 w-10" onClick={() => sendAttachment('file', 'https://example.com/file.pdf')}>
+                          <Paperclip className="h-5 w-5" />
+                        </Button>
+                        <Button variant="outline" size="icon" className="h-10 w-10" onClick={() => setIsRecording(!isRecording)}>
+                          <Mic className="h-5 w-5" />
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                  
+                  {canMessage ? (
+                    <form onSubmit={sendMessage} className="flex items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+                      >
+                        <Smile className="h-5 w-5" />
+                      </Button>
+                      
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => setIsAttachmentMenuOpen(!isAttachmentMenuOpen)}
+                      >
+                        <Paperclip className="h-5 w-5" />
+                      </Button>
+                      
+                      <Input
+                        value={newMessage}
+                        onChange={handleInputChange}
+                        placeholder="Type a message..."
+                        className="flex-1"
+                      />
+                      
+                      <Button type="submit" disabled={!newMessage.trim()}>
+                        <Send className="mr-2 h-4 w-4" /> Send
+                      </Button>
+                    </form>
+                  ) : (
+                    <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-lg p-3">
+                      <p className="text-yellow-500 text-sm">{error || 'You cannot send messages to this user'}</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+              
+              {/* User Info Sidebar */}
+              {showUserInfo && (
+                <div className="w-80 border-l bg-card p-4 flex flex-col overflow-y-auto">
+                  <div className="flex justify-between items-center mb-4">
+                    <h3 className="text-lg font-semibold">Profile</h3>
+                    <Button variant="ghost" size="icon" onClick={() => setShowUserInfo(false)}>
+                      <ChevronRight className="h-5 w-5" />
+                    </Button>
                   </div>
-                  <button
-                    type="submit"
-                    disabled={!newMessage.trim()}
-                    className="px-4 py-2 bg-[#00a884] hover:bg-[#008f6f] text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    Send
-                  </button>
-                </form>
-              ) : (
-                <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-lg p-3">
-                  <p className="text-yellow-500 text-sm">{error || 'You cannot send messages to this user'}</p>
+                  
+                  <div className="flex flex-col items-center mb-6">
+                    <Avatar className="h-24 w-24 mb-4">
+                      <AvatarImage src={getAvatarUrl(selectedUser.avatar) || ''} />
+                      <AvatarFallback className="text-2xl">{selectedUser.nickName[0].toUpperCase()}</AvatarFallback>
+                    </Avatar>
+                    <h2 className="text-xl font-bold">{selectedUser.nickName}</h2>
+                    <p className="text-sm text-muted-foreground">{selectedUser.status === 'online' ? 'Online' : 'Offline'}</p>
+                  </div>
+                  
+                  <Separator className="my-4" />
+                  
+                  <div className="space-y-4">
+                    {selectedUser.firstName && selectedUser.lastName && (
+                      <div>
+                        <h4 className="text-sm font-medium text-muted-foreground mb-1">Full Name</h4>
+                        <p>{selectedUser.firstName} {selectedUser.lastName}</p>
+                      </div>
+                    )}
+                    
+                    {selectedUser.email && (
+                      <div>
+                        <h4 className="text-sm font-medium text-muted-foreground mb-1">Email</h4>
+                        <p>{selectedUser.email}</p>
+                      </div>
+                    )}
+                    
+                    {selectedUser.aboutMe && (
+                      <div>
+                        <h4 className="text-sm font-medium text-muted-foreground mb-1">About</h4>
+                        <p>{selectedUser.aboutMe}</p>
+                      </div>
+                    )}
+                  </div>
+                  
+                  <Separator className="my-4" />
+                  
+                  <div className="mt-auto space-y-2">
+                    <Button variant="outline" className="w-full justify-start">
+                      <BellOff className="mr-2 h-4 w-4" /> Mute Notifications
+                    </Button>
+                    <Button variant="outline" className="w-full justify-start">
+                      <Trash className="mr-2 h-4 w-4" /> Delete Chat
+                    </Button>
+                  </div>
                 </div>
               )}
             </div>
           </>
         ) : (
-          <div className="flex-1 flex items-center justify-center text-gray-400">
-            <div className="text-center">
-              <svg className="w-16 h-16 mx-auto mb-4" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 12H6v-2h12v2zm0-3H6V9h12v2zm0-3H6V6h12v2z" />
-              </svg>
-              <p className="text-lg">Select a chat to start messaging</p>
-            </div>
+          <div className="flex-1 flex items-center justify-center text-muted-foreground">
+            <Card className="w-[400px] p-6">
+              <div className="text-center space-y-4">
+                <h2 className="text-2xl font-bold">Welcome to Messages</h2>
+                <p className="text-muted-foreground">Select a conversation from the sidebar or start a new chat</p>
+                <Button className="mt-2">
+                  <UserPlus className="mr-2 h-4 w-4" /> New Conversation
+                </Button>
+              </div>
+            </Card>
           </div>
         )}
       </div>
-      <button onClick={handleLogout}>Logout</button>
     </div>
   );
 }
