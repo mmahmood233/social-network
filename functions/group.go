@@ -1449,6 +1449,14 @@ func LeaveGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
+	// Get the updated member count
+	var memberCount int
+	err = db.QueryRow("SELECT members FROM groups WHERE group_id = ?", request.GroupID).Scan(&memberCount)
+	if err != nil {
+		log.Printf("Error getting updated member count: %v", err)
+		// Continue even if we can't get the count
+	}
+
 	// Send WebSocket notification to all group members and the user who left
 	clientsMu.Lock()
 	log.Printf("LeaveGroup: Sending WebSocket notifications for user %d leaving group %d", session.UserID, request.GroupID)
@@ -1464,6 +1472,7 @@ func LeaveGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 				"userId":       session.UserID,
 				"userNickname": userNickname,
 				"message":      fmt.Sprintf("%s has left the group %s", userNickname, groupTitle),
+				"memberCount":  memberCount,
 			},
 			SenderID:  session.UserID,
 			CreatedAt: time.Now().Format(time.RFC3339),
@@ -1952,6 +1961,14 @@ func KickGroupMember(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		log.Printf("Error updating members count: %v", err)
 		// Not returning an error here as the member was successfully removed
 	}
+	
+	// Get the updated member count
+	var memberCount int
+	err = db.QueryRow("SELECT members FROM groups WHERE group_id = ?", request.GroupID).Scan(&memberCount)
+	if err != nil {
+		log.Printf("Error getting updated member count: %v", err)
+		// Continue even if we can't get the count
+	}
 
 	// Send WebSocket notification to all members including the kicked member
 	log.Printf("Sending WebSocket notification for member kicked from group %d", request.GroupID)
@@ -1996,6 +2013,7 @@ func KickGroupMember(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 					"userId":        request.MemberID,
 					"userNickname":  memberNickname,
 					"kickedByUserId": session.UserID,
+					"memberCount":   memberCount,
 				},
 				SenderID:  session.UserID,
 				CreatedAt: time.Now().Format(time.RFC3339),

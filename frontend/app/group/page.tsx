@@ -210,256 +210,80 @@ export default function GroupPage() {
           ws.send(JSON.stringify({ type: 'heartbeat' }));
         }
       }, 30000);
+      
+      // Listen for local join request accepted events (from other browser tabs/windows)
+      const handleLocalJoinRequestAccepted = (event: CustomEvent) => {
+        const { userId, groupId, username, memberCount } = event.detail;
+        
+        console.log('Local join request accepted event:', event.detail);
+        
+        // If this is the current user, update their UI
+        if (userId === currentUserId) {
+          // Update groups list to show the user is now a member
+          setGroups(prevGroups => {
+            if (!prevGroups) return prevGroups;
+            
+            return prevGroups.map(g => 
+              g.id === groupId ? { ...g, isMember: true, members: memberCount || g.members } : g
+            );
+          });
+          
+          // If this is the currently selected group, update it too
+          if (selectedGroup && selectedGroup.id === groupId) {
+            setSelectedGroup(prev => {
+              if (prev) {
+                return { ...prev, isMember: true, members: memberCount || prev.members };
+              }
+              return prev;
+            });
+          }
+          
+          // Show a toast notification
+          toast.success(`Your request to join the group has been accepted`);
+          
+          // Refresh groups to get the latest data
+          fetchGroups();
+        } else {
+          // This is for other users in the group - update the member count
+          if (memberCount) {
+            // Update groups list with the new member count
+            setGroups(prevGroups => {
+              if (!prevGroups) return prevGroups;
+              
+              return prevGroups.map(g => 
+                g.id === groupId ? { ...g, members: memberCount } : g
+              );
+            });
+            
+            // If this is the currently selected group, update it too
+            if (selectedGroup && selectedGroup.id === groupId) {
+              setSelectedGroup(prev => {
+                if (prev) {
+                  return { ...prev, members: memberCount };
+                }
+                return prev;
+              });
+              
+              // Also refresh the members list
+              fetchMembers();
+            }
+          }
+        }
+      };
+      
+      window.addEventListener('joinRequestAcceptedLocally', handleLocalJoinRequestAccepted as EventListener);
+      window.addEventListener('memberCountUpdated', handleMemberCountUpdated as EventListener);
 
       return () => {
         clearInterval(heartbeatInterval);
         if (ws.readyState === WebSocket.OPEN) {
           ws.close();
         }
+        window.removeEventListener('joinRequestAcceptedLocally', handleLocalJoinRequestAccepted as EventListener);
+        window.removeEventListener('memberCountUpdated', handleMemberCountUpdated as EventListener);
       };
     }
   }, [currentUserId, groups, selectedGroup]);
-
-  // Handle group events from WebSocket
-  const handleGroupEvent = (data: any) => {
-    const { eventType } = data.content;
-    
-    console.log('Group event received:', eventType, data.content);
-    
-    switch (eventType) {
-      case 'newGroup':
-        // Add the new group to the list if it's not already there
-        const newGroup = data.content.group;
-        
-        // Set isMember to false if the group was created by someone else
-        if (newGroup.creatorId !== currentUserId) {
-          newGroup.isMember = false;
-        }
-        
-        setGroups(prevGroups => {
-          if (!prevGroups) return [newGroup];
-          
-          // Check if group already exists
-          const exists = prevGroups.some(g => g.id === newGroup.id);
-          if (exists) return prevGroups;
-          
-          return [...prevGroups, newGroup];
-        });
-        break;
-        
-      case 'groupUpdated':
-        // Update the group in the list
-        const updatedGroup = data.content.group;
-        setGroups(prevGroups => {
-          if (!prevGroups) return prevGroups;
-          
-          return prevGroups.map(g => 
-            g.id === updatedGroup.id ? { ...g, ...updatedGroup } : g
-          );
-        });
-        
-        // If this is the currently selected group, update it
-        if (selectedGroup && selectedGroup.id === updatedGroup.id) {
-          setSelectedGroup(prev => ({ ...prev!, ...updatedGroup }));
-        }
-        break;
-        
-      case 'memberLeft':
-        const leftGroupId = parseInt(data.content.groupId);
-        const leftUserId = data.content.userId;
-        const userNickname = data.content.userNickname;
-        
-        const isCurrentUser = currentUserId && parseInt(currentUserId) === leftUserId;
-        
-        // If the current user is the one who left
-        if (isCurrentUser) {
-          // Use toast instead of alert to avoid blocking UI
-          toast.success(`You have left the group "${data.content.groupTitle}"`);
-          
-          // Remove the group from the groups list
-          setGroups(prevGroups => {
-            if (!prevGroups) return prevGroups;
-            return prevGroups.filter(g => g.id !== leftGroupId);
-          });
-          
-          // If this is the currently selected group, clear the selection
-          if (selectedGroup && selectedGroup.id === leftGroupId) {
-            setSelectedGroup(null);
-          }
-          
-          // Fetch groups to ensure the list is up-to-date
-          fetchGroups();
-        } 
-        // If another user left the group
-        else {
-          // If this affects the currently selected group, refresh members
-          if (selectedGroup && selectedGroup.id === leftGroupId) {
-            // Show a toast notification
-            toast.success(`${userNickname} has left the group`);
-            
-            // Refresh members list
-            fetchMembers();
-            
-            // Update the group member count in the UI
-            setSelectedGroup(prev => {
-              if (prev && prev.id === leftGroupId) {
-                return { ...prev, members: prev.members - 1 };
-              }
-              return prev;
-            });
-          }
-          
-          // Also update the groups list to reflect the member count change
-          setGroups(prevGroups => {
-            if (!prevGroups) return prevGroups;
-            
-            return prevGroups.map(g => 
-              g.id === leftGroupId ? { ...g, members: g.members - 1 } : g
-            );
-          });
-        }
-        break;
-        
-      case 'groupDeleted':
-        // If the deleted group is the currently selected group, clear the selection
-        if (selectedGroup && selectedGroup.id === data.content.groupId) {
-          setSelectedGroup(null);
-          
-          // Use toast instead of alert to avoid blocking UI
-          toast.error(`The group "${data.content.groupTitle}" has been deleted by ${data.content.creatorNickname}`);
-        }
-        
-        // Remove the group from the groups list
-        setGroups(prevGroups => {
-          if (!prevGroups) return prevGroups;
-          
-          return prevGroups.filter(g => g.id !== data.content.groupId);
-        });
-        
-        // Show a toast notification
-        toast.info(`Group "${data.content.groupTitle}" has been deleted`);
-        break;
-        
-      case 'memberKicked':
-        const kickedGroupId = parseInt(data.content.groupId);
-        const kickedUserId = data.content.userId;
-        const kickedUserNickname = data.content.userNickname;
-        const isCurrentUserKicked = currentUserId && parseInt(currentUserId) === kickedUserId;
-        
-        // If the current user is the one who was kicked
-        if (isCurrentUserKicked) {
-          // Use toast instead of alert to avoid blocking UI
-          toast.error(`You have been kicked from the group "${data.content.groupTitle}"`);
-          
-          // Remove the group from the groups list
-          setGroups(prevGroups => {
-            if (!prevGroups) return prevGroups;
-            return prevGroups.filter(g => g.id !== kickedGroupId);
-          });
-          
-          // If this is the currently selected group, clear the selection
-          if (selectedGroup && selectedGroup.id === kickedGroupId) {
-            setSelectedGroup(null);
-          }
-          
-          // Fetch groups to ensure the list is up-to-date
-          fetchGroups();
-        } 
-        // If another user was kicked
-        else {
-          // If this affects the currently selected group, refresh members
-          if (selectedGroup && selectedGroup.id === kickedGroupId) {
-            // Show a toast notification
-            toast.info(`${kickedUserNickname} has been kicked from the group`);
-            
-            // Refresh members list
-            fetchMembers();
-            
-            // Update the group member count in the UI
-            setSelectedGroup(prev => {
-              if (prev && prev.id === kickedGroupId) {
-                return { ...prev, members: prev.members - 1 };
-              }
-              return prev;
-            });
-          }
-          
-          // Also update the groups list to reflect the member count change
-          setGroups(prevGroups => {
-            if (!prevGroups) return prevGroups;
-            
-            return prevGroups.map(g => 
-              g.id === kickedGroupId ? { ...g, members: g.members - 1 } : g
-            );
-          });
-        }
-        break;
-        
-      default:
-        console.log('Unknown group event type:', eventType);
-    }
-  };
-
-  // Handle notification events from WebSocket
-  const handleNotification = (data: any) => {
-    const { type } = data.content;
-    
-    // Dispatch a custom event for the notification component to update
-    const notificationEvent = new CustomEvent('newNotification', { detail: data.content });
-    window.dispatchEvent(notificationEvent);
-    
-    switch (type) {
-      case 'groupInvitation':
-        // Show a notification for the invitation
-        alert(data.content.message);
-        
-        // Refresh the groups list to show the new invitation
-        fetchGroups();
-        break;
-        
-      case 'groupJoinRequest':
-        // Show a notification for the join request
-        alert(data.content.message);
-        
-        // If the user is viewing the group that received the join request, refresh the join requests
-        if (selectedGroup && selectedGroup.id === data.content.groupId && selectedGroup.creatorId === currentUserId) {
-          // This will trigger a refresh of the join requests component
-          const event = new CustomEvent('refreshJoinRequests', { detail: { groupId: data.content.groupId } });
-          window.dispatchEvent(event);
-        }
-        break;
-        
-      case 'group_event':
-        // Show a notification for the new event
-        alert(data.content.message);
-        
-        // If the user is viewing the group that received the event, refresh the events
-        if (selectedGroup && selectedGroup.id === data.content.groupId) {
-          // This will trigger a refresh of the events component
-          const event = new CustomEvent('refreshGroupEvents', { detail: { groupId: data.content.groupId } });
-          window.dispatchEvent(event);
-        }
-        
-        // Show a toast notification
-        toast.success(`New event: ${data.content.eventTitle} in ${data.content.groupTitle}`);
-        break;
-        
-      default:
-        console.log('Unknown notification type:', type);
-    }
-  };
-
-  // Handle group post events from WebSocket
-  const handleGroupPostEvent = (data: any) => {
-    // If we receive a post event for the current group, refresh posts
-    if (selectedGroup && data.content.groupId === selectedGroup.id) {
-      // No need to fetch posts here as the GroupPosts component will handle the updates
-      // Just update the post count for UI indicators if needed
-      if (data.content.eventType === 'newPost') {
-        setPostCount(prev => prev + 1);
-      }
-    }
-  };
 
   useEffect(() => {
     // Check for group ID in URL query parameters on initial load
@@ -835,6 +659,19 @@ export default function GroupPage() {
         // Use toast instead of alert to avoid blocking UI
         toast.success(`You have left the group "${selectedGroup.title}"`);
         
+        // Calculate the new member count
+        const newMemberCount = selectedGroup.members - 1;
+        
+        // Dispatch a custom event for member count update
+        const memberCountUpdateEvent = new CustomEvent('memberCountUpdated', {
+          detail: {
+            groupId: selectedGroup.id,
+            memberCount: newMemberCount,
+            action: 'left'
+          }
+        });
+        window.dispatchEvent(memberCountUpdateEvent);
+        
         // Immediately update the UI for better user experience
         // Remove the group from the list
         setGroups(prevGroups => {
@@ -927,10 +764,13 @@ export default function GroupPage() {
         // Refresh the members list
         fetchMembers();
         
+        // Calculate the new member count
+        const newMemberCount = selectedGroup.members - 1;
+        
         // Update the group member count in the UI
         setSelectedGroup(prev => {
           if (prev) {
-            return { ...prev, members: prev.members - 1 };
+            return { ...prev, members: newMemberCount };
           }
           return prev;
         });
@@ -940,9 +780,19 @@ export default function GroupPage() {
           if (!prevGroups) return prevGroups;
           
           return prevGroups.map(g => 
-            g.id === selectedGroup.id ? { ...g, members: g.members - 1 } : g
+            g.id === selectedGroup.id ? { ...g, members: newMemberCount } : g
           );
         });
+        
+        // Dispatch a custom event for member count update
+        const memberCountUpdateEvent = new CustomEvent('memberCountUpdated', {
+          detail: {
+            groupId: selectedGroup.id,
+            memberCount: newMemberCount,
+            action: 'kicked'
+          }
+        });
+        window.dispatchEvent(memberCountUpdateEvent);
       } else {
         setKickError(response.data.error || 'Failed to kick member');
       }
@@ -968,6 +818,388 @@ export default function GroupPage() {
     const url = new URL(window.location.href);
     url.searchParams.delete('id');
     window.history.pushState({}, '', url.toString());
+  };
+
+  // Handle group events from WebSocket
+  const handleGroupEvent = (data: any) => {
+    const { eventType } = data.content;
+    
+    console.log('Group event received:', eventType, data.content);
+    
+    switch (eventType) {
+      case 'newGroup':
+        // Add the new group to the list if it's not already there
+        const newGroup = data.content.group;
+        
+        // Set isMember to false if the group was created by someone else
+        if (newGroup.creatorId !== currentUserId) {
+          newGroup.isMember = false;
+        }
+        
+        setGroups(prevGroups => {
+          if (!prevGroups) return [newGroup];
+          
+          // Check if group already exists
+          const exists = prevGroups.some(g => g.id === newGroup.id);
+          if (exists) return prevGroups;
+          
+          return [...prevGroups, newGroup];
+        });
+        break;
+        
+      case 'groupUpdated':
+        // Update the group in the list
+        const updatedGroup = data.content.group;
+        setGroups(prevGroups => {
+          if (!prevGroups) return prevGroups;
+          
+          return prevGroups.map(g => 
+            g.id === updatedGroup.id ? { ...g, ...updatedGroup } : g
+          );
+        });
+        
+        // If this is the currently selected group, update it
+        if (selectedGroup && selectedGroup.id === updatedGroup.id) {
+          setSelectedGroup(prev => ({ ...prev!, ...updatedGroup }));
+        }
+        break;
+        
+      case 'memberLeft':
+        const leftGroupId = parseInt(data.content.groupId);
+        const leftUserId = data.content.userId;
+        const userNickname = data.content.userNickname;
+        const memberCountAfterLeave = data.content.memberCount || null;
+        
+        const isCurrentUser = currentUserId && parseInt(currentUserId) === leftUserId;
+        
+        // If the current user is the one who left
+        if (isCurrentUser) {
+          // Use toast instead of alert to avoid blocking UI
+          toast.success(`You have left the group "${data.content.groupTitle}"`);
+          
+          // Remove the group from the list
+          setGroups(prevGroups => {
+            if (!prevGroups) return prevGroups;
+            return prevGroups.filter(g => g.id !== leftGroupId);
+          });
+          
+          // If this is the currently selected group, clear the selection
+          if (selectedGroup && selectedGroup.id === leftGroupId) {
+            setSelectedGroup(null);
+          }
+          
+          // Fetch groups to ensure the list is up-to-date
+          fetchGroups();
+          
+          // The WebSocket will handle notifying other users
+        } 
+        // If another user left the group
+        else {
+          // If this affects the currently selected group, refresh members
+          if (selectedGroup && selectedGroup.id === leftGroupId) {
+            // Show a toast notification
+            toast.success(`${userNickname} has left the group`);
+            
+            // Refresh members list
+            fetchMembers();
+            
+            // Update the group member count in the UI
+            setSelectedGroup(prev => {
+              if (prev && prev.id === leftGroupId) {
+                return { ...prev, members: memberCountAfterLeave !== null ? memberCountAfterLeave : prev.members - 1 };
+              }
+              return prev;
+            });
+          }
+          
+          // Also update the groups list to reflect the member count change
+          setGroups(prevGroups => {
+            if (!prevGroups) return prevGroups;
+            
+            return prevGroups.map(g => 
+              g.id === leftGroupId ? { 
+                ...g, 
+                members: memberCountAfterLeave !== null ? memberCountAfterLeave : g.members - 1 
+              } : g
+            );
+          });
+          
+          // Dispatch a custom event for member count update (for cross-tab synchronization)
+          if (memberCountAfterLeave !== null) {
+            const memberCountUpdateEvent = new CustomEvent('memberCountUpdated', {
+              detail: {
+                groupId: leftGroupId,
+                memberCount: memberCountAfterLeave,
+                action: 'left'
+              }
+            });
+            window.dispatchEvent(memberCountUpdateEvent);
+          }
+        }
+        break;
+        
+      case 'groupDeleted':
+        // If the deleted group is the currently selected group, clear the selection
+        if (selectedGroup && selectedGroup.id === data.content.groupId) {
+          setSelectedGroup(null);
+          
+          // Use toast instead of alert to avoid blocking UI
+          toast.error(`The group "${data.content.groupTitle}" has been deleted by ${data.content.creatorNickname}`);
+        }
+        
+        // Remove the group from the groups list
+        setGroups(prevGroups => {
+          if (!prevGroups) return prevGroups;
+          
+          return prevGroups.filter(g => g.id !== data.content.groupId);
+        });
+        
+        // Show a toast notification
+        toast.info(`Group "${data.content.groupTitle}" has been deleted`);
+        break;
+        
+      case 'memberKicked':
+        const kickedGroupId = parseInt(data.content.groupId);
+        const kickedUserId = data.content.userId;
+        const kickedUserNickname = data.content.userNickname;
+        const isCurrentUserKicked = currentUserId && parseInt(currentUserId) === kickedUserId;
+        
+        // If the current user is the one who was kicked
+        if (isCurrentUserKicked) {
+          // Use toast instead of alert to avoid blocking UI
+          toast.error(`You have been kicked from the group "${data.content.groupTitle}"`);
+          
+          // Remove the group from the groups list
+          setGroups(prevGroups => {
+            if (!prevGroups) return prevGroups;
+            return prevGroups.filter(g => g.id !== kickedGroupId);
+          });
+          
+          // If this is the currently selected group, clear the selection
+          if (selectedGroup && selectedGroup.id === kickedGroupId) {
+            setSelectedGroup(null);
+          }
+          
+          // Fetch groups to ensure the list is up-to-date
+          fetchGroups();
+        } 
+        // If another user was kicked
+        else {
+          // If this affects the currently selected group, refresh members
+          if (selectedGroup && selectedGroup.id === kickedGroupId) {
+            // Show a toast notification
+            toast.info(`${kickedUserNickname} has been kicked from the group`);
+            
+            // Refresh members list
+            fetchMembers();
+            
+            // Update the group member count in the UI
+            setSelectedGroup(prev => {
+              if (prev && prev.id === kickedGroupId) {
+                return { ...prev, members: prev.members - 1 };
+              }
+              return prev;
+            });
+          }
+          
+          // Also update the groups list to reflect the member count change
+          setGroups(prevGroups => {
+            if (!prevGroups) return prevGroups;
+            
+            return prevGroups.map(g => 
+              g.id === kickedGroupId ? { ...g, members: g.members - 1 } : g
+            );
+          });
+        }
+        break;
+        
+      default:
+        console.log('Unknown group event type:', eventType);
+    }
+  };
+
+  // Handle notification events from WebSocket
+  const handleNotification = (data: any) => {
+    const { type } = data.content;
+    
+    // Dispatch a custom event for the notification component to update
+    const notificationEvent = new CustomEvent('newNotification', { detail: data.content });
+    window.dispatchEvent(notificationEvent);
+    
+    switch (type) {
+      case "joinRequestAccepted":
+        // User's request to join a group has been accepted
+        toast.success(data.content.message);
+        
+        // Add the group to the user's groups list if not already there
+        const acceptedGroupId = data.content.groupId;
+        const memberCount = data.content.memberCount || 0;
+        
+        // Immediately update the UI to show the user is a member
+        setGroups(prevGroups => {
+          if (!prevGroups) return prevGroups;
+          
+          return prevGroups.map(g => 
+            g.id === acceptedGroupId ? { ...g, isMember: true, members: memberCount } : g
+          );
+        });
+        
+        // If this is the currently selected group, update it too
+        if (selectedGroup && selectedGroup.id === acceptedGroupId) {
+          setSelectedGroup(prev => {
+            if (prev) {
+              return { ...prev, isMember: true, members: memberCount };
+            }
+            return prev;
+          });
+        }
+        
+        // Fetch the group details to ensure we have the latest data
+        fetch(`${BASE_URL}/api/groups/${acceptedGroupId}`, {
+          credentials: 'include'
+        })
+        .then(res => res.json())
+        .then(groupData => {
+          if (groupData.success) {
+            // Update the groups list with complete data
+            setGroups(prevGroups => {
+              if (!prevGroups) return [groupData.group];
+              
+              // Check if group already exists
+              const exists = prevGroups.some(g => g.id === groupData.group.id);
+              if (exists) {
+                // Update the existing group to show the user is now a member
+                return prevGroups.map(g => 
+                  g.id === groupData.group.id ? { ...g, isMember: true, ...groupData.group } : g
+                );
+              }
+              
+              return [...prevGroups, groupData.group];
+            });
+            
+            // If this is the currently selected group, update it with complete data
+            if (selectedGroup && selectedGroup.id === acceptedGroupId) {
+              setSelectedGroup(prev => {
+                if (prev) {
+                  return { ...prev, isMember: true, ...groupData.group };
+                }
+                return prev;
+              });
+            }
+          }
+        })
+        .catch(err => console.error('Error fetching group details:', err));
+        
+        break;
+        
+      case "memberJoined":
+        // A new member has joined a group the user is in
+        toast.success(data.content.message);
+        
+        // Get the accurate member count from the notification
+        const joinedGroupId = data.content.groupId;
+        const newMemberCount = data.content.memberCount || 0;
+        
+        // If this affects the currently selected group, refresh members
+        if (selectedGroup && selectedGroup.id === joinedGroupId) {
+          // Refresh members list
+          fetchMembers();
+          
+          // Update the group member count in the UI with the exact count from the server
+          setSelectedGroup(prev => {
+            if (prev && prev.id === joinedGroupId) {
+              return { ...prev, members: newMemberCount };
+            }
+            return prev;
+          });
+        }
+        
+        // Also update the groups list to reflect the member count change with the exact count
+        setGroups(prevGroups => {
+          if (!prevGroups) return prevGroups;
+          
+          return prevGroups.map(g => 
+            g.id === joinedGroupId ? { ...g, members: newMemberCount } : g
+          );
+        });
+        break;
+        
+      case 'groupInvitation':
+        // Show a notification for the invitation
+        alert(data.content.message);
+        
+        // Refresh the groups list to show the new invitation
+        fetchGroups();
+        break;
+        
+      case 'groupJoinRequest':
+        // Show a notification for the join request
+        alert(data.content.message);
+        
+        // If the user is viewing the group that received the join request, refresh the join requests
+        if (selectedGroup && selectedGroup.id === data.content.groupId && selectedGroup.creatorId === currentUserId) {
+          // This will trigger a refresh of the join requests component
+          const event = new CustomEvent('refreshJoinRequests', { detail: { groupId: data.content.groupId } });
+          window.dispatchEvent(event);
+        }
+        break;
+        
+      case 'group_event':
+        // Show a notification for the new event
+        alert(data.content.message);
+        
+        // If the user is viewing the group that received the event, refresh the events
+        if (selectedGroup && selectedGroup.id === data.content.groupId) {
+          // This will trigger a refresh of the events component
+          const event = new CustomEvent('refreshGroupEvents', { detail: { groupId: data.content.groupId } });
+          window.dispatchEvent(event);
+        }
+        
+        // Show a toast notification
+        toast.success(`New event: ${data.content.eventTitle} in ${data.content.groupTitle}`);
+        break;
+        
+      default:
+        console.log('Unknown notification type:', type);
+    }
+  };
+
+  // Handle group post events from WebSocket
+  const handleGroupPostEvent = (data: any) => {
+    // If we receive a post event for the current group, refresh posts
+    if (selectedGroup && data.content.groupId === selectedGroup.id) {
+      // No need to fetch posts here as the GroupPosts component will handle the updates
+      // Just update the post count for UI indicators if needed
+      if (data.content.eventType === 'newPost') {
+        setPostCount(prev => prev + 1);
+      }
+    }
+  };
+
+  // Handler for member count updates (kicks, leaves, etc.)
+  const handleMemberCountUpdated = (event: CustomEvent) => {
+    const { groupId, memberCount, action } = event.detail;
+    
+    console.log('Member count updated event:', event.detail);
+    
+    // Update groups list with the new member count
+    setGroups(prevGroups => {
+      if (!prevGroups) return prevGroups;
+      
+      return prevGroups.map(g => 
+        g.id === groupId ? { ...g, members: memberCount } : g
+      );
+    });
+    
+    // If this is the currently selected group, update it too
+    if (selectedGroup && selectedGroup.id === groupId) {
+      setSelectedGroup(prev => {
+        if (prev) {
+          return { ...prev, members: memberCount };
+        }
+        return prev;
+      });
+    }
   };
 
   return (
