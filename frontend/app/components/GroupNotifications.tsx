@@ -399,18 +399,6 @@ export default function GroupNotifications() {
             </DropdownItem>
           ))
         )}
-        {notifications.length > 0 && (
-          <DropdownItem key="view-all" className="text-center text-primary">
-            <Button 
-              variant="light" 
-              size="sm" 
-              className="w-full"
-              onPress={() => router.push('/profile')}
-            >
-              View all notifications
-            </Button>
-          </DropdownItem>
-        )}
       </DropdownMenu>
     </Dropdown>
   );
