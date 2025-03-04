@@ -2,9 +2,25 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Input, Button, Card, CardBody, CardHeader, Link, Select, SelectItem } from "@nextui-org/react"
-import { EyeFilledIcon } from "../login/EyeFilledIcon"
-import { EyeSlashFilledIcon } from "../login/EyeSlashFilledIcon"
+import { Button } from "@/components/ui/button"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Eye, EyeOff } from 'lucide-react'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 
 // Current time from the server
 const CURRENT_TIME = new Date('2025-02-26T23:39:41+03:00')
@@ -45,22 +61,53 @@ export default function RegisterPage() {
   const [avatarPreview, setAvatarPreview] = useState<string>('')
   const [error, setError] = useState('')
   const [dateError, setDateError] = useState('')
+  const [passwordError, setPasswordError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [isVisible, setIsVisible] = useState(false)
+  const [currentStep, setCurrentStep] = useState(0)
+  
+  const totalSteps = 11 // Total number of form fields
+  
+  const goToNextStep = () => {
+    if (currentStep < totalSteps - 1) {
+      setCurrentStep(currentStep + 1)
+    }
+  }
+  
+  const goToPreviousStep = () => {
+    if (currentStep > 0) {
+      setCurrentStep(currentStep - 1)
+    }
+  }
+  
+  const skipStep = () => {
+    goToNextStep()
+  }
 
   const toggleVisibility = () => setIsVisible(!isVisible)
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target
+    
     setFormData({
       ...formData,
-      [e.target.name]: e.target.value,
+      [name]: value,
     })
+    
+    // Password validation
+    if (name === 'password') {
+      if (value.length < 8 && value.length > 0) {
+        setPasswordError('Password must be at least 8 characters')
+      } else {
+        setPasswordError('')
+      }
+    }
   }
 
-  const handleSelectChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+  const handleSelectChange = (value: string, name: keyof typeof formData) => {
     setFormData({
       ...formData,
-      [e.target.name]: e.target.value,
+      [name]: value,
     })
   }
 
@@ -106,6 +153,13 @@ export default function RegisterPage() {
     e.preventDefault()
     setIsLoading(true)
     setError('')
+    
+    // Validate password length
+    if (formData.password.length < 8) {
+      setError('Password must be at least 8 characters')
+      setIsLoading(false)
+      return
+    }
     
     // Validate password match
     if (formData.password !== formData.confirmPassword) {
@@ -180,171 +234,574 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen p-4">
-      <Card className="w-full max-w-2xl">
-        <CardHeader className="flex flex-col gap-1 items-center">
-          <h1 className="text-2xl font-bold">Create an Account</h1>
-          <p className="text-sm text-default-500">Join our community today</p>
-        </CardHeader>
-        <CardBody>
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Input
-                label="Nickname (optional)"
-                name="nickname"
-                placeholder="Choose a unique nickname"
-                value={formData.nickname}
-                onChange={handleChange}
-                variant="bordered"
-              />
-              <Input
-                type="date"
-                label="Date of Birth"
-                name="dateOfBirth"
-                value={formData.dateOfBirth}
-                onChange={handleDateChange}
-                isRequired
-                variant="bordered"
-                max={MAX_DATE.toISOString().split('T')[0]}
-                min={MIN_DATE.toISOString().split('T')[0]}
-                errorMessage={dateError}
-                isInvalid={!!dateError}
-                classNames={{
-                  label: "text-gray-600",
-                  input: ["bg-transparent"],
-                  innerWrapper: "bg-transparent",
-                  inputWrapper: ["shadow-sm", "bg-default-100", "hover:bg-default-200", "focus-within:!bg-default-100"],
-                }}
-              />
-              <Select 
-                label="Gender" 
-                name="gender"
-                value={formData.gender}
-                onChange={handleSelectChange}
-                isRequired
-                variant="bordered"
-              >
-                <SelectItem key="male" value="male">Male</SelectItem>
-                <SelectItem key="female" value="female">Female</SelectItem>
-                <SelectItem key="other" value="other">Other</SelectItem>
-              </Select>
-              <Input
-                label="First Name"
-                name="firstname"
-                placeholder="Enter your first name"
-                value={formData.firstname}
-                onChange={handleChange}
-                isRequired
-                variant="bordered"
-              />
-              <Input
-                label="Last Name"
-                name="lastname"
-                placeholder="Enter your last name"
-                value={formData.lastname}
-                onChange={handleChange}
-                isRequired
-                variant="bordered"
-              />
-              <Input
-                type="email"
-                label="Email"
-                name="email"
-                placeholder="Enter your email"
-                value={formData.email}
-                onChange={handleChange}
-                isRequired
-                variant="bordered"
-              />
-              <Input
-                label="Password"
-                name="password"
-                placeholder="Choose a password"
-                value={formData.password}
-                onChange={handleChange}
-                endContent={
-                  <button className="focus:outline-none" type="button" onClick={toggleVisibility}>
-                    {isVisible ? (
-                      <EyeSlashFilledIcon className="text-2xl text-default-400 pointer-events-none" />
-                    ) : (
-                      <EyeFilledIcon className="text-2xl text-default-400 pointer-events-none" />
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 p-4">
+      <div className="w-full max-w-6xl">
+        {/* Logo and branding */}
+        <div className="text-center mb-8">
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gray-800 dark:bg-gray-700 mb-5 shadow-lg ring-4 ring-gray-100 dark:ring-gray-600/30">
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+            </svg>
+          </div>
+          <h1 className="text-3xl font-bold text-foreground tracking-tight">Social Network</h1>
+          <p className="text-muted-foreground mt-2">Connect with friends and the world around you</p>
+        </div>
+        
+        <Card className="border-0 shadow-xl overflow-hidden bg-white dark:bg-gray-900 w-full max-w-4xl mx-auto">
+          <div className="h-1 bg-gray-800 dark:bg-gray-700"></div>
+          <CardHeader className="space-y-1 pb-4 pt-6">
+            <CardTitle className="text-xl font-bold text-foreground">
+              Create an Account
+            </CardTitle>
+            <CardDescription className="text-muted-foreground">
+              Join our community today
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-8 px-10 md:px-16">
+            <form onSubmit={handleSubmit} className="space-y-8 w-full">
+            {/* Step-by-step form */}
+            <div className="w-full">
+              {/* Step indicator */}
+              <div className="mb-6">
+                <div className="flex justify-between items-center">
+                  <span className="text-sm font-medium">Step {currentStep + 1} of {totalSteps}</span>
+                  <span className="text-sm text-gray-500">{Math.round(((currentStep + 1) / totalSteps) * 100)}% completed</span>
+                </div>
+                <div className="w-full bg-gray-200 dark:bg-gray-700 h-2 mt-2 rounded-full overflow-hidden">
+                  <div 
+                    className="bg-gray-800 dark:bg-gray-500 h-full rounded-full transition-all duration-300 ease-in-out" 
+                    style={{ width: `${((currentStep + 1) / totalSteps) * 100}%` }}
+                  ></div>
+                </div>
+              </div>
+              
+              {/* Form steps */}
+              {currentStep === 0 && (
+                <div>
+                  <div className="space-y-2 w-full">
+                    <Label htmlFor="nickname" className="text-sm font-medium flex items-center space-x-1.5">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                      </svg>
+                      <span>Nickname (optional)</span>
+                    </Label>
+                    <div className="relative mt-1.5 w-full">
+                      <Input
+                        id="nickname"
+                        name="nickname"
+                        placeholder="Choose a unique nickname"
+                        value={formData.nickname}
+                        onChange={handleChange}
+                        className="h-14 px-6 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 focus-visible:ring-gray-500 w-full text-base min-w-full"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex justify-between mt-6">
+                    <Button 
+                      type="button" 
+                      variant="outline" 
+                      onClick={skipStep} 
+                      className="w-1/3"
+                    >
+                      Skip
+                    </Button>
+                    <Button 
+                      type="button" 
+                      onClick={goToNextStep} 
+                      className="w-1/3 bg-gray-800 hover:bg-gray-900 text-white"
+                    >
+                      Next
+                    </Button>
+                  </div>
+                </div>
+              )}
+              
+              {currentStep === 1 && (
+                <div>
+                  <div className="space-y-2 w-full">
+                <Label htmlFor="dateOfBirth" className="text-sm font-medium flex items-center space-x-1.5">
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                  <span>Date of Birth <span className="text-red-500">*</span></span>
+                </Label>
+                <div className="relative mt-1.5 w-full">
+                  <Input
+                    id="dateOfBirth"
+                    name="dateOfBirth"
+                    type="date"
+                    value={formData.dateOfBirth}
+                    onChange={handleDateChange}
+                    required
+                    max={MAX_DATE.toISOString().split('T')[0]}
+                    min={MIN_DATE.toISOString().split('T')[0]}
+                    className="h-14 px-6 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 focus-visible:ring-gray-500 w-full text-base min-w-full"
+                  />
+                </div>
+                {dateError && (
+                  <p className="text-sm text-red-500 mt-1">{dateError}</p>
+                )}
+                  </div>
+                  <div className="flex justify-between mt-6">
+                    <Button 
+                      type="button" 
+                      variant="outline" 
+                      onClick={goToPreviousStep} 
+                      className="w-1/3"
+                    >
+                      Back
+                    </Button>
+                    <Button 
+                      type="button" 
+                      onClick={goToNextStep} 
+                      disabled={dateError !== ''}
+                      className="w-1/3 bg-gray-800 hover:bg-gray-900 text-white disabled:opacity-50"
+                    >
+                      Next
+                    </Button>
+                  </div>
+                </div>
+              )}
+              
+              {currentStep === 2 && (
+                <div>
+                  <div className="space-y-2 w-full">
+                <Label htmlFor="gender" className="text-sm font-medium flex items-center space-x-1.5">
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                  </svg>
+                  <span>Gender <span className="text-red-500">*</span></span>
+                </Label>
+                <Select 
+                  value={formData.gender} 
+                  onValueChange={(value: string) => handleSelectChange(value, 'gender')}
+                >
+                  <SelectTrigger id="gender" className="h-14 px-6 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 focus-visible:ring-gray-500 w-full text-base min-w-full">
+                    <SelectValue placeholder="Select gender" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="male">Male</SelectItem>
+                    <SelectItem value="female">Female</SelectItem>
+                    <SelectItem value="other">Other</SelectItem>
+                    <SelectItem value="prefer-not-to-say">Prefer not to say</SelectItem>
+                  </SelectContent>
+                </Select>
+                  </div>
+                  <div className="flex justify-between mt-6">
+                    <Button 
+                      type="button" 
+                      variant="outline" 
+                      onClick={goToPreviousStep} 
+                      className="w-1/3"
+                    >
+                      Back
+                    </Button>
+                    <Button 
+                      type="button" 
+                      onClick={goToNextStep} 
+                      disabled={formData.gender === ''}
+                      className="w-1/3 bg-gray-800 hover:bg-gray-900 text-white disabled:opacity-50"
+                    >
+                      Next
+                    </Button>
+                  </div>
+                </div>
+              )}
+              
+              {currentStep === 3 && (
+                <div>
+                  <div className="space-y-2 w-full">
+                    <Label htmlFor="firstname" className="text-sm font-medium flex items-center space-x-1.5">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                      </svg>
+                      <span>First Name <span className="text-red-500">*</span></span>
+                    </Label>
+                    <div className="relative mt-1.5 w-full">
+                      <Input
+                        id="firstname"
+                        name="firstname"
+                        placeholder="Enter your first name"
+                        value={formData.firstname}
+                        onChange={handleChange}
+                        required
+                        className="h-14 px-6 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 focus-visible:ring-gray-500 w-full text-base min-w-full"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex justify-between mt-6">
+                    <Button 
+                      type="button" 
+                      variant="outline" 
+                      onClick={goToPreviousStep} 
+                      className="w-1/3"
+                    >
+                      Back
+                    </Button>
+                    <Button 
+                      type="button" 
+                      onClick={goToNextStep} 
+                      disabled={formData.firstname === ''}
+                      className="w-1/3 bg-gray-800 hover:bg-gray-900 text-white disabled:opacity-50"
+                    >
+                      Next
+                    </Button>
+                  </div>
+                </div>
+              )}
+              
+              {currentStep === 4 && (
+                <div>
+                  <div className="space-y-2 w-full">
+                    <Label htmlFor="lastname" className="text-sm font-medium flex items-center space-x-1.5">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                      </svg>
+                      <span>Last Name <span className="text-red-500">*</span></span>
+                    </Label>
+                    <div className="relative mt-1.5 w-full">
+                      <Input
+                        id="lastname"
+                        name="lastname"
+                        placeholder="Enter your last name"
+                        value={formData.lastname}
+                        onChange={handleChange}
+                        required
+                        className="h-14 px-6 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 focus-visible:ring-gray-500 w-full text-base min-w-full"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex justify-between mt-6">
+                    <Button 
+                      type="button" 
+                      variant="outline" 
+                      onClick={goToPreviousStep} 
+                      className="w-1/3"
+                    >
+                      Back
+                    </Button>
+                    <Button 
+                      type="button" 
+                      onClick={goToNextStep} 
+                      disabled={formData.lastname === ''}
+                      className="w-1/3 bg-gray-800 hover:bg-gray-900 text-white disabled:opacity-50"
+                    >
+                      Next
+                    </Button>
+                  </div>
+                </div>
+              )}
+              
+              {currentStep === 5 && (
+                <div>
+                  <div className="space-y-2 w-full">
+                    <Label htmlFor="email" className="text-sm font-medium flex items-center space-x-1.5">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                      </svg>
+                      <span>Email <span className="text-red-500">*</span></span>
+                    </Label>
+                    <div className="relative mt-1.5 w-full">
+                      <Input
+                        id="email"
+                        name="email"
+                        type="email"
+                        placeholder="Enter your email"
+                        value={formData.email}
+                        onChange={handleChange}
+                        required
+                        className="h-14 px-6 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 focus-visible:ring-gray-500 w-full text-base min-w-full"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex justify-between mt-6">
+                    <Button 
+                      type="button" 
+                      variant="outline" 
+                      onClick={goToPreviousStep} 
+                      className="w-1/3"
+                    >
+                      Back
+                    </Button>
+                    <Button 
+                      type="button" 
+                      onClick={goToNextStep} 
+                      disabled={!formData.email.includes('@')}
+                      className="w-1/3 bg-gray-800 hover:bg-gray-900 text-white disabled:opacity-50"
+                    >
+                      Next
+                    </Button>
+                  </div>
+                </div>
+              )}
+              
+              {currentStep === 6 && (
+                <div>
+                  <div className="space-y-2 w-full">
+                    <Label htmlFor="password" className="text-sm font-medium flex items-center space-x-1.5">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                      </svg>
+                      <span>Password <span className="text-red-500">*</span></span>
+                    </Label>
+                    <div className="relative mt-1.5 w-full">
+                      <Input
+                        id="password"
+                        name="password"
+                        type={isVisible ? "text" : "password"}
+                        placeholder="Choose a password"
+                        value={formData.password}
+                        onChange={handleChange}
+                        required
+                        className="h-14 px-6 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 focus-visible:ring-gray-500 w-full text-base min-w-full pr-10"
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={toggleVisibility}
+                        className="absolute right-1 top-1/2 transform -translate-y-1/2 h-8 w-8 text-muted-foreground hover:text-foreground"
+                      >
+                        {isVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </Button>
+                    </div>
+                    {passwordError && (
+                      <p className="text-sm text-red-600 mt-1">{passwordError}</p>
                     )}
-                  </button>
-                }
-                type={isVisible ? "text" : "password"}
-                isRequired
-                variant="bordered"
-              />
-              <Input
-                label="Confirm Password"
-                name="confirmPassword"
-                placeholder="Confirm your password"
-                value={formData.confirmPassword}
-                onChange={handleChange}
-                type="password"
-                isRequired
-                variant="bordered"
-              />
+                  </div>
+                  <div className="flex justify-between mt-6">
+                    <Button 
+                      type="button" 
+                      variant="outline" 
+                      onClick={goToPreviousStep} 
+                      className="w-1/3"
+                    >
+                      Back
+                    </Button>
+                    <Button 
+                      type="button" 
+                      onClick={goToNextStep} 
+                      disabled={formData.password.length < 8}
+                      className="w-1/3 bg-gray-800 hover:bg-gray-900 text-white disabled:opacity-50"
+                    >
+                      Next
+                    </Button>
+                  </div>
+                </div>
+              )}
+              
+              {currentStep === 7 && (
+                <div>
+                  <div className="space-y-2 w-full">
+                    <Label htmlFor="confirmPassword" className="text-sm font-medium flex items-center space-x-1.5">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                      </svg>
+                      <span>Confirm Password <span className="text-red-500">*</span></span>
+                    </Label>
+                    <div className="relative mt-1.5 w-full">
+                      <Input
+                        id="confirmPassword"
+                        name="confirmPassword"
+                        type="password"
+                        placeholder="Confirm your password"
+                        value={formData.confirmPassword}
+                        onChange={handleChange}
+                        required
+                        className="h-14 px-6 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 focus-visible:ring-gray-500 w-full text-base min-w-full"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex justify-between mt-6">
+                    <Button 
+                      type="button" 
+                      variant="outline" 
+                      onClick={goToPreviousStep} 
+                      className="w-1/3"
+                    >
+                      Back
+                    </Button>
+                    <Button 
+                      type="button" 
+                      onClick={goToNextStep}
+                      disabled={formData.password !== formData.confirmPassword || formData.confirmPassword === ''}
+                      className="w-1/3 bg-gray-800 hover:bg-gray-900 text-white disabled:opacity-50"
+                    >
+                      Next
+                    </Button>
+                  </div>
+                </div>
+              )}
             </div>
             
-            <Input
-              type="file"
-              label="Avatar"
-              name="avatar"
-              accept="image/*"
-              onChange={handleAvatarChange}
-              variant="bordered"
-              description="Maximum file size: 5MB"
-            />
-            
-            {avatarPreview && (
-              <div className="w-24 h-24 rounded-full overflow-hidden">
-                <img src={avatarPreview} alt="Avatar preview" className="w-full h-full object-cover" />
+            {currentStep === 8 && (
+              <div>
+                <div className="space-y-2 w-full">
+                  <Label htmlFor="avatar" className="text-sm font-medium flex items-center space-x-1.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                    <span>Avatar <span className="text-gray-500 font-normal">(optional)</span></span>
+                  </Label>
+                  <div className="flex items-center gap-4">
+                    <Input
+                      id="avatar"
+                      type="file"
+                      name="avatar"
+                      accept="image/*"
+                      onChange={handleAvatarChange}
+                      className="h-14 px-6 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 focus-visible:ring-gray-500 w-full text-base min-w-full"
+                    />
+                    {avatarPreview && (
+                      <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-gray-200 dark:border-gray-700 flex-shrink-0">
+                        <img src={avatarPreview} alt="Avatar preview" className="w-full h-full object-cover" />
+                      </div>
+                    )}
+                  </div>
+                  <p className="text-xs text-muted-foreground">Maximum file size: 5MB</p>
+                </div>
+                <div className="flex justify-between mt-6">
+                  <Button 
+                    type="button" 
+                    variant="outline" 
+                    onClick={goToPreviousStep} 
+                    className="w-1/3"
+                  >
+                    Back
+                  </Button>
+                  <Button 
+                    type="button" 
+                    onClick={goToNextStep}
+                    className="w-1/3 bg-gray-800 hover:bg-gray-900 text-white"
+                  >
+                    Next
+                  </Button>
+                </div>
               </div>
             )}
             
-            <Input
-              label="About Me"
-              name="aboutMe"
-              placeholder="Tell us about yourself"
-              value={formData.aboutMe}
-              onChange={handleChange}
-              variant="bordered"
-            />
-            
-            <Select 
-              label="Profile Visibility" 
-              name="profileVisibility"
-              value={formData.profileVisibility}
-              onChange={handleSelectChange}
-              variant="bordered"
-            >
-              <SelectItem key="public" value="public">Public</SelectItem>
-              <SelectItem key="private" value="private">Private</SelectItem>
-            </Select>
-
-            {error && (
-              <div className="text-red-500 text-sm">{error}</div>
+            {currentStep === 9 && (
+              <div>
+                <div className="space-y-2 w-full">
+                  <Label htmlFor="profileVisibility" className="text-sm font-medium flex items-center space-x-1.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                    </svg>
+                    <span>Profile Visibility <span className="text-gray-500 font-normal">(optional)</span></span>
+                  </Label>
+                  <Select 
+                    value={formData.profileVisibility}
+                    onValueChange={(value: string) => handleSelectChange(value, 'profileVisibility')}
+                  >
+                    <SelectTrigger id="profileVisibility" className="h-14 px-6 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 focus-visible:ring-gray-500 w-full text-base min-w-full">
+                      <SelectValue placeholder="Select visibility" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="public">Public</SelectItem>
+                      <SelectItem value="private">Private</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="flex justify-between mt-6">
+                  <Button 
+                    type="button" 
+                    variant="outline" 
+                    onClick={goToPreviousStep} 
+                    className="w-1/3"
+                  >
+                    Back
+                  </Button>
+                  <Button 
+                    type="button" 
+                    onClick={goToNextStep}
+                    className="w-1/3 bg-gray-800 hover:bg-gray-900 text-white"
+                  >
+                    Next
+                  </Button>
+                </div>
+              </div>
             )}
-
+            
+            {currentStep === 10 && (
+              <div>
+                <div className="space-y-2 w-full">
+                  <Label htmlFor="aboutMe" className="text-sm font-medium flex items-center space-x-1.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                    </svg>
+                    <span>About Me <span className="text-gray-500 font-normal">(optional)</span></span>
+                  </Label>
+                  <div className="relative mt-1.5">
+                    <textarea
+                      id="aboutMe"
+                      name="aboutMe"
+                      placeholder="Tell us about yourself"
+                      value={formData.aboutMe}
+                      onChange={(e) => setFormData({...formData, aboutMe: e.target.value})}
+                      className="w-full h-28 px-6 py-4 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-gray-500 resize-none text-base min-w-full"
+                    />
+                  </div>
+                </div>
+                <div className="flex justify-between mt-6">
+                  <Button 
+                    type="button" 
+                    variant="outline" 
+                    onClick={goToPreviousStep} 
+                    className="w-1/3"
+                  >
+                    Back
+                  </Button>
+                  <Button 
+                    type="submit" 
+                    className="w-1/3 bg-gray-800 hover:bg-gray-900 text-white"
+                  >
+                    Register
+                  </Button>
+                </div>
+              </div>
+            )}
+            
+            {error && (
+              <div className="text-sm text-red-600 bg-red-50 dark:bg-red-900/20 p-3 rounded-md border border-red-200 dark:border-red-800 flex items-start">
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-red-500 mr-2 mt-0.5 flex-shrink-0" viewBox="0 0 20 20" fill="currentColor">
+                  <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                </svg>
+                <span>{error}</span>
+              </div>
+            )}
+            
             <Button
               type="submit"
-              color="primary"
-              isLoading={isLoading}
-              className="w-full"
+              disabled={isLoading}
+              className="w-full h-14 bg-gray-800 hover:bg-gray-900 dark:bg-gray-700 dark:hover:bg-gray-600 text-white font-medium shadow-md hover:shadow-lg transition-all duration-200 text-lg md:max-w-full"
             >
-              Create Account
+              {isLoading ? (
+                <div className="flex items-center justify-center">
+                  <svg className="animate-spin -ml-1 mr-3 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                  Creating Account...
+                </div>
+              ) : "Create Account"}
             </Button>
-
-            <div className="text-center text-sm">
-              Already have an account?{' '}
-              <Link href="/login" className="text-primary">
-                Sign in
-              </Link>
-            </div>
           </form>
-        </CardBody>
+        </CardContent>
+        <CardFooter className="flex justify-center text-sm text-muted-foreground py-6 border-t">
+          <p>
+            Already have an account?{' '}
+            <a href="/login" className="text-gray-700 dark:text-gray-300 font-medium hover:underline">
+              Sign in
+            </a>
+          </p>
+        </CardFooter>
       </Card>
+      
+      <div className="text-center mt-8 text-xs text-muted-foreground/80">
+        <p> 2025 Social Network. All rights reserved.</p>
+      </div>
     </div>
+  </div>
   )
 }
