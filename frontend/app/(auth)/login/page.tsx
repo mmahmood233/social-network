@@ -2,9 +2,18 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Input, Button, Card, CardBody, CardHeader, Link } from "@nextui-org/react"
-import { EyeFilledIcon } from "./EyeFilledIcon"
-import { EyeSlashFilledIcon } from "./EyeSlashFilledIcon"
+import { Button } from "@/components/ui/button"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Eye, EyeOff } from 'lucide-react'
 
 export default function LoginPage() {
   const router = useRouter()
@@ -76,81 +85,123 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-gradient-to-br from-blue-100 to-white p-4">
-      <Card className="w-full max-w-md shadow-lg">
-        <CardHeader className="flex flex-col gap-1 items-center pt-8 pb-4">
-          <h1 className="text-2xl font-bold text-blue-600">Welcome Back!</h1>
-          <p className="text-sm text-gray-500">Please sign in to continue</p>
-        </CardHeader>
-        <CardBody className="px-6 py-4">
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-            <Input
-              type="text"
-              name="email"
-              label="Email or Username"
-              placeholder="Enter your email or username"
-              value={formData.email}
-              onChange={handleChange}
-              isRequired
-              variant="bordered"
-              radius="sm"
-              classNames={{
-                label: "text-gray-600",
-                input: ["bg-transparent"],
-                innerWrapper: "bg-transparent",
-                inputWrapper: ["shadow-sm", "bg-default-100", "hover:bg-default-200", "focus-within:!bg-default-100"],
-              }}
-            />
-            <Input
-              label="Password"
-              name="password"
-              placeholder="Enter your password"
-              value={formData.password}
-              onChange={handleChange}
-              endContent={
-                <button className="focus:outline-none" type="button" onClick={toggleVisibility}>
-                  {isVisible ? (
-                    <EyeSlashFilledIcon className="text-2xl text-default-400 pointer-events-none" />
-                  ) : (
-                    <EyeFilledIcon className="text-2xl text-default-400 pointer-events-none" />
-                  )}
-                </button>
-              }
-              type={isVisible ? "text" : "password"}
-              isRequired
-              variant="bordered"
-              radius="sm"
-              classNames={{
-                label: "text-gray-600",
-                input: ["bg-transparent"],
-                innerWrapper: "bg-transparent",
-                inputWrapper: ["shadow-sm", "bg-default-100", "hover:bg-default-200", "focus-within:!bg-default-100"],
-              }}
-            />
-            {error && (
-              <div className="text-red-500 text-sm mt-2 p-2 bg-red-50 rounded-lg border border-red-200">
-                {error}
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 p-4">
+      <div className="w-full max-w-md">
+        {/* Logo and branding */}
+        <div className="text-center mb-8">
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gray-800 dark:bg-gray-700 mb-5 shadow-lg ring-4 ring-gray-100 dark:ring-gray-600/30">
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+            </svg>
+          </div>
+          <h1 className="text-3xl font-bold text-foreground tracking-tight">Social Network</h1>
+          <p className="text-muted-foreground mt-2">Connect with friends and the world around you</p>
+        </div>
+        
+        <Card className="border-0 shadow-xl overflow-hidden bg-white dark:bg-gray-900">
+          <div className="h-1 bg-gray-800 dark:bg-gray-700"></div>
+          <CardHeader className="space-y-1 pb-4 pt-6">
+            <CardTitle className="text-xl font-bold text-foreground">
+              Welcome Back
+            </CardTitle>
+            <CardDescription className="text-muted-foreground">
+              Sign in to continue to your account
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-5 px-6">
+            <form onSubmit={handleSubmit} className="space-y-5">
+              <div className="space-y-2">
+                <Label htmlFor="email" className="text-sm font-medium flex items-center space-x-1.5">
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                  </svg>
+                  <span>Email or Username</span>
+                </Label>
+                <div className="relative mt-1.5">
+                  <Input
+                    id="email"
+                    name="email"
+                    type="text"
+                    placeholder="Enter your email or username"
+                    value={formData.email}
+                    onChange={handleChange}
+                    required
+                    className="h-11 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 focus-visible:ring-gray-500"
+                  />
+                </div>
               </div>
-            )}
-            <Button
-              type="submit"
-              color="primary"
-              isLoading={isLoading}
-              className="w-full font-semibold bg-blue-600 hover:bg-blue-700"
-              size="lg"
-              radius="sm"
-            >
-              Sign In
-            </Button>
-            <div className="flex justify-center items-center gap-2 pt-2">
-              <span className="text-gray-500">Don't have an account?</span>
-              <Link href="/register" className="text-blue-600 font-medium">
-                Sign up
-              </Link>
-            </div>
-          </form>
-        </CardBody>
-      </Card>
+              <div className="space-y-2">
+                <Label htmlFor="password" className="text-sm font-medium flex items-center space-x-1.5">
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                  </svg>
+                  <span>Password</span>
+                </Label>
+                <div className="relative mt-1.5">
+                  <Input
+                    id="password"
+                    name="password"
+                    type={isVisible ? "text" : "password"}
+                    placeholder="Enter your password"
+                    value={formData.password}
+                    onChange={handleChange}
+                    required
+                    className="h-11 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 focus-visible:ring-blue-500 pr-10"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={toggleVisibility}
+                    className="absolute right-1 top-1/2 transform -translate-y-1/2 h-8 w-8 text-muted-foreground hover:text-foreground"
+                  >
+                    {isVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </Button>
+                </div>
+              </div>
+              
+              {/* Remember me option removed */}
+              
+              {error && (
+                <div className="text-sm text-red-600 bg-red-50 dark:bg-red-900/20 p-3 rounded-md border border-red-200 dark:border-red-800 flex items-start">
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-red-500 mr-2 mt-0.5 flex-shrink-0" viewBox="0 0 20 20" fill="currentColor">
+                    <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                  </svg>
+                  <span>{error}</span>
+                </div>
+              )}
+              
+              <Button
+                type="submit"
+                disabled={isLoading}
+                className="w-full h-11 bg-gray-800 hover:bg-gray-900 dark:bg-gray-700 dark:hover:bg-gray-600 text-white font-medium shadow-md hover:shadow-lg transition-all duration-200"
+              >
+                {isLoading ? (
+                  <div className="flex items-center justify-center">
+                    <svg className="animate-spin -ml-1 mr-3 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    Signing In...
+                  </div>
+                ) : "Sign In"}
+              </Button>
+            </form>
+          </CardContent>
+          <CardFooter className="flex justify-center text-sm text-muted-foreground py-5 border-t">
+            <p>
+              Don't have an account?{' '}
+              <a href="/register" className="text-gray-700 dark:text-gray-300 font-medium hover:underline">
+                Create an account
+              </a>
+            </p>
+          </CardFooter>
+        </Card>
+        
+        <div className="text-center mt-8 text-xs text-muted-foreground/80">
+          <p>© 2025 Social Network. All rights reserved.</p>
+        </div>
+      </div>
     </div>
   )
 }
