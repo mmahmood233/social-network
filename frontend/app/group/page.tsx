@@ -19,7 +19,6 @@ import GroupEvents from './components/GroupEvents'
 import CreatePostModal from './components/CreatePostModal'
 import GroupPosts from './components/GroupPosts'
 import GroupNotifications from '../components/GroupNotifications'
-import GroupInvitations from './components/GroupInvitations'
 import toast from 'react-hot-toast'
 
 // Configure axios defaults
@@ -1454,22 +1453,6 @@ export default function GroupPage() {
                 <h1 className="text-2xl font-bold">{selectedGroup.title}</h1>
               </div>
               <div className="flex gap-2">
-                <Button
-                  color="primary"
-                  variant="flat"
-                  startContent={<ChatBubbleLeftIcon className="h-5 w-5" />}
-                  onClick={() => handleOpenChat(selectedGroup.id)}
-                >
-                  Chat
-                </Button>
-                <Button
-                  color="primary"
-                  variant="flat"
-                  startContent={<CalendarIcon className="h-5 w-5" />}
-                  onClick={() => setIsEventModalOpen(true)}
-                >
-                  Create Event
-                </Button>
                 {currentUserId && selectedGroup && currentUserId === selectedGroup.creatorId ? (
                   <Button
                     color="danger"
@@ -1514,10 +1497,18 @@ export default function GroupPage() {
             <Button
               color="primary"
               variant="bordered"
-              startContent={<UserPlusIcon className="w-4 h-4" />}
+              startContent={<UserGroupIcon className="w-4 h-4" />}
               onPress={() => setIsEventModalOpen(true)}
             >
               Create Event
+            </Button>
+            <Button
+              color="primary"
+              variant="bordered"
+              startContent={<ChatBubbleLeftIcon className="w-4 h-4" />}
+              onPress={() => handleOpenChat(selectedGroup.id)}
+            >
+              Open Chat
             </Button>
             {selectedGroup && !selectedGroup.isMember && (
               <Button
@@ -1526,16 +1517,6 @@ export default function GroupPage() {
                 onPress={() => handleJoinRequest(selectedGroup.id)}
               >
                 Request to Join
-              </Button>
-            )}
-            {selectedGroup?.isMember && (
-              <Button
-                color="primary"
-                variant="bordered"
-                startContent={<ChatBubbleLeftIcon className="w-4 h-4" />}
-                onPress={() => handleOpenChat(selectedGroup.id)}
-              >
-                {selectedGroup?.isMember ? 'Open Chat' : 'Join group to chat'}
               </Button>
             )}
           </div>
@@ -1611,14 +1592,6 @@ export default function GroupPage() {
                 <CalendarIcon className="h-5 w-5 mr-2" />
                 Events
               </h2>
-              <Button 
-                size="sm" 
-                color="primary" 
-                startContent={<PlusIcon className="h-4 w-4" />}
-                onPress={() => setIsEventModalOpen(true)}
-              >
-                Create Event
-              </Button>
             </div>
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-4">
               <GroupEvents groupId={selectedGroup.id} refreshTrigger={refreshEvents} socket={socket} />
@@ -1633,15 +1606,6 @@ export default function GroupPage() {
                   <div className="flex flex-col gap-4">
                     <div className="flex justify-between items-center">
                       <h2 className="text-2xl font-bold">{selectedGroup.title}</h2>
-                      <div className="flex gap-2">
-                        <Button
-                          color="primary"
-                          startContent={<PlusIcon className="h-5 w-5" />}
-                          onPress={() => setIsPostModalOpen(true)}
-                        >
-                          Create Post
-                        </Button>
-                      </div>
                     </div>
                     <GroupPosts 
                       posts={posts} 
@@ -1678,8 +1642,6 @@ export default function GroupPage() {
               </Button>
             </div>
           </div>
-
-          <GroupInvitations />
 
           {/* Group Cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
