@@ -37,10 +37,18 @@ export default function GroupInvitations({ onInvitationAccepted }: Props) {
       }
     };
     
+    // Add event listener for refreshInvitations
+    const handleRefreshInvitations = () => {
+      console.log('Refreshing invitations due to event');
+      fetchInvitations();
+    };
+    
     window.addEventListener('newNotification', handleNewNotification as EventListener);
+    window.addEventListener('refreshInvitations', handleRefreshInvitations);
     
     return () => {
       window.removeEventListener('newNotification', handleNewNotification as EventListener);
+      window.removeEventListener('refreshInvitations', handleRefreshInvitations);
     };
   }, [])
 
@@ -80,7 +88,39 @@ export default function GroupInvitations({ onInvitationAccepted }: Props) {
 
       if (res.data.success) {
         toast.success(`Successfully ${response}ed invitation`)
-        fetchInvitations()
+        
+        // Get the invitation details from our local state
+        const invitation = invitations.find(inv => inv.id === invitationId);
+        
+        if (invitation) {
+          // Dispatch a custom event for local UI updates
+          if (response === 'accept') {
+            // Create and dispatch a custom event for the accepted invitation
+            const acceptEvent = new CustomEvent('invitationAcceptedLocally', {
+              detail: {
+                invitationId,
+                groupId: invitation.groupId,
+                groupTitle: invitation.groupTitle,
+                memberCount: res.data.memberCount || 0
+              }
+            });
+            window.dispatchEvent(acceptEvent);
+          } else {
+            // Create and dispatch a custom event for the rejected invitation
+            const rejectEvent = new CustomEvent('invitationRejectedLocally', {
+              detail: {
+                invitationId,
+                groupId: invitation.groupId,
+                groupTitle: invitation.groupTitle
+              }
+            });
+            window.dispatchEvent(rejectEvent);
+          }
+        }
+        
+        // Remove the invitation from the list immediately for better UX
+        setInvitations(prev => prev.filter(inv => inv.id !== invitationId));
+        
         if (response === 'accept' && onInvitationAccepted) {
           onInvitationAccepted()
         }

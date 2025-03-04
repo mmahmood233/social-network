@@ -127,10 +127,69 @@ export default function GroupPage() {
         }, 500);
       }
     }
+
+    // Add event listeners for invitation responses
+    const handleInvitationAccepted = (event: CustomEvent) => {
+      const { groupId, groupTitle, memberCount } = event.detail;
+      console.log('Invitation accepted locally:', event.detail);
+      
+      // Update groups list to include the newly joined group
+      setGroups(prevGroups => {
+        if (!prevGroups) return prevGroups;
+        
+        // Check if the group is already in the list
+        const groupExists = prevGroups.some(g => g.id === groupId);
+        
+        if (groupExists) {
+          // Update the existing group to show the user is now a member
+          return prevGroups.map(g => 
+            g.id === groupId ? { ...g, isMember: true, members: memberCount || g.members } : g
+          );
+        } else {
+          // Fetch the group details to add it to the list
+          fetch(`${BASE_URL}/api/groups/${groupId}`, {
+            credentials: 'include'
+          })
+          .then(res => res.json())
+          .then(data => {
+            if (data.success) {
+              setGroups(prevGroups => {
+                if (!prevGroups) return [data.group];
+                return [...prevGroups, data.group];
+              });
+            }
+          })
+          .catch(err => console.error('Error fetching group details:', err));
+          
+          return prevGroups;
+        }
+      });
+      
+      // Show a toast notification
+      toast.success(`You have joined the group "${groupTitle}"`);
+    };
+    
+    const handleInvitationRejected = (event: CustomEvent) => {
+      const { groupId, groupTitle } = event.detail;
+      console.log('Invitation rejected locally:', event.detail);
+      
+      // Show a toast notification
+      toast.info(`You have rejected the invitation to join "${groupTitle}"`);
+    };
+    
+    // Add event listeners
+    window.addEventListener('invitationAcceptedLocally', handleInvitationAccepted as EventListener);
+    window.addEventListener('invitationRejectedLocally', handleInvitationRejected as EventListener);
+    
+    // Clean up event listeners
+    return () => {
+      window.removeEventListener('invitationAcceptedLocally', handleInvitationAccepted as EventListener);
+      window.removeEventListener('invitationRejectedLocally', handleInvitationRejected as EventListener);
+    };
   }, [])
 
-  // Initialize WebSocket connection
   useEffect(() => {
+    // Initialize WebSocket connection
     if (currentUserId) {
       // Initialize WebSocket connection
       const wsUrl = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8080/ws';
@@ -243,6 +302,8 @@ export default function GroupPage() {
           
           // Refresh groups to get the latest data
           fetchGroups();
+          
+          // The WebSocket will handle notifying other users
         } else {
           // This is for other users in the group - update the member count
           if (memberCount) {
@@ -982,6 +1043,8 @@ export default function GroupPage() {
           
           // Fetch groups to ensure the list is up-to-date
           fetchGroups();
+          
+          // The WebSocket will handle notifying other users
         } 
         // If another user was kicked
         else {
@@ -1027,6 +1090,94 @@ export default function GroupPage() {
     window.dispatchEvent(notificationEvent);
     
     switch (type) {
+      case "invitationAccepted":
+        // Someone accepted your invitation to join a group
+        toast.success(data.content.message);
+        
+        // Update the group member count in the UI
+        const invitationAcceptedGroupId = data.content.groupId;
+        const memberCountAfterAccept = data.content.memberCount || 0;
+        
+        // If this affects the currently selected group, refresh members
+        if (selectedGroup && selectedGroup.id === invitationAcceptedGroupId) {
+          // Refresh members list
+          fetchMembers();
+          
+          // Update the group member count in the UI
+          setSelectedGroup(prev => {
+            if (prev && prev.id === invitationAcceptedGroupId) {
+              return { ...prev, members: memberCountAfterAccept };
+            }
+            return prev;
+          });
+        }
+        
+        // Also update the groups list to reflect the member count change
+        setGroups(prevGroups => {
+          if (!prevGroups) return prevGroups;
+          
+          return prevGroups.map(g => 
+            g.id === invitationAcceptedGroupId ? { ...g, members: memberCountAfterAccept } : g
+          );
+        });
+        break;
+        
+      case "invitationRejected":
+        // Someone rejected your invitation to join a group
+        toast.info(data.content.message);
+        break;
+        
+      case "joinedGroup":
+        // You have joined a group (confirmation after accepting an invitation)
+        toast.success(data.content.message);
+        
+        // Get the group ID and member count
+        const joinedGroupId = data.content.groupId;
+        const joinedGroupMemberCount = data.content.memberCount || 0;
+        
+        // Update groups list to include the newly joined group
+        setGroups(prevGroups => {
+          if (!prevGroups) return prevGroups;
+          
+          // Check if the group is already in the list
+          const groupExists = prevGroups.some(g => g.id === joinedGroupId);
+          
+          if (groupExists) {
+            // Update the existing group to show the user is now a member
+            return prevGroups.map(g => 
+              g.id === joinedGroupId ? { ...g, isMember: true, members: joinedGroupMemberCount } : g
+            );
+          } else {
+            // Fetch the group details to add it to the list
+            fetch(`${BASE_URL}/api/groups/${joinedGroupId}`, {
+              credentials: 'include'
+            })
+            .then(res => res.json())
+            .then(data => {
+              if (data.success) {
+                setGroups(prevGroups => {
+                  if (!prevGroups) return [data.group];
+                  return [...prevGroups, data.group];
+                });
+              }
+            })
+            .catch(err => console.error('Error fetching group details:', err));
+            
+            return prevGroups;
+          }
+        });
+        
+        // If this is the currently selected group, update it
+        if (selectedGroup && selectedGroup.id === joinedGroupId) {
+          setSelectedGroup(prev => {
+            if (prev) {
+              return { ...prev, isMember: true, members: joinedGroupMemberCount };
+            }
+            return prev;
+          });
+        }
+        break;
+        
       case "joinRequestAccepted":
         // User's request to join a group has been accepted
         toast.success(data.content.message);
@@ -1097,18 +1248,18 @@ export default function GroupPage() {
         toast.success(data.content.message);
         
         // Get the accurate member count from the notification
-        const joinedGroupId = data.content.groupId;
-        const newMemberCount = data.content.memberCount || 0;
+        const memberJoinedGroupId = data.content.groupId;
+        const memberJoinedNewCount = data.content.memberCount || 0;
         
         // If this affects the currently selected group, refresh members
-        if (selectedGroup && selectedGroup.id === joinedGroupId) {
+        if (selectedGroup && selectedGroup.id === memberJoinedGroupId) {
           // Refresh members list
           fetchMembers();
           
           // Update the group member count in the UI with the exact count from the server
           setSelectedGroup(prev => {
-            if (prev && prev.id === joinedGroupId) {
-              return { ...prev, members: newMemberCount };
+            if (prev && prev.id === memberJoinedGroupId) {
+              return { ...prev, members: memberJoinedNewCount };
             }
             return prev;
           });
@@ -1119,29 +1270,18 @@ export default function GroupPage() {
           if (!prevGroups) return prevGroups;
           
           return prevGroups.map(g => 
-            g.id === joinedGroupId ? { ...g, members: newMemberCount } : g
+            g.id === memberJoinedGroupId ? { ...g, members: memberJoinedNewCount } : g
           );
         });
         break;
         
       case 'groupInvitation':
         // Show a notification for the invitation
-        alert(data.content.message);
+        toast.success(data.content.message);
         
-        // Refresh the groups list to show the new invitation
-        fetchGroups();
-        break;
-        
-      case 'groupJoinRequest':
-        // Show a notification for the join request
-        alert(data.content.message);
-        
-        // If the user is viewing the group that received the join request, refresh the join requests
-        if (selectedGroup && selectedGroup.id === data.content.groupId && selectedGroup.creatorId === currentUserId) {
-          // This will trigger a refresh of the join requests component
-          const event = new CustomEvent('refreshJoinRequests', { detail: { groupId: data.content.groupId } });
-          window.dispatchEvent(event);
-        }
+        // Dispatch a custom event to refresh the invitations list
+        const refreshEvent = new CustomEvent('refreshInvitations');
+        window.dispatchEvent(refreshEvent);
         break;
         
       case 'group_event':

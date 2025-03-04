@@ -593,13 +593,18 @@ func RespondToInvitation(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	}
 	defer tx.Rollback()
 
-	// Verify invitation belongs to user
-	var groupID int
+	// Verify invitation belongs to user and get group info
+	var invitationData struct {
+		GroupID    int
+		GroupTitle string
+		InviterID  int
+	}
 	err = tx.QueryRow(`
-		SELECT group_id 
-		FROM group_invitations 
-		WHERE invitation_id = ? AND invitee_id = ? AND status = 'pending'`,
-		req.InvitationID, userID).Scan(&groupID)
+		SELECT gi.group_id, g.title, gi.inviter_id 
+		FROM group_invitations gi
+		JOIN groups g ON gi.group_id = g.group_id
+		WHERE gi.invitation_id = ? AND gi.invitee_id = ? AND gi.status = 'pending'`,
+		req.InvitationID, userID).Scan(&invitationData.GroupID, &invitationData.GroupTitle, &invitationData.InviterID)
 	if err != nil {
 		if err == sql.ErrNoRows {
 			json.NewEncoder(w).Encode(map[string]interface{}{
@@ -615,12 +620,23 @@ func RespondToInvitation(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
+	// Get user nickname for notifications
+	var userNickname string
+	err = tx.QueryRow("SELECT nickname FROM users WHERE user_id = ?", userID).Scan(&userNickname)
+	if err != nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Failed to get user information",
+		})
+		return
+	}
+
 	if req.Response == "accept" {
 		// Add user to group
 		_, err = tx.Exec(`
 			INSERT INTO group_memberships (group_id, user_id, status, joined_at)
 			VALUES (?, ?, 'accepted', CURRENT_TIMESTAMP)`,
-			groupID, userID)
+			invitationData.GroupID, userID)
 		if err != nil {
 			json.NewEncoder(w).Encode(map[string]interface{}{
 				"success": false,
@@ -634,7 +650,7 @@ func RespondToInvitation(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			UPDATE groups 
 			SET members = members + 1 
 			WHERE group_id = ?`,
-			groupID)
+			invitationData.GroupID)
 		if err != nil {
 			json.NewEncoder(w).Encode(map[string]interface{}{
 				"success": false,
@@ -663,6 +679,14 @@ func RespondToInvitation(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
+	// Get the updated member count
+	var memberCount int
+	err = tx.QueryRow("SELECT members FROM groups WHERE group_id = ?", invitationData.GroupID).Scan(&memberCount)
+	if err != nil {
+		log.Printf("Failed to get updated member count: %v", err)
+		// Continue anyway, this is not critical
+	}
+
 	if err = tx.Commit(); err != nil {
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
@@ -671,9 +695,106 @@ func RespondToInvitation(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
+	// Send WebSocket notification to the inviter
+	if req.Response == "accept" {
+		// Notification to the inviter that their invitation was accepted
+		inviterMsg := Message{
+			Type: "notification",
+			Content: map[string]interface{}{
+				"type":         "invitationAccepted",
+				"groupId":      invitationData.GroupID,
+				"groupTitle":   invitationData.GroupTitle,
+				"userId":       userID,
+				"userNickname": userNickname,
+				"memberCount":  memberCount,
+				"message":      fmt.Sprintf("%s accepted your invitation to join %s", userNickname, invitationData.GroupTitle),
+			},
+		}
+
+		// Send to the inviter
+		clientsMu.Lock()
+		for client := range clients {
+			if client.UserID == invitationData.InviterID {
+				if err := client.Connection.WriteJSON(inviterMsg); err != nil {
+					log.Printf("Error sending invitation accepted notification: %v", err)
+				}
+				break
+			}
+		}
+		clientsMu.Unlock()
+
+		// Notification to the user who accepted the invitation
+		userMsg := Message{
+			Type: "notification",
+			Content: map[string]interface{}{
+				"type":         "joinedGroup",
+				"groupId":      invitationData.GroupID,
+				"groupTitle":   invitationData.GroupTitle,
+				"userId":       userID,
+				"userNickname": userNickname,
+				"memberCount":  memberCount,
+				"message":      fmt.Sprintf("You have joined the group %s", invitationData.GroupTitle),
+			},
+		}
+
+		// Send to the user who accepted
+		clientsMu.Lock()
+		for client := range clients {
+			if client.UserID == userID {
+				if err := client.Connection.WriteJSON(userMsg); err != nil {
+					log.Printf("Error sending joined group notification: %v", err)
+				}
+				break
+			}
+		}
+		clientsMu.Unlock()
+
+		// Broadcast to all group members that a new member has joined
+		broadcastToGroupMembers(db, invitationData.GroupID, Message{
+			Type: "notification",
+			Content: map[string]interface{}{
+				"type":         "memberJoined",
+				"groupId":      invitationData.GroupID,
+				"groupTitle":   invitationData.GroupTitle,
+				"userId":       userID,
+				"userNickname": userNickname,
+				"memberCount":  memberCount,
+				"message":      fmt.Sprintf("%s has joined the group %s", userNickname, invitationData.GroupTitle),
+			},
+		})
+	} else if req.Response == "reject" {
+		// Notification to the inviter that their invitation was rejected
+		inviterMsg := Message{
+			Type: "notification",
+			Content: map[string]interface{}{
+				"type":         "invitationRejected",
+				"groupId":      invitationData.GroupID,
+				"groupTitle":   invitationData.GroupTitle,
+				"userId":       userID,
+				"userNickname": userNickname,
+				"message":      fmt.Sprintf("%s rejected your invitation to join %s", userNickname, invitationData.GroupTitle),
+			},
+		}
+
+		// Send to the inviter
+		clientsMu.Lock()
+		for client := range clients {
+			if client.UserID == invitationData.InviterID {
+				if err := client.Connection.WriteJSON(inviterMsg); err != nil {
+					log.Printf("Error sending invitation rejected notification: %v", err)
+				}
+				break
+			}
+		}
+		clientsMu.Unlock()
+	}
+
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
 		"message": fmt.Sprintf("Successfully %s invitation", status),
+		"groupId": invitationData.GroupID,
+		"groupTitle": invitationData.GroupTitle,
+		"memberCount": memberCount,
 	})
 }
 
