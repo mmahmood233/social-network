@@ -1084,6 +1084,12 @@ export default function GroupPage() {
   const handleNotification = (data: any) => {
     const { type } = data.content;
     
+    // Function to clean notification messages by removing text inside brackets
+    const cleanNotificationMessage = (message: string): string => {
+      // Remove patterns like (variableName:value) or (variableName:value,anotherName:value)
+      return message.replace(/\s*\([^)]*?\)/g, '');
+    };
+    
     // Dispatch a custom event for the notification component to update
     const notificationEvent = new CustomEvent('newNotification', { detail: data.content });
     window.dispatchEvent(notificationEvent);
@@ -1091,7 +1097,7 @@ export default function GroupPage() {
     switch (type) {
       case "invitationAccepted":
         // Someone accepted your invitation to join a group
-        toast.success(data.content.message);
+        toast.success(cleanNotificationMessage(data.content.message));
         
         // Update the group member count in the UI
         const invitationAcceptedGroupId = data.content.groupId;
@@ -1123,12 +1129,12 @@ export default function GroupPage() {
         
       case "invitationRejected":
         // Someone rejected your invitation to join a group
-        toast.info(data.content.message);
+        toast.info(cleanNotificationMessage(data.content.message));
         break;
         
       case "joinedGroup":
         // You have joined a group (confirmation after accepting an invitation)
-        toast.success(data.content.message);
+        toast.success(cleanNotificationMessage(data.content.message));
         
         // Get the group ID and member count
         const joinedGroupId = data.content.groupId;
@@ -1179,7 +1185,7 @@ export default function GroupPage() {
         
       case "joinRequestAccepted":
         // User's request to join a group has been accepted
-        toast.success(data.content.message);
+        toast.success(cleanNotificationMessage(data.content.message));
         
         // Add the group to the user's groups list if not already there
         const acceptedGroupId = data.content.groupId;
@@ -1244,7 +1250,7 @@ export default function GroupPage() {
         
       case "memberJoined":
         // A new member has joined a group the user is in
-        toast.success(data.content.message);
+        toast.success(cleanNotificationMessage(data.content.message));
         
         // Get the accurate member count from the notification
         const memberJoinedGroupId = data.content.groupId;
@@ -1276,7 +1282,7 @@ export default function GroupPage() {
         
       case 'groupInvitation':
         // Show a notification for the invitation
-        toast.success(data.content.message);
+        toast.success(cleanNotificationMessage(data.content.message));
         
         // Dispatch a custom event to refresh the invitations list
         const refreshEvent = new CustomEvent('refreshInvitations');
@@ -1285,7 +1291,7 @@ export default function GroupPage() {
         
       case 'group_event':
         // Show a notification for the new event
-        alert(data.content.message);
+        alert(cleanNotificationMessage(data.content.message));
         
         // If the user is viewing the group that received the event, refresh the events
         if (selectedGroup && selectedGroup.id === data.content.groupId) {
