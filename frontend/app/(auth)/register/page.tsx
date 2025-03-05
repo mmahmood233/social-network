@@ -381,40 +381,40 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 p-4">
-      <div className="w-full max-w-6xl">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 px-4 py-8 sm:py-12 md:py-16">
+      <div className="w-full max-w-6xl mx-auto">
         {/* Logo and branding */}
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gray-800 dark:bg-gray-700 mb-5 shadow-lg ring-4 ring-gray-100 dark:ring-gray-600/30">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <div className="text-center mb-6 sm:mb-8">
+          <div className="inline-flex items-center justify-center w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-gray-800 dark:bg-gray-700 mb-4 sm:mb-5 shadow-lg ring-4 ring-gray-100 dark:ring-gray-600/30">
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 sm:h-8 sm:w-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
             </svg>
           </div>
-          <h1 className="text-3xl font-bold text-foreground tracking-tight">Social Network</h1>
-          <p className="text-muted-foreground mt-2">Connect with friends and the world around you</p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">Social Network</h1>
+          <p className="text-sm sm:text-base text-muted-foreground mt-2">Connect with friends and the world around you</p>
         </div>
         
         <Card className="border-0 shadow-xl overflow-hidden bg-white dark:bg-gray-900 w-full max-w-4xl mx-auto">
           <div className="h-1 bg-gray-800 dark:bg-gray-700"></div>
-          <CardHeader className="space-y-1 pb-4 pt-6">
-            <CardTitle className="text-xl font-bold text-foreground">
+          <CardHeader className="space-y-1 pb-3 pt-4 sm:pb-4 sm:pt-6">
+            <CardTitle className="text-lg sm:text-xl font-bold text-foreground">
               Create an Account
             </CardTitle>
-            <CardDescription className="text-muted-foreground">
+            <CardDescription className="text-sm text-muted-foreground">
               Join our community today
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-8 px-10 md:px-16">
-            <form onSubmit={handleSubmit} className="space-y-8 w-full">
+          <CardContent className="space-y-6 sm:space-y-8 px-4 sm:px-8 md:px-12 lg:px-16">
+            <form onSubmit={handleSubmit} className="space-y-6 sm:space-y-8 w-full">
             {/* Step-by-step form */}
             <div className="w-full">
               {/* Step indicator */}
-              <div className="mb-6">
+              <div className="mb-4 sm:mb-6">
                 <div className="flex justify-between items-center">
-                  <span className="text-sm font-medium">Step {currentStep + 1} of {totalSteps}</span>
-                  <span className="text-sm text-gray-500">{Math.round(((currentStep + 1) / totalSteps) * 100)}% completed</span>
+                  <span className="text-xs sm:text-sm font-medium">Step {currentStep + 1} of {totalSteps}</span>
+                  <span className="text-xs sm:text-sm text-gray-500">{Math.round(((currentStep + 1) / totalSteps) * 100)}% completed</span>
                 </div>
-                <div className="w-full bg-gray-200 dark:bg-gray-700 h-2 mt-2 rounded-full overflow-hidden">
+                <div className="w-full bg-gray-200 dark:bg-gray-700 h-1.5 sm:h-2 mt-1.5 sm:mt-2 rounded-full overflow-hidden">
                   <div 
                     className="bg-gray-800 dark:bg-gray-500 h-full rounded-full transition-all duration-300 ease-in-out" 
                     style={{ width: `${((currentStep + 1) / totalSteps) * 100}%` }}
@@ -425,14 +425,14 @@ export default function RegisterPage() {
               {/* Form steps */}
               {currentStep === 0 && (
                 <div>
-                  <div className="space-y-2 w-full">
-                    <Label htmlFor="nickname" className="text-sm font-medium flex items-center space-x-1.5">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <div className="space-y-1 sm:space-y-2 w-full">
+                    <Label htmlFor="nickname" className="text-xs sm:text-sm font-medium flex items-center space-x-1.5">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3 sm:h-4 sm:w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                       </svg>
                       <span>Nickname (optional)</span>
                     </Label>
-                    <div className="relative mt-1.5 w-full">
+                    <div className="relative mt-1 sm:mt-1.5 w-full">
                       <div className="relative">
                         <Input
                           id="nickname"
@@ -440,7 +440,7 @@ export default function RegisterPage() {
                           placeholder="Choose a unique nickname"
                           value={formData.nickname}
                           onChange={handleChange}
-                          className={`h-14 px-6 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 focus-visible:ring-gray-500 w-full text-base min-w-full ${nicknameError ? 'border-red-500' : ''}`}
+                          className={`h-10 sm:h-12 md:h-14 px-3 sm:px-4 md:px-6 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 focus-visible:ring-gray-500 w-full text-sm sm:text-base min-w-full ${nicknameError ? 'border-red-500' : ''}`}
                         />
                         {isCheckingNickname && (
                           <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
@@ -452,23 +452,23 @@ export default function RegisterPage() {
                         )}
                       </div>
                       {nicknameError && (
-                        <p className="text-sm text-red-500 mt-1">{nicknameError}</p>
+                        <p className="text-xs sm:text-sm text-red-500 mt-1">{nicknameError}</p>
                       )}
                     </div>
                   </div>
-                  <div className="flex justify-between mt-6">
+                  <div className="flex justify-between mt-4 sm:mt-6">
                     <Button 
                       type="button" 
                       variant="outline" 
                       onClick={skipStep} 
-                      className="w-1/3"
+                      className="w-[48%] sm:w-1/3 h-9 sm:h-10 text-xs sm:text-sm"
                     >
                       Skip
                     </Button>
                     <Button 
                       type="button" 
                       onClick={goToNextStep} 
-                      className="w-1/3 bg-gray-800 hover:bg-gray-900 text-white"
+                      className="w-[48%] sm:w-1/3 h-9 sm:h-10 text-xs sm:text-sm bg-gray-800 hover:bg-gray-900 text-white"
                     >
                       Next
                     </Button>
@@ -478,14 +478,14 @@ export default function RegisterPage() {
               
               {currentStep === 1 && (
                 <div>
-                  <div className="space-y-2 w-full">
-                <Label htmlFor="dateOfBirth" className="text-sm font-medium flex items-center space-x-1.5">
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <div className="space-y-1 sm:space-y-2 w-full">
+                <Label htmlFor="dateOfBirth" className="text-xs sm:text-sm font-medium flex items-center space-x-1.5">
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3 sm:h-4 sm:w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                   </svg>
                   <span>Date of Birth <span className="text-red-500">*</span></span>
                 </Label>
-                <div className="relative mt-1.5 w-full">
+                <div className="relative mt-1 sm:mt-1.5 w-full">
                   <Input
                     id="dateOfBirth"
                     name="dateOfBirth"
@@ -495,19 +495,19 @@ export default function RegisterPage() {
                     required
                     max={MAX_DATE.toISOString().split('T')[0]}
                     min={MIN_DATE.toISOString().split('T')[0]}
-                    className="h-14 px-6 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 focus-visible:ring-gray-500 w-full text-base min-w-full"
+                    className="h-10 sm:h-12 md:h-14 px-3 sm:px-4 md:px-6 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 focus-visible:ring-gray-500 w-full text-sm sm:text-base min-w-full"
                   />
                 </div>
                 {dateError && (
-                  <p className="text-sm text-red-500 mt-1">{dateError}</p>
+                  <p className="text-xs sm:text-sm text-red-500 mt-1">{dateError}</p>
                 )}
                   </div>
-                  <div className="flex justify-between mt-6">
+                  <div className="flex justify-between mt-4 sm:mt-6">
                     <Button 
                       type="button" 
                       variant="outline" 
                       onClick={goToPreviousStep} 
-                      className="w-1/3"
+                      className="w-[30%] sm:w-1/3 h-9 sm:h-10 text-xs sm:text-sm"
                     >
                       Back
                     </Button>
@@ -515,7 +515,7 @@ export default function RegisterPage() {
                       type="button" 
                       onClick={goToNextStep} 
                       disabled={dateError !== '' || formData.dateOfBirth === ''}
-                      className="w-2/3 bg-gray-800 hover:bg-gray-900 text-white disabled:opacity-50"
+                      className="w-[65%] sm:w-2/3 h-9 sm:h-10 text-xs sm:text-sm bg-gray-800 hover:bg-gray-900 text-white disabled:opacity-50"
                     >
                       Next
                     </Button>
@@ -525,9 +525,9 @@ export default function RegisterPage() {
               
               {currentStep === 2 && (
                 <div>
-                  <div className="space-y-2 w-full">
-                <Label htmlFor="gender" className="text-sm font-medium flex items-center space-x-1.5">
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <div className="space-y-1 sm:space-y-2 w-full">
+                <Label htmlFor="gender" className="text-xs sm:text-sm font-medium flex items-center space-x-1.5">
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3 sm:h-4 sm:w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                   </svg>
                   <span>Gender <span className="text-red-500">*</span></span>
@@ -536,23 +536,23 @@ export default function RegisterPage() {
                   value={formData.gender} 
                   onValueChange={(value: string) => handleSelectChange(value, 'gender')}
                 >
-                  <SelectTrigger id="gender" className="h-14 px-6 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 focus-visible:ring-gray-500 w-full text-base min-w-full">
+                  <SelectTrigger id="gender" className="h-10 sm:h-12 md:h-14 px-3 sm:px-4 md:px-6 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 focus-visible:ring-gray-500 w-full text-sm sm:text-base min-w-full">
                     <SelectValue placeholder="Select gender" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="male">Male</SelectItem>
-                    <SelectItem value="female">Female</SelectItem>
-                    <SelectItem value="other">Other</SelectItem>
-                    <SelectItem value="prefer-not-to-say">Prefer not to say</SelectItem>
+                    <SelectItem value="male" className="text-sm sm:text-base">Male</SelectItem>
+                    <SelectItem value="female" className="text-sm sm:text-base">Female</SelectItem>
+                    <SelectItem value="other" className="text-sm sm:text-base">Other</SelectItem>
+                    <SelectItem value="prefer-not-to-say" className="text-sm sm:text-base">Prefer not to say</SelectItem>
                   </SelectContent>
                 </Select>
                   </div>
-                  <div className="flex justify-between mt-6">
+                  <div className="flex justify-between mt-4 sm:mt-6">
                     <Button 
                       type="button" 
                       variant="outline" 
                       onClick={goToPreviousStep} 
-                      className="w-1/3"
+                      className="w-[48%] sm:w-1/3 h-9 sm:h-10 text-xs sm:text-sm"
                     >
                       Back
                     </Button>
@@ -560,7 +560,7 @@ export default function RegisterPage() {
                       type="button" 
                       onClick={goToNextStep} 
                       disabled={formData.gender === ''}
-                      className="w-1/3 bg-gray-800 hover:bg-gray-900 text-white disabled:opacity-50"
+                      className="w-[48%] sm:w-1/3 h-9 sm:h-10 text-xs sm:text-sm bg-gray-800 hover:bg-gray-900 text-white disabled:opacity-50"
                     >
                       Next
                     </Button>
@@ -683,7 +683,7 @@ export default function RegisterPage() {
                         )}
                       </div>
                       {emailError && (
-                        <p className="text-sm text-red-500 mt-1">{emailError}</p>
+                        <p className="text-xs sm:text-sm text-red-500 mt-1">{emailError}</p>
                       )}
                     </div>
                   </div>
@@ -739,7 +739,7 @@ export default function RegisterPage() {
                       </Button>
                     </div>
                     {passwordError && (
-                      <p className="text-sm text-red-600 mt-1">{passwordError}</p>
+                      <p className="text-xs sm:text-sm text-red-600 mt-1">{passwordError}</p>
                     )}
                   </div>
                   <div className="flex justify-between mt-6">
@@ -785,7 +785,7 @@ export default function RegisterPage() {
                       />
                     </div>
                     {confirmPasswordError && (
-                      <p className="text-sm text-red-500 mt-1">{confirmPasswordError}</p>
+                      <p className="text-xs sm:text-sm text-red-500 mt-1">{confirmPasswordError}</p>
                     )}
                   </div>
                   <div className="flex justify-between mt-6">
