@@ -62,9 +62,13 @@ export default function RegisterPage() {
   const [error, setError] = useState('')
   const [dateError, setDateError] = useState('')
   const [passwordError, setPasswordError] = useState('')
+  const [nicknameError, setNicknameError] = useState('')
+  const [emailError, setEmailError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [isVisible, setIsVisible] = useState(false)
   const [currentStep, setCurrentStep] = useState(0)
+  const [isCheckingNickname, setIsCheckingNickname] = useState(false)
+  const [isCheckingEmail, setIsCheckingEmail] = useState(false)
   
   const totalSteps = 11 // Total number of form fields
   
@@ -86,6 +90,67 @@ export default function RegisterPage() {
 
   const toggleVisibility = () => setIsVisible(!isVisible)
 
+  // Debounce function to limit API calls
+  const debounce = (func: Function, delay: number) => {
+    let timeoutId: NodeJS.Timeout
+    return (...args: any[]) => {
+      clearTimeout(timeoutId)
+      timeoutId = setTimeout(() => func(...args), delay)
+    }
+  }
+
+  // Check if nickname is unique
+  const checkNicknameUnique = async (nickname: string) => {
+    if (!nickname || nickname.trim() === '') {
+      setNicknameError('')
+      return
+    }
+
+    try {
+      setIsCheckingNickname(true)
+      const response = await fetch(`http://localhost:8080/api/check-nickname?nickname=${encodeURIComponent(nickname)}`)
+      const data = await response.json()
+      
+      if (data.success && data.exists) {
+        setNicknameError('This nickname is already taken')
+      } else {
+        setNicknameError('')
+      }
+    } catch (err) {
+      console.error('Error checking nickname:', err)
+    } finally {
+      setIsCheckingNickname(false)
+    }
+  }
+
+  // Check if email is unique
+  const checkEmailUnique = async (email: string) => {
+    if (!email || email.trim() === '') {
+      setEmailError('')
+      return
+    }
+
+    try {
+      setIsCheckingEmail(true)
+      const response = await fetch(`http://localhost:8080/api/check-email?email=${encodeURIComponent(email)}`)
+      const data = await response.json()
+      
+      if (data.success && data.exists) {
+        setEmailError('This email is already registered')
+      } else {
+        setEmailError('')
+      }
+    } catch (err) {
+      console.error('Error checking email:', err)
+    } finally {
+      setIsCheckingEmail(false)
+    }
+  }
+
+  // Debounced versions of the check functions
+  const debouncedCheckNickname = debounce(checkNicknameUnique, 500)
+  const debouncedCheckEmail = debounce(checkEmailUnique, 500)
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target
     
@@ -101,6 +166,16 @@ export default function RegisterPage() {
       } else {
         setPasswordError('')
       }
+    }
+    
+    // Check nickname uniqueness
+    if (name === 'nickname' && value.trim() !== '') {
+      debouncedCheckNickname(value)
+    }
+    
+    // Check email uniqueness
+    if (name === 'email' && value.trim() !== '') {
+      debouncedCheckEmail(value)
     }
   }
 
@@ -188,6 +263,49 @@ export default function RegisterPage() {
       setIsLoading(false)
       return
     }
+    
+    // Check for nickname and email validation errors
+    if (nicknameError) {
+      setError(nicknameError)
+      setIsLoading(false)
+      return
+    }
+    
+    if (emailError) {
+      setError(emailError)
+      setIsLoading(false)
+      return
+    }
+    
+    // If nickname is provided, check uniqueness one more time before submission
+    if (formData.nickname.trim() !== '') {
+      try {
+        const response = await fetch(`http://localhost:8080/api/check-nickname?nickname=${encodeURIComponent(formData.nickname)}`)
+        const data = await response.json()
+        
+        if (data.success && data.exists) {
+          setError('This nickname is already taken. Please choose a different one.')
+          setIsLoading(false)
+          return
+        }
+      } catch (err) {
+        console.error('Error checking nickname:', err)
+      }
+    }
+    
+    // Check email uniqueness one more time before submission
+    try {
+      const response = await fetch(`http://localhost:8080/api/check-email?email=${encodeURIComponent(formData.email)}`)
+      const data = await response.json()
+      
+      if (data.success && data.exists) {
+        setError('This email is already registered. Please use a different email address.')
+        setIsLoading(false)
+        return
+      }
+    } catch (err) {
+      console.error('Error checking email:', err)
+    }
 
     // If nickname is empty, use email username as nickname
     const dataToSend = { ...formData }
@@ -223,7 +341,14 @@ export default function RegisterPage() {
       if (data.success) {
         router.push('/login')
       } else {
-        setError(data.error || 'Registration failed')
+        // Handle specific error messages for email and nickname uniqueness
+        if (data.error && data.error.includes('email already exists')) {
+          setError('This email is already registered. Please use a different email address.')
+        } else if (data.error && data.error.includes('username already exists')) {
+          setError('This nickname is already taken. Please choose a different nickname.')
+        } else {
+          setError(data.error || 'Registration failed')
+        }
       }
     } catch (err) {
       console.error('Registration error:', err)
@@ -286,14 +411,27 @@ export default function RegisterPage() {
                       <span>Nickname (optional)</span>
                     </Label>
                     <div className="relative mt-1.5 w-full">
-                      <Input
-                        id="nickname"
-                        name="nickname"
-                        placeholder="Choose a unique nickname"
-                        value={formData.nickname}
-                        onChange={handleChange}
-                        className="h-14 px-6 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 focus-visible:ring-gray-500 w-full text-base min-w-full"
-                      />
+                      <div className="relative">
+                        <Input
+                          id="nickname"
+                          name="nickname"
+                          placeholder="Choose a unique nickname"
+                          value={formData.nickname}
+                          onChange={handleChange}
+                          className={`h-14 px-6 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 focus-visible:ring-gray-500 w-full text-base min-w-full ${nicknameError ? 'border-red-500' : ''}`}
+                        />
+                        {isCheckingNickname && (
+                          <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                            <svg className="animate-spin h-5 w-5 text-gray-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                          </div>
+                        )}
+                      </div>
+                      {nicknameError && (
+                        <p className="text-sm text-red-500 mt-1">{nicknameError}</p>
+                      )}
                     </div>
                   </div>
                   <div className="flex justify-between mt-6">
@@ -502,16 +640,29 @@ export default function RegisterPage() {
                       <span>Email <span className="text-red-500">*</span></span>
                     </Label>
                     <div className="relative mt-1.5 w-full">
-                      <Input
-                        id="email"
-                        name="email"
-                        type="email"
-                        placeholder="Enter your email"
-                        value={formData.email}
-                        onChange={handleChange}
-                        required
-                        className="h-14 px-6 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 focus-visible:ring-gray-500 w-full text-base min-w-full"
-                      />
+                      <div className="relative">
+                        <Input
+                          id="email"
+                          name="email"
+                          type="email"
+                          placeholder="Enter your email"
+                          value={formData.email}
+                          onChange={handleChange}
+                          required
+                          className={`h-14 px-6 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 focus-visible:ring-gray-500 w-full text-base min-w-full ${emailError ? 'border-red-500' : ''}`}
+                        />
+                        {isCheckingEmail && (
+                          <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                            <svg className="animate-spin h-5 w-5 text-gray-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                          </div>
+                        )}
+                      </div>
+                      {emailError && (
+                        <p className="text-sm text-red-500 mt-1">{emailError}</p>
+                      )}
                     </div>
                   </div>
                   <div className="flex justify-between mt-6">
