@@ -85,7 +85,12 @@ export default function RegisterPage() {
   }
   
   const skipStep = () => {
-    goToNextStep()
+    // Only allow skipping optional fields
+    // For step 0 (nickname), it's optional so we can skip
+    // For other required fields, we shouldn't allow skipping
+    if (currentStep === 0) {
+      goToNextStep()
+    }
   }
 
   const toggleVisibility = () => setIsVisible(!isVisible)
@@ -492,8 +497,8 @@ export default function RegisterPage() {
                     <Button 
                       type="button" 
                       onClick={goToNextStep} 
-                      disabled={dateError !== ''}
-                      className="w-1/3 bg-gray-800 hover:bg-gray-900 text-white disabled:opacity-50"
+                      disabled={dateError !== '' || formData.dateOfBirth === ''}
+                      className="w-2/3 bg-gray-800 hover:bg-gray-900 text-white disabled:opacity-50"
                     >
                       Next
                     </Button>
