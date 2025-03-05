@@ -62,6 +62,7 @@ export default function RegisterPage() {
   const [error, setError] = useState('')
   const [dateError, setDateError] = useState('')
   const [passwordError, setPasswordError] = useState('')
+  const [confirmPasswordError, setConfirmPasswordError] = useState('')
   const [nicknameError, setNicknameError] = useState('')
   const [emailError, setEmailError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
@@ -170,6 +171,22 @@ export default function RegisterPage() {
         setPasswordError('Password must be at least 8 characters')
       } else {
         setPasswordError('')
+      }
+      
+      // Check if passwords match when password changes
+      if (formData.confirmPassword && value !== formData.confirmPassword) {
+        setConfirmPasswordError('Passwords do not match')
+      } else if (formData.confirmPassword) {
+        setConfirmPasswordError('')
+      }
+    }
+    
+    // Confirm password validation
+    if (name === 'confirmPassword') {
+      if (value !== formData.password) {
+        setConfirmPasswordError('Passwords do not match')
+      } else {
+        setConfirmPasswordError('')
       }
     }
     
@@ -764,9 +781,12 @@ export default function RegisterPage() {
                         value={formData.confirmPassword}
                         onChange={handleChange}
                         required
-                        className="h-14 px-6 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 focus-visible:ring-gray-500 w-full text-base min-w-full"
+                        className={`h-14 px-6 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700 focus-visible:ring-gray-500 w-full text-base min-w-full ${confirmPasswordError ? 'border-red-500' : ''}`}
                       />
                     </div>
+                    {confirmPasswordError && (
+                      <p className="text-sm text-red-500 mt-1">{confirmPasswordError}</p>
+                    )}
                   </div>
                   <div className="flex justify-between mt-6">
                     <Button 
