@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import axios from 'axios'
@@ -9,14 +9,27 @@ import { toast } from 'react-hot-toast'
 
 const BASE_URL = 'http://localhost:8080'
 
+interface User {
+  userId: number;
+  nickname?: string;
+  firstName?: string;
+  email?: string;
+  username?: string;
+  status?: 'online' | 'offline';
+  avatar?: string;
+}
+
 export default function Home() {
-  const [users, setUsers] = useState([])
+  const [users, setUsers] = useState<User[]>([])
   const [selectedSection, setSelectedSection] = useState('My feed')
   const [currentUserId, setCurrentUserId] = useState<number | null>(null)
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
   const [posts, setPosts] = useState<any[]>([])
   const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [lastStatusUpdate, setLastStatusUpdate] = useState(0)
   const router = useRouter()
+  const wsRef = useRef<WebSocket | null>(null);
 
   const fetchUsers = async () => {
     try {
@@ -25,7 +38,11 @@ export default function Home() {
       });
       if (response.data && response.data.users) {
         console.log('Received users data:', response.data.users);
-        setUsers(response.data.users);
+        // Initialize users with offline status
+        setUsers(response.data.users.map((user: User) => ({
+          ...user,
+          status: 'offline'
+        })));
       }
     } catch (err) {
       console.error('Error fetching users:', err);
@@ -139,6 +156,92 @@ export default function Home() {
     }
   };
 
+  // WebSocket connection
+  useEffect(() => {
+    let reconnectTimeout: NodeJS.Timeout;
+
+    const connectWebSocket = () => {
+      if (currentUserId) {
+        const wsUrl = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8080/ws';
+        wsRef.current = new WebSocket(wsUrl);
+        
+        wsRef.current.onopen = () => {
+          console.log('WebSocket Connected');
+          if (wsRef.current) {
+            wsRef.current.send(JSON.stringify({ 
+              type: 'getUserList',
+              userId: currentUserId 
+            }));
+          }
+        };
+
+        wsRef.current.onmessage = (event) => {
+          const data = JSON.parse(event.data);
+          console.log('WebSocket message received:', data);
+          
+          if (data.type === 'error') {
+            setError(data.content);
+            return;
+          }
+
+          if (data.type === 'status') {
+            const now = Date.now();
+            if (now - lastStatusUpdate > 100) {
+              setLastStatusUpdate(now);
+              setUsers(prevUsers => {
+                console.log('Updating status for user:', data.content.userID);
+                return prevUsers.map(user => {
+                  if (user.userId === parseInt(data.content.userID)) {
+                    console.log('Found user to update:', user.userId);
+                    return { ...user, status: data.content.status };
+                  }
+                  return user;
+                });
+              });
+            }
+            return;
+          }
+
+          if (data.type === 'userList') {
+            console.log('Received userList update:', data.content);
+            setUsers(prevUsers => {
+              return prevUsers.map(user => {
+                const onlineUser = data.content.find((u: any) => parseInt(u.userID) === user.userId);
+                return {
+                  ...user,
+                  status: onlineUser ? 'online' : 'offline'
+                };
+              });
+            });
+            return;
+          }
+        };
+
+        wsRef.current.onerror = (error) => {
+          console.error('WebSocket error:', error);
+          setError('WebSocket connection error');
+        };
+
+        wsRef.current.onclose = () => {
+          console.log('WebSocket disconnected, attempting to reconnect...');
+          // Attempt to reconnect after 3 seconds
+          reconnectTimeout = setTimeout(connectWebSocket, 3000);
+        };
+      }
+    };
+
+    connectWebSocket();
+
+    return () => {
+      if (wsRef.current) {
+        wsRef.current.close();
+      }
+      if (reconnectTimeout) {
+        clearTimeout(reconnectTimeout);
+      }
+    };
+  }, [currentUserId]);
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center">
@@ -199,7 +302,7 @@ export default function Home() {
             {/* Content Area */}
             <div className="flex space-x-8">
               {/* Feed Content */}
-              <div className="flex-grow">
+              <div className="flex-grow space-y-6">
                 {/* Posts Feed */}
                 <div className="space-y-8">
                   {posts.length === 0 ? (
@@ -546,53 +649,51 @@ export default function Home() {
                 </div>
               </div>
               
-              {/* Users List */}
-              <div className="w-80 flex-shrink-0">
-                <div className="bg-white rounded-xl shadow-md p-6 sticky top-8">
-                  <h2 className="text-xl font-semibold mb-6 bg-gradient-to-r from-orange-500 to-pink-500 bg-clip-text text-transparent">
+              {/* Right Sidebar - Users List */}
+              <div className="w-80 shrink-0">
+                <div className="bg-white rounded-xl shadow-lg p-6 sticky top-8">
+                  <h2 className="text-lg font-semibold mb-4 text-gray-900">
                     Users
                   </h2>
                   <div className="space-y-4">
-                    {users.map((user: any) => (
+                    {users.map((user: User) => (
                       <Link 
                         key={user.userId}
                         href={`/profile/${user.userId}`}
-                        className="block"
+                        className="block group"
                       >
-                        <div 
-                          className="flex items-center space-x-3 p-2 rounded-lg hover:bg-gray-50 hover:shadow-sm cursor-pointer transition-all duration-200 group"
-                        >
-                          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-orange-500 to-pink-500 p-[2px] group-hover:scale-105 transition-transform duration-200">
-                            <div className="w-full h-full rounded-full bg-white flex items-center justify-center overflow-hidden">
+                        <div className="flex items-center space-x-3">
+                          <div className="relative">
+                            <div className="w-12 h-12 rounded-full bg-gray-200 flex items-center justify-center text-gray-500">
                               {user.avatar ? (
                                 <img
-                                  src={`${BASE_URL}/${user.avatar}`}
+                                  src={user.avatar}
                                   alt={user.nickname || user.firstName || 'User'}
-                                  className="w-full h-full object-cover"
+                                  className="w-full h-full rounded-full object-cover"
                                 />
                               ) : (
-                                <span className="text-lg font-semibold text-gray-700">
-                                  {(user.nickname || user.firstName || 'U').charAt(0).toUpperCase()}
-                                </span>
+                                <span className="text-xl">👤</span>
                               )}
                             </div>
+                            {/* Online/Offline indicator */}
+                            <div 
+                              className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-white ${
+                                user.status === 'online' ? 'bg-green-500' : 'bg-gray-400'
+                              }`}
+                            />
                           </div>
                           <div className="flex-grow">
-                            <h3 className="font-medium text-gray-900 truncate group-hover:text-orange-500 transition-colors duration-200">
-                              {user.nickname || user.firstName || 'Anonymous User'}
-                            </h3>
+                            <h3 className="font-medium text-gray-900">{user.nickname || user.firstName || 'Anonymous User'}</h3>
                             <p className="text-sm text-gray-500 truncate">
                               {user.email || user.username || 'No contact info'}
+                            </p>
+                            <p className="text-sm text-gray-500">
+                              {user.status === 'online' ? '🟢 Online' : '⚫ Offline'}
                             </p>
                           </div>
                         </div>
                       </Link>
                     ))}
-                    {users.length === 0 && (
-                      <div className="text-center text-gray-500 py-4">
-                        <p>No users found</p>
-                      </div>
-                    )}
                   </div>
                 </div>
               </div>
