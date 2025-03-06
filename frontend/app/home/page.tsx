@@ -296,7 +296,7 @@ export default function Home() {
                 </Tooltip>
               </TooltipProvider>
               
-              <TooltipProvider>
+              {/* <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button
@@ -309,7 +309,7 @@ export default function Home() {
                   </TooltipTrigger>
                   <TooltipContent side="bottom">{isSidebarOpen ? 'Collapse' : 'Expand'}</TooltipContent>
                 </Tooltip>
-              </TooltipProvider>
+              </TooltipProvider> */}
             </div>
           </div>
           <nav className="space-y-7">
