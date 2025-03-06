@@ -49,6 +49,14 @@ func main() {
 		forum.HandleReg(w, r, database)
 	})))
 
+	http.HandleFunc("/api/check-email", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.CheckEmailExists(w, r, database)
+	})))
+
+	http.HandleFunc("/api/check-nickname", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.CheckNicknameExists(w, r, database)
+	})))
+
 	http.HandleFunc("/api/login", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.HandleLogin(w, r, database)
 	})))
