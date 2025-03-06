@@ -540,10 +540,10 @@ export default function ChatPage() {
 
 
   return (
-    <div className="flex h-screen bg-background text-foreground">
+    <div className="flex h-screen w-screen max-w-full overflow-hidden bg-background text-foreground">
       {/* Sidebar */}
       <div
-        className={`bg-card transition-all duration-300 ${isSidebarOpen ? 'w-80' : 'w-20'} flex flex-col border-r`}
+        className={`bg-card transition-all duration-300 ${isSidebarOpen ? 'w-80' : 'w-20'} flex flex-col border-r flex-shrink-0`}
       >
         {/* Sidebar Header */}
         <div className="p-4 flex items-center justify-between bg-card border-b">
@@ -667,7 +667,7 @@ export default function ChatPage() {
       </div>
 
       {/* Main Chat Area */}
-      <div className="flex-1 flex flex-col">
+      <div className="flex-1 flex flex-col overflow-hidden min-w-0">
         {selectedUser ? (
           <>
             {/* Header */}
@@ -740,12 +740,14 @@ export default function ChatPage() {
 
             <div className="flex flex-1 overflow-hidden">
               {/* Main Messages Area */}
-              <div className="flex-1 flex flex-col overflow-hidden">
+              <div className="flex-1 flex flex-col overflow-hidden min-w-0">
                 {/* Messages */}
-                <ScrollArea className="flex-1 p-6 bg-background">
+                <ScrollArea className="flex-1 p-6 bg-background overflow-x-hidden w-full">
                   {error && (
-                    <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-3 mb-4">
-                      <p className="text-destructive text-sm">{error}</p>
+                    <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-3 mb-4 max-w-full">
+                      <p className="text-destructive text-sm break-words">
+                        {error}
+                      </p>
                     </div>
                   )}
                   
@@ -757,7 +759,7 @@ export default function ChatPage() {
                       </div>
                     </div>
                   ) : (
-                    <div className="space-y-4">
+                    <div className="space-y-4 w-full overflow-hidden">
                       {messages.map((message, index) => {
                         const isFirstInGroup = index === 0 || messages[index - 1].senderId !== message.senderId;
                         const isLastInGroup = index === messages.length - 1 || messages[index + 1].senderId !== message.senderId;
@@ -765,27 +767,27 @@ export default function ChatPage() {
                         return (
                           <div
                             key={message.id}
-                            className={`flex ${message.senderId === currentUserId ? 'justify-end' : 'justify-start'}`}
+                            className={`flex ${message.senderId === currentUserId ? 'justify-end' : 'justify-start'} w-full`}
                           >
-                            <div className="flex items-end gap-2">
+                            <div className="flex items-end gap-2 max-w-[90%] min-w-0">
                               {message.senderId !== currentUserId && isLastInGroup && (
-                                <Avatar className="h-8 w-8">
+                                <Avatar className="h-8 w-8 flex-shrink-0">
                                   <AvatarImage src={getAvatarUrl(selectedUser.avatar) || ''} />
                                   <AvatarFallback>{selectedUser.nickName[0].toUpperCase()}</AvatarFallback>
                                 </Avatar>
                               )}
                               
                               <div
-                                className={`max-w-[75%] p-3 ${isFirstInGroup ? 'rounded-t-lg' : ''} 
+                                className={`max-w-full min-w-0 break-words p-3 ${isFirstInGroup ? 'rounded-t-lg' : ''} 
                                   ${isLastInGroup ? 'rounded-b-lg' : ''} 
                                   ${message.senderId === currentUserId 
                                     ? `${isFirstInGroup ? 'rounded-tl-lg' : ''} ${isLastInGroup ? 'rounded-bl-lg' : ''} bg-primary text-primary-foreground` 
                                     : `${isFirstInGroup ? 'rounded-tr-lg' : ''} ${isLastInGroup ? 'rounded-br-lg' : ''} bg-muted`
                                   }`}
                               >
-                                <p className="whitespace-pre-wrap break-words">{message.content}</p>
-                                <div className="flex justify-end items-center gap-1 mt-1">
-                                  <p className="text-xs opacity-70">
+                                <p className="whitespace-pre-wrap break-all overflow-hidden overflow-wrap-anywhere hyphens-auto text-wrap min-w-0 max-w-full">{message.content}</p>
+                                <div className="flex justify-end items-center gap-1 mt-1 flex-shrink-0">
+                                  <p className="text-xs opacity-70 flex-shrink-0">
                                     {formatMessageTime(message.createdAt)}
                                   </p>
                                 </div>
