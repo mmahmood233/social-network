@@ -64,6 +64,12 @@ export default function GroupNotifications() {
     }
   };
 
+  // Function to clean notification messages by removing text inside brackets
+  const cleanNotificationMessage = (message: string): string => {
+    // Remove patterns like (variableName:value) or (variableName:value,anotherName:value)
+    return message.replace(/\s*\([^)]*?\)/g, '');
+  };
+
   const markAsRead = async (notificationId: number) => {
     try {
       await axios.post(`${BASE_URL}/api/notifications/read`, {
@@ -336,7 +342,7 @@ export default function GroupNotifications() {
               textValue={notification.message}
             >
               <div className="flex flex-col gap-1">
-                <p className="text-sm font-medium">{notification.message}</p>
+                <p className="text-sm font-medium">{cleanNotificationMessage(notification.message)}</p>
                 <p className="text-xs text-gray-500">
                   {new Date(notification.createdAt).toLocaleString()}
                 </p>
