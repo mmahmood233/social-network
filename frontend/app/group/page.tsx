@@ -19,7 +19,7 @@ import GroupEvents from './components/GroupEvents'
 import CreatePostModal from './components/CreatePostModal'
 import GroupPosts from './components/GroupPosts'
 import GroupNotifications from '../components/GroupNotifications'
-import toast from 'react-hot-toast'
+import { showSuccess, showError, showInfo } from '../../utils/toast'
 
 // Configure axios defaults
 axios.defaults.withCredentials = true
@@ -165,7 +165,7 @@ export default function GroupPage() {
       });
       
       // Show a toast notification
-      toast.success(`You have joined the group "${groupTitle}"`);
+      showSuccess(`You have joined the group "${groupTitle}"`);
     };
     
     const handleInvitationRejected = (event: CustomEvent) => {
@@ -173,7 +173,7 @@ export default function GroupPage() {
       console.log('Invitation rejected locally:', event.detail);
       
       // Show a toast notification
-      toast.info(`You have rejected the invitation to join "${groupTitle}"`);
+      showInfo(`You have rejected the invitation to join "${groupTitle}"`);
     };
     
     // Add event listeners
@@ -297,7 +297,7 @@ export default function GroupPage() {
           }
           
           // Show a toast notification
-          toast.success(`Your request to join the group has been accepted`);
+          showSuccess(`Your request to join the group has been accepted`);
           
           // Refresh groups to get the latest data
           fetchGroups();
@@ -484,7 +484,7 @@ export default function GroupPage() {
         }
         
         // Show success message
-        alert('Join request sent successfully')
+        showSuccess('Join request sent successfully')
       } else {
         setError(response.data.error || 'Failed to send join request')
       }
@@ -573,6 +573,17 @@ export default function GroupPage() {
 
   const handleCreateGroup = async (e: React.FormEvent) => {
     e.preventDefault()
+    
+    // Validate both title and description are provided
+    if (!newGroup.title.trim()) {
+      setError('Group title is required')
+      return
+    }
+    
+    if (!newGroup.description.trim()) {
+      setError('Group description is required')
+      return
+    }
     
     try {
       const response = await axios.post(`${BASE_URL}/api/groups`, newGroup)
@@ -717,7 +728,7 @@ export default function GroupPage() {
         setIsLeaveModalOpen(false);
         
         // Use toast instead of alert to avoid blocking UI
-        toast.success(`You have left the group "${selectedGroup.title}"`);
+        showSuccess(`You have left the group "${selectedGroup.title}"`);
         
         // Calculate the new member count
         const newMemberCount = selectedGroup.members - 1;
@@ -780,7 +791,7 @@ export default function GroupPage() {
         // We don't need to manually update the UI here
         
         // Show a toast notification for the user who deleted the group
-        toast.success('Group deleted successfully');
+        showSuccess('Group deleted successfully');
       } else {
         setDeleteError(response.data.error || 'Failed to delete group');
       }
@@ -819,7 +830,7 @@ export default function GroupPage() {
       console.log("Kick member API response:", response.data);
       if (response.data.success) {
         // Show a toast notification
-        toast.success(`Member kicked successfully`);
+        showSuccess(`Member kicked successfully`);
         
         // Refresh the members list
         fetchMembers();
@@ -935,7 +946,7 @@ export default function GroupPage() {
         // If the current user is the one who left
         if (isCurrentUser) {
           // Use toast instead of alert to avoid blocking UI
-          toast.success(`You have left the group "${data.content.groupTitle}"`);
+          showSuccess(`You have left the group "${data.content.groupTitle}"`);
           
           // Remove the group from the list
           setGroups(prevGroups => {
@@ -958,7 +969,7 @@ export default function GroupPage() {
           // If this affects the currently selected group, refresh members
           if (selectedGroup && selectedGroup.id === leftGroupId) {
             // Show a toast notification
-            toast.success(`${userNickname} has left the group`);
+            showSuccess(`${userNickname} has left the group`);
             
             // Refresh members list
             fetchMembers();
@@ -1004,7 +1015,7 @@ export default function GroupPage() {
           setSelectedGroup(null);
           
           // Use toast instead of alert to avoid blocking UI
-          toast.error(`The group "${data.content.groupTitle}" has been deleted by ${data.content.creatorNickname}`);
+          showError(`The group "${data.content.groupTitle}" has been deleted by ${data.content.creatorNickname}`);
         }
         
         // Remove the group from the groups list
@@ -1015,7 +1026,7 @@ export default function GroupPage() {
         });
         
         // Show a toast notification
-        toast.info(`Group "${data.content.groupTitle}" has been deleted`);
+        showInfo(`Group "${data.content.groupTitle}" has been deleted`);
         break;
         
       case 'memberKicked':
@@ -1027,7 +1038,7 @@ export default function GroupPage() {
         // If the current user is the one who was kicked
         if (isCurrentUserKicked) {
           // Use toast instead of alert to avoid blocking UI
-          toast.error(`You have been kicked from the group "${data.content.groupTitle}"`);
+          showError(`You have been kicked from the group "${data.content.groupTitle}"`);
           
           // Remove the group from the groups list
           setGroups(prevGroups => {
@@ -1050,7 +1061,7 @@ export default function GroupPage() {
           // If this affects the currently selected group, refresh members
           if (selectedGroup && selectedGroup.id === kickedGroupId) {
             // Show a toast notification
-            toast.info(`${kickedUserNickname} has been kicked from the group`);
+            showInfo(`${kickedUserNickname} has been kicked from the group`);
             
             // Refresh members list
             fetchMembers();
@@ -1097,7 +1108,7 @@ export default function GroupPage() {
     switch (type) {
       case "invitationAccepted":
         // Someone accepted your invitation to join a group
-        toast.success(cleanNotificationMessage(data.content.message));
+        showSuccess(cleanNotificationMessage(data.content.message));
         
         // Update the group member count in the UI
         const invitationAcceptedGroupId = data.content.groupId;
@@ -1129,12 +1140,12 @@ export default function GroupPage() {
         
       case "invitationRejected":
         // Someone rejected your invitation to join a group
-        toast.info(cleanNotificationMessage(data.content.message));
+        showInfo(cleanNotificationMessage(data.content.message));
         break;
         
       case "joinedGroup":
         // You have joined a group (confirmation after accepting an invitation)
-        toast.success(cleanNotificationMessage(data.content.message));
+        showSuccess(cleanNotificationMessage(data.content.message));
         
         // Get the group ID and member count
         const joinedGroupId = data.content.groupId;
@@ -1185,7 +1196,7 @@ export default function GroupPage() {
         
       case "joinRequestAccepted":
         // User's request to join a group has been accepted
-        toast.success(cleanNotificationMessage(data.content.message));
+        showSuccess(cleanNotificationMessage(data.content.message));
         
         // Add the group to the user's groups list if not already there
         const acceptedGroupId = data.content.groupId;
@@ -1250,7 +1261,7 @@ export default function GroupPage() {
         
       case "memberJoined":
         // A new member has joined a group the user is in
-        toast.success(cleanNotificationMessage(data.content.message));
+        showSuccess(cleanNotificationMessage(data.content.message));
         
         // Get the accurate member count from the notification
         const memberJoinedGroupId = data.content.groupId;
@@ -1282,7 +1293,7 @@ export default function GroupPage() {
         
       case 'groupInvitation':
         // Show a notification for the invitation
-        toast.success(cleanNotificationMessage(data.content.message));
+        showSuccess(cleanNotificationMessage(data.content.message));
         
         // Dispatch a custom event to refresh the invitations list
         const refreshEvent = new CustomEvent('refreshInvitations');
@@ -1301,7 +1312,7 @@ export default function GroupPage() {
         }
         
         // Show a toast notification
-        toast.success(`New event: ${data.content.eventTitle} in ${data.content.groupTitle}`);
+        showSuccess(`New event: ${data.content.eventTitle} in ${data.content.groupTitle}`);
         break;
         
       default:
@@ -1609,25 +1620,20 @@ export default function GroupPage() {
             <CardBody>
               {selectedGroup && (
                 <div className="space-y-4">
-                  <div className="flex flex-col gap-4">
-                    <div className="flex justify-between items-center">
-                      <h2 className="text-2xl font-bold">{selectedGroup.title}</h2>
-                    </div>
-                    <GroupPosts 
-                      posts={posts} 
-                      currentUserId={currentUserId} 
-                      onPostsChange={fetchPosts}
-                      groupId={selectedGroup.id}
-                      socket={socket}
-                    />
-                    <CreatePostModal
-                      isOpen={isPostModalOpen}
-                      onClose={handlePostModalClose}
-                      groupId={selectedGroup.id}
-                      onPostCreated={fetchPosts}
-                      socket={socket}
-                    />
-                  </div>
+                  <GroupPosts 
+                    posts={posts} 
+                    currentUserId={currentUserId} 
+                    onPostsChange={fetchPosts}
+                    groupId={selectedGroup.id}
+                    socket={socket}
+                  />
+                  <CreatePostModal
+                    isOpen={isPostModalOpen}
+                    onClose={handlePostModalClose}
+                    groupId={selectedGroup.id}
+                    onPostCreated={fetchPosts}
+                    socket={socket}
+                  />
                 </div>
               )}
             </CardBody>
