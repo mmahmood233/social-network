@@ -1620,25 +1620,20 @@ export default function GroupPage() {
             <CardBody>
               {selectedGroup && (
                 <div className="space-y-4">
-                  <div className="flex flex-col gap-4">
-                    <div className="flex justify-between items-center">
-                      <h2 className="text-2xl font-bold">{selectedGroup.title}</h2>
-                    </div>
-                    <GroupPosts 
-                      posts={posts} 
-                      currentUserId={currentUserId} 
-                      onPostsChange={fetchPosts}
-                      groupId={selectedGroup.id}
-                      socket={socket}
-                    />
-                    <CreatePostModal
-                      isOpen={isPostModalOpen}
-                      onClose={handlePostModalClose}
-                      groupId={selectedGroup.id}
-                      onPostCreated={fetchPosts}
-                      socket={socket}
-                    />
-                  </div>
+                  <GroupPosts 
+                    posts={posts} 
+                    currentUserId={currentUserId} 
+                    onPostsChange={fetchPosts}
+                    groupId={selectedGroup.id}
+                    socket={socket}
+                  />
+                  <CreatePostModal
+                    isOpen={isPostModalOpen}
+                    onClose={handlePostModalClose}
+                    groupId={selectedGroup.id}
+                    onPostCreated={fetchPosts}
+                    socket={socket}
+                  />
                 </div>
               )}
             </CardBody>
