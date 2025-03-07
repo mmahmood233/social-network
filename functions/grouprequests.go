@@ -392,6 +392,64 @@ func AcceptJoinRequest(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
+	// Get group and user information for notifications
+	var groupTitle string
+	var username string
+	var memberCount int
+	
+	err = db.QueryRow("SELECT title, members FROM groups WHERE group_id = ?", requestData.GroupID).Scan(&groupTitle, &memberCount)
+	if err != nil {
+		log.Printf("Error getting group title and member count: %v", err)
+	}
+	
+	err = db.QueryRow("SELECT nickname FROM users WHERE user_id = ?", userID).Scan(&username)
+	if err != nil {
+		log.Printf("Error getting username: %v", err)
+	}
+
+	// Send WebSocket notification to the user who requested to join
+	joinRequestAcceptedMsg := Message{
+		Type: "notification",
+		Content: map[string]interface{}{
+			"type": "joinRequestAccepted",
+			"userId": userID,
+			"groupId": requestData.GroupID,
+			"groupTitle": groupTitle,
+			"memberCount": memberCount,
+			"message": "Your request to join " + groupTitle + " has been accepted",
+		},
+	}
+	
+	// Send to the specific user who requested to join
+	clientsMu.Lock()
+	for client := range clients {
+		if client.UserID == userID {
+			err := client.Connection.WriteJSON(joinRequestAcceptedMsg)
+			if err != nil {
+				log.Printf("Error sending join request accepted notification: %v", err)
+			}
+			break
+		}
+	}
+	clientsMu.Unlock()
+	
+	// Send WebSocket notification to all group members about the new member
+	memberJoinedMsg := Message{
+		Type: "notification",
+		Content: map[string]interface{}{
+			"type": "memberJoined",
+			"userId": userID,
+			"username": username,
+			"groupId": requestData.GroupID,
+			"groupTitle": groupTitle,
+			"memberCount": memberCount,
+			"message": username + " has joined the group " + groupTitle,
+		},
+	}
+	
+	// Broadcast to all group members
+	broadcastToGroupMembers(db, requestData.GroupID, memberJoinedMsg)
+
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
 		"message": "Join request accepted",
