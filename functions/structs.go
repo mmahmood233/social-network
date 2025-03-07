@@ -77,12 +77,6 @@ type Category struct {
 	PostID  int    `json:"postId"`
 }
 
-// type Session struct {
-// 	SessionID string `json:"sessionId"`
-// 	UserID    int    `json:"userId"`
-// 	ExpiresAt string `json:"expiresAt"`
-// }
-
 type Error struct {
 	Err    int    `json:"err"`
 	ErrStr string `json:"errStr"`
