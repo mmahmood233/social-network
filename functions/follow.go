@@ -62,13 +62,26 @@ func GetUserID(r *http.Request, db *sql.DB) (int, error) {
 }
 
 func HandleFollow(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+	// Set CORS headers
+	w.Header().Set("Access-Control-Allow-Origin", "http://localhost:3000")
+	w.Header().Set("Access-Control-Allow-Credentials", "true")
+	w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS")
+	w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+	
+	if r.Method == "OPTIONS" {
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+
 	if r.Method != http.MethodPost {
 		sendJSONError(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 
+	// Parse request body
 	var req struct {
-		TargetUserId string `json:"targetUserId"`
+		TargetUserId interface{} `json:"targetUserId"`
+		ToUsername   string      `json:"toUsername"`
 	}
 
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -77,10 +90,45 @@ func HandleFollow(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
-	targetUserId, err := strconv.Atoi(req.TargetUserId)
-	if err != nil {
-		log.Printf("Invalid target user ID: %v", err)
-		sendJSONError(w, "Invalid target user ID", http.StatusBadRequest)
+	// Get the target user ID either directly or by username
+	var targetUserId int
+	var err error
+
+	if req.TargetUserId != nil {
+		// Handle different types for targetUserId
+		switch v := req.TargetUserId.(type) {
+		case float64:
+			targetUserId = int(v)
+		case string:
+			targetUserId, err = strconv.Atoi(v)
+			if err != nil {
+				log.Printf("Invalid target user ID: %v", err)
+				sendJSONError(w, "Invalid target user ID", http.StatusBadRequest)
+				return
+			}
+		case int:
+			targetUserId = v
+		default:
+			log.Printf("Unsupported targetUserId type: %T", req.TargetUserId)
+			sendJSONError(w, "Invalid target user ID format", http.StatusBadRequest)
+			return
+		}
+	} else if req.ToUsername != "" {
+		// Look up user ID by username
+		err = db.QueryRow("SELECT user_id FROM users WHERE username = ?", req.ToUsername).Scan(&targetUserId)
+		if err != nil {
+			if err == sql.ErrNoRows {
+				log.Printf("Target user with username %s not found", req.ToUsername)
+				sendJSONError(w, "Target user not found", http.StatusNotFound)
+			} else {
+				log.Printf("Error looking up user by username: %v", err)
+				sendJSONError(w, err.Error(), http.StatusInternalServerError)
+			}
+			return
+		}
+	} else {
+		log.Printf("Neither targetUserId nor toUsername provided")
+		sendJSONError(w, "Must provide either targetUserId or toUsername", http.StatusBadRequest)
 		return
 	}
 
@@ -875,6 +923,15 @@ func HandleUnfollow(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
 func HandleFollowRequest(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Access-Control-Allow-Origin", "http://localhost:3000")
+	w.Header().Set("Access-Control-Allow-Credentials", "true")
+	w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS")
+	w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+	
+	if r.Method == "OPTIONS" {
+		w.WriteHeader(http.StatusOK)
+		return
+	}
 
 	// Get follower ID from session
 	session, err := GetSession(r, db)
@@ -887,7 +944,8 @@ func HandleFollowRequest(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
 	// Get target user ID from request
 	var data struct {
-		TargetUserId string `json:"targetUserId"`
+		TargetUserId interface{} `json:"targetUserId"`
+		ToUsername   string      `json:"toUsername"`
 	}
 
 	if err := json.NewDecoder(r.Body).Decode(&data); err != nil {
@@ -896,13 +954,46 @@ func HandleFollowRequest(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
-	followedID, err := strconv.Atoi(data.TargetUserId)
-	if err != nil {
-		log.Printf("Error converting target user ID: %v", err)
-		sendJSONError(w, "Invalid target user ID", http.StatusBadRequest)
+	// Get the target user ID either directly or by username
+	var followedID int
+
+	if data.TargetUserId != nil {
+		// Handle different types for targetUserId
+		switch v := data.TargetUserId.(type) {
+		case float64:
+			followedID = int(v)
+		case string:
+			followedID, err = strconv.Atoi(v)
+			if err != nil {
+				log.Printf("Invalid target user ID: %v", err)
+				sendJSONError(w, "Invalid target user ID", http.StatusBadRequest)
+				return
+			}
+		case int:
+			followedID = v
+		default:
+			log.Printf("Unsupported targetUserId type: %T", data.TargetUserId)
+			sendJSONError(w, "Invalid target user ID format", http.StatusBadRequest)
+			return
+		}
+	} else if data.ToUsername != "" {
+		// Look up user ID by username
+		err = db.QueryRow("SELECT user_id FROM users WHERE username = ?", data.ToUsername).Scan(&followedID)
+		if err != nil {
+			if err == sql.ErrNoRows {
+				log.Printf("Target user with username %s not found", data.ToUsername)
+				sendJSONError(w, "Target user not found", http.StatusNotFound)
+			} else {
+				log.Printf("Error looking up user by username: %v", err)
+				sendJSONError(w, err.Error(), http.StatusInternalServerError)
+			}
+			return
+		}
+	} else {
+		log.Printf("Neither targetUserId nor toUsername provided")
+		sendJSONError(w, "Must provide either targetUserId or toUsername", http.StatusBadRequest)
 		return
 	}
-
 	log.Printf("Processing follow request: FollowerID = %d, FollowedID = %d", followerID, followedID)
 
 	// Check if the followed user exists and get their profile visibility

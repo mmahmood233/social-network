@@ -48,7 +48,7 @@ const NotificationsModal: FC<NotificationsModalProps> = ({
   }, [isOpen, username]);
 
   const setupWebSocket = () => {
-    ws.current = new WebSocket(`ws://localhost:8080/ws?username=${username}`);
+    ws.current = new WebSocket(`ws://localhost:8080/ws/profile?username=${username}`);
 
     ws.current.onmessage = (event) => {
       const notification = JSON.parse(event.data);
