@@ -11,8 +11,13 @@ CREATE TABLE IF NOT EXISTS users (
     password TEXT NOT NULL,
     avatar TEXT,
     about_me TEXT,
-    profile_visibility TEXT DEFAULT 'public'
+    profile_visibility TEXT DEFAULT 'public',
+    status TEXT DEFAULT 'offline'
 );
+
+-- Add status column to users table if it doesn't exist
+-- SQLite doesn't support IF NOT EXISTS in ALTER TABLE
+-- We'll handle this in Go code instead
 
 CREATE TABLE IF NOT EXISTS posts (
     post_id INTEGER PRIMARY KEY AUTOINCREMENT,
