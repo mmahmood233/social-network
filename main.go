@@ -171,6 +171,10 @@ func main() {
 		forum.MarkNotificationAsRead(w, r, database)
 	})))
 
+	http.HandleFunc("/api/notifications/delete", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.DeleteNotification(w, r, database)
+	})))
+
 	http.HandleFunc("/api/user", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		session, err := forum.GetSession(r, database)
 		if err != nil {

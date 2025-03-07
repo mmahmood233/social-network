@@ -574,6 +574,17 @@ export default function GroupPage() {
   const handleCreateGroup = async (e: React.FormEvent) => {
     e.preventDefault()
     
+    // Validate both title and description are provided
+    if (!newGroup.title.trim()) {
+      setError('Group title is required')
+      return
+    }
+    
+    if (!newGroup.description.trim()) {
+      setError('Group description is required')
+      return
+    }
+    
     try {
       const response = await axios.post(`${BASE_URL}/api/groups`, newGroup)
       if (response.data.success) {

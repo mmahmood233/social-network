@@ -248,3 +248,44 @@ func GetNotifications(w http.ResponseWriter, r *http.Request, db *sql.DB) {
         "notifications": notifications,
     })
 }
+
+// DeleteNotification deletes a notification from the database
+func DeleteNotification(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+    w.Header().Set("Content-Type", "application/json")
+    if r.Method != http.MethodPost {
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error":   "Method not allowed",
+        })
+        return
+    }
+
+    var requestData struct {
+        NotificationID int `json:"notificationId"`
+    }
+
+    if err := json.NewDecoder(r.Body).Decode(&requestData); err != nil {
+        log.Printf("Error decoding request data: %v", err)
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error":   "Invalid request format",
+        })
+        return
+    }
+
+    // Delete the notification from the database
+    _, err := db.Exec("DELETE FROM notifications WHERE id = ?", requestData.NotificationID)
+    if err != nil {
+        log.Printf("Error deleting notification: %v", err)
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error":   err.Error(),
+        })
+        return
+    }
+
+    json.NewEncoder(w).Encode(map[string]interface{}{
+        "success": true,
+        "message": "Notification deleted successfully",
+    })
+}
