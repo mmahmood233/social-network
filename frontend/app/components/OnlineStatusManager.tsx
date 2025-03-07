@@ -26,22 +26,44 @@ const OnlineStatusManager = () => {
     // Set user online when component mounts
     setUserOnlineStatus();
     
+    // Track if this is an internal navigation or a real page unload
+    let isInternalNavigation = false;
+    let navigationTimeout: NodeJS.Timeout | null = null;
+    
     // Set up a beforeunload event to handle page refresh/close
     const handleBeforeUnload = () => {
-      // We can't make async calls in beforeunload, so we use a synchronous request
-      const blob = new Blob(["{}"], {type: "application/json"});
-      navigator.sendBeacon(`${BASE_URL}/api/user/offline`, blob);
-      console.log('Sent offline beacon');
+      // Only send offline beacon if it's not an internal navigation
+      if (!isInternalNavigation) {
+        const blob = new Blob(["{}"], {type: "application/json"});
+        navigator.sendBeacon(`${BASE_URL}/api/user/offline`, blob);
+        console.log('Sent offline beacon on page unload');
+      }
     };
     
     // Set up a visibility change event to handle tab switching
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
         setUserOnlineStatus();
+        console.log('Tab became visible, setting user online');
       } else if (document.visibilityState === 'hidden') {
-        // When tab becomes hidden, send offline status
-        const blob = new Blob(["{}"], {type: "application/json"});
-        navigator.sendBeacon(`${BASE_URL}/api/user/offline`, blob);
+        // When tab becomes hidden, we'll set a flag to track if this is internal navigation
+        isInternalNavigation = true;
+        console.log('Tab hidden, waiting to determine if internal navigation');
+        
+        // Set a timeout - if we're still in the app after a short delay, it was internal navigation
+        // If the page is actually unloaded, this timeout won't run
+        if (navigationTimeout) clearTimeout(navigationTimeout);
+        navigationTimeout = setTimeout(() => {
+          // If we reach this point, the page wasn't unloaded, so it was likely internal navigation
+          // or the user just switched tabs
+          if (document.visibilityState === 'hidden') {
+            // If still hidden after timeout, user probably switched tabs, so set offline
+            const blob = new Blob(["{}"], {type: "application/json"});
+            navigator.sendBeacon(`${BASE_URL}/api/user/offline`, blob);
+            console.log('Tab still hidden after delay, setting user offline');
+          }
+          isInternalNavigation = false;
+        }, 500); // Short delay to detect actual tab switching vs navigation
       }
     };
     
@@ -53,11 +75,13 @@ const OnlineStatusManager = () => {
       if (document.visibilityState === 'visible') {
         setUserOnlineStatus();
       }
-    }, 60000); // Every minute
+    }, 30000); // Every 30 seconds
     
     return () => {
+      // Clean up event listeners
       window.removeEventListener('beforeunload', handleBeforeUnload);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
+      if (navigationTimeout) clearTimeout(navigationTimeout);
       clearInterval(pingInterval);
     };
   }, []);

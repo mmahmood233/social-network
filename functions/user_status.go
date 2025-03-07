@@ -12,8 +12,8 @@ func StartUserStatusMonitor(db *sql.DB) {
 	go func() {
 		for {
 			UpdateUserStatuses(db)
-			// Run every minute
-			time.Sleep(1 * time.Minute)
+			// Run every 30 seconds to match frontend ping interval
+			time.Sleep(30 * time.Second)
 		}
 	}()
 }
