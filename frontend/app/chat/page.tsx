@@ -135,6 +135,8 @@ export default function ChatPage() {
     document.documentElement.classList.toggle('dark');
   };
 
+  // Online status is now handled by the OnlineStatusManager component
+
   useEffect(() => {
     const checkAuth = async () => {
       try {
@@ -145,6 +147,7 @@ export default function ChatPage() {
         if (response.data && response.data.userId) {
           setCurrentUserId(response.data.userId);
           fetchUsers();
+          // Online status is now handled by the OnlineStatusManager component
         } else {
           router.push('/login');
         }
@@ -155,6 +158,7 @@ export default function ChatPage() {
     };
     
     checkAuth();
+    // Online status events are now handled by the OnlineStatusManager component
   }, [router]);
 
   useEffect(() => {

@@ -29,6 +29,13 @@ func main() {
 		log.Fatalf("Error executing SQL file: %v", err)
 	}
 
+	// Check if status column exists in users table, add it if not
+	// This is done separately because SQLite doesn't support IF NOT EXISTS in ALTER TABLE
+	err = addStatusColumnIfNotExists(database)
+	if err != nil {
+		log.Printf("Error adding status column: %v", err)
+	}
+
 	// Set up periodic cleanup of expired sessions
 	go func() {
 		for {
@@ -42,6 +49,11 @@ func main() {
 			time.Sleep(1 * time.Hour)
 		}
 	}()
+
+	// Start the user status monitor to keep online status in sync with active sessions
+	forum.StartUserStatusMonitor(database)
+	// Run an initial update to set correct statuses
+	forum.UpdateUserStatuses(database)
 
 	logFile, err := os.OpenFile("log.txt", os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
 	if err != nil {
@@ -172,6 +184,10 @@ func main() {
 
 	http.HandleFunc("/api/user/online", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.HandleSetUserOnline(w, r, database)
+	})))
+
+	http.HandleFunc("/api/user/offline", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.HandleSetUserOffline(w, r, database)
 	})))
 
 	http.HandleFunc("/api/messages/send", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
@@ -449,4 +465,48 @@ func logRequest(handler http.HandlerFunc) http.HandlerFunc {
 
 func enableCors(w *http.ResponseWriter) {
 	(*w).Header().Set("Access-Control-Allow-Origin", "*")
+}
+
+// addStatusColumnIfNotExists checks if the status column exists in the users table
+// and adds it if it doesn't exist
+func addStatusColumnIfNotExists(db *sql.DB) error {
+	// Check if status column exists
+	var hasStatusColumn bool
+	rows, err := db.Query("PRAGMA table_info(users)")
+	if err != nil {
+		return fmt.Errorf("error checking table info: %v", err)
+	}
+	defer rows.Close()
+	
+	for rows.Next() {
+		var cid int
+		var name string
+		var dataType string
+		var notNull int
+		var dfltValue interface{}
+		var pk int
+		
+		if err := rows.Scan(&cid, &name, &dataType, &notNull, &dfltValue, &pk); err != nil {
+			return fmt.Errorf("error scanning column info: %v", err)
+		}
+		
+		if name == "status" {
+			hasStatusColumn = true
+			break
+		}
+	}
+	
+	// Add status column if it doesn't exist
+	if !hasStatusColumn {
+		log.Println("Adding status column to users table")
+		_, err := db.Exec("ALTER TABLE users ADD COLUMN status TEXT DEFAULT 'offline'")
+		if err != nil {
+			return fmt.Errorf("error adding status column: %v", err)
+		}
+		log.Println("Status column added successfully")
+	} else {
+		log.Println("Status column already exists")
+	}
+	
+	return nil
 }
