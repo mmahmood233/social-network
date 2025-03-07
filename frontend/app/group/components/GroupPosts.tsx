@@ -420,7 +420,7 @@ export default function GroupPosts({ posts, currentUserId, onPostsChange, groupI
                     </div>
 
                     {/* Post content */}
-                    <div className="my-3">{post.content}</div>
+                    <div className="my-3 break-words break-all whitespace-normal overflow-hidden">{post.content}</div>
 
                     {/* Action buttons */}
                     <div className="flex items-center gap-4 mt-4">
@@ -466,10 +466,10 @@ export default function GroupPosts({ posts, currentUserId, onPostsChange, groupI
                             </div>
 
                             {/* Comments list */}
-                            <div className="space-y-3">
+                            <div className="space-y-3 max-w-full">
                                 {(post.comments || []).map((comment: Comment) => (
-                                    <div key={comment.id} className="flex items-start gap-2">
-                                        <div className="w-8 h-8 rounded-full bg-gray-300 flex items-center justify-center text-sm font-medium text-gray-600">
+                                    <div key={comment.id} className="flex items-start gap-2 w-full">
+                                        <div className="w-8 h-8 rounded-full bg-gray-300 flex items-center justify-center text-sm font-medium text-gray-600 flex-shrink-0">
                                             {comment.avatar ? (
                                                 <img src={comment.avatar} alt={comment.nickname} className="w-8 h-8 rounded-full" />
                                             ) : (
@@ -479,9 +479,9 @@ export default function GroupPosts({ posts, currentUserId, onPostsChange, groupI
                                             )}
                                         </div>
                                         <div className="flex-1">
-                                            <div className="bg-gray-100 rounded-2xl p-3">
+                                            <div className="bg-gray-100 rounded-2xl p-3 max-w-full">
                                                 <p className="font-semibold text-sm">{comment.nickname || 'Anonymous'}</p>
-                                                <p className="text-sm">{comment.content}</p>
+                                                <p className="text-sm break-words break-all whitespace-normal overflow-hidden">{comment.content}</p>
                                             </div>
                                             <div className="flex items-center gap-4 mt-2">
                                                 <ReactionButtons
