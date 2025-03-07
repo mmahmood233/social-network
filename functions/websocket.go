@@ -506,10 +506,23 @@ func broadcastUserStatus(db *sql.DB, userID int, status string) {
 func sendOnlineUsers(db *sql.DB, client *Client) {
     var userList []map[string]string
     
-    // Get all online users from the database
-    rows, err := db.Query("SELECT user_id, nickname FROM users WHERE status = 'online'")
+    // Get online users that have a follow relationship with the current user
+    rows, err := db.Query(`
+        SELECT DISTINCT u.user_id, u.nickname 
+        FROM users u 
+        JOIN followers f ON (f.follower_id = ? AND f.followed_id = u.user_id) OR (f.follower_id = u.user_id AND f.followed_id = ?) 
+        WHERE u.status = 'online' AND f.status = 'accepted' AND u.user_id != ?
+    `, client.UserID, client.UserID, client.UserID)
+    
     if err != nil {
-        log.Printf("Error querying online users: %v", err)
+        log.Printf("Error querying online users with follow relationship: %v", err)
+        // Even if there's an error, send an empty user list rather than returning
+        msg := Message{
+            Type:    "userList",
+            Content: []map[string]string{},
+        }
+        messageJSON, _ := json.Marshal(msg)
+        client.Connection.WriteMessage(websocket.TextMessage, messageJSON)
         return
     }
     defer rows.Close()
@@ -529,6 +542,7 @@ func sendOnlineUsers(db *sql.DB, client *Client) {
         })
     }
     
+    // Always send a userList message, even if the list is empty
     msg := Message{
         Type:    "userList",
         Content: userList,

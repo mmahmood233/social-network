@@ -16,22 +16,31 @@ func GetUserList(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
-	// Query to get all users except the current user
+	// Initialize empty users array
+	users := []User{}
+
+	// Query to get users who the current user follows or who follow the current user
 	rows, err := db.Query(`
-		SELECT user_id, nickname, date_of_birth, gender, firstname, lastname, 
-		       email, avatar, about_me, profile_visibility
-		FROM users 
-		WHERE user_id != ?
-		ORDER BY firstname, lastname
-	`, session.UserID)
+		SELECT DISTINCT u.user_id, u.nickname, u.date_of_birth, u.gender, u.firstname, u.lastname, 
+		       u.email, u.avatar, u.about_me, u.profile_visibility
+		FROM users u
+		JOIN followers f ON (f.follower_id = ? AND f.followed_id = u.user_id) OR (f.follower_id = u.user_id AND f.followed_id = ?)
+		WHERE f.status = 'accepted' AND u.user_id != ?
+		ORDER BY u.firstname, u.lastname
+	`, session.UserID, session.UserID, session.UserID)
 	if err != nil {
 		log.Printf("Database query error in GetUserList: %v", err)
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		// Return empty users array instead of error
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": true,
+			"users": users,
+		})
 		return
 	}
 	defer rows.Close()
 
-	var users []User
+	// Reuse the users variable declared above
 	for rows.Next() {
 		var user User
 		var avatar, aboutMe sql.NullString
