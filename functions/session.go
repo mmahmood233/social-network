@@ -41,11 +41,12 @@ func CreateSession(w http.ResponseWriter, userID int, db *sql.DB) string {
 	}
 	defer tx.Rollback() // Will rollback if not committed
 
-	// Delete existing sessions within the transaction
-	_, err = tx.Exec("DELETE FROM sessions WHERE user_id = ?", userID)
+	// We no longer delete existing sessions to allow multiple sessions per user
+	// Instead, we'll set the user's status to online
+	_, err = tx.Exec("UPDATE users SET status = 'online' WHERE user_id = ?", userID)
 	if err != nil {
-		log.Printf("Error deleting existing sessions: %v", err)
-		return ""
+		log.Printf("Error setting user online: %v", err)
+		// Continue anyway, not critical
 	}
 
 	sessionID := GetSessionID()
@@ -117,6 +118,13 @@ func GetSession(r *http.Request, db *sql.DB) (*Session, error) {
 		return nil, fmt.Errorf("database error: %v", err)
 	}
 
+	// Update user status to online since they have an active session
+	_, err = db.Exec("UPDATE users SET status = 'online' WHERE user_id = ?", session.UserID)
+	if err != nil {
+		log.Printf("Error updating user status to online: %v", err)
+		// Continue even if there's an error updating status
+	}
+
 	// Parse the expires_at string to check if session has expired
 	expiresAt, err := time.Parse("2006-01-02 15:04:05", session.ExpiresAt)
 	if err != nil {
@@ -127,6 +135,12 @@ func GetSession(r *http.Request, db *sql.DB) (*Session, error) {
 	// Check if session has expired
 	if time.Now().After(expiresAt) {
 		// Delete expired session
+		log.Printf("Session %s has expired, removing it", session.SessionID)
+		// Set user status to offline when session expires
+		_, err = db.Exec("UPDATE users SET status = 'offline' WHERE user_id = ?", session.UserID)
+		if err != nil {
+			log.Printf("Error updating user status to offline: %v", err)
+		}
 		RemoveSession(db, session.SessionID)
 		return nil, fmt.Errorf("session expired")
 	}
@@ -144,6 +158,38 @@ func RemoveSession(db *sql.DB, sessionID string) error {
 		return err
 	}
 	defer tx.Rollback() // Will rollback if not committed
+
+	// Get the user ID associated with this session before deleting it
+	var userID int
+	err = tx.QueryRow("SELECT user_id FROM sessions WHERE session_id = ?", sessionID).Scan(&userID)
+	if err != nil {
+		if err != sql.ErrNoRows {
+			log.Printf("Error getting user ID for session: %v", err)
+		}
+		// Continue with deletion even if we couldn't get the user ID
+	} else {
+		// Check if the user has any other active sessions
+		currentTime := time.Now().Format("2006-01-02 15:04:05")
+		var count int
+		err = tx.QueryRow("SELECT COUNT(*) FROM sessions WHERE user_id = ? AND expires_at > ? AND session_id != ?", 
+			userID, currentTime, sessionID).Scan(&count)
+		
+		if err != nil {
+			log.Printf("Error checking for remaining sessions: %v", err)
+		} else if count == 0 {
+			// Only set user offline if they have no other active sessions
+			_, err = tx.Exec("UPDATE users SET status = 'offline' WHERE user_id = ?", userID)
+			if err != nil {
+				log.Printf("Error updating user status to offline: %v", err)
+				// Continue with deletion even if status update fails
+			}
+			
+			// Broadcast the status change
+			defer func(db *sql.DB, userID int) {
+				broadcastUserStatus(db, userID, "offline")
+			}(db, userID)
+		}
+	}
 
 	// Delete session from database
 	_, err = tx.Exec("DELETE FROM sessions WHERE session_id = ?", sessionID)
@@ -210,6 +256,86 @@ func CheckSession(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 }
 
 // GetUserSession retrieves the user ID from the current session
+// CleanupExpiredSessions removes all expired sessions from the database
+func CleanupExpiredSessions(db *sql.DB) error {
+	log.Printf("Cleaning up expired sessions")
+	
+	// Start a transaction
+	tx, err := db.Begin()
+	if err != nil {
+		log.Printf("Error starting transaction for cleanup: %v", err)
+		return err
+	}
+	defer tx.Rollback() // Will rollback if not committed
+
+	// Get current time in the same format as stored in the database
+	currentTime := time.Now().Format("2006-01-02 15:04:05")
+	
+	// First, get the user IDs of expired sessions so we can set them to offline
+	rows, err := tx.Query("SELECT user_id FROM sessions WHERE expires_at < ?", currentTime)
+	if err != nil {
+		log.Printf("Error querying expired sessions: %v", err)
+		return err
+	}
+	
+	// Set all users with expired sessions to offline
+	var userIDs []int
+	for rows.Next() {
+		var userID int
+		if err := rows.Scan(&userID); err != nil {
+			log.Printf("Error scanning user ID: %v", err)
+			continue
+		}
+		userIDs = append(userIDs, userID)
+	}
+	rows.Close()
+	
+	// Set users to offline
+	for _, userID := range userIDs {
+		_, err := tx.Exec("UPDATE users SET status = 'offline' WHERE user_id = ?", userID)
+		if err != nil {
+			log.Printf("Error setting user %d offline: %v", userID, err)
+		}
+	}
+	
+	// Delete expired sessions from database
+	result, err := tx.Exec("DELETE FROM sessions WHERE expires_at < ?", currentTime)
+	if err != nil {
+		log.Printf("Error deleting expired sessions: %v", err)
+		return err
+	}
+	
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		log.Printf("Error getting rows affected: %v", err)
+	} else {
+		log.Printf("Deleted %d expired sessions", rowsAffected)
+	}
+
+	// Commit the transaction
+	err = tx.Commit()
+	if err != nil {
+		log.Printf("Error committing transaction: %v", err)
+		return err
+	}
+
+	// Also clean up the in-memory session data
+	for sessionID, session := range sessionData {
+		expiresAt, err := time.Parse("2006-01-02 15:04:05", session.ExpiresAt)
+		if err != nil {
+			log.Printf("Error parsing expires_at for session %s: %v", sessionID, err)
+			continue
+		}
+		
+		if time.Now().After(expiresAt) {
+			delete(sessionData, sessionID)
+			log.Printf("Removed expired session from memory: %s", sessionID)
+		}
+	}
+
+	return nil
+}
+
 func GetUserSession(r *http.Request, db *sql.DB) (int, error) {
 	session, err := GetSession(r, db)
 	if err != nil {
@@ -237,21 +363,28 @@ func HandleLogout(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	// Get user ID from session before removing it
 	session, err := GetSession(r, db)
 	if err == nil && session != nil {
-		// Set user as offline in the database
-		SetUserOffline(db, session.UserID)
+		// Get the session ID from the cookie
+		cookieValue := cookie.Value
+		
+		// Remove this specific session
+		RemoveSession(db, cookieValue)
+		
+		// Check if the user has any other active sessions
+		currentTime := time.Now().Format("2006-01-02 15:04:05")
+		var count int
+		err = db.QueryRow("SELECT COUNT(*) FROM sessions WHERE user_id = ? AND expires_at > ? AND session_id != ?", 
+			session.UserID, currentTime, cookieValue).Scan(&count)
+		
+		if err != nil {
+			log.Printf("Error checking for remaining sessions: %v", err)
+		} else if count == 0 {
+			// Only set user offline if they have no other active sessions
+			SetUserOffline(db, session.UserID)
+		}
 	}
 
-	// Remove session from database and memory
-	err = RemoveSession(db, cookie.Value)
-	if err != nil {
-		log.Printf("Error removing session: %v", err)
-		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"success": false,
-			"error":   "Failed to logout",
-		})
-		return
-	}
+	// Note: We've already removed the session in the code above, so we don't need to do it again here
+	// Just continue with clearing the cookie
 
 	// Clear the session cookie
 	http.SetCookie(w, &http.Cookie{
