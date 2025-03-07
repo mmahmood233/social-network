@@ -505,18 +505,30 @@ func broadcastUserStatus(db *sql.DB, userID int, status string) {
 
 func sendOnlineUsers(db *sql.DB, client *Client) {
     var userList []map[string]string
-    clientsMu.Lock()
-    for c := range clients {
-        if username, err := GetUserName(db, c.UserID); err == nil {
-            userList = append(userList, map[string]string{
-                "userID":   fmt.Sprint(c.UserID),
-                "username": username,
-                "status":   "online",
-            })
-        }
+    
+    // Get all online users from the database
+    rows, err := db.Query("SELECT user_id, nickname FROM users WHERE status = 'online'")
+    if err != nil {
+        log.Printf("Error querying online users: %v", err)
+        return
     }
-    clientsMu.Unlock()
-
+    defer rows.Close()
+    
+    for rows.Next() {
+        var userID int
+        var username string
+        if err := rows.Scan(&userID, &username); err != nil {
+            log.Printf("Error scanning user: %v", err)
+            continue
+        }
+        
+        userList = append(userList, map[string]string{
+            "userID":   fmt.Sprint(userID),
+            "username": username,
+            "status":   "online",
+        })
+    }
+    
     msg := Message{
         Type:    "userList",
         Content: userList,
@@ -708,9 +720,13 @@ func HandleSendMessage(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 }
 
 func HandleSetUserOnline(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+    // Log the request method and headers for debugging
+    log.Printf("HandleSetUserOnline: Method: %s, Content-Type: %s", r.Method, r.Header.Get("Content-Type"))
+    
     // Get session from cookie
     cookie, err := r.Cookie("session_id")
     if err != nil {
+        log.Printf("No session cookie found: %v", err)
         http.Error(w, "No session cookie found", http.StatusUnauthorized)
         return
     }
@@ -718,23 +734,38 @@ func HandleSetUserOnline(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     // Validate session and get user ID
     session, err := ValidateSession(db, cookie.Value)
     if err != nil {
+        log.Printf("Invalid session: %v", err)
         http.Error(w, "Invalid session", http.StatusUnauthorized)
         return
     }
 
+    log.Printf("Setting user %d online", session.UserID)
+    
     // Set user online
     if err := SetUserOnline(db, session.UserID); err != nil {
+        log.Printf("Error setting user online: %v", err)
         http.Error(w, "Error setting user online", http.StatusInternalServerError)
         return
     }
 
+    // Broadcast user's online status to all connected clients
+    broadcastUserStatus(db, session.UserID, "online")
+
     w.WriteHeader(http.StatusOK)
+    json.NewEncoder(w).Encode(map[string]interface{}{
+        "success": true,
+        "message": "User status set to online",
+    })
 }
 
 func HandleSetUserOffline(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+    // Log the request method and headers for debugging
+    log.Printf("HandleSetUserOffline: Method: %s, Content-Type: %s", r.Method, r.Header.Get("Content-Type"))
+    
     // Get session from cookie
     cookie, err := r.Cookie("session_id")
     if err != nil {
+        log.Printf("No session cookie found: %v", err)
         http.Error(w, "No session cookie found", http.StatusUnauthorized)
         return
     }
@@ -742,17 +773,30 @@ func HandleSetUserOffline(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     // Validate session and get user ID
     session, err := ValidateSession(db, cookie.Value)
     if err != nil {
+        log.Printf("Invalid session: %v", err)
         http.Error(w, "Invalid session", http.StatusUnauthorized)
         return
     }
 
+    log.Printf("Setting user %d offline", session.UserID)
+    
     // Set user offline
     if err := SetUserOffline(db, session.UserID); err != nil {
+        log.Printf("Error setting user offline: %v", err)
         http.Error(w, "Error setting user offline", http.StatusInternalServerError)
         return
     }
+    
+    // Broadcast user's offline status to all connected clients
+    broadcastUserStatus(db, session.UserID, "offline")
 
+    // For all requests, return a success response
+    // This handles both regular API calls and beacon requests
     w.WriteHeader(http.StatusOK)
+    json.NewEncoder(w).Encode(map[string]interface{}{
+        "success": true,
+        "message": "User status set to offline",
+    })
 }
 
 func handleGroupEvent(db *sql.DB, client *Client, msg *Message) {
