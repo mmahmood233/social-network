@@ -90,6 +90,37 @@ export default function GroupNotifications() {
     }
   };
 
+  // Function to remove notification from UI after it's been handled
+  const removeNotification = async (notificationId: number) => {
+    try {
+      // Call API to delete notification from database
+      await axios.post(`${BASE_URL}/api/notifications/delete`, {
+        notificationId
+      }, {
+        withCredentials: true
+      });
+      
+      // Remove from local state
+      setNotifications(prev => prev.filter(n => n.id !== notificationId));
+      
+      // Update unread count if needed
+      const wasUnread = notifications.find(n => n.id === notificationId && !n.read);
+      if (wasUnread) {
+        setUnreadCount(prev => Math.max(0, prev - 1));
+      }
+    } catch (error) {
+      console.error('Error deleting notification:', error);
+      // Still remove from UI even if API call fails
+      setNotifications(prev => prev.filter(n => n.id !== notificationId));
+      
+      // Update unread count if needed
+      const wasUnread = notifications.find(n => n.id === notificationId && !n.read);
+      if (wasUnread) {
+        setUnreadCount(prev => Math.max(0, prev - 1));
+      }
+    }
+  };
+
   const handleNotificationClick = (notification: Notification) => {
     // Mark as read
     markAsRead(notification.id);
@@ -119,12 +150,18 @@ export default function GroupNotifications() {
         const groupId = parseInt(groupIdMatch[1]);
         router.push(`/group/${groupId}/events`);
         toast.success('Navigated to group events');
+        
+        // Remove notification after navigating to event
+        removeNotification(notification.id);
       } else {
         router.push('/group');
         toast.success('Navigated to groups');
       }
     } else if (notification.type === 'message') {
       router.push('/chat');
+      
+      // Remove notification after navigating to chat
+      removeNotification(notification.id);
     } else if (notification.type === 'follow_request') {
       router.push('/profile');
     }
@@ -146,6 +183,9 @@ export default function GroupNotifications() {
         // Navigate to the main group page instead of the events page
         window.location.href = `/group?id=${groupId}`;
         toast.success('Navigating to group page');
+        
+        // Remove notification after viewing
+        removeNotification(notification.id);
       } catch (error) {
         console.error('Navigation error:', error);
         // Fallback
@@ -188,6 +228,10 @@ export default function GroupNotifications() {
         // Mark notification as read
         await markAsRead(notification.id);
         toast.success('Join request accepted');
+        
+        // Remove notification after accepting
+        removeNotification(notification.id);
+        
         fetchNotifications();
       } else {
         toast.error(response.data.error || 'Failed to accept request');
@@ -224,6 +268,10 @@ export default function GroupNotifications() {
         // Mark notification as read
         await markAsRead(notification.id);
         toast.success('Join request rejected');
+        
+        // Remove notification after rejecting
+        removeNotification(notification.id);
+        
         fetchNotifications();
       } else {
         toast.error(response.data.error || 'Failed to reject request');
@@ -260,6 +308,10 @@ export default function GroupNotifications() {
         // Mark notification as read
         await markAsRead(notification.id);
         toast.success('Group invitation accepted');
+        
+        // Remove notification after accepting
+        removeNotification(notification.id);
+        
         fetchNotifications();
       } else {
         toast.error(response.data.error || 'Failed to accept invitation');
@@ -294,6 +346,10 @@ export default function GroupNotifications() {
         // Mark notification as read
         await markAsRead(notification.id);
         toast.success('Group invitation rejected');
+        
+        // Remove notification after rejecting
+        removeNotification(notification.id);
+        
         fetchNotifications();
       } else {
         toast.error(response.data.error || 'Failed to reject invitation');
