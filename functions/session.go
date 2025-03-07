@@ -127,6 +127,7 @@ func GetSession(r *http.Request, db *sql.DB) (*Session, error) {
 	// Check if session has expired
 	if time.Now().After(expiresAt) {
 		// Delete expired session
+		log.Printf("Session %s has expired, removing it", session.SessionID)
 		RemoveSession(db, session.SessionID)
 		return nil, fmt.Errorf("session expired")
 	}
@@ -210,6 +211,59 @@ func CheckSession(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 }
 
 // GetUserSession retrieves the user ID from the current session
+// CleanupExpiredSessions removes all expired sessions from the database
+func CleanupExpiredSessions(db *sql.DB) error {
+	log.Printf("Cleaning up expired sessions")
+	
+	// Start a transaction
+	tx, err := db.Begin()
+	if err != nil {
+		log.Printf("Error starting transaction for cleanup: %v", err)
+		return err
+	}
+	defer tx.Rollback() // Will rollback if not committed
+
+	// Get current time in the same format as stored in the database
+	currentTime := time.Now().Format("2006-01-02 15:04:05")
+	
+	// Delete expired sessions from database
+	result, err := tx.Exec("DELETE FROM sessions WHERE expires_at < ?", currentTime)
+	if err != nil {
+		log.Printf("Error deleting expired sessions: %v", err)
+		return err
+	}
+	
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		log.Printf("Error getting rows affected: %v", err)
+	} else {
+		log.Printf("Deleted %d expired sessions", rowsAffected)
+	}
+
+	// Commit the transaction
+	err = tx.Commit()
+	if err != nil {
+		log.Printf("Error committing transaction: %v", err)
+		return err
+	}
+
+	// Also clean up the in-memory session data
+	for sessionID, session := range sessionData {
+		expiresAt, err := time.Parse("2006-01-02 15:04:05", session.ExpiresAt)
+		if err != nil {
+			log.Printf("Error parsing expires_at for session %s: %v", sessionID, err)
+			continue
+		}
+		
+		if time.Now().After(expiresAt) {
+			delete(sessionData, sessionID)
+			log.Printf("Removed expired session from memory: %s", sessionID)
+		}
+	}
+
+	return nil
+}
+
 func GetUserSession(r *http.Request, db *sql.DB) (int, error) {
 	session, err := GetSession(r, db)
 	if err != nil {

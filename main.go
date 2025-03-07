@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"time"
 	forum "forum/functions"
 
 	_ "github.com/mattn/go-sqlite3"
@@ -27,6 +28,20 @@ func main() {
 	if err != nil {
 		log.Fatalf("Error executing SQL file: %v", err)
 	}
+
+	// Set up periodic cleanup of expired sessions
+	go func() {
+		for {
+			// Run cleanup immediately on startup
+			err := forum.CleanupExpiredSessions(database)
+			if err != nil {
+				log.Printf("Error cleaning up expired sessions: %v", err)
+			}
+
+			// Run cleanup every hour
+			time.Sleep(1 * time.Hour)
+		}
+	}()
 
 	logFile, err := os.OpenFile("log.txt", os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
 	if err != nil {
