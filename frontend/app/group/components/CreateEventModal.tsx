@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Modal, ModalContent, ModalHeader, ModalBody, ModalFooter, Button, Input, Textarea } from "@nextui-org/react";
 import axios from 'axios';
 
@@ -19,6 +19,20 @@ export default function CreateEventModal({ isOpen, onClose, groupId, onEventCrea
     const [dateTime, setDateTime] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState('');
+    const [minDateTime, setMinDateTime] = useState('');
+
+    useEffect(() => {
+        const now = new Date();
+        // Format to YYYY-MM-DDThh:mm
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        const hours = String(now.getHours()).padStart(2, '0');
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        
+        const formattedDateTime = `${year}-${month}-${day}T${hours}:${minutes}`;
+        setMinDateTime(formattedDateTime);
+    }, []);
 
     const handleSubmit = async () => {
         if (!title.trim() || !description.trim() || !dateTime) {
@@ -81,6 +95,7 @@ export default function CreateEventModal({ isOpen, onClose, groupId, onEventCrea
                         label="Date and Time"
                         value={dateTime}
                         onChange={(e) => setDateTime(e.target.value)}
+                        min={minDateTime}
                     />
                 </ModalBody>
                 <ModalFooter>

@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { Button, Card, CardBody, Avatar } from "@nextui-org/react"
 import { CheckIcon, XMarkIcon } from "@heroicons/react/24/outline"
 import axios from 'axios'
+import toast from 'react-hot-toast'
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'
 
@@ -27,6 +28,7 @@ interface GroupJoinRequestsProps {
 export default function GroupJoinRequests({ groupId, onRequestHandled }: GroupJoinRequestsProps) {
   const [requests, setRequests] = useState<JoinRequest[]>([])
   const [isLoading, setIsLoading] = useState(false)
+  const [processingRequestIds, setProcessingRequestIds] = useState<number[]>([])
 
   useEffect(() => {
     fetchRequests()
@@ -60,24 +62,81 @@ export default function GroupJoinRequests({ groupId, onRequestHandled }: GroupJo
   }
 
   const handleRequest = async (requestId: number, action: 'accept' | 'reject') => {
-    setIsLoading(true)
+    // Track which request is being processed
+    setProcessingRequestIds(prev => [...prev, requestId])
+    
     try {
+      // Optimistically update UI
+      const requestToHandle = requests.find(r => r.id === requestId);
+      if (action === 'accept' && requestToHandle) {
+        // Remove from list immediately for better UX
+        setRequests(prev => prev.filter(r => r.id !== requestId));
+      }
+      
       const response = await axios.post(`${BASE_URL}/api/groups/requests/${action}`, {
         requestId: requestId,
         groupId: groupId
       }, {
         withCredentials: true
       })
+      
       if (response.data.success) {
+        // Show success message
+        if (action === 'accept' && requestToHandle) {
+          toast.success(`${requestToHandle.user.nickname}'s request accepted`);
+          
+          // Get the current member count for the group
+          try {
+            const groupResponse = await axios.get(`${BASE_URL}/api/groups/${groupId}`, {
+              withCredentials: true
+            });
+            
+            const memberCount = groupResponse.data.group?.members || 0;
+            
+            // Dispatch a custom event to update UI across all pages
+            const acceptEvent = new CustomEvent('joinRequestAcceptedLocally', { 
+              detail: { 
+                userId: requestToHandle.userId,
+                groupId: groupId,
+                username: requestToHandle.user.nickname,
+                memberCount: memberCount
+              } 
+            });
+            window.dispatchEvent(acceptEvent);
+          } catch (err) {
+            console.error('Error fetching group details for member count:', err);
+            
+            // Fallback - dispatch event without member count
+            const acceptEvent = new CustomEvent('joinRequestAcceptedLocally', { 
+              detail: { 
+                userId: requestToHandle.userId,
+                groupId: groupId,
+                username: requestToHandle.user.nickname
+              } 
+            });
+            window.dispatchEvent(acceptEvent);
+          }
+        } else if (action === 'reject' && requestToHandle) {
+          toast.success(`${requestToHandle.user.nickname}'s request rejected`);
+        }
+        
+        // Refresh requests
         await fetchRequests()
+        
+        // Call parent callback if provided
         if (onRequestHandled) {
           onRequestHandled()
         }
       }
     } catch (err) {
       console.error(`Error ${action}ing request:`, err)
+      toast.error(`Error ${action === 'accept' ? 'accepting' : 'rejecting'} request`);
+      
+      // Refresh requests to ensure UI is in sync
+      await fetchRequests();
     } finally {
-      setIsLoading(false)
+      // Remove from processing list
+      setProcessingRequestIds(prev => prev.filter(id => id !== requestId))
     }
   }
 
@@ -110,7 +169,8 @@ export default function GroupJoinRequests({ groupId, onRequestHandled }: GroupJo
                   color="success"
                   size="sm"
                   isIconOnly
-                  isLoading={isLoading}
+                  isLoading={processingRequestIds.includes(request.id)}
+                  isDisabled={processingRequestIds.includes(request.id)}
                   onPress={() => handleRequest(request.id, 'accept')}
                 >
                   <CheckIcon className="w-4 h-4" />
@@ -119,7 +179,8 @@ export default function GroupJoinRequests({ groupId, onRequestHandled }: GroupJo
                   color="danger"
                   size="sm"
                   isIconOnly
-                  isLoading={isLoading}
+                  isLoading={processingRequestIds.includes(request.id)}
+                  isDisabled={processingRequestIds.includes(request.id)}
                   onPress={() => handleRequest(request.id, 'reject')}
                 >
                   <XMarkIcon className="w-4 h-4" />

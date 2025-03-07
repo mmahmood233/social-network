@@ -4,6 +4,9 @@ import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import axios from 'axios'
+import { Button } from "@/components/ui/button"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { Sun, Moon, ChevronLeft, ChevronRight } from "lucide-react"
 import CreatePostModal from './components/CreatePostModal'
 import { toast } from 'react-hot-toast'
 
@@ -28,8 +31,32 @@ export default function Home() {
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [lastStatusUpdate, setLastStatusUpdate] = useState(0)
+  const [isDarkMode, setIsDarkMode] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('theme') === 'dark'
+    }
+    return false
+  })
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true)
   const router = useRouter()
   const wsRef = useRef<WebSocket | null>(null);
+
+  useEffect(() => {
+    // Apply the theme on initial load
+    if (isDarkMode) {
+      document.documentElement.classList.add('dark')
+      localStorage.setItem('theme', 'dark')
+    } else {
+      document.documentElement.classList.remove('dark')
+      localStorage.setItem('theme', 'light')
+    }
+  }, [])
+
+  const toggleDarkMode = () => {
+    setIsDarkMode(!isDarkMode)
+    document.documentElement.classList.toggle('dark')
+    localStorage.setItem('theme', !isDarkMode ? 'dark' : 'light')
+  }
 
   const fetchUsers = async () => {
     try {
@@ -244,18 +271,47 @@ export default function Home() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center">
+      <div className="min-h-screen bg-background text-foreground flex items-center justify-center">
         <div className="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-orange-500"></div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex">
+    <div className="min-h-screen bg-background text-foreground flex">
       {/* Left Sidebar */}
-      <div className="w-72 bg-white shadow-lg rounded-r-2xl transition-all duration-300 hover:shadow-xl">
+      <div className={`w-72 bg-background border-r border-border shadow-lg transition-all duration-300 ${isSidebarOpen ? '' : '-translate-x-full'}`}>
         <div className="p-6 sticky top-0">
-          <h1 className="text-2xl font-bold mb-10 bg-gradient-to-r from-orange-500 to-pink-500 bg-clip-text text-transparent">Social Network</h1>
+          <div className="flex items-center justify-between mb-10">
+            <h1 className="text-2xl font-bold bg-gradient-to-r from-orange-500 to-pink-500 bg-clip-text text-transparent">Social Network</h1>
+            <div className="flex items-center gap-2">
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button variant="ghost" size="icon" onClick={toggleDarkMode}>
+                      {isDarkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">Toggle theme</TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+              
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+                    >
+                      {isSidebarOpen ? <ChevronLeft className="h-5 w-5" /> : <ChevronRight className="h-5 w-5" />}
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">{isSidebarOpen ? 'Collapse' : 'Expand'}</TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </div>
+          </div>
           <nav className="space-y-7">
             <Link href="/" className="flex items-center space-x-4 text-gray-600 hover:text-orange-500 transition-colors duration-200 p-2 rounded-lg hover:bg-orange-50">
               <span className="text-2xl">🏠</span>
