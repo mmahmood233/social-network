@@ -288,13 +288,6 @@ export default function ChatPage() {
         const userList = response.data.users;
         console.log('Raw user data:', userList);
         
-        // Check if userList is empty
-        if (userList.length === 0) {
-          console.log('No users found with follow relationships');
-          setUsers([]);
-          return;
-        }
-        
         // Log each user's avatar information
         userList.forEach(user => {
           console.log(`User ${user.nickName} avatar info:`, {
@@ -307,16 +300,11 @@ export default function ChatPage() {
         setUsers(validUsers);
       } else {
         console.error('Invalid response format:', response.data);
-        // Set empty users array as fallback
-        setUsers([]);
       }
     } catch (error) {
       console.error('Failed to fetch users:', error);
       if (axios.isAxiosError(error) && error.response?.status === 401) {
         router.push('/login');
-      } else {
-        // Set empty users array on error
-        setUsers([]);
       }
     }
   };
@@ -629,51 +617,42 @@ export default function ChatPage() {
         
         {/* Users List */}
         <ScrollArea className="flex-1">
-          {filteredUsers.length === 0 ? (
-            <div className="p-8 text-center flex flex-col items-center justify-center h-full">
-              <p className="text-muted-foreground text-lg mb-2">No contacts found</p>
-              <p className="text-sm text-muted-foreground max-w-[250px]">
-                Only users you follow or who follow you will appear in your contacts list.
-              </p>
-            </div>
-          ) : (
-            filteredUsers.map((user) => (
-              <div
-                key={user.userId}
-                onClick={() => handleUserSelect(user)}
-                className={`p-4 flex items-center gap-3 cursor-pointer hover:bg-accent/50 transition-colors ${selectedUser?.userId === user.userId ? 'bg-accent' : ''}`}
-              >
-                <div className="relative">
-                  <Avatar>
-                    <AvatarImage src={getAvatarUrl(user.avatar) || ''} />
-                    <AvatarFallback>{user.nickName[0].toUpperCase()}</AvatarFallback>
-                  </Avatar>
-                  {user.status === 'online' && (
-                    <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full bg-green-500 border-2 border-background"></span>
-                  )}
-                </div>
-                
-                {isSidebarOpen && (
-                  <div className="flex-1 min-w-0">
-                    <div className="flex justify-between items-baseline">
-                      <p className="font-medium truncate">{user.nickName}</p>
-                      <span className="text-xs text-muted-foreground">
-                        {user.lastMessageTimestamp ? formatMessageTime(user.lastMessageTimestamp) : ''}
-                      </span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <p className="text-sm text-muted-foreground truncate">
-                        {user.status === 'online' ? 'Online' : 'Offline'}
-                      </p>
-                      {unreadMessages[user.userId] > 0 && (
-                        <Badge variant="destructive" className="ml-2">{unreadMessages[user.userId]}</Badge>
-                      )}
-                    </div>
-                  </div>
+          {filteredUsers.map((user) => (
+            <div
+              key={user.userId}
+              onClick={() => handleUserSelect(user)}
+              className={`p-4 flex items-center gap-3 cursor-pointer hover:bg-accent/50 transition-colors ${selectedUser?.userId === user.userId ? 'bg-accent' : ''}`}
+            >
+              <div className="relative">
+                <Avatar>
+                  <AvatarImage src={getAvatarUrl(user.avatar) || ''} />
+                  <AvatarFallback>{user.nickName[0].toUpperCase()}</AvatarFallback>
+                </Avatar>
+                {user.status === 'online' && (
+                  <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full bg-green-500 border-2 border-background"></span>
                 )}
               </div>
-            ))
-          )}
+              
+              {isSidebarOpen && (
+                <div className="flex-1 min-w-0">
+                  <div className="flex justify-between items-baseline">
+                    <p className="font-medium truncate">{user.nickName}</p>
+                    <span className="text-xs text-muted-foreground">
+                      {user.lastMessageTimestamp ? formatMessageTime(user.lastMessageTimestamp) : ''}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <p className="text-sm text-muted-foreground truncate">
+                      {user.status === 'online' ? 'Online' : 'Offline'}
+                    </p>
+                    {unreadMessages[user.userId] > 0 && (
+                      <Badge variant="destructive" className="ml-2">{unreadMessages[user.userId]}</Badge>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
         </ScrollArea>
         
         {/* Sidebar Footer */}
@@ -952,13 +931,10 @@ export default function ChatPage() {
             <Card className="w-[400px] p-6">
               <div className="text-center space-y-4">
                 <h2 className="text-2xl font-bold">Welcome to Messages</h2>
-                <p className="text-muted-foreground mb-2">Select a conversation from the sidebar to start chatting</p>
-                <p className="text-sm text-muted-foreground">
-                  Only users you follow or who follow you will appear in your contacts list.
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  <Link href="/users" className="text-primary hover:underline">Find and follow users</Link> to start messaging them.
-                </p>
+                <p className="text-muted-foreground">Select a conversation from the sidebar or start a new chat</p>
+                <Button className="mt-2">
+                  <UserPlus className="mr-2 h-4 w-4" /> New Conversation
+                </Button>
               </div>
             </Card>
           </div>

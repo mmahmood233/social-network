@@ -516,13 +516,6 @@ func sendOnlineUsers(db *sql.DB, client *Client) {
     
     if err != nil {
         log.Printf("Error querying online users with follow relationship: %v", err)
-        // Even if there's an error, send an empty user list rather than returning
-        msg := Message{
-            Type:    "userList",
-            Content: []map[string]string{},
-        }
-        messageJSON, _ := json.Marshal(msg)
-        client.Connection.WriteMessage(websocket.TextMessage, messageJSON)
         return
     }
     defer rows.Close()
@@ -542,7 +535,6 @@ func sendOnlineUsers(db *sql.DB, client *Client) {
         })
     }
     
-    // Always send a userList message, even if the list is empty
     msg := Message{
         Type:    "userList",
         Content: userList,

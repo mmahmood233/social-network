@@ -16,9 +16,6 @@ func GetUserList(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
-	// Initialize empty users array
-	users := []User{}
-
 	// Query to get users who the current user follows or who follow the current user
 	rows, err := db.Query(`
 		SELECT DISTINCT u.user_id, u.nickname, u.date_of_birth, u.gender, u.firstname, u.lastname, 
@@ -30,17 +27,12 @@ func GetUserList(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	`, session.UserID, session.UserID, session.UserID)
 	if err != nil {
 		log.Printf("Database query error in GetUserList: %v", err)
-		// Return empty users array instead of error
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"success": true,
-			"users": users,
-		})
+		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 	defer rows.Close()
 
-	// Reuse the users variable declared above
+	var users []User
 	for rows.Next() {
 		var user User
 		var avatar, aboutMe sql.NullString
