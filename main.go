@@ -199,7 +199,7 @@ func main() {
 	})))
 
 	http.HandleFunc("/api/messages", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.GetMessages(w, r, database)
+		forum.HandleGetMessages(w, r, database)
 	})))
 
 	http.HandleFunc("/api/messages/can-message", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {

@@ -41,8 +41,14 @@ func CreateSession(w http.ResponseWriter, userID int, db *sql.DB) string {
 	}
 	defer tx.Rollback() // Will rollback if not committed
 
-	// We no longer delete existing sessions to allow multiple sessions per user
-	// Instead, we'll set the user's status to online
+	// Delete any existing sessions for this user to ensure only one session at a time
+	_, err = tx.Exec("DELETE FROM sessions WHERE user_id = ?", userID)
+	if err != nil {
+		log.Printf("Error deleting existing sessions: %v", err)
+		// Continue anyway, we still want to create the new session
+	}
+
+	// Set the user's status to online
 	_, err = tx.Exec("UPDATE users SET status = 'online' WHERE user_id = ?", userID)
 	if err != nil {
 		log.Printf("Error setting user online: %v", err)
@@ -59,6 +65,15 @@ func CreateSession(w http.ResponseWriter, userID int, db *sql.DB) string {
 		UserID:    userID,
 		ExpiresAt: expiresAtStr,
 	}
+	
+	// Remove any existing session from memory map
+	for existingSessionID, session := range sessionData {
+		if session.UserID == userID {
+			delete(sessionData, existingSessionID)
+		}
+	}
+	
+	// Add new session to memory map
 	sessionData[sessionID] = sessionObj
 
 	cookie := http.Cookie{

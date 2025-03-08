@@ -4,8 +4,9 @@ import (
     "database/sql"
     "net/http"
     "strconv"
-    // "log"
+    "log"
     "encoding/json"
+    "time"
 )
 
 func GetMessages(w http.ResponseWriter, r *http.Request, db *sql.DB) {
@@ -263,4 +264,233 @@ func CanMessageHandler(w http.ResponseWriter, r *http.Request, db *sql.DB) {
         "success": canMessage,
         "error": errorMsg,
     })
+}
+
+// HandleSendMessage processes API requests to send messages between users
+func HandleSendMessage(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+	SetupCORS(w)
+	w.Header().Set("Content-Type", "application/json")
+
+	// Handle preflight OPTIONS request
+	if r.Method == "OPTIONS" {
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+
+	// Only accept POST requests
+	if r.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Method not allowed",
+		})
+		return
+	}
+
+	// Get the current user ID from session
+	senderID, err := GetUserSession(r, db)
+	if err != nil {
+		log.Printf("Error getting session: %v", err)
+		w.WriteHeader(http.StatusUnauthorized)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "You must be logged in to send messages",
+		})
+		return
+	}
+
+	// Parse the request body
+	var messageData struct {
+		ReceiverID int    `json:"receiverId"`
+		Content    string `json:"content"`
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&messageData); err != nil {
+		log.Printf("Error decoding message data: %v", err)
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Invalid request format",
+		})
+		return
+	}
+
+	// Validate the message
+	if messageData.Content == "" {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Message content cannot be empty",
+		})
+		return
+	}
+
+	// Don't allow sending messages to yourself
+	if senderID == messageData.ReceiverID {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "You cannot send messages to yourself",
+		})
+		return
+	}
+
+	// Check if the user can send messages to the receiver
+	canMessage, errorMsg := CanMessage(db, senderID, messageData.ReceiverID)
+	if !canMessage {
+		w.WriteHeader(http.StatusForbidden)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   errorMsg,
+		})
+		return
+	}
+
+	// Get sender's name for the message
+	senderName, err := GetUserName(db, senderID)
+	if err != nil {
+		log.Printf("Error getting sender name: %v", err)
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Error processing message",
+		})
+		return
+	}
+
+	// Create the message object
+	msg := &Message{
+		Type:       "chat",
+		SenderID:   senderID,
+		ReceiverID: messageData.ReceiverID,
+		Content:    messageData.Content,
+		SenderName: senderName,
+		CreatedAt:  time.Now().Format(time.RFC3339),
+	}
+
+	// Save the message to the database
+	messageID, err := SaveMessage(db, msg)
+	if err != nil {
+		log.Printf("Error saving message: %v", err)
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Failed to save message",
+		})
+		return
+	}
+
+	// Set the message ID
+	msg.ID = messageID
+
+	// Broadcast the message to connected clients via WebSocket
+	sendMessageToClients(msg)
+
+	// Update the chat log for both users
+	updateChatLog(db, senderID, messageData.ReceiverID)
+	updateChatLog(db, messageData.ReceiverID, senderID)
+
+	// Return success response
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+		"message": "Message sent successfully",
+		"data": map[string]interface{}{
+			"id":        messageID,
+			"createdAt": msg.CreatedAt,
+		},
+	})
+}
+
+// HandleGetMessages returns messages between two users
+func HandleGetMessages(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+	SetupCORS(w)
+	w.Header().Set("Content-Type", "application/json")
+
+	// Handle preflight OPTIONS request
+	if r.Method == "OPTIONS" {
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+
+	// Only accept GET requests
+	if r.Method != http.MethodGet {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Method not allowed",
+		})
+		return
+	}
+
+	// Get the current user ID from session
+	userID, err := GetUserSession(r, db)
+	if err != nil {
+		log.Printf("Error getting session: %v", err)
+		w.WriteHeader(http.StatusUnauthorized)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "You must be logged in to view messages",
+		})
+		return
+	}
+
+	// Get the other user ID from query parameters
+	otherUserID := r.URL.Query().Get("userId")
+	if otherUserID == "" {
+		w.WriteHeader(http.StatusBadRequest)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Missing user ID",
+		})
+		return
+	}
+
+	// Query for messages between the two users
+	rows, err := db.Query(`
+		SELECT id, sender_id, receiver_id, content, created_at, sender_name
+		FROM messages
+		WHERE (sender_id = ? AND receiver_id = ?) OR (sender_id = ? AND receiver_id = ?)
+		ORDER BY created_at ASC
+	`, userID, otherUserID, otherUserID, userID)
+
+	if err != nil {
+		log.Printf("Error querying messages: %v", err)
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Error retrieving messages",
+		})
+		return
+	}
+	defer rows.Close()
+
+	// Prepare result array
+	var messages []map[string]interface{}
+
+	// Process each message
+	for rows.Next() {
+		var msg Message
+		if err := rows.Scan(&msg.ID, &msg.SenderID, &msg.ReceiverID, &msg.Content, &msg.CreatedAt, &msg.SenderName); err != nil {
+			log.Printf("Error scanning message: %v", err)
+			continue
+		}
+
+		// Add to result array
+		messages = append(messages, map[string]interface{}{
+			"id":         msg.ID,
+			"senderId":   msg.SenderID,
+			"receiverId": msg.ReceiverID,
+			"content":    msg.Content,
+			"createdAt":  msg.CreatedAt,
+			"senderName": msg.SenderName,
+		})
+	}
+
+	// Return the messages
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success":  true,
+		"messages": messages,
+	})
 }
