@@ -25,6 +25,8 @@ axios.defaults.headers.common['Content-Type'] = 'application/json';
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
+const MESSAGE_CHAR_LIMIT = 3000;
+
 // Helper function to get full avatar URL
 const getAvatarUrl = (avatarPath: string | undefined) => {
   if (!avatarPath) return null;
@@ -479,10 +481,11 @@ export default function ChatPage() {
   // Input change handler
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
-    setNewMessage(value);
-    
-    // Typing functionality removed
+    if (value.length <= MESSAGE_CHAR_LIMIT) {
+      setNewMessage(value);
+    }
   };
+  
   
   const sendAttachment = (type: string, url: string) => {
     if (!selectedUser || !currentUserId || !socket || !canMessage) {
@@ -854,11 +857,19 @@ export default function ChatPage() {
                         onChange={handleInputChange}
                         placeholder="Type a message..."
                         className="flex-1"
+                        maxLength={MESSAGE_CHAR_LIMIT}
                       />
                       
                       <Button type="submit" disabled={!newMessage.trim()}>
                         <Send className="mr-2 h-4 w-4" /> Send
                       </Button>
+
+                      <div className="flex justify-end">
+                      <span className={`text-xs ${newMessage.length >= MESSAGE_CHAR_LIMIT ? 'text-destructive' : 'text-muted-foreground'}`}>
+                        {newMessage.length}/{MESSAGE_CHAR_LIMIT} characters
+                        {newMessage.length >= MESSAGE_CHAR_LIMIT && ' (limit reached)'}
+                      </span>
+                    </div>
                     </form>
                   ) : (
                     <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-lg p-3">
