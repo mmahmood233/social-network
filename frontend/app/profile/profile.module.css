@@ -392,6 +392,13 @@
   padding: 16px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
   width: 100%;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.postCard:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
 .postHeader {
@@ -1048,4 +1055,70 @@
 
 .bellButton:active .bellIcon {
   transform: scale(0.95);
+}
+
+/* Modal Actions */
+.modalActions {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+
+.actionButton {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #333;
+  transition: all 0.2s;
+}
+
+.actionButton:hover {
+  opacity: 0.8;
+}
+
+.actionButton.liked {
+  color: #ed4956;
+}
+
+.actionButton.disliked {
+  color: #3897f0;
+}
+
+/* Comment Form */
+.commentForm {
+  display: flex;
+  margin-top: 16px;
+  border-top: 1px solid #efefef;
+  padding-top: 16px;
+}
+
+.commentInput {
+  flex: 1;
+  border: 1px solid #dbdbdb;
+  border-radius: 4px;
+  padding: 8px 12px;
+  font-size: 14px;
+}
+
+.commentButton {
+  background: #0095f6;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  padding: 8px 16px;
+  margin-left: 8px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.commentButton:hover {
+  background: #0074cc;
+}
+
+.commentButton:disabled {
+  background: #b2dffc;
+  cursor: not-allowed;
 }

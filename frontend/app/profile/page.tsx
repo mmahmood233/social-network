@@ -610,7 +610,7 @@ export default function ProfilePage() {
             <div className={styles.contentArea}>
               <div className={styles.postsGrid}>
                 {posts.map((post) => (
-                  <div key={post.post_id} className={styles.postCard}>
+                  <div key={post.post_id} className={styles.postCard} onClick={() => handlePostClick(post)}>
                     <div className={styles.postHeader}>
                       <Image
                         src={getAvatarUrl(post.avatar)}
@@ -1068,8 +1068,26 @@ export default function ProfilePage() {
                 <div className={styles.modalInfo}>
                   <p className={styles.modalText}>{selectedPost.post_content}</p>
                   <div className={styles.modalStats}>
-                    <span>❤️ {selectedPost.like_count}</span>
-                    <span>👎 {selectedPost.dislike_count}</span>
+                    <div className={styles.modalActions}>
+                      <button 
+                        onClick={() => handleLikeDislike(selectedPost.post_id, 'like')}
+                        className={`${styles.actionButton} ${selectedPost.user_liked ? styles.liked : ''}`}
+                      >
+                        <svg className="w-6 h-6" fill={selectedPost.user_liked ? "currentColor" : "none"} stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                        </svg>
+                        <span>{selectedPost.like_count}</span>
+                      </button>
+                      <button 
+                        onClick={() => handleLikeDislike(selectedPost.post_id, 'dislike')}
+                        className={`${styles.actionButton} ${selectedPost.user_disliked ? styles.disliked : ''}`}
+                      >
+                        <svg className="w-6 h-6" fill={selectedPost.user_disliked ? "currentColor" : "none"} stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 14H5.236a2 2 0 01-1.789-2.894l3.5-7A2 2 0 018.736 3h4.018a2 2 0 01.485.06l3.76.94m-7 10v5a2 2 0 002 2h.096c.5 0 .905-.405.905-.904 0-.715.211-1.413.608-2.008L17 13V4m-7 10h2m5-10h2a2 2 0 012 2v6a2 2 0 01-2 2h-2.5" />
+                        </svg>
+                        <span>{selectedPost.dislike_count}</span>
+                      </button>
+                    </div>
                     <span className={styles.modalDate}>
                       {new Date(selectedPost.post_created_at).toLocaleDateString()}
                     </span>
@@ -1094,6 +1112,69 @@ export default function ProfilePage() {
                     ) : (
                       <p className={styles.noComments}>No comments yet</p>
                     )}
+                    
+                    {/* Add comment input */}
+                    <form 
+                      className={styles.commentForm}
+                      onSubmit={async (e) => {
+                        e.preventDefault();
+                        const commentInput = e.currentTarget.elements.namedItem('comment') as HTMLInputElement;
+                        const comment = commentInput.value.trim();
+                        
+                        if (!comment) return;
+                        
+                        try {
+                          const response = await fetch('http://localhost:8080/api/comments/create', {
+                            method: 'POST',
+                            headers: {
+                              'Content-Type': 'application/json',
+                            },
+                            credentials: 'include',
+                            body: JSON.stringify({
+                              postId: selectedPost.post_id,
+                              content: comment
+                            }),
+                          });
+                          
+                          if (!response.ok) {
+                            throw new Error('Failed to add comment');
+                          }
+                          
+                          const data = await response.json();
+                          
+                          if (data.success) {
+                            // Add the new comment to the list
+                            setPostComments([data.comment, ...postComments]);
+                            
+                            // Update the comment count in the selected post
+                            setSelectedPost({
+                              ...selectedPost,
+                              comment_count: (selectedPost.comment_count || 0) + 1
+                            });
+                            
+                            // Clear the input
+                            commentInput.value = '';
+                            
+                            toast.success('Comment added successfully');
+                          } else {
+                            throw new Error(data.error || 'Failed to add comment');
+                          }
+                        } catch (error) {
+                          console.error('Error adding comment:', error);
+                          toast.error('Failed to add comment');
+                        }
+                      }}
+                    >
+                      <input
+                        type="text"
+                        name="comment"
+                        placeholder="Add a comment..."
+                        className={styles.commentInput}
+                      />
+                      <button type="submit" className={styles.commentButton}>
+                        Post
+                      </button>
+                    </form>
                   </div>
                 </div>
               </div>
