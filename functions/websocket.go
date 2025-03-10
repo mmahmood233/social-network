@@ -13,20 +13,6 @@ import (
 	"github.com/gorilla/websocket"
 )
 
-// var upgrader = websocket.Upgrader{
-// 	ReadBufferSize:  1024,
-// 	WriteBufferSize: 1024,
-// 	CheckOrigin: func(r *http.Request) bool {
-// 		origin := r.Header.Get("Origin")
-// 		return origin == "http://localhost:3000"
-// 	},
-// }
-
-// var (
-// 	clients   = make(map[*Client]bool)
-// 	clientsMu sync.Mutex
-// )
-
 func ValidateSession(db *sql.DB, sessionToken string) (*Session, error) {
 	var session Session
 	err := db.QueryRow(`
@@ -85,7 +71,10 @@ func HandleWebSocket(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	clientsMu.Unlock()
 
 	// Update user status in database and notify others
-	SetUserOnline(db, client.UserID)
+	err = SetUserOnline(db, client.UserID)
+	if err != nil {
+		log.Printf("Error setting user online: %v", err)
+	}
 	broadcastUserStatus(db, client.UserID, "online")
 
 	// Send initial list of online users
@@ -103,9 +92,7 @@ func HandleWebSocket(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			delete(clients, client)
 			clientsMu.Unlock()
 			conn.Close()
-			// Update user status in database and notify others
 			SetUserOffline(db, client.UserID)
-			broadcastUserStatus(db, client.UserID, "offline")
 		}()
 
 		for {
@@ -135,7 +122,6 @@ func HandleWebSocket(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 						if status, ok := msg.Content.(map[string]interface{})["status"].(string); ok {
 							if status == "offline" {
 								SetUserOffline(db, client.UserID)
-								broadcastUserStatus(db, client.UserID, "offline")
 							}
 						}
 					}
@@ -146,6 +132,67 @@ func HandleWebSocket(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			}
 		}
 	}()
+}
+
+// BroadcastToAll broadcasts a message to all connected clients
+// Modified to accept a Message or a map[string]interface{}
+func BroadcastToAll(msg interface{}) {
+	var messageJSON []byte
+	var err error
+	
+	// Convert the message to JSON based on its type
+	switch m := msg.(type) {
+	case Message:
+		messageJSON, err = json.Marshal(m)
+	case map[string]interface{}:
+		messageJSON, err = json.Marshal(m)
+	default:
+		log.Printf("Unsupported message type for broadcast: %T", msg)
+		return
+	}
+	
+	if err != nil {
+		log.Printf("Error marshaling broadcast message: %v", err)
+		return
+	}
+
+	clientsMu.Lock()
+	defer clientsMu.Unlock()
+
+	for client := range clients {
+		err := client.Connection.WriteMessage(websocket.TextMessage, messageJSON)
+		if err != nil {
+			log.Printf("Error broadcasting message: %v", err)
+		}
+	}
+}
+
+func GetUserName(db *sql.DB, userID int) (string, error) {
+	var nickname string
+	err := db.QueryRow("SELECT nickname FROM users WHERE user_id = ?", userID).Scan(&nickname)
+	return nickname, err
+}
+
+func sendOnlineUsers(db *sql.DB, client *Client) {
+	var userList []map[string]string
+	clientsMu.Lock()
+	for c := range clients {
+		if username, err := GetUserName(db, c.UserID); err == nil {
+			userList = append(userList, map[string]string{
+				"userID":   fmt.Sprint(c.UserID),
+				"username": username,
+				"status":   "online",
+			})
+		}
+	}
+	clientsMu.Unlock()
+
+	msg := Message{
+		Type:    "userList",
+		Content: userList,
+	}
+	messageJSON, _ := json.Marshal(msg)
+	client.Connection.WriteMessage(websocket.TextMessage, messageJSON)
 }
 
 // CanMessage checks if a user can message another user based on privacy settings and follow status
@@ -462,67 +509,6 @@ func sendGroupMessageToClients(msg *Message) {
 	}
 }
 
-func BroadcastToAll(msg Message) {
-	messageJSON, err := json.Marshal(msg)
-	if err != nil {
-		log.Printf("Error marshaling broadcast message: %v", err)
-		return
-	}
-
-	clientsMu.Lock()
-	defer clientsMu.Unlock()
-
-	for client := range clients {
-		err := client.Connection.WriteMessage(websocket.TextMessage, messageJSON)
-		if err != nil {
-			log.Printf("Error broadcasting message: %v", err)
-		}
-	}
-}
-
-func GetUserName(db *sql.DB, userID int) (string, error) {
-	var nickname string
-	err := db.QueryRow("SELECT nickname FROM users WHERE user_id = ?", userID).Scan(&nickname)
-	return nickname, err
-}
-
-func broadcastUserStatus(db *sql.DB, userID int, status string) {
-	username, _ := GetUserName(db, userID)
-	msg := Message{
-		Type:    "status",
-		Content: map[string]string{"userID": fmt.Sprint(userID), "username": username, "status": status},
-	}
-	messageJSON, _ := json.Marshal(msg)
-
-	clientsMu.Lock()
-	defer clientsMu.Unlock()
-	for c := range clients {
-		c.Connection.WriteMessage(websocket.TextMessage, messageJSON)
-	}
-}
-
-func sendOnlineUsers(db *sql.DB, client *Client) {
-	var userList []map[string]string
-	clientsMu.Lock()
-	for c := range clients {
-		if username, err := GetUserName(db, c.UserID); err == nil {
-			userList = append(userList, map[string]string{
-				"userID":   fmt.Sprint(c.UserID),
-				"username": username,
-				"status":   "online",
-			})
-		}
-	}
-	clientsMu.Unlock()
-
-	msg := Message{
-		Type:    "userList",
-		Content: userList,
-	}
-	messageJSON, _ := json.Marshal(msg)
-	client.Connection.WriteMessage(websocket.TextMessage, messageJSON)
-}
-
 func handleTypingMessage(db *sql.DB, client *Client, msg *TypingMessage) {
 	msg.SenderID = client.UserID
 	messageJSON, err := json.Marshal(msg)
@@ -585,171 +571,6 @@ func handleMessage(db *sql.DB, client *Client, msg *Message) {
 	default:
 		log.Printf("Unknown message type: %s", msg.Type)
 	}
-}
-
-func SetUserOnline(db *sql.DB, userID int) error {
-	_, err := db.Exec("UPDATE users SET status = 'online' WHERE user_id = ?", userID)
-	if err != nil {
-		return fmt.Errorf("error setting user online: %v", err)
-	}
-	return nil
-}
-
-func SetUserOffline(db *sql.DB, userID int) error {
-	_, err := db.Exec("UPDATE users SET status = 'offline' WHERE user_id = ?", userID)
-	if err != nil {
-		return fmt.Errorf("error setting user offline: %v", err)
-	}
-	return nil
-}
-
-func HandleSendMessage(w http.ResponseWriter, r *http.Request, db *sql.DB) {
-	if r.Method != http.MethodPost {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
-	// Get session from cookie
-	cookie, err := r.Cookie("session_id")
-	if err != nil {
-		// Try to get session token from Cookie header
-		cookieHeader := r.Header.Get("Cookie")
-		if cookieHeader != "" {
-			cookies := strings.Split(cookieHeader, ";")
-			for _, c := range cookies {
-				parts := strings.Split(strings.TrimSpace(c), "=")
-				if len(parts) == 2 && parts[0] == "session_id" {
-					cookie = &http.Cookie{
-						Name:  "session_id",
-						Value: parts[1],
-					}
-					err = nil
-					break
-				}
-			}
-		}
-		if err != nil {
-			log.Printf("No session cookie found. Cookie header: %s", cookieHeader)
-			http.Error(w, "No session cookie found", http.StatusUnauthorized)
-			return
-		}
-	}
-
-	// Validate session and get user ID
-	session, err := ValidateSession(db, cookie.Value)
-	if err != nil {
-		log.Printf("Invalid session: %v", err)
-		http.Error(w, "Invalid session", http.StatusUnauthorized)
-		return
-	}
-
-	var msg Message
-	if err := json.NewDecoder(r.Body).Decode(&msg); err != nil {
-		http.Error(w, "Invalid request body", http.StatusBadRequest)
-		return
-	}
-
-	msg.SenderID = session.UserID
-	msg.CreatedAt = time.Now().Format(time.RFC3339)
-
-	// Get sender's name
-	senderName, err := GetUserName(db, msg.SenderID)
-	if err != nil {
-		http.Error(w, "Error getting sender name", http.StatusInternalServerError)
-		return
-	}
-	msg.SenderName = senderName
-
-	if msg.Type == "groupChat" {
-		// Check if user can send message to this group
-		canSend, errorMsg := CanSendGroupMessage(db, msg.SenderID, msg.GroupID)
-		if !canSend {
-			http.Error(w, errorMsg, http.StatusForbidden)
-			return
-		}
-
-		// Save and broadcast group message
-		messageID, err := SaveGroupMessage(db, &msg)
-		if err != nil {
-			http.Error(w, "Error saving group message", http.StatusInternalServerError)
-			return
-		}
-		msg.ID = messageID
-		sendGroupMessageToClients(&msg)
-	} else {
-		// Check if user can send direct message
-		canMessage, errorMsg := CanMessage(db, msg.SenderID, msg.ReceiverID)
-		if !canMessage {
-			http.Error(w, errorMsg, http.StatusForbidden)
-			return
-		}
-
-		// Save and broadcast direct message
-		messageID, err := SaveMessage(db, &msg)
-		if err != nil {
-			http.Error(w, "Error saving message", http.StatusInternalServerError)
-			return
-		}
-		msg.ID = messageID
-		sendMessageToClients(&msg)
-	}
-
-	// Update chat logs
-	if msg.Type != "groupChat" {
-		updateChatLog(db, msg.SenderID, msg.ReceiverID)
-		updateChatLog(db, msg.ReceiverID, msg.SenderID)
-	}
-
-	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(msg)
-}
-
-func HandleSetUserOnline(w http.ResponseWriter, r *http.Request, db *sql.DB) {
-	// Get session from cookie
-	cookie, err := r.Cookie("session_id")
-	if err != nil {
-		http.Error(w, "No session cookie found", http.StatusUnauthorized)
-		return
-	}
-
-	// Validate session and get user ID
-	session, err := ValidateSession(db, cookie.Value)
-	if err != nil {
-		http.Error(w, "Invalid session", http.StatusUnauthorized)
-		return
-	}
-
-	// Set user online
-	if err := SetUserOnline(db, session.UserID); err != nil {
-		http.Error(w, "Error setting user online", http.StatusInternalServerError)
-		return
-	}
-
-	w.WriteHeader(http.StatusOK)
-}
-
-func HandleSetUserOffline(w http.ResponseWriter, r *http.Request, db *sql.DB) {
-	// Get session from cookie
-	cookie, err := r.Cookie("session_id")
-	if err != nil {
-		http.Error(w, "No session cookie found", http.StatusUnauthorized)
-		return
-	}
-
-	// Validate session and get user ID
-	session, err := ValidateSession(db, cookie.Value)
-	if err != nil {
-		http.Error(w, "Invalid session", http.StatusUnauthorized)
-		return
-	}
-
-	// Set user offline
-	if err := SetUserOffline(db, session.UserID); err != nil {
-		http.Error(w, "Error setting user offline", http.StatusInternalServerError)
-		return
-	}
-
-	w.WriteHeader(http.StatusOK)
 }
 
 func handleGroupEvent(db *sql.DB, client *Client, msg *Message) {
