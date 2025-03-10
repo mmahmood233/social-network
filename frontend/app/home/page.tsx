@@ -28,8 +28,14 @@ export default function Home() {
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [lastStatusUpdate, setLastStatusUpdate] = useState(0)
+  const [commentInputs, setCommentInputs] = useState<{ [key: string]: string }>({})
   const router = useRouter()
   const wsRef = useRef<WebSocket | null>(null);
+  const wordLimit = 150;
+
+  const getWordCount = (text: string) => {
+    return text.trim().split(/\s+/).filter(word => word.length > 0).length;
+  };
 
   const fetchUsers = async () => {
     try {
@@ -564,12 +570,16 @@ export default function Home() {
                                 <form 
                                   onSubmit={async (e) => {
                                     e.preventDefault();
-                                    const form = e.target as HTMLFormElement;
-                                    const input = form.elements.namedItem('comment') as HTMLInputElement;
+                                    const input = e.currentTarget.querySelector('input[name="comment"]') as HTMLInputElement;
                                     const content = input.value.trim();
-                                    
                                     if (!content) {
                                       toast.error('Comment cannot be empty');
+                                      return;
+                                    }
+
+                                    const wordCount = getWordCount(content);
+                                    if (wordCount > wordLimit) {
+                                      toast.error(`Comment cannot exceed ${wordLimit} words`);
                                       return;
                                     }
 
@@ -600,26 +610,41 @@ export default function Home() {
                                         
                                         // Clear input
                                         input.value = '';
+                                        setCommentInputs(prev => ({ ...prev, [post.postId]: '' }));
                                       }
                                     } catch (err) {
                                       console.error('Error creating comment:', err);
                                       toast.error('Failed to create comment');
                                     }
                                   }}
-                                  className="flex space-x-2"
+                                  className="flex flex-col space-y-2"
                                 >
-                                  <input
-                                    type="text"
-                                    name="comment"
-                                    placeholder="Write a comment..."
-                                    className="flex-grow px-4 py-2 rounded-full bg-white border border-gray-200 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-                                  />
-                                  <button
-                                    type="submit"
-                                    className="px-6 py-2 bg-gradient-to-r from-orange-500 to-pink-500 text-white rounded-full hover:opacity-90 transition-opacity duration-200"
-                                  >
-                                    Post
-                                  </button>
+                                  <div className="flex space-x-2">
+                                    <input
+                                      type="text"
+                                      name="comment"
+                                      placeholder="Write a comment..."
+                                      value={commentInputs[post.postId] || ''}
+                                      onChange={(e) => {
+                                        const newContent = e.target.value;
+                                        const wordCount = getWordCount(newContent);
+                                        if (wordCount <= wordLimit) {
+                                          setCommentInputs(prev => ({ ...prev, [post.postId]: newContent }));
+                                        }
+                                      }}
+                                      className="flex-grow px-4 py-2 rounded-full bg-white border border-gray-200 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                                    />
+                                    <button
+                                      type="submit"
+                                      className="px-6 py-2 bg-gradient-to-r from-orange-500 to-pink-500 text-white rounded-full hover:opacity-90 transition-opacity duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                                      disabled={!commentInputs[post.postId]?.trim() || getWordCount(commentInputs[post.postId] || '') > wordLimit}
+                                    >
+                                      Post
+                                    </button>
+                                  </div>
+                                  <div className="text-sm text-gray-500 text-right">
+                                    {getWordCount(commentInputs[post.postId] || '')}/{wordLimit} words
+                                  </div>
                                 </form>
 
                                 {/* Comments List */}
