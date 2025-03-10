@@ -19,16 +19,45 @@ interface User {
   avatar?: string;
 }
 
+interface Post {
+  postId: string;
+  content: string;
+  username: string;
+  createdAt: string;
+  showComments?: boolean;
+  comments?: Comment[] | null;
+  commentCount: number;
+  likeCount: number;
+  dislikeCount: number;
+  isLiked: boolean;
+  isDisliked: boolean;
+  imagePath?: string;
+  avatar?: string;
+  privacyLevel?: string;
+}
+
+interface Comment {
+  commentId: string;
+  content: string;
+  username: string;
+  createdAt: string;
+  likeCount: number;
+  dislikeCount: number;
+  isLiked: boolean;
+  isDisliked: boolean;
+}
+
 export default function Home() {
   const [users, setUsers] = useState<User[]>([])
   const [selectedSection, setSelectedSection] = useState('My feed')
   const [currentUserId, setCurrentUserId] = useState<number | null>(null)
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
-  const [posts, setPosts] = useState<any[]>([])
+  const [posts, setPosts] = useState<Post[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [lastStatusUpdate, setLastStatusUpdate] = useState(0)
   const [commentInputs, setCommentInputs] = useState<{ [key: string]: string }>({})
+  const [loading, setLoading] = useState(false)
   const router = useRouter()
   const wsRef = useRef<WebSocket | null>(null);
   const wordLimit = 150;
@@ -71,22 +100,60 @@ export default function Home() {
       
       console.log('Posts API Response:', response.data);
       
-      if (response.data.success) {
-        if (Array.isArray(response.data.posts)) {
-          console.log('Setting posts:', response.data.posts);
-          setPosts(response.data.posts.map(post => ({ ...post, showComments: false })));
-        } else {
-          console.error('Posts data is not an array:', response.data.posts);
-          setPosts([]);
-        }
+      if (response.data.success && Array.isArray(response.data.posts)) {
+        // First get all posts with initial data
+        const postsWithInitialData = response.data.posts.map((post: any) => ({ 
+          postId: post.postId,
+          content: post.content,
+          username: post.username,
+          createdAt: post.createdAt,
+          likeCount: post.likeCount || 0,
+          dislikeCount: post.dislikeCount || 0,
+          isLiked: post.isLiked || false,
+          isDisliked: post.isDisliked || false,
+          imagePath: post.imagePath,
+          avatar: post.avatar,
+          privacyLevel: post.privacyLevel,
+          showComments: false,
+          comments: [],
+          commentCount: 0
+        }));
+        
+        // Set initial posts
+        setPosts(postsWithInitialData);
+        
+        // Fetch comments for all posts
+        const updatedPosts = await Promise.all(
+          postsWithInitialData.map(async (post: Post) => {
+            try {
+              const commentResponse = await axios.get(`${BASE_URL}/api/comments`, {
+                params: { postId: post.postId },
+                withCredentials: true
+              });
+              
+              if (commentResponse.data.success) {
+                return {
+                  ...post,
+                  comments: commentResponse.data.comments || [],
+                  commentCount: (commentResponse.data.comments || []).length
+                };
+              }
+              return post;
+            } catch (err) {
+              console.error('Error fetching comments for post:', post.postId, err);
+              return post;
+            }
+          })
+        );
+        
+        setPosts(updatedPosts);
       } else {
-        console.error('Failed to fetch posts:', response.data.error);
-        toast.error(response.data.error || 'Failed to fetch posts');
+        console.error('Failed to fetch posts or invalid data');
         setPosts([]);
       }
-    } catch (err: any) {
-      console.error('Error fetching posts:', err.response || err);
-      toast.error(err.response?.data?.error || 'Failed to fetch posts');
+    } catch (err) {
+      console.error('Error fetching posts:', err);
+      toast.error('Failed to fetch posts');
       setPosts([]);
     } finally {
       setIsLoading(false);
@@ -149,7 +216,7 @@ export default function Home() {
       console.log('Current user ID changed, fetching data...');
       fetchUsers();
       fetchPosts();
-    }
+    } 
   }, [currentUserId]);
 
   const handleLogout = async () => {
@@ -417,7 +484,7 @@ export default function Home() {
                       </div>
                     </div>
                   ) : (
-                    posts.map((post) => (
+                    posts.map((post: Post) => (
                       <div key={post.postId} className="bg-white rounded-xl shadow-md hover:shadow-xl transition-shadow duration-300 border border-gray-100">
                         <div className="p-6">
                           <div className="flex items-center space-x-4 mb-6">
@@ -474,25 +541,26 @@ export default function Home() {
                                   try {
                                     const response = await axios.post(
                                       `${BASE_URL}/api/posts/like`,
-                                      { postId: post.postId },
+                                      { postID: parseInt(post.postId) }, 
                                       { withCredentials: true }
                                     );
+                                    
                                     if (response.data.success) {
-                                      setPosts(posts.map(p => 
+                                      setPosts(prevPosts => prevPosts.map(p => 
                                         p.postId === post.postId 
                                           ? { 
-                                              ...p, 
-                                              likeCount: response.data.likeCount, 
-                                              isLiked: true,
-                                              isDisliked: false,
-                                              dislikeCount: p.isDisliked ? (p.dislikeCount || 1) - 1 : p.dislikeCount
+                                              ...p,
+                                              likeCount: response.data.likeCount,
+                                              dislikeCount: response.data.dislikeCount,
+                                              isLiked: !p.isLiked,
+                                              isDisliked: false // Backend removes dislikes when liking
                                             }
                                           : p
                                       ));
                                     }
                                   } catch (err) {
-                                    console.error('Error liking post:', err);
-                                    toast.error('Failed to like post');
+                                    console.error('Error updating like:', err);
+                                    toast.error('Failed to update like');
                                   }
                                 }}
                                 className={`flex items-center space-x-2 px-4 py-2 rounded-full transition-colors duration-200 ${
@@ -500,6 +568,7 @@ export default function Home() {
                                     ? 'text-red-500 bg-red-50 hover:bg-red-100' 
                                     : 'hover:bg-gray-100'
                                 }`}
+                                aria-label={post.isLiked ? 'Unlike post' : 'Like post'}
                               >
                                 <span className="text-xl">{post.isLiked ? '❤️' : '🤍'}</span>
                                 <span className="font-medium">{post.likeCount || 0}</span>
@@ -510,25 +579,26 @@ export default function Home() {
                                   try {
                                     const response = await axios.post(
                                       `${BASE_URL}/api/posts/dislike`,
-                                      { postId: post.postId },
+                                      { postID: parseInt(post.postId) }, 
                                       { withCredentials: true }
                                     );
+                                    
                                     if (response.data.success) {
-                                      setPosts(posts.map(p => 
+                                      setPosts(prevPosts => prevPosts.map(p => 
                                         p.postId === post.postId 
                                           ? { 
-                                              ...p, 
-                                              dislikeCount: response.data.dislikeCount, 
-                                              isDisliked: true,
-                                              isLiked: false,
-                                              likeCount: p.isLiked ? (p.likeCount || 1) - 1 : p.likeCount
+                                              ...p,
+                                              likeCount: response.data.likeCount,
+                                              dislikeCount: response.data.dislikeCount,
+                                              isDisliked: !p.isDisliked,
+                                              isLiked: false // Backend removes likes when disliking
                                             }
                                           : p
                                       ));
                                     }
                                   } catch (err) {
-                                    console.error('Error disliking post:', err);
-                                    toast.error('Failed to dislike post');
+                                    console.error('Error updating dislike:', err);
+                                    toast.error('Failed to update dislike');
                                   }
                                 }}
                                 className={`flex items-center space-x-2 px-4 py-2 rounded-full transition-colors duration-200 ${
@@ -536,6 +606,7 @@ export default function Home() {
                                     ? 'text-gray-700 bg-gray-100 hover:bg-gray-200' 
                                     : 'hover:bg-gray-100'
                                 }`}
+                                aria-label={post.isDisliked ? 'Remove dislike' : 'Dislike post'}
                               >
                                 <span className="text-xl">{post.isDisliked ? '👎' : '👎🏻'}</span>
                                 <span className="font-medium">{post.dislikeCount || 0}</span>
@@ -548,9 +619,6 @@ export default function Home() {
                                       ? { ...p, showComments: !p.showComments }
                                       : p
                                   ));
-                                  if (!post.comments && !post.showComments) {
-                                    fetchComments(post.postId);
-                                  }
                                 }}
                                 className={`flex items-center space-x-2 px-4 py-2 rounded-full transition-colors duration-200 ${
                                   post.showComments 
@@ -559,7 +627,7 @@ export default function Home() {
                                 }`}
                               >
                                 <span className="text-xl">💬</span>
-                                <span className="font-medium">{post.commentCount || 0}</span>
+                                <span className="font-medium">{post.commentCount}</span>
                               </button>
                             </div>
 
@@ -598,9 +666,7 @@ export default function Home() {
                                           if (p.postId === post.postId) {
                                             const updatedPost = { 
                                               ...p, 
-                                              comments: p.comments 
-                                                ? [...p.comments, response.data.comment]
-                                                : [response.data.comment],
+                                              comments: (p.comments || []).concat(response.data.comment),
                                               commentCount: (p.commentCount || 0) + 1
                                             };
                                             return updatedPost;
@@ -649,7 +715,7 @@ export default function Home() {
 
                                 {/* Comments List */}
                                 <div className="space-y-4 mt-4">
-                                  {post.comments?.map((comment: any) => (
+                                  {(post.comments || []).map((comment: Comment) => (
                                     <div key={comment.commentId} className="bg-white rounded-lg p-4 shadow-sm">
                                       <div className="flex items-center space-x-3 mb-2">
                                         <div className="w-8 h-8 rounded-full bg-gradient-to-br from-orange-500 to-pink-500 p-[2px]">
@@ -673,32 +739,30 @@ export default function Home() {
                                             try {
                                               const response = await axios.post(
                                                 `${BASE_URL}/api/comments/like`,
-                                                { commentId: comment.commentId },
+                                                { commentID: parseInt(comment.commentId) },
                                                 { withCredentials: true }
                                               );
                                               if (response.data.success) {
-                                                setPosts(posts.map(p => 
-                                                  p.postId === post.postId
-                                                    ? {
-                                                        ...p,
-                                                        comments: p.comments.map((c: any) =>
-                                                          c.commentId === comment.commentId
-                                                            ? {
-                                                                ...c,
-                                                                likeCount: response.data.likeCount,
-                                                                dislikeCount: response.data.dislikeCount,
-                                                                isLiked: response.data.isLiked,
-                                                                isDisliked: response.data.isDisliked
-                                                              }
-                                                            : c
-                                                        )
-                                                      }
-                                                    : p
-                                                ));
+                                                setPosts(prevPosts =>
+                                                  prevPosts.map(p => ({
+                                                    ...p,
+                                                    comments: (p.comments || []).map(c =>
+                                                      c.commentId === comment.commentId
+                                                        ? {
+                                                            ...c,
+                                                            likeCount: response.data.likeCount,
+                                                            dislikeCount: response.data.dislikeCount,
+                                                            isLiked: !c.isLiked,
+                                                            isDisliked: false
+                                                          }
+                                                        : c
+                                                    )
+                                                  }))
+                                                );
                                               }
                                             } catch (err) {
-                                              console.error('Error liking comment:', err);
-                                              toast.error('Failed to like comment');
+                                              console.error('Error updating comment like:', err);
+                                              toast.error('Failed to update comment like');
                                             }
                                           }}
                                           className={`flex items-center space-x-2 px-3 py-1 rounded-full text-sm transition-colors duration-200 ${
@@ -706,8 +770,9 @@ export default function Home() {
                                               ? 'text-red-500 bg-red-50 hover:bg-red-100' 
                                               : 'text-gray-500 hover:bg-gray-100'
                                           }`}
+                                          aria-label={comment.isLiked ? 'Unlike comment' : 'Like comment'}
                                         >
-                                          <span>{comment.isLiked ? '❤️' : '🤍'}</span>
+                                          <span className="text-xl">{comment.isLiked ? '❤️' : '🤍'}</span>
                                           <span className="font-medium">{comment.likeCount || 0}</span>
                                         </button>
                                         <button 
@@ -715,32 +780,30 @@ export default function Home() {
                                             try {
                                               const response = await axios.post(
                                                 `${BASE_URL}/api/comments/dislike`,
-                                                { commentId: comment.commentId },
+                                                { commentID: parseInt(comment.commentId) },
                                                 { withCredentials: true }
                                               );
                                               if (response.data.success) {
-                                                setPosts(posts.map(p => 
-                                                  p.postId === post.postId
-                                                    ? {
-                                                        ...p,
-                                                        comments: p.comments.map((c: any) =>
-                                                          c.commentId === comment.commentId
-                                                            ? {
-                                                                ...c,
-                                                                likeCount: response.data.likeCount,
-                                                                dislikeCount: response.data.dislikeCount,
-                                                                isLiked: response.data.isLiked,
-                                                                isDisliked: response.data.isDisliked
-                                                              }
-                                                            : c
-                                                        )
-                                                      }
-                                                    : p
-                                                ));
+                                                setPosts(prevPosts =>
+                                                  prevPosts.map(p => ({
+                                                    ...p,
+                                                    comments: (p.comments || []).map(c =>
+                                                      c.commentId === comment.commentId
+                                                        ? {
+                                                            ...c,
+                                                            likeCount: response.data.likeCount,
+                                                            dislikeCount: response.data.dislikeCount,
+                                                            isDisliked: !c.isDisliked,
+                                                            isLiked: false
+                                                          }
+                                                        : c
+                                                    )
+                                                  }))
+                                                );
                                               }
                                             } catch (err) {
-                                              console.error('Error disliking comment:', err);
-                                              toast.error('Failed to dislike comment');
+                                              console.error('Error updating comment dislike:', err);
+                                              toast.error('Failed to update comment dislike');
                                             }
                                           }}
                                           className={`flex items-center space-x-2 px-3 py-1 rounded-full text-sm transition-colors duration-200 ${
@@ -748,8 +811,9 @@ export default function Home() {
                                               ? 'text-gray-700 bg-gray-100 hover:bg-gray-200' 
                                               : 'text-gray-500 hover:bg-gray-100'
                                           }`}
+                                          aria-label={comment.isDisliked ? 'Remove dislike' : 'Dislike comment'}
                                         >
-                                          <span>{comment.isDisliked ? '👎' : '👎🏻'}</span>
+                                          <span className="text-xl">{comment.isDisliked ? '👎' : '👎🏻'}</span>
                                           <span className="font-medium">{comment.dislikeCount || 0}</span>
                                         </button>
                                       </div>
@@ -769,12 +833,52 @@ export default function Home() {
               {/* Right Sidebar - Users List */}
               <div className="w-80 shrink-0">
                 <div className="bg-white rounded-xl shadow-lg p-6 sticky top-8">
-                  <h2 className="text-lg font-semibold mb-4 text-gray-900">
-                    Users
-                  </h2>
-                  <div className="space-y-4">
-                    {users.length > 0 ? (
-                      users.map((user: User) => (
+                  <div className="flex justify-between items-center mb-4">
+                    <h2 className="text-lg font-semibold text-gray-900" id="users-heading">Users</h2>
+                    <button
+                      onClick={() => {
+                        setLoading(true);
+                        fetchUsers().finally(() => setLoading(false));
+                      }}
+                      className={`text-blue-500 hover:text-blue-600 transition-colors ${loading ? 'opacity-50 cursor-not-allowed' : ''}`}
+                      aria-label={loading ? "Refreshing users list..." : "Refresh users list"}
+                      aria-busy={loading}
+                      disabled={loading}
+                    >
+                      <svg className={`h-5 w-5 ${loading ? 'animate-spin' : ''}`} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                        <path fillRule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clipRule="evenodd" />
+                      </svg>
+                    </button>
+                  </div>
+                  {error ? (
+                    <div className="text-red-500 text-sm" role="alert">
+                      <p>{error}</p>
+                      <button
+                        onClick={() => {
+                          setLoading(true);
+                          fetchUsers().finally(() => setLoading(false));
+                        }}
+                        className="mt-2 text-blue-500 hover:text-blue-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        disabled={loading}
+                        aria-label="Try loading users again"
+                      >
+                        Try again
+                      </button>
+                    </div>
+                  ) : loading ? (
+                    <div className="text-gray-500 text-sm flex items-center space-x-2" role="status">
+                      <svg className="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                      </svg>
+                      <span>Loading users...</span>
+                      <span className="sr-only">Please wait while users are being loaded</span>
+                    </div>
+                  ) : users.length === 0 ? (
+                    <p className="text-gray-500 text-sm" role="status">No users</p>
+                  ) : (
+                    <div className="space-y-4">
+                      {users.map((user: User) => (
                         <Link 
                           key={user.userId}
                           href={`/profile/${user.userId}`}
@@ -811,23 +915,9 @@ export default function Home() {
                             </div>
                           </div>
                         </Link>
-                      ))
-                    ) : (
-                      error ? (
-                        <div className="p-4 text-red-500">
-                          <p>{error}</p>
-                          <button 
-                            onClick={() => window.location.reload()}
-                            className="mt-2 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
-                          >
-                            Refresh Page
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="p-4 text-gray-500">Loading users...</div>
-                      )
-                    )}
-                  </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
