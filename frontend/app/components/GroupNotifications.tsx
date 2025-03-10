@@ -158,7 +158,32 @@ export default function GroupNotifications() {
         toast.success('Navigated to groups');
       }
     } else if (notification.type === 'message') {
-      router.push('/chat');
+      // Navigate to chat with the specific sender
+      console.log('Message notification clicked:', notification);
+      
+      if (notification.senderId) {
+        console.log('Sender ID found:', notification.senderId);
+        
+        try {
+          // Use URL query parameter approach instead of localStorage
+          // This is more reliable for Next.js navigation
+          const chatUrl = `/chat?userId=${notification.senderId}`;
+          console.log('Navigating to:', chatUrl);
+          
+          // Navigate to chat page with query parameter
+          router.push(chatUrl);
+          
+          toast.success(`Opening chat with ${notification.sender}`);
+        } catch (error) {
+          console.error('Error navigating:', error);
+          // Fallback to general chat page
+          router.push('/chat');
+        }
+      } else {
+        console.log('No sender ID found in notification');
+        // Fallback to general chat page if no sender ID
+        router.push('/chat');
+      }
       
       // Remove notification after navigating to chat
       removeNotification(notification.id);
@@ -372,12 +397,13 @@ export default function GroupNotifications() {
           <BellIcon className="h-6 w-6" />
           {unreadCount > 0 && (
             <Badge 
-              content={unreadCount} 
               color="danger" 
               shape="circle" 
               size="sm"
               className="absolute -top-1 -right-1"
-            />
+            >
+              {unreadCount}
+            </Badge>
           )}
         </Button>
       </DropdownTrigger>
@@ -396,9 +422,17 @@ export default function GroupNotifications() {
               key={notification.id}
               className={`py-3 ${!notification.read ? 'bg-blue-50' : ''}`}
               textValue={notification.message}
+              onPress={() => notification.type === 'message' ? handleNotificationClick(notification) : null}
             >
               <div className="flex flex-col gap-1">
-                <p className="text-sm font-medium">{cleanNotificationMessage(notification.message)}</p>
+                {notification.type === 'message' ? (
+                  <div>
+                    <p className="text-sm font-medium">{notification.sender} sent you a message:</p>
+                    <p className="text-sm text-gray-700 mt-1">"{notification.message}"</p>
+                  </div>
+                ) : (
+                  <p className="text-sm font-medium">{cleanNotificationMessage(notification.message)}</p>
+                )}
                 <p className="text-xs text-gray-500">
                   {new Date(notification.createdAt).toLocaleString()}
                 </p>
