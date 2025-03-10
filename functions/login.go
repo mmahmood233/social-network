@@ -80,13 +80,14 @@ func HandleLogin(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
-	// Successful login: Create session and set cookie
+	// Create a new session (this will also delete any existing sessions)
 	sessionID := CreateSession(w, user.UserID, db)
 	if sessionID == "" {
-		log.Printf("Error creating session for user ID: %d", user.UserID)
+		// Handle session creation failure
+		w.WriteHeader(http.StatusInternalServerError)
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
-			"error":   "Error creating session",
+			"error":   "Failed to create session",
 		})
 		return
 	}
@@ -102,7 +103,6 @@ func HandleLogin(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			"username": user.NickName,
 			"email":    user.Email,
 		},
-		"sessionId": sessionID,
 	})
 }
 

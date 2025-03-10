@@ -7,7 +7,7 @@ import axios from 'axios'
 import CreatePostModal from './components/CreatePostModal'
 import { toast } from 'react-hot-toast'
 
-const BASE_URL = 'http://localhost:8080'
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'
 
 interface User {
   userId: number;
@@ -28,8 +28,14 @@ export default function Home() {
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [lastStatusUpdate, setLastStatusUpdate] = useState(0)
+  const [commentInputs, setCommentInputs] = useState<{ [key: string]: string }>({})
   const router = useRouter()
   const wsRef = useRef<WebSocket | null>(null);
+  const wordLimit = 150;
+
+  const getWordCount = (text: string) => {
+    return text.trim().split(/\s+/).filter(word => word.length > 0).length;
+  };
 
   const fetchUsers = async () => {
     try {
@@ -38,10 +44,10 @@ export default function Home() {
       });
       if (response.data && response.data.users) {
         console.log('Received users data:', response.data.users);
-        // Initialize users with offline status
+        // Keep existing status if available, otherwise default to offline
         setUsers(response.data.users.map((user: User) => ({
           ...user,
-          status: 'offline'
+          status: user.status || 'offline'
         })));
       }
     } catch (err) {
@@ -159,85 +165,177 @@ export default function Home() {
   // WebSocket connection
   useEffect(() => {
     let reconnectTimeout: NodeJS.Timeout;
+    let heartbeatInterval: NodeJS.Timeout;
+    let connectionAttempts = 0;
+    const MAX_RECONNECT_ATTEMPTS = 5;
 
     const connectWebSocket = () => {
       if (currentUserId) {
-        const wsUrl = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8080/ws/chat';
-        wsRef.current = new WebSocket(wsUrl);
+        // Check if we've exceeded reconnection attempts
+        if (connectionAttempts >= MAX_RECONNECT_ATTEMPTS) {
+          console.log('Maximum reconnection attempts reached. Giving up.');
+          setError('Could not connect to chat server after multiple attempts. Please reload the page.');
+          return;
+        }
         
-        wsRef.current.onopen = () => {
-          console.log('WebSocket Connected');
+        connectionAttempts++;
+        const wsUrl = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8080/ws/chat';
+        
+        console.log(`Attempting to connect to WebSocket (attempt ${connectionAttempts}):`, wsUrl);
+        
+        try {
+          // Close any existing connection
           if (wsRef.current) {
-            wsRef.current.send(JSON.stringify({ 
-              type: 'getUserList',
-              userId: currentUserId 
-            }));
+            wsRef.current.close();
           }
-        };
-
-        wsRef.current.onmessage = (event) => {
-          const data = JSON.parse(event.data);
-          console.log('WebSocket message received:', data);
           
-          if (data.type === 'error') {
-            setError(data.content);
-            return;
-          }
-
-          if (data.type === 'status') {
-            const now = Date.now();
-            if (now - lastStatusUpdate > 100) {
-              setLastStatusUpdate(now);
-              setUsers(prevUsers => {
-                console.log('Updating status for user:', data.content.userID);
-                return prevUsers.map(user => {
-                  if (user.userId === parseInt(data.content.userID)) {
-                    console.log('Found user to update:', user.userId);
-                    return { ...user, status: data.content.status };
-                  }
-                  return user;
-                });
-              });
+          wsRef.current = new WebSocket(wsUrl);
+          
+          // Shorter timeout for faster feedback
+          const connectionTimeout = setTimeout(() => {
+            if (wsRef.current && wsRef.current.readyState !== WebSocket.OPEN) {
+              console.log('WebSocket connection timeout. Server may be unavailable.');
+              setError('Chat server not responding. Please try again later.');
+              
+              if (wsRef.current) {
+                wsRef.current.close();
+              }
             }
-            return;
+          }, 5000); // 5 second timeout
+          
+          wsRef.current.onopen = () => {
+            console.log('WebSocket Connected Successfully!');
+            clearTimeout(connectionTimeout);
+            setError(null);
+            connectionAttempts = 0; // Reset counter on successful connection
+            
+            // Set up heartbeat with retry logic
+            heartbeatInterval = setInterval(() => {
+              if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+                try {
+                  wsRef.current.send(JSON.stringify({ type: 'heartbeat' }));
+                } catch (err) {
+                  console.error('Error sending heartbeat:', err);
+                }
+              }
+            }, 30000);
+            
+            // Request user list
+            if (wsRef.current.readyState === WebSocket.OPEN) {
+              try {
+                wsRef.current.send(JSON.stringify({ type: 'getUserList' }));
+              } catch (err) {
+                console.error('Error requesting user list:', err);
+              }
+            }
+          };
+
+          wsRef.current.onmessage = (event) => {
+            try {
+              const data = JSON.parse(event.data);
+              console.log('WebSocket message received:', data);
+              
+              if (data.type === 'error') {
+                console.error('WebSocket error message:', data.content);
+                return;
+              }
+
+              if (data.type === 'heartbeat') {
+                // Just a ping-pong response, no need to do anything
+                return;
+              }
+
+              if (data.type === 'status') {
+                const statusUpdate = data.content;
+                const now = Date.now();
+                
+                // Throttle status updates to prevent too many rerenders
+                if (now - lastStatusUpdate > 300) {
+                  setLastStatusUpdate(now);
+                  
+                  setUsers(prevUsers => {
+                    return prevUsers.map(user => {
+                      // Handle both string and number user IDs
+                      const userId = typeof statusUpdate.userID === 'string' 
+                        ? parseInt(statusUpdate.userID, 10) 
+                        : statusUpdate.userID;
+                        
+                      if (user.userId === userId) {
+                        return { ...user, status: statusUpdate.status };
+                      }
+                      return user;
+                    });
+                  });
+                }
+                return;
+              }
+
+              if (data.type === 'userList') {
+                console.log('Received userList update:', data.content);
+                
+                // Map of online user IDs for quick lookup
+                const onlineUsers = new Map();
+                if (Array.isArray(data.content)) {
+                  data.content.forEach((user: any) => {
+                    const userId = typeof user.userID === 'string' 
+                      ? parseInt(user.userID, 10) 
+                      : user.userID;
+                    onlineUsers.set(userId, true);
+                  });
+                }
+                
+                setUsers(prevUsers => {
+                  return prevUsers.map(user => {
+                    return {
+                      ...user,
+                      status: onlineUsers.has(user.userId) ? 'online' : 'offline'
+                    };
+                  });
+                });
+                return;
+              }
+            } catch (err) {
+              console.error('Error processing WebSocket message:', err);
+            }
+          };
+
+          wsRef.current.onerror = (event: Event) => {
+            // Simply log the error event - the onclose handler will handle reconnection
+            console.log('WebSocket error event occurred');
+          };
+
+          wsRef.current.onclose = (event) => {
+            console.log(`WebSocket closed with code ${event.code}, reason: ${event.reason}`);
+            clearInterval(heartbeatInterval);
+            
+            // Don't reconnect if closed normally or we've exceeded attempts
+            if (event.code !== 1000 && connectionAttempts < MAX_RECONNECT_ATTEMPTS) {
+              const delay = Math.min(1000 * connectionAttempts, 5000); // Exponential backoff with max 5s
+              console.log(`Attempting to reconnect in ${delay}ms...`);
+              reconnectTimeout = setTimeout(connectWebSocket, delay);
+            }
+          };
+        } catch (error) {
+          console.error('Error creating WebSocket connection:', error);
+          setError('Unable to initialize chat connection');
+          
+          // Try again with backoff if we haven't exceeded attempts
+          if (connectionAttempts < MAX_RECONNECT_ATTEMPTS) {
+            const delay = Math.min(1000 * connectionAttempts, 5000);
+            reconnectTimeout = setTimeout(connectWebSocket, delay);
           }
-
-          if (data.type === 'userList') {
-            console.log('Received userList update:', data.content);
-            setUsers(prevUsers => {
-              return prevUsers.map(user => {
-                const onlineUser = data.content.find((u: any) => parseInt(u.userID) === user.userId);
-                return {
-                  ...user,
-                  status: onlineUser ? 'online' : 'offline'
-                };
-              });
-            });
-            return;
-          }
-        };
-
-        wsRef.current.onerror = (error) => {
-          console.error('WebSocket error:', error);
-          setError('WebSocket connection error');
-        };
-
-        wsRef.current.onclose = () => {
-          console.log('WebSocket disconnected, attempting to reconnect...');
-          // Attempt to reconnect after 3 seconds
-          reconnectTimeout = setTimeout(connectWebSocket, 3000);
-        };
+        }
       }
     };
 
     connectWebSocket();
 
     return () => {
+      // Clean up
+      clearTimeout(reconnectTimeout);
+      clearInterval(heartbeatInterval);
       if (wsRef.current) {
-        wsRef.current.close();
-      }
-      if (reconnectTimeout) {
-        clearTimeout(reconnectTimeout);
+        wsRef.current.close(1000, "Component unmounting");
       }
     };
   }, [currentUserId]);
@@ -472,12 +570,16 @@ export default function Home() {
                                 <form 
                                   onSubmit={async (e) => {
                                     e.preventDefault();
-                                    const form = e.target as HTMLFormElement;
-                                    const input = form.elements.namedItem('comment') as HTMLInputElement;
+                                    const input = e.currentTarget.querySelector('input[name="comment"]') as HTMLInputElement;
                                     const content = input.value.trim();
-                                    
                                     if (!content) {
                                       toast.error('Comment cannot be empty');
+                                      return;
+                                    }
+
+                                    const wordCount = getWordCount(content);
+                                    if (wordCount > wordLimit) {
+                                      toast.error(`Comment cannot exceed ${wordLimit} words`);
                                       return;
                                     }
 
@@ -508,26 +610,41 @@ export default function Home() {
                                         
                                         // Clear input
                                         input.value = '';
+                                        setCommentInputs(prev => ({ ...prev, [post.postId]: '' }));
                                       }
                                     } catch (err) {
                                       console.error('Error creating comment:', err);
                                       toast.error('Failed to create comment');
                                     }
                                   }}
-                                  className="flex space-x-2"
+                                  className="flex flex-col space-y-2"
                                 >
-                                  <input
-                                    type="text"
-                                    name="comment"
-                                    placeholder="Write a comment..."
-                                    className="flex-grow px-4 py-2 rounded-full bg-white border border-gray-200 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-                                  />
-                                  <button
-                                    type="submit"
-                                    className="px-6 py-2 bg-gradient-to-r from-orange-500 to-pink-500 text-white rounded-full hover:opacity-90 transition-opacity duration-200"
-                                  >
-                                    Post
-                                  </button>
+                                  <div className="flex space-x-2">
+                                    <input
+                                      type="text"
+                                      name="comment"
+                                      placeholder="Write a comment..."
+                                      value={commentInputs[post.postId] || ''}
+                                      onChange={(e) => {
+                                        const newContent = e.target.value;
+                                        const wordCount = getWordCount(newContent);
+                                        if (wordCount <= wordLimit) {
+                                          setCommentInputs(prev => ({ ...prev, [post.postId]: newContent }));
+                                        }
+                                      }}
+                                      className="flex-grow px-4 py-2 rounded-full bg-white border border-gray-200 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                                    />
+                                    <button
+                                      type="submit"
+                                      className="px-6 py-2 bg-gradient-to-r from-orange-500 to-pink-500 text-white rounded-full hover:opacity-90 transition-opacity duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                                      disabled={!commentInputs[post.postId]?.trim() || getWordCount(commentInputs[post.postId] || '') > wordLimit}
+                                    >
+                                      Post
+                                    </button>
+                                  </div>
+                                  <div className="text-sm text-gray-500 text-right">
+                                    {getWordCount(commentInputs[post.postId] || '')}/{wordLimit} words
+                                  </div>
                                 </form>
 
                                 {/* Comments List */}
@@ -656,44 +773,60 @@ export default function Home() {
                     Users
                   </h2>
                   <div className="space-y-4">
-                    {users.map((user: User) => (
-                      <Link 
-                        key={user.userId}
-                        href={`/profile/${user.userId}`}
-                        className="block group"
-                      >
-                        <div className="flex items-center space-x-3">
-                          <div className="relative">
-                            <div className="w-12 h-12 rounded-full bg-gray-200 flex items-center justify-center text-gray-500">
-                              {user.avatar ? (
-                                <img
-                                  src={user.avatar}
-                                  alt={user.nickname || user.firstName || 'User'}
-                                  className="w-full h-full rounded-full object-cover"
-                                />
-                              ) : (
-                                <span className="text-xl">👤</span>
-                              )}
+                    {users.length > 0 ? (
+                      users.map((user: User) => (
+                        <Link 
+                          key={user.userId}
+                          href={`/profile/${user.userId}`}
+                          className="block group"
+                        >
+                          <div className="flex items-center space-x-3">
+                            <div className="relative">
+                              <div className="w-12 h-12 rounded-full bg-gray-200 flex items-center justify-center text-gray-500">
+                                {user.avatar ? (
+                                  <img
+                                    src={user.avatar}
+                                    alt={user.nickname || user.firstName || 'User'}
+                                    className="w-full h-full rounded-full object-cover"
+                                  />
+                                ) : (
+                                  <span className="text-xl">👤</span>
+                                )}
+                              </div>
+                              {/* Online/Offline indicator */}
+                              <div 
+                                className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-white ${
+                                  user.status === 'online' ? 'bg-green-500' : 'bg-gray-400'
+                                }`}
+                              />
                             </div>
-                            {/* Online/Offline indicator */}
-                            <div 
-                              className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-white ${
-                                user.status === 'online' ? 'bg-green-500' : 'bg-gray-400'
-                              }`}
-                            />
+                            <div className="flex-grow">
+                              <h3 className="font-medium text-gray-900">{user.nickname || user.firstName || 'Anonymous User'}</h3>
+                              <p className="text-sm text-gray-500 truncate">
+                                {user.email || user.username || 'No contact info'}
+                              </p>
+                              <p className="text-sm text-gray-500">
+                                {user.status === 'online' ? '🟢 Online' : '⚫ Offline'}
+                              </p>
+                            </div>
                           </div>
-                          <div className="flex-grow">
-                            <h3 className="font-medium text-gray-900">{user.nickname || user.firstName || 'Anonymous User'}</h3>
-                            <p className="text-sm text-gray-500 truncate">
-                              {user.email || user.username || 'No contact info'}
-                            </p>
-                            <p className="text-sm text-gray-500">
-                              {user.status === 'online' ? '🟢 Online' : '⚫ Offline'}
-                            </p>
-                          </div>
+                        </Link>
+                      ))
+                    ) : (
+                      error ? (
+                        <div className="p-4 text-red-500">
+                          <p>{error}</p>
+                          <button 
+                            onClick={() => window.location.reload()}
+                            className="mt-2 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+                          >
+                            Refresh Page
+                          </button>
                         </div>
-                      </Link>
-                    ))}
+                      ) : (
+                        <div className="p-4 text-gray-500">Loading users...</div>
+                      )
+                    )}
                   </div>
                 </div>
               </div>
