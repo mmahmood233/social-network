@@ -2,9 +2,9 @@
 
 import { useState } from 'react'
 import axios from 'axios'
-import { toast } from 'react-hot-toast'
+import toast, { Toaster } from 'react-hot-toast'
 
-const BASE_URL = 'http://localhost:8080'
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'
 
 interface CreatePostModalProps {
   isOpen: boolean
@@ -20,6 +20,19 @@ export default function CreatePostModal({ isOpen, onClose, onPostCreated, users 
   const [privacy, setPrivacy] = useState<'public' | 'almost-private' | 'private'>('public')
   const [selectedFollowers, setSelectedFollowers] = useState<number[]>([])
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const wordLimit = 150;
+
+  const getWordCount = (text: string) => {
+    return text.trim().split(/\s+/).filter(word => word.length > 0).length;
+  };
+
+  const handleContentChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const newContent = e.target.value;
+    const wordCount = getWordCount(newContent);
+    if (wordCount <= wordLimit) {
+      setContent(newContent);
+    }
+  };
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -47,6 +60,12 @@ export default function CreatePostModal({ isOpen, onClose, onPostCreated, users 
     if (!content.trim()) {
       toast.error('Please enter some content for your post')
       return
+    }
+
+    const wordCount = getWordCount(content);
+    if (wordCount > wordLimit) {
+      toast.error(`Post cannot exceed ${wordLimit} words`);
+      return;
     }
 
     if (privacy === 'private' && selectedFollowers.length === 0) {
@@ -141,9 +160,12 @@ export default function CreatePostModal({ isOpen, onClose, onPostCreated, users 
                 className="w-full p-4 border border-gray-200 rounded-xl mb-4 min-h-[120px] focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-gray-700 placeholder-gray-400 resize-none"
                 placeholder="What's on your mind?"
                 value={content}
-                onChange={(e) => setContent(e.target.value)}
+                onChange={handleContentChange}
                 disabled={isSubmitting}
               />
+              <div className="text-sm text-gray-500 text-right mt-1">
+                {getWordCount(content)}/{wordLimit} words
+              </div>
             </div>
             
             <div className="space-y-3">
@@ -236,7 +258,7 @@ export default function CreatePostModal({ isOpen, onClose, onPostCreated, users 
               </button>
               <button
                 type="submit"
-                disabled={isSubmitting || !content.trim() || (privacy === 'private' && selectedFollowers.length === 0)}
+                disabled={isSubmitting || !content.trim() || getWordCount(content) > wordLimit}
                 className="px-5 py-2.5 text-sm font-medium text-white bg-gradient-to-r from-orange-500 to-pink-500 rounded-xl hover:opacity-90 disabled:opacity-50 transition-all flex items-center space-x-2"
               >
                 {isSubmitting ? (
