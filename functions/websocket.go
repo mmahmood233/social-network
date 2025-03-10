@@ -302,25 +302,33 @@ func handleChatMessage(db *sql.DB, client *Client, msg *Message) {
 	}
 	msg.Content = content
 
-	messageID, err := SaveMessage(db, msg)
-	if err != nil {
-		log.Printf("Error saving message: %v", err)
-		sendErrorMessage(client, "Failed to save your message")
-		return
-	}
-	msg.ID = messageID
+	// Create a copy of the message for immediate delivery
+	deliveryMsg := *msg
+	
+	// Send the message to connected clients immediately
+	sendMessageToClients(&deliveryMsg)
+	
+	// Perform database operations asynchronously
+	go func() {
+		// Save message to database
+		messageID, err := SaveMessage(db, msg)
+		if err != nil {
+			log.Printf("Error saving message: %v", err)
+			return
+		}
+		msg.ID = messageID
 
-	// Create notification for the recipient
-	log.Printf("Attempting to create notification for message to receiverID %d", msg.ReceiverID)
-	err = CreateNotification(db, msg.ReceiverID, msg.SenderID, senderName, content)
-	if err != nil {
-		log.Printf("Error creating notification: %v", err)
-	}
+		// Create notification for the recipient
+		log.Printf("Creating notification for message to receiverID %d", msg.ReceiverID)
+		err = CreateNotification(db, msg.ReceiverID, msg.SenderID, senderName, content)
+		if err != nil {
+			log.Printf("Error creating notification: %v", err)
+		}
 
-	// Send the message to connected clients
-	sendMessageToClients(msg)
-	updateChatLog(db, msg.SenderID, msg.ReceiverID)
-	updateChatLog(db, msg.ReceiverID, msg.SenderID)
+		// Update chat logs
+		updateChatLog(db, msg.SenderID, msg.ReceiverID)
+		updateChatLog(db, msg.ReceiverID, msg.SenderID)
+	}()
 }
 
 func handleGroupMessage(db *sql.DB, client *Client, msg *Message) {
@@ -363,44 +371,49 @@ func handleGroupMessage(db *sql.DB, client *Client, msg *Message) {
 	}
 	msg.Content = content
 
-	// Save the message
-	messageID, err := SaveGroupMessage(db, msg)
-	if err != nil {
-		log.Printf("Error saving group message: %v", err)
-		sendErrorMessage(client, "Failed to save your message")
-		return
-	}
-	msg.ID = messageID
+	// Create a copy of the message for immediate delivery
+	deliveryMsg := *msg
+	
+	// Broadcast the message to all clients subscribed to this group immediately
+	sendGroupMessageToClients(&deliveryMsg)
+	
+	// Perform database operations asynchronously
+	go func() {
+		// Save the message
+		messageID, err := SaveGroupMessage(db, msg)
+		if err != nil {
+			log.Printf("Error saving group message: %v", err)
+			return
+		}
+		msg.ID = messageID
 
-	// Get all group members for notifications
-	rows, err := db.Query(`
+		// Get all group members for notifications
+		rows, err := db.Query(`
         SELECT user_id FROM group_memberships 
         WHERE group_id = ? AND status = 'accepted' AND user_id != ?`,
-		msg.GroupID, msg.SenderID)
-	if err != nil {
-		log.Printf("Error fetching group members: %v", err)
-		return
-	}
-	defer rows.Close()
-
-	// Create notifications for all group members
-	for rows.Next() {
-		var receiverID int
-		if err := rows.Scan(&receiverID); err != nil {
-			log.Printf("Error scanning receiver ID: %v", err)
-			continue
-		}
-
-		// Create notification for each member
-		err = CreateNotification(db, receiverID, msg.SenderID, senderName,
-			fmt.Sprintf("New message in group chat: %s", content))
+			msg.GroupID, msg.SenderID)
 		if err != nil {
-			log.Printf("Error creating notification for user %d: %v", receiverID, err)
+			log.Printf("Error fetching group members: %v", err)
+			return
 		}
-	}
+		defer rows.Close()
 
-	// Broadcast the message to all clients subscribed to this group
-	sendGroupMessageToClients(msg)
+		// Create notifications for all group members
+		for rows.Next() {
+			var receiverID int
+			if err := rows.Scan(&receiverID); err != nil {
+				log.Printf("Error scanning receiver ID: %v", err)
+				continue
+			}
+
+			// Create notification for each member
+			err = CreateNotification(db, receiverID, msg.SenderID, senderName,
+				fmt.Sprintf("New message in group chat: %s", content))
+			if err != nil {
+				log.Printf("Error creating notification for user %d: %v", receiverID, err)
+			}
+		}
+	}()
 }
 
 func SaveMessage(db *sql.DB, msg *Message) (int, error) {
