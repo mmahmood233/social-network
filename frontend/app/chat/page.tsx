@@ -184,6 +184,13 @@ export default function ChatPage() {
           setError(data.content);
           return;
         }
+        
+        // If this is a chat message and we're already chatting with this user,
+        // clear any notifications from them
+        if (data.type === 'chat' && selectedUser && data.senderId === selectedUser.userId) {
+          console.log('Received message from current chat partner, clearing notifications');
+          clearNotificationsForUser(data.senderId);
+        }
 
         if (data.type === 'status') {
           const now = Date.now();
@@ -466,6 +473,27 @@ export default function ChatPage() {
     setMessages([]);
     setSelectedUser(user);
     fetchMessages(user.userId);
+    
+    // Clear notifications for this user
+    clearNotificationsForUser(user.userId);
+  };
+  
+  // Function to clear notifications for a specific user
+  const clearNotificationsForUser = async (userId: number) => {
+    try {
+      console.log(`Clearing notifications for user ID: ${userId}`);
+      
+      // Call API to clear notifications for this specific user
+      await axios.post(`${BASE_URL}/api/notifications/clear-by-sender`, {
+        senderId: userId
+      }, {
+        withCredentials: true
+      });
+      
+      console.log(`Successfully cleared notifications for user ID: ${userId}`);
+    } catch (error) {
+      console.error('Error clearing notifications:', error);
+    }
   };
 
   const sendMessage = async (e: React.FormEvent) => {

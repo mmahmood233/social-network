@@ -289,3 +289,60 @@ func DeleteNotification(w http.ResponseWriter, r *http.Request, db *sql.DB) {
         "message": "Notification deleted successfully",
     })
 }
+
+// ClearNotificationsBySender clears all notifications from a specific sender for the current user
+func ClearNotificationsBySender(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+    w.Header().Set("Content-Type", "application/json")
+    if r.Method != http.MethodPost {
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error":   "Method not allowed",
+        })
+        return
+    }
+
+    // Get current user from session
+    session, err := GetSession(r, db)
+    if err != nil {
+        log.Printf("Session validation error: %v", err)
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error":   "Unauthorized",
+        })
+        return
+    }
+
+    // Parse request body to get sender ID
+    var requestData struct {
+        SenderID int `json:"senderId"`
+    }
+
+    if err := json.NewDecoder(r.Body).Decode(&requestData); err != nil {
+        log.Printf("Error decoding request data: %v", err)
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error":   "Invalid request format",
+        })
+        return
+    }
+
+    // Only clear message notifications from this sender
+    result, err := db.Exec("DELETE FROM notifications WHERE user_id = ? AND sender_id = ? AND type = 'message'", session.UserID, requestData.SenderID)
+    if err != nil {
+        log.Printf("Error clearing notifications by sender: %v", err)
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error":   err.Error(),
+        })
+        return
+    }
+
+    // Get number of affected rows
+    rowsAffected, _ := result.RowsAffected()
+    log.Printf("Cleared %d notifications from sender %d for user %d", rowsAffected, requestData.SenderID, session.UserID)
+
+    json.NewEncoder(w).Encode(map[string]interface{}{
+        "success": true,
+        "message": fmt.Sprintf("Cleared %d notifications", rowsAffected),
+    })
+}

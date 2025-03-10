@@ -120,6 +120,48 @@ export default function GroupNotifications() {
       }
     }
   };
+  
+  // Function to clear all notifications from a specific sender
+  const clearAllNotificationsFromSender = async (senderId: number) => {
+    try {
+      console.log(`Clearing all notifications from sender ID: ${senderId}`);
+      
+      // Call API to clear all notifications from this sender
+      await axios.post(`${BASE_URL}/api/notifications/clear-by-sender`, {
+        senderId
+      }, {
+        withCredentials: true
+      });
+      
+      // Filter out all notifications from this sender in the UI
+      const notificationsFromSender = notifications.filter(n => n.senderId === senderId && n.type === 'message');
+      const unreadCount = notificationsFromSender.filter(n => !n.read).length;
+      
+      // Update local state to remove these notifications
+      setNotifications(prev => prev.filter(n => !(n.senderId === senderId && n.type === 'message')));
+      
+      // Update unread count
+      if (unreadCount > 0) {
+        setUnreadCount(prev => Math.max(0, prev - unreadCount));
+      }
+      
+      console.log(`Cleared ${notificationsFromSender.length} notifications from sender ${senderId}`);
+    } catch (error) {
+      console.error('Error clearing notifications by sender:', error);
+      
+      // Even if the API call fails, still remove from UI for better UX
+      const notificationsFromSender = notifications.filter(n => n.senderId === senderId && n.type === 'message');
+      const unreadCount = notificationsFromSender.filter(n => !n.read).length;
+      
+      // Update local state
+      setNotifications(prev => prev.filter(n => !(n.senderId === senderId && n.type === 'message')));
+      
+      // Update unread count
+      if (unreadCount > 0) {
+        setUnreadCount(prev => Math.max(0, prev - unreadCount));
+      }
+    }
+  };
 
   const handleNotificationClick = (notification: Notification) => {
     // Mark as read
@@ -165,6 +207,9 @@ export default function GroupNotifications() {
         console.log('Sender ID found:', notification.senderId);
         
         try {
+          // Clear ALL notifications from this sender
+          clearAllNotificationsFromSender(notification.senderId);
+          
           // Use URL query parameter approach instead of localStorage
           // This is more reliable for Next.js navigation
           const chatUrl = `/chat?userId=${notification.senderId}`;
@@ -184,9 +229,6 @@ export default function GroupNotifications() {
         // Fallback to general chat page if no sender ID
         router.push('/chat');
       }
-      
-      // Remove notification after navigating to chat
-      removeNotification(notification.id);
     } else if (notification.type === 'follow_request') {
       router.push('/profile');
     }
