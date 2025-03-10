@@ -152,27 +152,16 @@ func HandleReg(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		log.Printf("Error getting user ID: %v", err)
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
-			"error":   "Error creating session",
+			"error":   "Error retrieving user information",
 		})
 		return
 	}
 
-	log.Printf("Creating session for user ID: %d", userID)
-	// Create session for the new user
-	sessionID := CreateSession(w, userID, db)
-	if sessionID == "" {
-		log.Printf("Error creating session for user ID %d", userID)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"success": false,
-			"error":   "Error creating session",
-		})
-		return
-	}
-	log.Printf("Successfully created session with ID: %s", sessionID)
-
+	// Registration successful - no session creation
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
 		"message": "Registration successful",
+		"userId":  userID,
 	})
 }
 

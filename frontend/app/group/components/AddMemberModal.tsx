@@ -200,7 +200,7 @@ export default function AddMemberModal({ isOpen, onClose, groupId, onMemberAdded
                       color="primary"
                       variant="light"
                       startContent={<UserPlusIcon className="h-5 w-5" />}
-                      onClick={() => inviteUser(user.userId)}
+                      onPress={() => inviteUser(user.userId)}
                       isLoading={isLoading}
                     >
                       Invite
@@ -217,7 +217,7 @@ export default function AddMemberModal({ isOpen, onClose, groupId, onMemberAdded
           </div>
         </ModalBody>
         <ModalFooter>
-          <Button color="danger" variant="light" onClick={handleClose}>
+          <Button color="danger" variant="light" onPress={handleClose}>
             Close
           </Button>
         </ModalFooter>

@@ -145,7 +145,7 @@ export default function GroupRequests({ groupId }: GroupRequestsProps) {
                 size="sm"
                 isLoading={processingRequestIds.includes(request.id)}
                 isDisabled={processingRequestIds.includes(request.id)}
-                onClick={() => handleRequest(request.id, 'accept')}
+                onPress={() => handleRequest(request.id, 'accept')}
               >
                 Accept
               </Button>
@@ -154,7 +154,7 @@ export default function GroupRequests({ groupId }: GroupRequestsProps) {
                 size="sm"
                 isLoading={processingRequestIds.includes(request.id)}
                 isDisabled={processingRequestIds.includes(request.id)}
-                onClick={() => handleRequest(request.id, 'reject')}
+                onPress={() => handleRequest(request.id, 'reject')}
               >
                 Reject
               </Button>
