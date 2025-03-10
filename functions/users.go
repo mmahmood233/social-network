@@ -16,14 +16,36 @@ func GetUserList(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
-	// Query to get all users except the current user
-	rows, err := db.Query(`
-		SELECT user_id, nickname, date_of_birth, gender, firstname, lastname, 
-		       email, avatar, about_me, profile_visibility
-		FROM users 
-		WHERE user_id != ?
-		ORDER BY firstname, lastname
-	`, session.UserID)
+	// Check if we should filter for follow relationships only
+	followOnly := r.URL.Query().Get("followOnly") == "true"
+
+	var rows *sql.Rows
+	if followOnly {
+		// Query to get only users who have a follow relationship with the current user
+		rows, err = db.Query(`
+			SELECT u.user_id, u.nickname, u.date_of_birth, u.gender, u.firstname, u.lastname, 
+				   u.email, u.avatar, u.about_me, u.profile_visibility
+			FROM users u
+			WHERE u.user_id != ? AND (
+				EXISTS (
+					SELECT 1 FROM followers 
+					WHERE (follower_id = ? AND followed_id = u.user_id) OR 
+						  (follower_id = u.user_id AND followed_id = ?)
+				)
+			)
+			ORDER BY u.firstname, u.lastname
+		`, session.UserID, session.UserID, session.UserID)
+	} else {
+		// Original query to get all users
+		rows, err = db.Query(`
+			SELECT user_id, nickname, date_of_birth, gender, firstname, lastname, 
+				   email, avatar, about_me, profile_visibility
+			FROM users 
+			WHERE user_id != ?
+			ORDER BY firstname, lastname
+		`, session.UserID)
+	}
+
 	if err != nil {
 		log.Printf("Database query error in GetUserList: %v", err)
 		http.Error(w, err.Error(), http.StatusInternalServerError)

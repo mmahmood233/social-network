@@ -18,6 +18,7 @@ import { ChevronLeft, ChevronRight, Send, Smile, LogOut, Search, MoreVertical, P
 import Picker from '@emoji-mart/react';
 import data from '@emoji-mart/data';
 import { format, isToday, isYesterday } from 'date-fns';
+import { toast } from 'react-hot-toast';
 
 // Configure axios defaults
 axios.defaults.withCredentials = true;
@@ -282,32 +283,21 @@ export default function ChatPage() {
 
   const fetchUsers = async () => {
     try {
-      const response = await axios.get<{success: boolean, users: User[]}>(`${BASE_URL}/api/userlist`, {
+      const response = await axios.get(`${BASE_URL}/api/userlist`, {
+        params: { followOnly: true },
         withCredentials: true
       });
-      
-      if (response.data.success && Array.isArray(response.data.users)) {
-        const userList = response.data.users;
-        console.log('Raw user data:', userList);
-        
-        // Log each user's avatar information
-        userList.forEach(user => {
-          console.log(`User ${user.nickName} avatar info:`, {
-            rawPath: user.avatar,
-            processedUrl: getAvatarUrl(user.avatar)
-          });
-        });
-        
-        const validUsers = userList.filter(user => user && typeof user.userId === 'number');
-        setUsers(validUsers);
-      } else {
-        console.error('Invalid response format:', response.data);
+      if (response.data && response.data.users) {
+        console.log('Received users data:', response.data.users);
+        // Keep existing status if available, otherwise default to offline
+        setUsers(response.data.users.map((user: User) => ({
+          ...user,
+          status: user.status || 'offline'
+        })));
       }
-    } catch (error) {
-      console.error('Failed to fetch users:', error);
-      if (axios.isAxiosError(error) && error.response?.status === 401) {
-        router.push('/login');
-      }
+    } catch (err) {
+      console.error('Error fetching users:', err);
+      toast.error('Failed to fetch users');
     }
   };
 
@@ -620,42 +610,51 @@ export default function ChatPage() {
         
         {/* Users List */}
         <ScrollArea className="flex-1">
-          {filteredUsers.map((user) => (
-            <div
-              key={user.userId}
-              onClick={() => handleUserSelect(user)}
-              className={`p-4 flex items-center gap-3 cursor-pointer hover:bg-accent/50 transition-colors ${selectedUser?.userId === user.userId ? 'bg-accent' : ''}`}
-            >
-              <div className="relative">
-                <Avatar>
-                  <AvatarImage src={getAvatarUrl(user.avatar) || ''} />
-                  <AvatarFallback>{user.nickName[0].toUpperCase()}</AvatarFallback>
-                </Avatar>
-                {user.status === 'online' && (
-                  <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full bg-green-500 border-2 border-background"></span>
+          {filteredUsers.length === 0 ? (
+            <div className="p-4 text-center text-muted-foreground">
+              <p className="mb-4">You aren't following anyone and no one follows you yet.</p>
+              <Link href="/search" className="px-4 py-2 bg-primary text-primary-foreground rounded">
+                Find users to follow
+              </Link>
+            </div>
+          ) : (
+            filteredUsers.map((user) => (
+              <div
+                key={user.userId}
+                onClick={() => handleUserSelect(user)}
+                className={`p-4 flex items-center gap-3 cursor-pointer hover:bg-accent/50 transition-colors ${selectedUser?.userId === user.userId ? 'bg-accent' : ''}`}
+              >
+                <div className="relative">
+                  <Avatar>
+                    <AvatarImage src={getAvatarUrl(user.avatar) || ''} />
+                    <AvatarFallback>{user.nickName[0].toUpperCase()}</AvatarFallback>
+                  </Avatar>
+                  {user.status === 'online' && (
+                    <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full bg-green-500 border-2 border-background"></span>
+                  )}
+                </div>
+                
+                {isSidebarOpen && (
+                  <div className="flex-1 min-w-0">
+                    <div className="flex justify-between items-baseline">
+                      <p className="font-medium truncate">{user.nickName}</p>
+                      <span className="text-xs text-muted-foreground">
+                        {user.lastMessageTimestamp ? formatMessageTime(user.lastMessageTimestamp) : ''}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <p className="text-sm text-muted-foreground truncate">
+                        {user.status === 'online' ? 'Online' : 'Offline'}
+                      </p>
+                      {unreadMessages[user.userId] > 0 && (
+                        <Badge variant="destructive" className="ml-2">{unreadMessages[user.userId]}</Badge>
+                      )}
+                    </div>
+                  </div>
                 )}
               </div>
-              
-              {isSidebarOpen && (
-                <div className="flex-1 min-w-0">
-                  <div className="flex justify-between items-baseline">
-                    <p className="font-medium truncate">{user.nickName}</p>
-                    <span className="text-xs text-muted-foreground">
-                      {user.lastMessageTimestamp ? formatMessageTime(user.lastMessageTimestamp) : ''}
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <p className="text-sm text-muted-foreground truncate">
-                      {user.status === 'online' ? 'Online' : 'Offline'}
-                    </p>
-                    {unreadMessages[user.userId] > 0 && (
-                      <Badge variant="destructive" className="ml-2">{unreadMessages[user.userId]}</Badge>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-          ))}
+            ))
+          )}
         </ScrollArea>
         
         {/* Sidebar Footer */}

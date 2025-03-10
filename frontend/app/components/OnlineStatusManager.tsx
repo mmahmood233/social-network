@@ -1,13 +1,41 @@
 "use client";
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import axios from 'axios';
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
 const OnlineStatusManager = () => {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+
+  // Check if user is authenticated before setting status
+  useEffect(() => {
+    const checkAuth = async () => {
+      try {
+        const response = await axios.get(`${BASE_URL}/api/session`, {
+          withCredentials: true
+        });
+        
+        if (response.data && response.data.valid) {
+          setIsAuthenticated(true);
+          console.log('User is authenticated, can update online status');
+        }
+      } catch (error) {
+        console.log('User is not authenticated yet');
+      }
+    };
+    
+    checkAuth();
+  }, []);
+
   // Function to set user status to online via API
-  const setUserOnlineStatus = async () => {
+  const setUserOnlineStatus = async (retryCount = 0) => {
+    if (!isAuthenticated && retryCount < 3) {
+      // Wait and retry if not authenticated yet
+      setTimeout(() => setUserOnlineStatus(retryCount + 1), 1000 * (retryCount + 1));
+      return;
+    }
+    
     try {
       console.log('Setting user online via API...');
       const response = await axios.post(`${BASE_URL}/api/user/online`, {}, {
@@ -19,12 +47,21 @@ const OnlineStatusManager = () => {
       console.log('User status set to online via API:', response.data);
     } catch (error) {
       console.error('Failed to set user online status:', error);
+      
+      // If unauthorized and we haven't retried too many times, wait and try again
+      if (axios.isAxiosError(error) && error.response?.status === 401 && retryCount < 3) {
+        console.log(`Retrying online status update in ${(retryCount + 1) * 2} seconds...`);
+        setTimeout(() => setUserOnlineStatus(retryCount + 1), 2000 * (retryCount + 1));
+      }
     }
   };
 
   useEffect(() => {
-    // Set user online when component mounts
-    setUserOnlineStatus();
+    // Only attempt to set online status if authenticated
+    if (isAuthenticated) {
+      // Set user online when component mounts and authenticated
+      setUserOnlineStatus();
+    }
     
     // Track if this is an internal navigation or a real page unload
     let isInternalNavigation = false;
@@ -33,7 +70,7 @@ const OnlineStatusManager = () => {
     // Set up a beforeunload event to handle page refresh/close
     const handleBeforeUnload = () => {
       // Only send offline beacon if it's not an internal navigation
-      if (!isInternalNavigation) {
+      if (!isInternalNavigation && isAuthenticated) {
         const blob = new Blob(["{}"], {type: "application/json"});
         navigator.sendBeacon(`${BASE_URL}/api/user/offline`, blob);
         console.log('Sent offline beacon on page unload');
@@ -42,6 +79,8 @@ const OnlineStatusManager = () => {
     
     // Set up a visibility change event to handle tab switching
     const handleVisibilityChange = () => {
+      if (!isAuthenticated) return;
+      
       if (document.visibilityState === 'visible') {
         setUserOnlineStatus();
         console.log('Tab became visible, setting user online');
@@ -72,7 +111,7 @@ const OnlineStatusManager = () => {
     
     // Set up a periodic ping to keep the user online
     const pingInterval = setInterval(() => {
-      if (document.visibilityState === 'visible') {
+      if (document.visibilityState === 'visible' && isAuthenticated) {
         setUserOnlineStatus();
       }
     }, 30000); // Every 30 seconds
@@ -84,7 +123,7 @@ const OnlineStatusManager = () => {
       if (navigationTimeout) clearTimeout(navigationTimeout);
       clearInterval(pingInterval);
     };
-  }, []);
+  }, [isAuthenticated]); // Re-run when authentication status changes
 
   // This component doesn't render anything
   return null;
