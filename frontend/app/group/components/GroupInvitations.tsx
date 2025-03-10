@@ -152,7 +152,7 @@ export default function GroupInvitations({ onInvitationAccepted }: Props) {
           variant="light"
           size="sm"
           className="mt-2"
-          onClick={fetchInvitations}
+          onPress={fetchInvitations}
         >
           Retry
         </Button>
@@ -188,7 +188,7 @@ export default function GroupInvitations({ onInvitationAccepted }: Props) {
                 color="success"
                 size="sm"
                 isLoading={responding[invitation.id]}
-                onClick={() => handleInvitation(invitation.id, 'accept')}
+                onPress={() => handleInvitation(invitation.id, 'accept')}
               >
                 Accept
               </Button>
@@ -196,7 +196,7 @@ export default function GroupInvitations({ onInvitationAccepted }: Props) {
                 color="danger"
                 size="sm"
                 isLoading={responding[invitation.id]}
-                onClick={() => handleInvitation(invitation.id, 'reject')}
+                onPress={() => handleInvitation(invitation.id, 'reject')}
               >
                 Reject
               </Button>

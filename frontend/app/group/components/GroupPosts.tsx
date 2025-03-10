@@ -62,7 +62,7 @@ const ReactionButtons = ({ likes, dislikes, userReaction, onReact, className = '
                 size="sm"
                 variant={userReaction === 'like' ? 'solid' : 'light'}
                 color={userReaction === 'like' ? 'primary' : 'default'}
-                onClick={() => handleReaction('like')}
+                onPress={() => handleReaction('like')}
                 className="flex items-center gap-1"
                 isDisabled={false}
                 startContent={<HeartIcon className="w-5 h-5" />}
@@ -73,7 +73,7 @@ const ReactionButtons = ({ likes, dislikes, userReaction, onReact, className = '
                 size="sm"
                 variant={userReaction === 'dislike' ? 'solid' : 'light'}
                 color={userReaction === 'dislike' ? 'danger' : 'default'}
-                onClick={() => handleReaction('dislike')}
+                onPress={() => handleReaction('dislike')}
                 className="flex items-center gap-1"
                 isDisabled={false}
                 startContent={<HandThumbDownIcon className="w-5 h-5" />}
@@ -433,7 +433,7 @@ export default function GroupPosts({ posts, currentUserId, onPostsChange, groupI
                         <Button
                             size="sm"
                             variant="light"
-                            onClick={() => toggleComments(post.id)}
+                            onPress={() => toggleComments(post.id)}
                             className="flex items-center gap-1"
                         >
                             <ChatBubbleLeftIcon className="w-5 h-5" />
@@ -458,7 +458,7 @@ export default function GroupPosts({ posts, currentUserId, onPostsChange, groupI
                                 />
                                 <Button
                                     color="primary"
-                                    onClick={() => submitComment(post.id)}
+                                    onPress={() => submitComment(post.id)}
                                     disabled={submittingComment[post.id]}
                                 >
                                     Post
