@@ -34,28 +34,68 @@ export default function GroupEvents({ groupId, refreshTrigger, socket }: GroupEv
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [updatingEventId, setUpdatingEventId] = useState<number | null>(null);
 
-    const fetchEvents = async () => {
+    const fetchEvents = async (retryCount = 0) => {
         if (!groupId) return;
         
         try {
-            setLoading(true);
+            if (retryCount === 0) {
+                setLoading(true);
+            }
+            
+            console.log(`Fetching events for group ${groupId}`);
             const response = await axios.get(`${BASE_URL}/api/group/events`, {
                 params: { groupId },
                 withCredentials: true
             });
 
             if (response.data.success) {
-                setEvents(response.data.events || []);
+                // Check if we actually got events back
+                if (response.data.events && Array.isArray(response.data.events)) {
+                    console.log(`Received ${response.data.events.length} events for group ${groupId}`);
+                    setEvents(response.data.events);
+                } else {
+                    console.warn('Received success response but no events array');
+                    setEvents([]);
+                }
+                setError(''); // Clear any previous errors
             } else {
-                setError(response.data.error || 'Failed to fetch events');
-                setEvents([]);
+                // If we get an error response but not unauthorized
+                if (retryCount < 3) {
+                    console.log(`Retrying events fetch (${retryCount + 1}/3)...`);
+                    setTimeout(() => fetchEvents(retryCount + 1), 1000);
+                    return;
+                } else {
+                    setError(response.data.error || 'Failed to fetch events');
+                    setEvents([]);
+                }
             }
-        } catch (err) {
-            setError('Failed to fetch events');
+        } catch (err: any) {
             console.error('Error fetching events:', err);
+            
+            // Check if it's an unauthorized error
+            if (err.response && (err.response.status === 401 || err.response.status === 403)) {
+                if (retryCount < 3) {
+                    console.log(`Authentication error, retrying events fetch (${retryCount + 1}/3)...`);
+                    // Wait a bit longer for auth issues
+                    setTimeout(() => fetchEvents(retryCount + 1), 2000);
+                    return;
+                }
+                // After retries, show a more helpful message
+                setError('Session expired. Please refresh the page.');
+            } else {
+                if (retryCount < 3) {
+                    console.log(`Network error, retrying events fetch (${retryCount + 1}/3)...`);
+                    setTimeout(() => fetchEvents(retryCount + 1), 1500);
+                    return;
+                }
+                setError('Failed to fetch events. Please try again.');
+            }
+            
             setEvents([]);
         } finally {
-            setLoading(false);
+            if (retryCount === 0 || retryCount >= 3) {
+                setLoading(false);
+            }
         }
     };
 
@@ -63,7 +103,24 @@ export default function GroupEvents({ groupId, refreshTrigger, socket }: GroupEv
         if (groupId) {
             fetchEvents();
         }
-    }, [groupId, refreshTrigger]);
+    }, [groupId, refreshTrigger, socket]);
+
+    useEffect(() => {
+        if (groupId) {
+            // Set up a periodic refresh every 30 seconds
+            const refreshInterval = setInterval(() => {
+                if (!loading) { // Only refresh if we're not already loading
+                    console.log('Performing periodic events refresh');
+                    fetchEvents();
+                }
+            }, 30000);
+            
+            // Also refresh immediately when the component mounts
+            fetchEvents();
+            
+            return () => clearInterval(refreshInterval);
+        }
+    }, [groupId]);
 
     // Handle WebSocket messages for real-time updates
     useEffect(() => {
@@ -221,15 +278,35 @@ export default function GroupEvents({ groupId, refreshTrigger, socket }: GroupEv
     };
 
     if (loading) {
-        return <div className="text-gray-500 p-4">Loading events...</div>;
+        return <div className="text-gray-500 p-4 flex items-center gap-2">
+            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-900"></div>
+            Loading events...
+        </div>;
     }
 
     if (error) {
-        return <div className="text-red-500 p-4">{error}</div>;
+        // Show error but also add a retry button
+        return (
+            <div className="p-4">
+                <p className="text-red-500 mb-2">{error}</p>
+                <Button 
+                    size="sm" 
+                    color="primary" 
+                    onPress={() => {
+                        setError('');
+                        fetchEvents();
+                    }}
+                >
+                    Retry
+                </Button>
+            </div>
+        );
     }
 
     if (!events || events.length === 0) {
-        return <div className="text-gray-500 p-4">No events scheduled</div>;
+        return <div className="text-gray-500 p-4">
+            <p>No events scheduled</p>
+        </div>;
     }
 
     return (
@@ -238,12 +315,8 @@ export default function GroupEvents({ groupId, refreshTrigger, socket }: GroupEv
                 <Card 
                     key={event.eventId} 
                     className="w-full cursor-pointer hover:shadow-md transition-shadow" 
-                    onClick={(e) => {
-                        // Only handle click if it's directly on the card (not on buttons)
-                        if (e.currentTarget === e.target || e.target instanceof Element && e.currentTarget.contains(e.target) && !e.target.closest('button')) {
-                            handleEventClick(event.eventId);
-                        }
-                    }}
+                    isPressable
+                    onPress={() => handleEventClick(event.eventId)}
                 >
                     <CardHeader className="flex justify-between items-center">
                         <div>
