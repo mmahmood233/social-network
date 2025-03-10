@@ -290,3 +290,11 @@ DROP TABLE IF EXISTS comment_reactions;
 --     FOREIGN KEY (follower_id) REFERENCES users(user_id),
 --     FOREIGN KEY (followed_id) REFERENCES users(user_id)
 -- );
+
+-- -- Add a test follow relationship (user 1 follows user 2)
+-- INSERT OR IGNORE INTO followers (follower_id, followed_id, status)
+-- VALUES (1, 2, 'accepted');
+
+-- -- Also add the reverse relationship for testing (user 2 follows user 1)
+-- INSERT OR IGNORE INTO followers (follower_id, followed_id, status)
+-- VALUES (2, 1, 'accepted');

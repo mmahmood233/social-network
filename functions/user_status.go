@@ -2,7 +2,10 @@ package forum
 
 import (
 	"database/sql"
+	"encoding/json"
+	"fmt"
 	"log"
+	"net/http"
 	"time"
 )
 
@@ -88,4 +91,144 @@ func UpdateUserStatuses(db *sql.DB) {
 	}
 	
 	log.Println("User statuses updated successfully")
+}
+
+// HandleSetUserOnline sets the user's status to online
+func HandleSetUserOnline(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+	SetupCORS(w)
+	w.Header().Set("Content-Type", "application/json")
+
+	// Handle preflight OPTIONS request
+	if r.Method == "OPTIONS" {
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+
+	// Get the user ID from the session
+	userID, err := GetUserSession(r, db)
+	if err != nil {
+		log.Printf("Error getting user session: %v", err)
+		w.WriteHeader(http.StatusUnauthorized)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Not authenticated",
+		})
+		return
+	}
+
+	// Update user status to online
+	err = SetUserOnline(db, userID)
+	if err != nil {
+		log.Printf("Error setting user online: %v", err)
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Failed to update status",
+		})
+		return
+	}
+
+	// Broadcast the status change
+	broadcastUserStatus(db, userID, "online")
+
+	// Return success
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+		"message": "User status set to online",
+	})
+}
+
+// HandleSetUserOffline sets the user's status to offline
+func HandleSetUserOffline(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+	SetupCORS(w)
+	w.Header().Set("Content-Type", "application/json")
+
+	// Handle preflight OPTIONS request
+	if r.Method == "OPTIONS" {
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+
+	// Get the user ID from the session
+	userID, err := GetUserSession(r, db)
+	if err != nil {
+		log.Printf("Error getting user session: %v", err)
+		// Don't return an error for offline requests as they might be sent via beacon API
+		// when the page is unloading
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+
+	// Update user status to offline
+	SetUserOffline(db, userID)
+
+	// Return success
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+		"message": "User status set to offline",
+	})
+}
+
+// SetUserOffline is a helper function to set a user's status to offline
+func SetUserOffline(db *sql.DB, userID int) {
+	// Check if user has other active sessions
+	currentTime := time.Now().Format("2006-01-02 15:04:05")
+	var count int
+	err := db.QueryRow("SELECT COUNT(*) FROM sessions WHERE user_id = ? AND expires_at > ?", 
+		userID, currentTime).Scan(&count)
+	
+	if err != nil {
+		log.Printf("Error checking for remaining sessions: %v", err)
+		return
+	}
+	
+	if count > 0 {
+		// User still has other active sessions, don't set them offline
+		log.Printf("User %d has %d active sessions, not setting offline", userID, count)
+		return
+	}
+	
+	// Update user status to offline
+	_, err = db.Exec("UPDATE users SET status = 'offline' WHERE user_id = ?", userID)
+	if err != nil {
+		log.Printf("Error setting user offline: %v", err)
+		return
+	}
+	
+	// Broadcast the status change
+	broadcastUserStatus(db, userID, "offline")
+}
+
+// broadcastUserStatus broadcasts a user's status change via websocket
+func broadcastUserStatus(db *sql.DB, userID int, status string) {
+	// Get the username for the status message
+	var nickname string
+	err := db.QueryRow("SELECT nickname FROM users WHERE user_id = ?", userID).Scan(&nickname)
+	if err != nil {
+		log.Printf("Error getting username for status broadcast: %v", err)
+		return
+	}
+
+	// Create status message
+	statusMsg := map[string]interface{}{
+		"type": "status",
+		"content": map[string]interface{}{
+			"userID":   userID,
+			"username": nickname,
+			"status":   status,
+		},
+	}
+
+	// Broadcast to all connected clients
+	BroadcastToAll(statusMsg)
+}
+
+// Add error return value to SetUserOnline
+func SetUserOnline(db *sql.DB, userID int) error {
+	_, err := db.Exec("UPDATE users SET status = 'online' WHERE user_id = ?", userID)
+	if err != nil {
+		return fmt.Errorf("error setting user online: %v", err)
+	}
+	return nil
 }
