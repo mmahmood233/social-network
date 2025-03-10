@@ -26,6 +26,7 @@ axios.defaults.withCredentials = true
 axios.defaults.headers.common['Content-Type'] = 'application/json'
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'
+const WS_URL = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8080'
 
 interface Group {
   id: number
@@ -85,6 +86,7 @@ export default function GroupPage() {
   const [isPostModalOpen, setIsPostModalOpen] = useState(false)
   const [posts, setPosts] = useState<Post[]>([])
   const [showAccessDeniedModal, setShowAccessDeniedModal] = useState(false)
+  const [accessDeniedReason, setAccessDeniedReason] = useState<'not_member' | 'left' | 'kicked'>('not_member')
   const [isLeaveModalOpen, setIsLeaveModalOpen] = useState(false)
   const [isLeavingGroup, setIsLeavingGroup] = useState(false)
   const [leaveError, setLeaveError] = useState('')
@@ -96,17 +98,66 @@ export default function GroupPage() {
   const [socket, setSocket] = useState<WebSocket | null>(null)
   const [isConnected, setIsConnected] = useState(false)
 
+  // Initialize WebSocket connection
   useEffect(() => {
-    fetchGroups()
+    // Initialize WebSocket connection
+    const ws = new WebSocket(`${WS_URL}/ws`);
+    
+    ws.onopen = () => {
+      console.log('WebSocket connected');
+      setSocket(ws);
+      setIsConnected(true);
+      
+      // Send a heartbeat every 30 seconds to keep the connection alive
+      const heartbeatInterval = setInterval(() => {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'heartbeat' }));
+        }
+      }, 30000);
+      
+      // Clean up the interval when the component unmounts
+      return () => clearInterval(heartbeatInterval);
+    };
+    
+    ws.onclose = () => {
+      console.log('WebSocket disconnected');
+      setSocket(null);
+      setIsConnected(false);
+    };
+    
+    // Cleanup function
+    return () => {
+      ws.close();
+    };
+  }, []);
+
+  // Initial data loading
+  useEffect(() => {
+    // Fetch groups with retry capability
+    fetchGroups();
+    
     // Fetch current user ID
     fetch(`${BASE_URL}/api/user`, {
       credentials: 'include'
     })
     .then(res => res.json())
     .then(data => {
-      setCurrentUserId(data.userId)
+      setCurrentUserId(data.userId);
     })
-    .catch(err => console.error('Error fetching user:', err))
+    .catch(err => {
+      console.error('Error fetching user:', err);
+      // Retry user fetch after a delay
+      setTimeout(() => {
+        fetch(`${BASE_URL}/api/user`, {
+          credentials: 'include'
+        })
+        .then(res => res.json())
+        .then(data => {
+          setCurrentUserId(data.userId);
+        })
+        .catch(err => console.error('Error on retry fetching user:', err));
+      }, 2000);
+    });
     
     // Check if we need to refresh based on URL parameter
     if (typeof window !== 'undefined') {
@@ -130,6 +181,7 @@ export default function GroupPage() {
     // Add event listeners for invitation responses
     const handleInvitationAccepted = (event: CustomEvent) => {
       const { groupId, groupTitle, memberCount } = event.detail;
+      
       console.log('Invitation accepted locally:', event.detail);
       
       // Update groups list to include the newly joined group
@@ -158,7 +210,7 @@ export default function GroupPage() {
               });
             }
           })
-          .catch(err => console.error('Error fetching group details:', err));
+          .catch(err => console.error('Error fetching new group:', err));
           
           return prevGroups;
         }
@@ -167,65 +219,117 @@ export default function GroupPage() {
       // Show a toast notification
       showSuccess(`You have joined the group "${groupTitle}"`);
     };
-    
+
     const handleInvitationRejected = (event: CustomEvent) => {
-      const { groupId, groupTitle } = event.detail;
       console.log('Invitation rejected locally:', event.detail);
-      
-      // Show a toast notification
-      showInfo(`You have rejected the invitation to join "${groupTitle}"`);
+      // No need to update groups list as the user rejected the invitation
     };
-    
-    // Add event listeners
+
+    const handleRefreshInvitations = () => {
+      console.log('Refreshing invitations');
+      // This will be handled by the GroupInvitations component
+    };
+
     window.addEventListener('invitationAcceptedLocally', handleInvitationAccepted as EventListener);
     window.addEventListener('invitationRejectedLocally', handleInvitationRejected as EventListener);
-    
-    // Clean up event listeners
+    window.addEventListener('refreshInvitations', handleRefreshInvitations as EventListener);
+
     return () => {
       window.removeEventListener('invitationAcceptedLocally', handleInvitationAccepted as EventListener);
       window.removeEventListener('invitationRejectedLocally', handleInvitationRejected as EventListener);
+      window.removeEventListener('refreshInvitations', handleRefreshInvitations as EventListener);
     };
-  }, [])
+  }, []);
+
+  useEffect(() => {
+    // Check for group ID in URL query parameters on initial load
+    if (typeof window !== 'undefined' && groups) {
+      const urlParams = new URLSearchParams(window.location.search);
+      const groupId = urlParams.get('id');
+      if (groupId) {
+        const id = parseInt(groupId);
+        if (!isNaN(id)) {
+          const group = groups.find(g => g.id === id);
+          if (group && group.isMember) {
+            // Only set the selected group if the user is a member
+            setSelectedGroup(group);
+          }
+          // IMPORTANT: Never show access denied modal on page load/refresh
+          // The modal should only appear when a user explicitly clicks on a group
+        }
+      }
+    }
+  }, [groups]);
+
+  useEffect(() => {
+    // Automatically fetch members and posts when group is selected
+    if (selectedGroup) {
+      fetchMembers();
+      fetchPosts();
+    }
+  }, [selectedGroup]);
+
+  useEffect(() => {
+    // Check if there's a group ID in the URL
+    const url = new URL(window.location.href);
+    const groupId = url.searchParams.get('id');
+    
+    if (groupId && groups) {
+      const group = groups.find(g => g.id === parseInt(groupId));
+      if (group) {
+        if (group.isMember) {
+          // If user is a member, set the selected group and members will be fetched automatically
+          setSelectedGroup(group);
+          console.log('Auto-selecting group from URL:', group.title);
+        } else {
+          // If user is not a member, show access denied modal
+          setAccessDeniedReason('not_member');
+          setShowAccessDeniedModal(true);
+          console.log('User is not a member of the group in URL, showing access denied');
+        }
+      }
+    }
+  }, [groups]);
 
   useEffect(() => {
     // Initialize WebSocket connection
     if (currentUserId) {
-      // Initialize WebSocket connection
-      const wsUrl = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8080/ws';
-      const ws = new WebSocket(wsUrl);
-      
-      ws.onopen = () => {
-        console.log('WebSocket Connected');
-        setIsConnected(true);
-        
-        // Subscribe to relevant groups if any are selected
-        if (selectedGroup) {
-          console.log(`Subscribing to selected group: ${selectedGroup.id}`);
-          ws.send(JSON.stringify({
+      // Subscribe to relevant groups if any are selected
+      if (selectedGroup) {
+        console.log(`Subscribing to selected group: ${selectedGroup.id}`);
+        if (socket) {
+          socket.send(JSON.stringify({
             type: 'groupSubscribe',
             content: {
               groupId: selectedGroup.id
             }
           }));
         }
-        
-        // Also subscribe to all groups the user is a member of
-        if (groups && groups.length > 0) {
-          groups.forEach(group => {
-            if (group.isMember) {
-              console.log(`Subscribing to group: ${group.id}`);
-              ws.send(JSON.stringify({
+      }
+      
+      // Also subscribe to all groups the user is a member of
+      if (groups && groups.length > 0) {
+        groups.forEach(group => {
+          if (group.isMember) {
+            console.log(`Subscribing to group: ${group.id}`);
+            if (socket) {
+              socket.send(JSON.stringify({
                 type: 'groupSubscribe',
                 content: {
                   groupId: group.id
                 }
               }));
             }
-          });
-        }
-      };
+          }
+        });
+      }
+    }
+  }, [currentUserId, groups, selectedGroup]);
 
-      ws.onmessage = (event) => {
+  useEffect(() => {
+    // Handle WebSocket messages
+    if (socket) {
+      socket.onmessage = (event) => {
         const data = JSON.parse(event.data);
         console.log('WebSocket message received:', data);
         
@@ -250,51 +354,39 @@ export default function GroupPage() {
         }
       };
 
-      ws.onerror = (error) => {
+      socket.onerror = (error) => {
         console.error('WebSocket error:', error);
         setIsConnected(false);
       };
+    }
+  }, [socket]);
 
-      ws.onclose = () => {
-        console.log('WebSocket disconnected');
-        setIsConnected(false);
-      };
-
-      setSocket(ws);
-
-      // Send a heartbeat every 30 seconds to keep the connection alive
-      const heartbeatInterval = setInterval(() => {
-        if (ws.readyState === WebSocket.OPEN) {
-          ws.send(JSON.stringify({ type: 'heartbeat' }));
-        }
-      }, 30000);
+  useEffect(() => {
+    // Listen for local join request accepted events (from other browser tabs/windows)
+    const handleLocalJoinRequestAccepted = (event: CustomEvent) => {
+      const { userId, groupId, username, memberCount } = event.detail;
       
-      // Listen for local join request accepted events (from other browser tabs/windows)
-      const handleLocalJoinRequestAccepted = (event: CustomEvent) => {
-        const { userId, groupId, username, memberCount } = event.detail;
-        
-        console.log('Local join request accepted event:', event.detail);
-        
-        // If this is the current user, update their UI
-        if (userId === currentUserId) {
-          // Update groups list to show the user is now a member
-          setGroups(prevGroups => {
-            if (!prevGroups) return prevGroups;
-            
-            return prevGroups.map(g => 
-              g.id === groupId ? { ...g, isMember: true, members: memberCount || g.members } : g
-            );
-          });
+      console.log('Local join request accepted event:', event.detail);
+      
+      // If this is the current user, update their UI
+      if (userId === currentUserId) {
+        // Update groups list to show the user is now a member
+        setGroups(prevGroups => {
+          if (!prevGroups) return prevGroups;
           
-          // If this is the currently selected group, update it too
-          if (selectedGroup && selectedGroup.id === groupId) {
-            setSelectedGroup(prev => {
-              if (prev) {
-                return { ...prev, isMember: true, members: memberCount || prev.members };
-              }
-              return prev;
-            });
-          }
+          return prevGroups.map(g => 
+            g.id === groupId ? { ...g, isMember: true, members: memberCount || g.members } : g
+          );
+        });
+        
+        // If this is the currently selected group, update it too
+        if (selectedGroup && selectedGroup.id === groupId) {
+          setSelectedGroup(prev => {
+            if (prev) {
+              return { ...prev, isMember: true, members: memberCount || prev.members };
+            }
+            return prev;
+          });
           
           // Show a toast notification
           showSuccess(`Your request to join the group has been accepted`);
@@ -329,45 +421,77 @@ export default function GroupPage() {
             }
           }
         }
-      };
-      
-      window.addEventListener('joinRequestAcceptedLocally', handleLocalJoinRequestAccepted as EventListener);
-      window.addEventListener('memberCountUpdated', handleMemberCountUpdated as EventListener);
+      }
+    };
+    
+    window.addEventListener('joinRequestAcceptedLocally', handleLocalJoinRequestAccepted as EventListener);
+    window.addEventListener('memberCountUpdated', handleMemberCountUpdated as EventListener);
 
-      return () => {
-        clearInterval(heartbeatInterval);
-        if (ws.readyState === WebSocket.OPEN) {
-          ws.close();
-        }
-        window.removeEventListener('joinRequestAcceptedLocally', handleLocalJoinRequestAccepted as EventListener);
-        window.removeEventListener('memberCountUpdated', handleMemberCountUpdated as EventListener);
-      };
-    }
+    return () => {
+      window.removeEventListener('joinRequestAcceptedLocally', handleLocalJoinRequestAccepted as EventListener);
+      window.removeEventListener('memberCountUpdated', handleMemberCountUpdated as EventListener);
+    };
   }, [currentUserId, groups, selectedGroup]);
 
   useEffect(() => {
-    // Check for group ID in URL query parameters on initial load
-    if (typeof window !== 'undefined' && groups) {
-      const urlParams = new URLSearchParams(window.location.search);
-      const groupId = urlParams.get('id');
-      if (groupId) {
-        const id = parseInt(groupId);
-        if (!isNaN(id)) {
-          const group = groups.find(g => g.id === id);
-          if (group && group.isMember) {
-            // Only set the selected group if the user is a member
-            setSelectedGroup(group);
-          }
-          // IMPORTANT: Never show access denied modal on page load/refresh
-          // The modal should only appear when a user explicitly clicks on a group
-        }
+    // Listen for user kicked from group events from other pages
+    const handleUserKickedFromGroup = (event: CustomEvent) => {
+      const { groupId, groupTitle } = event.detail;
+      
+      console.log('User kicked from group event received:', event.detail);
+      
+      // Set access denied reason to 'kicked'
+      setAccessDeniedReason('kicked');
+      
+      // Show access denied modal
+      setShowAccessDeniedModal(true);
+      
+      // Remove the group from the groups list
+      setGroups(prevGroups => {
+        if (!prevGroups) return prevGroups;
+        return prevGroups.filter(g => g.id !== parseInt(groupId));
+      });
+      
+      // If this is the currently selected group, clear the selection
+      if (selectedGroup && selectedGroup.id === parseInt(groupId)) {
+        setSelectedGroup(null);
       }
-    }
-  }, [groups]);
+      
+      // Immediately fetch all groups to ensure the list is up-to-date
+      setTimeout(() => {
+        fetchGroups();
+      }, 100);
+    };
+
+    // Add event listener
+    window.addEventListener('userKickedFromGroup', handleUserKickedFromGroup as EventListener);
+    
+    // Remove event listener on cleanup
+    return () => {
+      window.removeEventListener('userKickedFromGroup', handleUserKickedFromGroup as EventListener);
+    };
+  }, [selectedGroup]);
+
+  useEffect(() => {
+    // Add a periodic refresh mechanism to ensure data stays current
+    const refreshInterval = setInterval(() => {
+      console.log('Performing periodic refresh of groups data');
+      fetchGroups();
+      
+      // If a group is selected, also refresh its data
+      if (selectedGroup) {
+        fetchMembers();
+        fetchPosts();
+      }
+    }, 120000); // 2 minutes
+    
+    return () => clearInterval(refreshInterval);
+  }, [selectedGroup]);
 
   const handleGroupSelection = (group: Group) => {
     if (!group.isMember) {
       // User is not a member, show access denied modal
+      setAccessDeniedReason('not_member');
       setShowAccessDeniedModal(true);
       // Update URL with group ID to maintain state, but only when user explicitly clicks
       const url = new URL(window.location.href);
@@ -494,29 +618,75 @@ export default function GroupPage() {
     }
   }
 
-  useEffect(() => {
-    if (selectedGroup) {
-      fetchMembers()
-      fetchPosts()
+  const fetchGroups = async (retryCount = 0) => {
+    if (retryCount === 0) {
+      setIsLoading(true);
     }
-  }, [selectedGroup])
-
-  useEffect(() => {
-    if (selectedGroup) {
-      fetchPosts();
-    }
-  }, [selectedGroup]);
-
-  const fetchGroups = async () => {
+    
     try {
-      const response = await axios.get(`${BASE_URL}/api/groups`)
+      const response = await axios.get(`${BASE_URL}/api/groups`, {
+        withCredentials: true // Ensure cookies are sent with the request
+      });
+      
       if (response.data.success) {
-        setGroups(response.data.groups)
+        setGroups(response.data.groups);
+        
+        // After groups are loaded, check if we need to select a group from URL
+        if (typeof window !== 'undefined' && !selectedGroup) {
+          const urlParams = new URLSearchParams(window.location.search);
+          const groupId = urlParams.get('id');
+          
+          if (groupId) {
+            const id = parseInt(groupId);
+            if (!isNaN(id)) {
+              const group = response.data.groups.find((g: Group) => g.id === id);
+              if (group) {
+                if (group.isMember) {
+                  console.log('Auto-selecting group from URL after fetch:', group.title);
+                  setSelectedGroup(group);
+                } else {
+                  console.log('User is not a member of the group in URL, showing access denied');
+                  setAccessDeniedReason('not_member');
+                  setShowAccessDeniedModal(true);
+                }
+              } else {
+                console.log('Group not found in fetched groups');
+                // Group not found - either doesn't exist or user has no access
+                showError('Group not found or you do not have access to it');
+              }
+            }
+          }
+        }
+      } else {
+        console.error('Error in groups response:', response.data.error);
+        if (retryCount < 3) {
+          console.log(`Retrying groups fetch (${retryCount + 1}/3)...`);
+          setTimeout(() => fetchGroups(retryCount + 1), 1000);
+          return;
+        }
       }
-    } catch (err) {
-      console.error('Error fetching groups:', err)
+    } catch (err: any) {
+      console.error('Error fetching groups:', err);
+      
+      // Check if it's an authentication error
+      if (err.response && (err.response.status === 401 || err.response.status === 403)) {
+        if (retryCount < 3) {
+          console.log(`Authentication error, retrying groups fetch (${retryCount + 1}/3)...`);
+          setTimeout(() => fetchGroups(retryCount + 1), 2000);
+          return;
+        }
+        // After retries, show a helpful message
+        showError('Session expired. Please refresh the page.');
+      } else if (retryCount < 3) {
+        // For other errors, also retry
+        console.log(`Error fetching groups, retrying (${retryCount + 1}/3)...`);
+        setTimeout(() => fetchGroups(retryCount + 1), 1500);
+        return;
+      }
     } finally {
-      setIsLoading(false)
+      if (retryCount === 0 || retryCount >= 3) {
+        setIsLoading(false);
+      }
     }
   }
 
@@ -524,15 +694,76 @@ export default function GroupPage() {
     if (!selectedGroup) return
     
     try {
+      console.log('Fetching members for group:', selectedGroup.id);
       const response = await axios.get(`${BASE_URL}/api/groups/${selectedGroup.id}/members`, {
         withCredentials: true
       })
       
       if (response.data.success) {
-        setMembers(response.data.members)
+        console.log('Members fetched successfully:', response.data.members);
+        setMembers(response.data.members);
+        
+        // Debug: Check if current user is in the members list
+        if (currentUserId) {
+          const isCurrentUserInMembers = response.data.members.some(
+            (member: Member) => member.id === Number(currentUserId)
+          );
+          console.log('Is current user in members list?', isCurrentUserInMembers);
+          
+          // If the user created this group but is not in the members list, add them
+          if (!isCurrentUserInMembers && selectedGroup.creatorId === Number(currentUserId)) {
+            console.log('Current user created this group but is not in members list. Adding them.');
+            // Fetch current user details to add to members list
+            try {
+              const userResponse = await axios.get(`${BASE_URL}/api/users/${currentUserId}`);
+              if (userResponse.data.success) {
+                const currentUser = {
+                  id: Number(currentUserId),
+                  nickname: userResponse.data.user.nickname || 'User',
+                  avatar: userResponse.data.user.avatar || undefined,
+                  role: 'creator'
+                };
+                setMembers(prevMembers => [currentUser, ...prevMembers]);
+                console.log('Added current user to members list:', currentUser);
+              }
+            } catch (err) {
+              console.error('Error fetching current user details:', err);
+            }
+          }
+        }
+      } else {
+        console.error('Failed to fetch members:', response.data.error);
       }
     } catch (err) {
-      console.error('Error fetching members:', err)
+      console.error('Error fetching members:', err);
+      
+      // If there's an error fetching members but the user is the creator, show them as a member
+      if (currentUserId && selectedGroup && selectedGroup.creatorId === Number(currentUserId)) {
+        try {
+          const userResponse = await axios.get(`${BASE_URL}/api/users/${currentUserId}`);
+          if (userResponse.data.success) {
+            const currentUser = {
+              id: Number(currentUserId),
+              nickname: userResponse.data.user.nickname || 'User',
+              avatar: userResponse.data.user.avatar || undefined,
+              role: 'creator'
+            };
+            setMembers([currentUser]);
+            console.log('Error fetching members, but added current user as creator:', currentUser);
+          }
+        } catch (userErr) {
+          console.error('Error fetching current user details after member fetch error:', userErr);
+          // Last resort: add a minimal user object
+          setMembers([{
+            id: Number(currentUserId),
+            nickname: 'You (Creator)',
+            role: 'creator'
+          }]);
+        }
+      } else {
+        // If all else fails, set empty members array
+        setMembers([]);
+      }
     }
   }
 
@@ -729,6 +960,12 @@ export default function GroupPage() {
         
         // Use toast instead of alert to avoid blocking UI
         showSuccess(`You have left the group "${selectedGroup.title}"`);
+        
+        // Set access denied reason to 'left'
+        setAccessDeniedReason('left');
+        
+        // Show access denied modal
+        setShowAccessDeniedModal(true);
         
         // Calculate the new member count
         const newMemberCount = selectedGroup.members - 1;
@@ -937,16 +1174,22 @@ export default function GroupPage() {
         
       case 'memberLeft':
         const leftGroupId = parseInt(data.content.groupId);
-        const leftUserId = data.content.userId;
+        const leftUserId = parseInt(data.content.userId);
         const userNickname = data.content.userNickname;
         const memberCountAfterLeave = data.content.memberCount || null;
         
-        const isCurrentUser = currentUserId && parseInt(currentUserId) === leftUserId;
+        const isCurrentUser = currentUserId !== null && Number(currentUserId) === leftUserId;
         
         // If the current user is the one who left
         if (isCurrentUser) {
           // Use toast instead of alert to avoid blocking UI
           showSuccess(`You have left the group "${data.content.groupTitle}"`);
+          
+          // Set access denied reason to 'left'
+          setAccessDeniedReason('left');
+          
+          // Show access denied modal
+          setShowAccessDeniedModal(true);
           
           // Remove the group from the list
           setGroups(prevGroups => {
@@ -1031,14 +1274,20 @@ export default function GroupPage() {
         
       case 'memberKicked':
         const kickedGroupId = parseInt(data.content.groupId);
-        const kickedUserId = data.content.userId;
+        const kickedUserId = parseInt(data.content.userId);
         const kickedUserNickname = data.content.userNickname;
-        const isCurrentUserKicked = currentUserId && parseInt(currentUserId) === kickedUserId;
+        const isCurrentUserKicked = currentUserId !== null && Number(currentUserId) === kickedUserId;
         
         // If the current user is the one who was kicked
         if (isCurrentUserKicked) {
           // Use toast instead of alert to avoid blocking UI
           showError(`You have been kicked from the group "${data.content.groupTitle}"`);
+          
+          // Set access denied reason to 'kicked'
+          setAccessDeniedReason('kicked');
+          
+          // Show access denied modal
+          setShowAccessDeniedModal(true);
           
           // Remove the group from the groups list
           setGroups(prevGroups => {
@@ -1046,15 +1295,19 @@ export default function GroupPage() {
             return prevGroups.filter(g => g.id !== kickedGroupId);
           });
           
-          // If this is the currently selected group, clear the selection
+          // If this is the currently selected group, clear the selection and redirect to groups page
           if (selectedGroup && selectedGroup.id === kickedGroupId) {
             setSelectedGroup(null);
+            // Don't redirect immediately to allow the user to see the modal
+            setTimeout(() => {
+              router.push('/group');
+            }, 500);
           }
           
-          // Fetch groups to ensure the list is up-to-date
-          fetchGroups();
-          
-          // The WebSocket will handle notifying other users
+          // Immediately fetch all groups to ensure the list is up-to-date
+          setTimeout(() => {
+            fetchGroups();
+          }, 100);
         } 
         // If another user was kicked
         else {
@@ -1121,7 +1374,7 @@ export default function GroupPage() {
           
           // Update the group member count in the UI
           setSelectedGroup(prev => {
-            if (prev && prev.id === invitationAcceptedGroupId) {
+            if (prev) {
               return { ...prev, members: memberCountAfterAccept };
             }
             return prev;
@@ -1368,11 +1621,27 @@ export default function GroupPage() {
         <ModalContent>
           <ModalHeader className="flex gap-1">
             <ExclamationCircleIcon className="w-6 h-6 text-danger" />
-            Access Denied
+            {accessDeniedReason === 'not_member' ? 'You Are Not a Member of This Group' : 
+             accessDeniedReason === 'left' ? 'You Have Left This Group' : 
+             'You Have Been Removed From This Group'}
           </ModalHeader>
           <ModalBody>
-            <p>You must be a member of the group to view this page.</p>
-            <p>Please request to join the group first.</p>
+            {accessDeniedReason === 'not_member' ? (
+              <>
+                <p>You must be a member of the group to view this page.</p>
+                <p>Please request to join the group first.</p>
+              </>
+            ) : accessDeniedReason === 'left' ? (
+              <>
+                <p>You have left this group and no longer have access to its content.</p>
+                <p>You can request to join again if you wish to rejoin.</p>
+              </>
+            ) : (
+              <>
+                <p>You have been removed from this group by the admin.</p>
+                <p>You no longer have access to the group content.</p>
+              </>
+            )}
           </ModalBody>
           <ModalFooter>
             <Button 
@@ -1475,7 +1744,7 @@ export default function GroupPage() {
                     color="danger"
                     variant="light"
                     startContent={<ExclamationCircleIcon className="h-5 w-5" />}
-                    onClick={() => setIsDeleteModalOpen(true)}
+                    onPress={() => setIsDeleteModalOpen(true)}
                   >
                     Delete Group
                   </Button>
@@ -1484,7 +1753,7 @@ export default function GroupPage() {
                     color="danger"
                     variant="light"
                     startContent={<ArrowRightStartOnRectangleIcon className="h-5 w-5" />}
-                    onClick={() => setIsLeaveModalOpen(true)}
+                    onPress={() => setIsLeaveModalOpen(true)}
                   >
                     Leave Group
                   </Button>
@@ -1647,7 +1916,7 @@ export default function GroupPage() {
               <GroupNotifications />
               <Button 
                 color="primary" 
-                onClick={() => setIsOpen(true)}
+                onPress={() => setIsOpen(true)}
                 startContent={<PlusIcon className="w-5 h-5" />}
               >
                 Create Group
