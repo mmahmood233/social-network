@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import Image from 'next/image';
 import styles from './username.module.css';
@@ -230,8 +230,183 @@ export default function UserProfilePage() {
   const [isSubmittingComment, setIsSubmittingComment] = useState(false);
   const [showResponseBanner, setShowResponseBanner] = useState(false);
   const [responseBannerMessage, setResponseBannerMessage] = useState('');
-  const [socket, setSocket] = useState<WebSocket | null>(null);
-  const [isConnected, setIsConnected] = useState(false);
+  const socketRef = useRef<WebSocket | null>(null);
+  const reconnectAttemptsRef = useRef(0);
+  const maxReconnectAttempts = 5;
+  const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const pingIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const isConnectedRef = useRef(false);
+
+  // WebSocket state
+  const handleFollowEvent = async (data: any) => {
+    console.log('Follow event received:', data);
+    
+    // Check if this follow event is relevant to the current profile
+    if (userProfile && (data.content.targetUserId === userProfile.userID || 
+                        data.content.followerUserId === userProfile.userID)) {
+      console.log('Follow event is relevant to current profile, refreshing data');
+      
+      // If this is the profile of the target user, update follow status
+      if (data.content.targetUserId === userProfile.userID && data.content.followerUserId === currentUserId) {
+        console.log('Updating follow status for current user');
+        setFollowStatus(data.content.status);
+        if (data.content.status === 'pending') {
+          setHasRequestedToFollow(true);
+        }
+      }
+      
+      // Refresh profile data to get updated follower/following counts
+      await fetchProfile();
+      
+      // Refresh followers/following lists if they're open
+      if (showFollowersModal || showFollowingModal) {
+        await fetchFollowersAndFollowing(userProfile.userID);
+      }
+    }
+  };
+
+  useEffect(() => {
+    if (!userProfile) return;
+
+    // Create a single WebSocket connection for the profile
+    const connectWebSocket = () => {
+      // Clean up any existing connection
+      if (socketRef.current) {
+        socketRef.current.onopen = null;
+        socketRef.current.onclose = null;
+        socketRef.current.onerror = null;
+        socketRef.current.onmessage = null;
+        socketRef.current.close();
+      }
+
+      // Clear any existing timeouts/intervals
+      if (reconnectTimeoutRef.current) {
+        clearTimeout(reconnectTimeoutRef.current);
+        reconnectTimeoutRef.current = null;
+      }
+      
+      if (pingIntervalRef.current) {
+        clearInterval(pingIntervalRef.current);
+        pingIntervalRef.current = null;
+      }
+
+      // Don't try to reconnect if we've reached max attempts
+      if (reconnectAttemptsRef.current >= maxReconnectAttempts) {
+        console.log('Max reconnection attempts reached');
+        isConnectedRef.current = false;
+        return;
+      }
+
+      // Calculate backoff time for reconnection attempts
+      const backoffTime = Math.min(1000 * Math.pow(2, reconnectAttemptsRef.current), 16000);
+      
+      try {
+        console.log(`Connecting to WebSocket for profile ${userProfile.username}...`);
+        const ws = new WebSocket(`ws://localhost:8080/ws/profile?username=${userProfile.username}`);
+        socketRef.current = ws;
+
+        ws.onopen = () => {
+          console.log('WebSocket connection established');
+          isConnectedRef.current = true;
+          reconnectAttemptsRef.current = 0; // Reset attempts on successful connection
+          
+          // Start sending pings every 30 seconds
+          pingIntervalRef.current = setInterval(() => {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+              ws.send(JSON.stringify({ type: 'ping' }));
+            }
+          }, 30000);
+        };
+
+        ws.onmessage = (event) => {
+          try {
+            console.log('WebSocket message received:', event.data);
+            const data = JSON.parse(event.data);
+            
+            if (data.type === 'notification') {
+              handleNotification(data);
+            } else if (data.type === 'profile') {
+              handleProfileEvent(data);
+            } else if (data.type === 'post') {
+              handlePostEvent(data);
+            } else if (data.type === 'follow') {
+              handleFollowEvent(data);
+            } else if (data.type === 'pong') {
+              console.log('Received pong from server');
+            }
+          } catch (error) {
+            console.error('Error handling WebSocket message:', error);
+          }
+        };
+
+        ws.onerror = (error) => {
+          console.error('WebSocket error:', error);
+          isConnectedRef.current = false;
+        };
+
+        ws.onclose = (event) => {
+          console.log('WebSocket disconnected:', event.code);
+          isConnectedRef.current = false;
+          
+          if (pingIntervalRef.current) {
+            clearInterval(pingIntervalRef.current);
+            pingIntervalRef.current = null;
+          }
+          
+          // Only attempt to reconnect if we haven't reached max attempts
+          if (reconnectAttemptsRef.current < maxReconnectAttempts) {
+            reconnectAttemptsRef.current++;
+            console.log(`Attempting to reconnect (${reconnectAttemptsRef.current}/${maxReconnectAttempts}) in ${backoffTime}ms...`);
+            
+            reconnectTimeoutRef.current = setTimeout(() => {
+              connectWebSocket();
+            }, backoffTime);
+          }
+        };
+
+        // setSocket(ws);
+      } catch (error) {
+        console.error('Error creating WebSocket:', error);
+        isConnectedRef.current = false;
+        
+        // Try to reconnect after backoff
+        reconnectAttemptsRef.current++;
+        console.log(`Attempting to reconnect (${reconnectAttemptsRef.current}/${maxReconnectAttempts}) in ${backoffTime}ms...`);
+        
+        reconnectTimeoutRef.current = setTimeout(() => {
+          connectWebSocket();
+        }, backoffTime);
+      }
+    };
+
+    // Initial connection
+    connectWebSocket();
+
+    // Cleanup function
+    return () => {
+      console.log('Cleaning up WebSocket connection');
+      if (socketRef.current) {
+        socketRef.current.onopen = null;
+        socketRef.current.onclose = null;
+        socketRef.current.onerror = null;
+        socketRef.current.onmessage = null;
+        socketRef.current.close();
+        socketRef.current = null;
+      }
+
+      if (reconnectTimeoutRef.current) {
+        clearTimeout(reconnectTimeoutRef.current);
+        reconnectTimeoutRef.current = null;
+      }
+
+      if (pingIntervalRef.current) {
+        clearInterval(pingIntervalRef.current);
+        pingIntervalRef.current = null;
+      }
+
+      isConnectedRef.current = false;
+    };
+  }, [userProfile?.username]); // Only reconnect if the username changes
 
   // Move fetchProfile outside useEffect to make it accessible component-wide
   const fetchProfile = async () => {
@@ -304,14 +479,36 @@ export default function UserProfilePage() {
         setIsOwnProfile(isCurrentUser);
         
         // Check if the current user is following this profile
-        console.log('Follow status from API:', data.profile.followStatus);
-        if (data.profile.isFollowing) {
-          setFollowStatus('accepted');
-        } else if (data.profile.hasRequestedToFollow) {
-          setFollowStatus('pending');
-          setHasRequestedToFollow(true);
-        } else {
-          setFollowStatus('none');
+        if (!isCurrentUser) {
+          try {
+            // Check follow status separately
+            const followStatusResponse = await fetch(`${BASE_URL}/api/follow/status?targetUserId=${data.profile.userID}`, {
+              credentials: 'include',
+              headers: {
+                'Content-Type': 'application/json'
+              }
+            });
+            
+            if (followStatusResponse.ok) {
+              const followData = await followStatusResponse.json();
+              console.log('Follow status response:', followData);
+              
+              if (followData.status === 'accepted') {
+                setFollowStatus('accepted');
+              } else if (followData.status === 'pending') {
+                setFollowStatus('pending');
+                setHasRequestedToFollow(true);
+              } else {
+                setFollowStatus('none');
+              }
+            } else {
+              console.error('Failed to fetch follow status');
+              setFollowStatus('none');
+            }
+          } catch (error) {
+            console.error('Error fetching follow status:', error);
+            setFollowStatus('none');
+          }
         }
       } else {
         setError(data.error || 'Failed to load profile');
@@ -462,30 +659,6 @@ export default function UserProfilePage() {
     }
   };
 
-  const handleMessage = async (event: MessageEvent) => {
-    try {
-      console.log('WebSocket message received:', event.data);
-      const data = JSON.parse(event.data);
-      
-      if (data.type === 'notification') {
-        await handleNotification(data);
-      } else if (data.type === 'profile') {
-        await handleProfileEvent(data);
-      } else if (data.type === 'post') {
-        await handlePostEvent(data);
-      } else if (data.type === 'follow') {
-        // Handle follow events specifically
-        console.log('Follow event received:', data);
-        if (userProfile) {
-          await fetchProfile();
-          await fetchFollowersAndFollowing(userProfile.userID);
-        }
-      }
-    } catch (error) {
-      console.error('Error handling WebSocket message:', error);
-    }
-  };
-
   useEffect(() => {
     if (!userProfile) return;
 
@@ -524,7 +697,7 @@ export default function UserProfilePage() {
       if (reconnectAttempts >= maxReconnectAttempts) {
         console.log('Max reconnection attempts reached');
         if (isMounted) {
-          setIsConnected(false);
+          isConnectedRef.current = false;
         }
         return;
       }
@@ -536,7 +709,7 @@ export default function UserProfilePage() {
         ws.onopen = () => {
           console.log('WebSocket connection established');
           if (isMounted) {
-            setIsConnected(true);
+            isConnectedRef.current = true;
           }
           reconnectAttempts = 0; // Reset attempts on successful connection
           
@@ -548,19 +721,38 @@ export default function UserProfilePage() {
           }, 30000);
         };
 
-        ws.onmessage = handleMessage;
+        ws.onmessage = (event) => {
+          try {
+            console.log('WebSocket message received:', event.data);
+            const data = JSON.parse(event.data);
+            
+            if (data.type === 'notification') {
+              handleNotification(data);
+            } else if (data.type === 'profile') {
+              handleProfileEvent(data);
+            } else if (data.type === 'post') {
+              handlePostEvent(data);
+            } else if (data.type === 'follow') {
+              handleFollowEvent(data);
+            } else if (data.type === 'pong') {
+              console.log('Received pong from server');
+            }
+          } catch (error) {
+            console.error('Error handling WebSocket message:', error);
+          }
+        };
 
         ws.onerror = (error) => {
           console.error('WebSocket error:', error);
           if (isMounted) {
-            setIsConnected(false);
+            isConnectedRef.current = false;
           }
         };
 
         ws.onclose = (event) => {
-          console.log('WebSocket disconnected:', event.code, event.reason);
+          console.log('WebSocket disconnected:', event.code);
           if (isMounted) {
-            setIsConnected(false);
+            isConnectedRef.current = false;
           }
           clearInterval(pingInterval);
           
@@ -568,18 +760,21 @@ export default function UserProfilePage() {
           if (reconnectAttempts < maxReconnectAttempts && isMounted) {
             reconnectAttempts++;
             console.log(`Attempting to reconnect (${reconnectAttempts}/${maxReconnectAttempts}) in ${backoffTime}ms...`);
-            reconnectTimeout = setTimeout(connect, backoffTime);
+            
+            reconnectTimeout = setTimeout(() => {
+              connect();
+            }, backoffTime);
           }
         };
 
-        if (isMounted) {
-          setSocket(ws);
-        }
+        // setSocket(ws);
       } catch (error) {
         console.error('Error creating WebSocket:', error);
         if (reconnectAttempts < maxReconnectAttempts && isMounted) {
           reconnectAttempts++;
-          reconnectTimeout = setTimeout(connect, backoffTime);
+          reconnectTimeout = setTimeout(() => {
+            connect();
+          }, backoffTime);
         }
       }
     };
@@ -786,7 +981,7 @@ export default function UserProfilePage() {
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ userId: userProfile?.userID })
+        body: JSON.stringify({ targetUserId: userProfile?.userID })
       });
 
       if (!response.ok) {
@@ -829,7 +1024,7 @@ export default function UserProfilePage() {
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ userId: userProfile?.userID })
+        body: JSON.stringify({ targetUserId: userProfile?.userID })
       });
 
       if (!response.ok) {
@@ -877,12 +1072,19 @@ export default function UserProfilePage() {
         <h2 className={styles.modalTitle}>{title}</h2>
         <div className={styles.userList}>
           {users.map((user: User) => (
-            <div key={user.id} className={styles.userItem}>
-              <Link 
-                href={user.isCurrentUser ? '/profile' : `/${user.username}`}
-                className={styles.userInfo}
-                onClick={() => showFollowersModal ? setShowFollowersModal(false) : setShowFollowingModal(false)}
-              >
+            <Link 
+              key={user.id} 
+              href={String(user.id) === currentUserId ? '/profile' : `/${user.username}`}
+              className={styles.userItem}
+              onClick={() => {
+                console.log("User clicked:", user);
+                console.log("User ID:", String(user.id), "Current User ID:", currentUserId);
+                console.log("Equal?", String(user.id) === currentUserId);
+                console.log("Navigating to:", String(user.id) === currentUserId ? '/profile' : `/${user.username}`);
+                showFollowersModal ? setShowFollowersModal(false) : setShowFollowingModal(false);
+              }}
+            >
+              <div className={styles.userInfo}>
                 <Image
                   src={getAvatarUrl(user.avatar)}
                   alt={`${user.nickname}'s avatar`}
@@ -899,8 +1101,8 @@ export default function UserProfilePage() {
                   <span className={styles.userNickname}>@{user.username}</span>
                   <span className={styles.userName}>{user.nickname}</span>
                 </div>
-              </Link>
-            </div>
+              </div>
+            </Link>
           ))}
           {users.length === 0 && (
             <div className={styles.noUsers}>
@@ -1165,7 +1367,10 @@ export default function UserProfilePage() {
         {followLoading ? (
           <span>Loading...</span>
         ) : isFollowing ? (
-          'Following'
+          <>
+            <span className={styles.followText}>Following</span>
+            <span className={styles.unfollowText}>Unfollow</span>
+          </>
         ) : isPending ? (
           'Requested'
         ) : (
@@ -1557,8 +1762,8 @@ export default function UserProfilePage() {
             toast.success('Follow request sent');
 
             // Send websocket notification
-            if (socket && socket.readyState === WebSocket.OPEN) {
-              socket.send(JSON.stringify({
+            if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
+              socketRef.current.send(JSON.stringify({
                 type: 'follow_request',
                 content: {
                   fromUser: currentUserNickname,
@@ -1740,8 +1945,10 @@ export default function UserProfilePage() {
                 key={user.id} 
                 className={styles.userItem}
                 onClick={() => {
-                  console.log("User ID:", user.id, "Current User ID:", currentUserId, "Match:", String(user.id) === currentUserId);
-                  setShowFollowersModal(false);
+                  console.log("User clicked:", user);
+                  console.log("Is current user?", user.isCurrentUser);
+                  console.log("Navigating to:", user.isCurrentUser ? '/profile' : `/${user.username}`);
+                  showFollowersModal ? setShowFollowersModal(false) : setShowFollowingModal(false);
                 }}
               >
                 <div className={styles.userInfo}>
@@ -1788,8 +1995,10 @@ export default function UserProfilePage() {
                 key={user.id} 
                 className={styles.userItem}
                 onClick={() => {
-                  console.log("User ID:", user.id, "Current User ID:", currentUserId, "Match:", String(user.id) === currentUserId);
-                  setShowFollowingModal(false);
+                  console.log("User clicked:", user);
+                  console.log("Is current user?", user.isCurrentUser);
+                  console.log("Navigating to:", user.isCurrentUser ? '/profile' : `/${user.username}`);
+                  showFollowersModal ? setShowFollowersModal(false) : setShowFollowingModal(false);
                 }}
               >
                 <div className={styles.userInfo}>
@@ -1840,16 +2049,13 @@ export default function UserProfilePage() {
             return (
               <div key={user.id} className={styles.userItem}>
                 <Link 
-                  href={userId === currentId ? '/profile' : `/${user.username}`}
+                  href={String(user.id) === currentUserId ? '/profile' : `/${user.username}`}
                   className={styles.userInfo}
                   onClick={() => {
-                    console.log("Navigating to:", userId === currentId ? '/profile' : `/${user.username}`);
-                    // Close the modal when navigating
-                    if (type === 'followers') {
-                      setShowFollowersModal(false);
-                    } else {
-                      setShowFollowingModal(false);
-                    }
+                    console.log("User clicked:", user);
+                    console.log("Is current user?", user.isCurrentUser);
+                    console.log("Navigating to:", user.isCurrentUser ? '/profile' : `/${user.username}`);
+                    showFollowersModal ? setShowFollowersModal(false) : setShowFollowingModal(false);
                   }}
                 >
                   <div className={styles.userAvatar}>
@@ -1887,7 +2093,7 @@ export default function UserProfilePage() {
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ userId })
+        body: JSON.stringify({ targetUserId: userId })
       });
 
       if (!response.ok) {
@@ -1928,7 +2134,7 @@ export default function UserProfilePage() {
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ userId })
+        body: JSON.stringify({ targetUserId: userId })
       });
 
       if (!response.ok) {
@@ -2034,18 +2240,27 @@ export default function UserProfilePage() {
                 width={150}
                 height={150}
                 className={styles.profilePicture}
+                onError={(e) => {
+                  const target = e.target as HTMLImageElement;
+                  target.src = DEFAULT_AVATAR;
+                }}
               />
             </div>
             <div className={styles.profileInfo}>
               <div className={styles.nameSection}>
-                <h1 className={styles.fullName}>{userProfile?.firstName} {userProfile?.lastName}</h1>
-                <h2 className={styles.username}>@{userProfile?.username}
-                  {userProfile?.verified && (
-                    <span className={styles.verifiedBadge} title="Verified Account">✓</span>
-                  )}
-                </h2>
-                <p className={styles.bio}>{userProfile?.bio}</p>
+                <h1 className={styles.profileName}>
+                  {userProfile?.firstName} {userProfile?.lastName}
+                </h1>
+                <div className={styles.usernameSection}>
+                  <div className={styles.profileUsername}>@{userProfile?.username}
+                    {userProfile?.verified && (
+                      <span className={styles.verifiedBadge} title="Verified Account">✓</span>
+                    )}
+                  </div>
+                  {renderFollowButton()}
+                </div>
               </div>
+
               <div className={styles.profileStats}>
                 <div className={styles.profileStat} onClick={handlePostsClick}>
                   <span className={styles.statCount}>{userProfile?.postsCount || 0}</span>
@@ -2060,26 +2275,8 @@ export default function UserProfilePage() {
                   <span className={styles.statLabel}>Following</span>
                 </div>
               </div>
-              {!userProfile?.isCurrentUser && (
-                <button
-                  onClick={(e) => {
-                    e.preventDefault();
-                    followStatus === 'accepted' ? handleProfileUnfollow() : handleFollowClick();
-                  }}
-                  className={`${styles.followButton} ${followStatus === 'accepted' ? styles.following : ''}`}
-                  disabled={followLoading}
-                >
-                  {followLoading ? (
-                    <span>Loading...</span>
-                  ) : followStatus === 'pending' ? (
-                    'Requested'
-                  ) : followStatus === 'accepted' ? (
-                    'Following'
-                  ) : (
-                    'Follow'
-                  )}
-                </button>
-              )}
+
+              <div className={styles.profileBio}>{userProfile?.bio}</div>
             </div>
           </div>
 

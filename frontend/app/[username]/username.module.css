@@ -406,7 +406,7 @@
   background-color: #0095f6;
   color: white;
   border: none;
-  margin-top: 16px;
+  margin-left: 16px;
 }
 
 .followButton:hover {
@@ -419,6 +419,27 @@
 }
 
 .followButton.following:hover {
+  background-color: #dbdbdb;
+}
+
+.followButton.following:hover span.followText {
+  display: none;
+}
+
+.followButton.following:hover span.unfollowText {
+  display: inline;
+}
+
+.followButton.following span.unfollowText {
+  display: none;
+}
+
+.followButton.pending {
+  background-color: #efefef;
+  color: #262626;
+}
+
+.followButton.pending:hover {
   background-color: #dbdbdb;
 }
 
@@ -495,22 +516,6 @@
   padding: 0 12px 12px;
   color: #8e8e8e;
   font-size: 12px;
-}
-
-.followButton {
-  margin-top: 1rem;
-  padding: 0.75rem 1.5rem;
-  background-color: #007bff;
-  color: white;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: 1rem;
-  transition: background-color 0.3s ease;
-}
-
-.followButton:hover {
-  background-color: #0056b3;
 }
 
 .likeCount {
