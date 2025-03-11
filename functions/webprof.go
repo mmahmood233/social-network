@@ -136,6 +136,8 @@ func handleProfileMessages(db *sql.DB, client *Client) {
 			handlePostComment(db, client, msg.Content)
 		case "notification_read":
 			handleNotificationRead(db, client, msg.Content)
+		case "follow":
+			handleFollowEvent(db, client, msg.Content)
 		}
 	}
 }
@@ -429,4 +431,85 @@ func handlePostComment(db *sql.DB, client *Client, content interface{}) {
 
 func handleNotificationRead(db *sql.DB, client *Client, content interface{}) {
 	// TO DO: implement notification read handling
+}
+
+func handleFollowEvent(db *sql.DB, client *Client, content interface{}) {
+	data, ok := content.(map[string]interface{})
+	if !ok {
+		log.Printf("Invalid content format for follow event")
+		return
+	}
+
+	targetUserID, ok := data["targetUserId"].(float64)
+	if !ok {
+		log.Printf("Invalid targetUserId format")
+		return
+	}
+
+	action, ok := data["action"].(string)
+	if !ok {
+		log.Printf("Invalid action format")
+		return
+	}
+
+	// Process follow/unfollow action
+	var status string
+	if action == "follow" {
+		status = "pending" // or "accepted" depending on privacy settings
+	} else if action == "unfollow" {
+		status = "none"
+	} else {
+		log.Printf("Invalid follow action: %s", action)
+		return
+	}
+
+	// Broadcast the follow event
+	BroadcastFollowEvent(db, client.UserID, int(targetUserID), status)
+}
+
+func BroadcastFollowEvent(db *sql.DB, followerID, targetUserID int, status string) {
+	// Get usernames for both users
+	var followerUsername, targetUsername string
+	err := db.QueryRow("SELECT nickname FROM users WHERE user_id = ?", followerID).Scan(&followerUsername)
+	if err != nil {
+		log.Printf("Error getting follower username: %v", err)
+		return
+	}
+
+	err = db.QueryRow("SELECT nickname FROM users WHERE user_id = ?", targetUserID).Scan(&targetUsername)
+	if err != nil {
+		log.Printf("Error getting target username: %v", err)
+		return
+	}
+
+	// Create follow event message
+	msg := Message{
+		Type: "follow",
+		Content: map[string]interface{}{
+			"followerUserId":   followerID,
+			"followerUsername": followerUsername,
+			"targetUserId":     targetUserID,
+			"targetUsername":   targetUsername,
+			"status":           status,
+			"timestamp":        time.Now().Unix(),
+		},
+	}
+
+	payload := encodeMessage(msg)
+	if payload == nil {
+		return
+	}
+
+	// Broadcast to all connected clients
+	clientsMu.Lock()
+	defer clientsMu.Unlock()
+
+	for client := range clients {
+		// Send to both the follower and the target user
+		if client.UserID == followerID || client.UserID == targetUserID {
+			client.mu.Lock()
+			client.Connection.WriteMessage(websocket.TextMessage, payload)
+			client.mu.Unlock()
+		}
+	}
 }

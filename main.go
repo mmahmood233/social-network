@@ -167,6 +167,10 @@ func main() {
 		forum.HandleWebSocket(w, r, database)
 	})
 
+	http.HandleFunc("/ws/profile", func(w http.ResponseWriter, r *http.Request) {
+		forum.HandleProfileWebSocket(w, r, database)
+	})
+	
 	http.HandleFunc("/api/notifications", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.GetNotifications(w, r, database)
 	})))

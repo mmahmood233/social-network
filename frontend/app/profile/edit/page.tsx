@@ -109,7 +109,7 @@ export default function EditProfilePage() {
             gender: formData.gender,
             profileVisibility: formData.profileVisibility
           }));
-          router.push(`/${formData.username}`);
+          router.push('/profile');
         } else {
           setError(data.error || 'Failed to update profile');
           // Revert form data to previous state if update failed
@@ -164,6 +164,7 @@ export default function EditProfilePage() {
       formData.append('avatar', file);
 
       try {
+        // First, upload the avatar image
         const response = await fetch('http://localhost:8080/api/upload-avatar', {
           method: 'POST',
           credentials: 'include',
@@ -173,8 +174,27 @@ export default function EditProfilePage() {
         if (response.ok) {
           const data = await response.json();
           if (data.success) {
-            setAvatarUrl(getAvatarUrl(data.avatarUrl));
+            // Update the avatar URL in the UI
+            const newAvatarUrl = getAvatarUrl(data.avatarUrl);
+            setAvatarUrl(newAvatarUrl);
             setSelectedImage(URL.createObjectURL(file));
+            
+            // Update the profile in the database with the new avatar URL
+            const updateResponse = await fetch('http://localhost:8080/api/user/update-profile', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              credentials: 'include',
+              body: JSON.stringify({
+                ...formData,
+                avatar: data.avatarUrl
+              }),
+            });
+            
+            if (!updateResponse.ok) {
+              console.error('Failed to update profile with new avatar');
+            }
           }
         }
       } catch (error) {
@@ -351,14 +371,9 @@ export default function EditProfilePage() {
 
           <div className={styles.formGroup}>
             <label className={styles.label}>Gender</label>
-            <input
-              type="text"
-              name="gender"
-              value={formData.gender}
-              onChange={handleInputChange}
-              placeholder="Gender"
-              className={styles.input}
-            />
+            <div className={styles.input}>
+              {formData.gender || 'Not specified'}
+            </div>
           </div>
 
           <div className={styles.formGroup}>
