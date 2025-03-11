@@ -167,6 +167,10 @@ func main() {
 		forum.HandleWebSocket(w, r, database)
 	})
 
+	http.HandleFunc("/ws/profile", func(w http.ResponseWriter, r *http.Request) {
+		forum.HandleProfileWebSocket(w, r, database)
+	})
+	
 	http.HandleFunc("/api/notifications", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.GetNotifications(w, r, database)
 	})))
@@ -177,6 +181,10 @@ func main() {
 
 	http.HandleFunc("/api/notifications/delete", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.DeleteNotification(w, r, database)
+	})))
+
+	http.HandleFunc("/api/notifications/clear-by-sender", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.ClearNotificationsBySender(w, r, database)
 	})))
 
 	http.HandleFunc("/api/user", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
