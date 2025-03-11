@@ -183,6 +183,10 @@ func main() {
 		forum.DeleteNotification(w, r, database)
 	})))
 
+	http.HandleFunc("/api/notifications/clear-by-sender", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.ClearNotificationsBySender(w, r, database)
+	})))
+
 	http.HandleFunc("/api/user", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		session, err := forum.GetSession(r, database)
 		if err != nil {

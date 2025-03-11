@@ -120,6 +120,48 @@ export default function GroupNotifications() {
       }
     }
   };
+  
+  // Function to clear all notifications from a specific sender
+  const clearAllNotificationsFromSender = async (senderId: number) => {
+    try {
+      console.log(`Clearing all notifications from sender ID: ${senderId}`);
+      
+      // Call API to clear all notifications from this sender
+      await axios.post(`${BASE_URL}/api/notifications/clear-by-sender`, {
+        senderId
+      }, {
+        withCredentials: true
+      });
+      
+      // Filter out all notifications from this sender in the UI
+      const notificationsFromSender = notifications.filter(n => n.senderId === senderId && n.type === 'message');
+      const unreadCount = notificationsFromSender.filter(n => !n.read).length;
+      
+      // Update local state to remove these notifications
+      setNotifications(prev => prev.filter(n => !(n.senderId === senderId && n.type === 'message')));
+      
+      // Update unread count
+      if (unreadCount > 0) {
+        setUnreadCount(prev => Math.max(0, prev - unreadCount));
+      }
+      
+      console.log(`Cleared ${notificationsFromSender.length} notifications from sender ${senderId}`);
+    } catch (error) {
+      console.error('Error clearing notifications by sender:', error);
+      
+      // Even if the API call fails, still remove from UI for better UX
+      const notificationsFromSender = notifications.filter(n => n.senderId === senderId && n.type === 'message');
+      const unreadCount = notificationsFromSender.filter(n => !n.read).length;
+      
+      // Update local state
+      setNotifications(prev => prev.filter(n => !(n.senderId === senderId && n.type === 'message')));
+      
+      // Update unread count
+      if (unreadCount > 0) {
+        setUnreadCount(prev => Math.max(0, prev - unreadCount));
+      }
+    }
+  };
 
   const handleNotificationClick = (notification: Notification) => {
     // Mark as read
@@ -158,10 +200,35 @@ export default function GroupNotifications() {
         toast.success('Navigated to groups');
       }
     } else if (notification.type === 'message') {
-      router.push('/chat');
+      // Navigate to chat with the specific sender
+      console.log('Message notification clicked:', notification);
       
-      // Remove notification after navigating to chat
-      removeNotification(notification.id);
+      if (notification.senderId) {
+        console.log('Sender ID found:', notification.senderId);
+        
+        try {
+          // Clear ALL notifications from this sender
+          clearAllNotificationsFromSender(notification.senderId);
+          
+          // Use URL query parameter approach instead of localStorage
+          // This is more reliable for Next.js navigation
+          const chatUrl = `/chat?userId=${notification.senderId}`;
+          console.log('Navigating to:', chatUrl);
+          
+          // Navigate to chat page with query parameter
+          router.push(chatUrl);
+          
+          toast.success(`Opening chat with ${notification.sender}`);
+        } catch (error) {
+          console.error('Error navigating:', error);
+          // Fallback to general chat page
+          router.push('/chat');
+        }
+      } else {
+        console.log('No sender ID found in notification');
+        // Fallback to general chat page if no sender ID
+        router.push('/chat');
+      }
     } else if (notification.type === 'follow_request') {
       router.push('/profile');
     }
@@ -372,12 +439,13 @@ export default function GroupNotifications() {
           <BellIcon className="h-6 w-6" />
           {unreadCount > 0 && (
             <Badge 
-              content={unreadCount} 
               color="danger" 
               shape="circle" 
               size="sm"
               className="absolute -top-1 -right-1"
-            />
+            >
+              {unreadCount}
+            </Badge>
           )}
         </Button>
       </DropdownTrigger>
@@ -396,9 +464,17 @@ export default function GroupNotifications() {
               key={notification.id}
               className={`py-3 ${!notification.read ? 'bg-blue-50' : ''}`}
               textValue={notification.message}
+              onPress={() => notification.type === 'message' ? handleNotificationClick(notification) : null}
             >
               <div className="flex flex-col gap-1">
-                <p className="text-sm font-medium">{cleanNotificationMessage(notification.message)}</p>
+                {notification.type === 'message' ? (
+                  <div>
+                    <p className="text-sm font-medium">{notification.sender} sent you a message:</p>
+                    <p className="text-sm text-gray-700 mt-1">"{notification.message}"</p>
+                  </div>
+                ) : (
+                  <p className="text-sm font-medium">{cleanNotificationMessage(notification.message)}</p>
+                )}
                 <p className="text-xs text-gray-500">
                   {new Date(notification.createdAt).toLocaleString()}
                 </p>

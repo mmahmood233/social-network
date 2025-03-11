@@ -60,6 +60,7 @@ export default function LoginPage() {
       })
 
       const data = await response.json()
+      console.log(data)
       if (response.ok && data.success) {
         router.push('/')  // Navigate to home page
       } else {
