@@ -184,6 +184,13 @@ export default function ChatPage() {
           setError(data.content);
           return;
         }
+        
+        // If this is a chat message and we're already chatting with this user,
+        // clear any notifications from them
+        if (data.type === 'chat' && selectedUser && data.senderId === selectedUser.userId) {
+          console.log('Received message from current chat partner, clearing notifications');
+          clearNotificationsForUser(data.senderId);
+        }
 
         if (data.type === 'status') {
           const now = Date.now();
@@ -377,6 +384,45 @@ export default function ChatPage() {
     }
   }, [selectedUser, currentUserId]);
   
+  // Check for userId query parameter when users are loaded
+  useEffect(() => {
+    console.log('Checking URL query parameters for userId...');
+    
+    // Only proceed if we have users loaded
+    if (users.length > 0) {
+      try {
+        // Get URL query parameters
+        const urlParams = new URLSearchParams(window.location.search);
+        const userIdParam = urlParams.get('userId');
+        console.log('userId from URL params:', userIdParam);
+        
+        if (userIdParam) {
+          const userId = parseInt(userIdParam);
+          console.log('Parsed user ID from URL:', userId);
+          
+          // Find the user in our users list
+          const userToOpen = users.find(user => user.userId === userId);
+          console.log('Found user to open chat with:', userToOpen);
+          
+          if (userToOpen) {
+            console.log(`Setting selected user to ${userToOpen.nickName} (ID: ${userId})`);
+            // Set the selected user
+            setSelectedUser(userToOpen);
+            
+            // Clear the URL parameter after use (without refreshing the page)
+            const newUrl = window.location.pathname;
+            window.history.replaceState({}, document.title, newUrl);
+            console.log('Cleared userId from URL parameters');
+          } else {
+            console.log(`User with ID ${userId} not found in users list`);
+          }
+        }
+      } catch (error) {
+        console.error('Error processing URL parameters:', error);
+      }
+    }
+  }, [users]);
+  
   // Scroll to bottom when messages change
   useEffect(() => {
     scrollToBottom();
@@ -427,6 +473,27 @@ export default function ChatPage() {
     setMessages([]);
     setSelectedUser(user);
     fetchMessages(user.userId);
+    
+    // Clear notifications for this user
+    clearNotificationsForUser(user.userId);
+  };
+  
+  // Function to clear notifications for a specific user
+  const clearNotificationsForUser = async (userId: number) => {
+    try {
+      console.log(`Clearing notifications for user ID: ${userId}`);
+      
+      // Call API to clear notifications for this specific user
+      await axios.post(`${BASE_URL}/api/notifications/clear-by-sender`, {
+        senderId: userId
+      }, {
+        withCredentials: true
+      });
+      
+      console.log(`Successfully cleared notifications for user ID: ${userId}`);
+    } catch (error) {
+      console.error('Error clearing notifications:', error);
+    }
   };
 
   const sendMessage = async (e: React.FormEvent) => {
