@@ -53,12 +53,13 @@ func UpdateProfile(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	}
 
 	var data struct {
-		UserID    int    `json:"userId"`
-		FirstName string `json:"firstName"`
-		LastName  string `json:"lastName"`
-		NickName  string `json:"nickName"`
-		AboutMe   string `json:"aboutMe"`
-		Gender    string `json:"gender"`
+		UserID            int    `json:"userId"`
+		FirstName         string `json:"firstName"`
+		LastName          string `json:"lastName"`
+		NickName          string `json:"nickName"`
+		AboutMe           string `json:"aboutMe"`
+		Gender            string `json:"gender"`
+		ProfileVisibility string `json:"profileVisibility"`
 	}
 
 	if err := json.NewDecoder(r.Body).Decode(&data); err != nil {
@@ -77,6 +78,12 @@ func UpdateProfile(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		http.Error(w, "Invalid gender value", http.StatusBadRequest)
 		return
 	}
+    
+    // Validate profile visibility
+    if data.ProfileVisibility != "" && data.ProfileVisibility != "public" && data.ProfileVisibility != "private" {
+        http.Error(w, "Invalid profile visibility value", http.StatusBadRequest)
+        return
+    }
 
 	// Check if nickname is already taken by another user
 	var existingUserID int
@@ -98,13 +105,15 @@ func UpdateProfile(w http.ResponseWriter, r *http.Request, db *sql.DB) {
             lastname = ?, 
             nickname = ?,
             about_me = ?,
-            gender = ?
+            gender = ?,
+            profile_visibility = ?
         WHERE user_id = ?`,
 		data.FirstName,
 		data.LastName,
 		data.NickName,
 		data.AboutMe,
 		data.Gender,
+		data.ProfileVisibility,
 		data.UserID,
 	)
 

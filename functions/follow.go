@@ -330,19 +330,19 @@ func GetFollowing(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	for rows.Next() {
 		var user struct {
 			ID        int
-			Username  string
+			Nickname  string
 			FirstName sql.NullString
 			LastName  sql.NullString
 			Avatar    sql.NullString
 		}
-		err := rows.Scan(&user.ID, &user.Username, &user.FirstName, &user.LastName, &user.Avatar)
+		err := rows.Scan(&user.ID, &user.Nickname, &user.FirstName, &user.LastName, &user.Avatar)
 		if err != nil {
 			fmt.Printf("Error scanning following row: %v\n", err)
 			sendJSONError(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
 
-		fmt.Printf("Found following: ID=%d, Username=%s\n", user.ID, user.Username)
+		fmt.Printf("Found following: ID=%d, Username=%s\n", user.ID, user.Nickname)
 
 		// Clean up avatar path to avoid double paths
 		avatarPath := ""
@@ -355,7 +355,8 @@ func GetFollowing(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
 		following = append(following, map[string]interface{}{
 			"id":        user.ID,
-			"username":  user.Username,
+			"nickname":  user.Nickname,
+			"username":  user.Nickname,  // Add username field using nickname as the value
 			"firstName": user.FirstName.String,
 			"lastName":  user.LastName.String,
 			"avatar":    avatarPath,
@@ -457,12 +458,12 @@ func GetUserFollowers(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	for rows.Next() {
 		var user struct {
 			ID        int
-			Username  string
+			Nickname  string
 			FirstName sql.NullString
 			LastName  sql.NullString
 			Avatar    sql.NullString
 		}
-		err := rows.Scan(&user.ID, &user.Username, &user.FirstName, &user.LastName, &user.Avatar)
+		err := rows.Scan(&user.ID, &user.Nickname, &user.FirstName, &user.LastName, &user.Avatar)
 		if err != nil {
 			fmt.Printf("Error scanning follower row: %v\n", err)
 			sendJSONError(w, err.Error(), http.StatusInternalServerError)
@@ -482,7 +483,8 @@ func GetUserFollowers(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
 		followers = append(followers, map[string]interface{}{
 			"id":        user.ID,
-			"username":  user.Username,
+			"nickname":  user.Nickname,
+			"username":  user.Nickname,  // Add username field using nickname as the value
 			"firstName": user.FirstName.String,
 			"lastName":  user.LastName.String,
 			"avatar":    avatarPath,
@@ -612,6 +614,7 @@ func GetFollowRequests(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			"id":          request.ID,
 			"follower_id": request.FollowerID,
 			"nickname":    request.Nickname,
+			"username":    request.Nickname,  // Add username field using nickname as the value
 			"avatar":      avatarPath,
 			"first_name":  request.FirstName.String,
 			"last_name":   request.LastName.String,
