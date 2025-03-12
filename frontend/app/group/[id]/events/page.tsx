@@ -81,7 +81,7 @@ export default function GroupEventsPage({ params }: { params: { id: string } }) 
           // Use toast instead of alert to avoid blocking UI
           toast.error(`You have been kicked from the group "${data.content.groupTitle}"`);
           
-          // Dispatch a custom event to notify the main group page to show the access denied modal
+          // Dispatch a custom event to notify the main group page
           const kickEvent = new CustomEvent('userKickedFromGroup', {
             detail: {
               groupId: data.content.groupId,
@@ -90,10 +90,8 @@ export default function GroupEventsPage({ params }: { params: { id: string } }) 
           });
           window.dispatchEvent(kickEvent);
           
-          // Don't redirect immediately to allow the user to see the modal
-          setTimeout(() => {
-            router.push('/group');
-          }, 500);
+          // Immediately redirect to the groups page
+          router.push('/groups');
         }
       }
       
