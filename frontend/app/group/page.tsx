@@ -440,11 +440,8 @@ export default function GroupPage() {
       
       console.log('User kicked from group event received:', event.detail);
       
-      // Set access denied reason to 'kicked'
-      setAccessDeniedReason('kicked');
-      
-      // Show access denied modal
-      setShowAccessDeniedModal(true);
+      // Show error toast notification
+      showError(`You have been kicked from the group "${groupTitle}"`);
       
       // Remove the group from the groups list
       setGroups(prevGroups => {
@@ -457,10 +454,15 @@ export default function GroupPage() {
         setSelectedGroup(null);
       }
       
+      // Immediately redirect to the groups page
+      router.push('/group');
+      
       // Immediately fetch all groups to ensure the list is up-to-date
       setTimeout(() => {
         fetchGroups();
       }, 100);
+      
+      // The WebSocket will handle notifying other users
     };
 
     // Add event listener
@@ -961,12 +963,6 @@ export default function GroupPage() {
         // Use toast instead of alert to avoid blocking UI
         showSuccess(`You have left the group "${selectedGroup.title}"`);
         
-        // Set access denied reason to 'left'
-        setAccessDeniedReason('left');
-        
-        // Show access denied modal
-        setShowAccessDeniedModal(true);
-        
         // Calculate the new member count
         const newMemberCount = selectedGroup.members - 1;
         
@@ -990,8 +986,13 @@ export default function GroupPage() {
         // Clear selected group
         setSelectedGroup(null);
         
+        // Immediately redirect to the groups page
+        router.push('/group');
+        
         // Fetch groups to ensure the list is up-to-date
-        fetchGroups();
+        setTimeout(() => {
+          fetchGroups();
+        }, 100);
         
         // The WebSocket will handle notifying other users
       } else {
@@ -1024,11 +1025,21 @@ export default function GroupPage() {
       if (response.data.success) {
         // Close the modal
         setIsDeleteModalOpen(false);
-        // The UI will be updated via WebSocket notification
-        // We don't need to manually update the UI here
         
         // Show a toast notification for the user who deleted the group
         showSuccess('Group deleted successfully');
+        
+        // Clear the selected group
+        setSelectedGroup(null);
+        
+        // Remove the group from the groups list for immediate UI update
+        setGroups(prevGroups => {
+          if (!prevGroups) return prevGroups;
+          return prevGroups.filter(g => g.id !== selectedGroup.id);
+        });
+        
+        // Immediately redirect to the groups page
+        router.push('/group');
       } else {
         setDeleteError(response.data.error || 'Failed to delete group');
       }
@@ -1122,10 +1133,7 @@ export default function GroupPage() {
 
   const handleCloseAccessDeniedModal = () => {
     setShowAccessDeniedModal(false);
-    // Remove the id parameter from the URL when closing the modal
-    const url = new URL(window.location.href);
-    url.searchParams.delete('id');
-    window.history.pushState({}, '', url.toString());
+    router.push('/group');
   };
 
   // Handle group events from WebSocket
@@ -1185,12 +1193,6 @@ export default function GroupPage() {
           // Use toast instead of alert to avoid blocking UI
           showSuccess(`You have left the group "${data.content.groupTitle}"`);
           
-          // Set access denied reason to 'left'
-          setAccessDeniedReason('left');
-          
-          // Show access denied modal
-          setShowAccessDeniedModal(true);
-          
           // Remove the group from the list
           setGroups(prevGroups => {
             if (!prevGroups) return prevGroups;
@@ -1200,10 +1202,15 @@ export default function GroupPage() {
           // If this is the currently selected group, clear the selection
           if (selectedGroup && selectedGroup.id === leftGroupId) {
             setSelectedGroup(null);
+            
+            // Immediately redirect to groups page
+            router.push('/group');
           }
           
           // Fetch groups to ensure the list is up-to-date
-          fetchGroups();
+          setTimeout(() => {
+            fetchGroups();
+          }, 100);
           
           // The WebSocket will handle notifying other users
         } 
@@ -1253,12 +1260,30 @@ export default function GroupPage() {
         break;
         
       case 'groupDeleted':
-        // If the deleted group is the currently selected group, clear the selection
-        if (selectedGroup && selectedGroup.id === data.content.groupId) {
+        // Check if the deleted group matches the current URL parameter
+        const urlParams = new URLSearchParams(window.location.search);
+        const urlGroupId = urlParams.get('id');
+        const isCurrentUrlGroup = urlGroupId && parseInt(urlGroupId) === data.content.groupId;
+        
+        // If the deleted group is the currently selected group or matches the URL parameter, clear the selection and redirect
+        if ((selectedGroup && selectedGroup.id === data.content.groupId) || isCurrentUrlGroup) {
           setSelectedGroup(null);
           
           // Use toast instead of alert to avoid blocking UI
           showError(`The group "${data.content.groupTitle}" has been deleted by ${data.content.creatorNickname}`);
+          
+          // Immediately redirect to the groups page
+          router.push('/group');
+          
+          // Force a reload if needed to ensure clean state
+          setTimeout(() => {
+            if (window.location.pathname === '/group' && window.location.search.includes('id=')) {
+              window.location.href = '/group';
+            }
+          }, 100);
+        } else {
+          // Show a toast notification for other groups being deleted
+          showInfo(`Group "${data.content.groupTitle}" has been deleted`);
         }
         
         // Remove the group from the groups list
@@ -1267,9 +1292,6 @@ export default function GroupPage() {
           
           return prevGroups.filter(g => g.id !== data.content.groupId);
         });
-        
-        // Show a toast notification
-        showInfo(`Group "${data.content.groupTitle}" has been deleted`);
         break;
         
       case 'memberKicked':
@@ -1278,16 +1300,15 @@ export default function GroupPage() {
         const kickedUserNickname = data.content.userNickname;
         const isCurrentUserKicked = currentUserId !== null && Number(currentUserId) === kickedUserId;
         
+        // Check if the kicked group matches the current URL parameter
+        const kickUrlParams = new URLSearchParams(window.location.search);
+        const kickUrlGroupId = kickUrlParams.get('id');
+        const isCurrentKickUrlGroup = kickUrlGroupId && parseInt(kickUrlGroupId) === kickedGroupId;
+        
         // If the current user is the one who was kicked
         if (isCurrentUserKicked) {
           // Use toast instead of alert to avoid blocking UI
           showError(`You have been kicked from the group "${data.content.groupTitle}"`);
-          
-          // Set access denied reason to 'kicked'
-          setAccessDeniedReason('kicked');
-          
-          // Show access denied modal
-          setShowAccessDeniedModal(true);
           
           // Remove the group from the groups list
           setGroups(prevGroups => {
@@ -1295,19 +1316,27 @@ export default function GroupPage() {
             return prevGroups.filter(g => g.id !== kickedGroupId);
           });
           
-          // If this is the currently selected group, clear the selection and redirect to groups page
+          // Clear the selected group if it's the one the user was kicked from
           if (selectedGroup && selectedGroup.id === kickedGroupId) {
             setSelectedGroup(null);
-            // Don't redirect immediately to allow the user to see the modal
-            setTimeout(() => {
-              router.push('/group');
-            }, 500);
           }
           
-          // Immediately fetch all groups to ensure the list is up-to-date
+          // Immediately redirect to the groups page
+          router.push('/group');
+          
+          // Force a reload if needed to ensure clean state
+          setTimeout(() => {
+            if (window.location.pathname === '/group' && window.location.search.includes('id=') && isCurrentKickUrlGroup) {
+              window.location.href = '/group';
+            }
+          }, 100);
+          
+          // Fetch all groups to ensure the list is up-to-date after redirection
           setTimeout(() => {
             fetchGroups();
           }, 100);
+          
+          // The WebSocket will handle notifying other users
         } 
         // If another user was kicked
         else {
