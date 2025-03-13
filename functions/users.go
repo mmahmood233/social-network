@@ -22,9 +22,16 @@ func GetUserList(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	var rows *sql.Rows
 	if followOnly {
 		// Query to get only users who have a follow relationship with the current user
+		// and include the last message timestamp for each user
 		rows, err = db.Query(`
 			SELECT u.user_id, u.nickname, u.date_of_birth, u.gender, u.firstname, u.lastname, 
-				   u.email, u.avatar, u.about_me, u.profile_visibility
+				   u.email, u.avatar, u.about_me, u.profile_visibility,
+				   (
+					   SELECT MAX(created_at) 
+					   FROM messages 
+					   WHERE (sender_id = u.user_id AND receiver_id = ?) OR 
+							 (sender_id = ? AND receiver_id = u.user_id)
+				   ) AS last_message_timestamp
 			FROM users u
 			WHERE u.user_id != ? AND (
 				EXISTS (
@@ -33,17 +40,23 @@ func GetUserList(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 						  (follower_id = u.user_id AND followed_id = ?)
 				)
 			)
-			ORDER BY u.firstname, u.lastname
-		`, session.UserID, session.UserID, session.UserID)
+			ORDER BY last_message_timestamp DESC NULLS LAST, u.firstname, u.lastname
+		`, session.UserID, session.UserID, session.UserID, session.UserID, session.UserID)
 	} else {
-		// Original query to get all users
+		// Query to get all users with last message timestamp
 		rows, err = db.Query(`
-			SELECT user_id, nickname, date_of_birth, gender, firstname, lastname, 
-				   email, avatar, about_me, profile_visibility
-			FROM users 
-			WHERE user_id != ?
-			ORDER BY firstname, lastname
-		`, session.UserID)
+			SELECT u.user_id, u.nickname, u.date_of_birth, u.gender, u.firstname, u.lastname, 
+				   u.email, u.avatar, u.about_me, u.profile_visibility,
+				   (
+					   SELECT MAX(created_at) 
+					   FROM messages 
+					   WHERE (sender_id = u.user_id AND receiver_id = ?) OR 
+							 (sender_id = ? AND receiver_id = u.user_id)
+				   ) AS last_message_timestamp
+			FROM users u
+			WHERE u.user_id != ?
+			ORDER BY last_message_timestamp DESC NULLS LAST, u.firstname, u.lastname
+		`, session.UserID, session.UserID, session.UserID)
 	}
 
 	if err != nil {
@@ -56,7 +69,7 @@ func GetUserList(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	var users []User
 	for rows.Next() {
 		var user User
-		var avatar, aboutMe sql.NullString
+		var avatar, aboutMe, lastMessageTimestamp sql.NullString
 		err := rows.Scan(
 			&user.UserID,
 			&user.NickName,
@@ -68,6 +81,7 @@ func GetUserList(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			&avatar,
 			&aboutMe,
 			&user.ProfileVisibility,
+			&lastMessageTimestamp,
 		)
 		if err != nil {
 			log.Printf("Error scanning user row: %v", err)
@@ -81,6 +95,9 @@ func GetUserList(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		}
 		if aboutMe.Valid {
 			user.AboutMe = aboutMe.String
+		}
+		if lastMessageTimestamp.Valid {
+			user.LastMessageTimestamp = lastMessageTimestamp.String
 		}
 		if user.ProfileVisibility == "" {
 			user.ProfileVisibility = "public" // Default to public if not set
