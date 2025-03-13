@@ -57,6 +57,13 @@ export default function RegisterPage() {
     aboutMe: '',
     profileVisibility: 'public'
   })
+  
+  // Define character limits
+  const LIMITS = {
+    nickname: 30,
+    email: 50,
+    password: 20
+  }
   const [avatar, setAvatar] = useState<File | null>(null)
   const [avatarPreview, setAvatarPreview] = useState<string>('')
   const [error, setError] = useState('')
@@ -169,6 +176,8 @@ export default function RegisterPage() {
     if (name === 'password') {
       if (value.length < 8 && value.length > 0) {
         setPasswordError('Password must be at least 8 characters')
+      } else if (value.length > LIMITS.password) {
+        setPasswordError(`Password cannot exceed ${LIMITS.password} characters`)
       } else {
         setPasswordError('')
       }
@@ -190,14 +199,22 @@ export default function RegisterPage() {
       }
     }
     
-    // Check nickname uniqueness
-    if (name === 'nickname' && value.trim() !== '') {
-      debouncedCheckNickname(value)
+    // Check nickname uniqueness and length
+    if (name === 'nickname') {
+      if (value.length > LIMITS.nickname) {
+        setNicknameError(`Nickname cannot exceed ${LIMITS.nickname} characters`)
+      } else if (value.trim() !== '') {
+        debouncedCheckNickname(value)
+      }
     }
     
-    // Check email uniqueness
-    if (name === 'email' && value.trim() !== '') {
-      debouncedCheckEmail(value)
+    // Check email uniqueness and length
+    if (name === 'email') {
+      if (value.length > LIMITS.email) {
+        setEmailError(`Email cannot exceed ${LIMITS.email} characters`)
+      } else if (value.trim() !== '') {
+        debouncedCheckEmail(value)
+      }
     }
   }
 
@@ -254,6 +271,25 @@ export default function RegisterPage() {
     // Validate password length
     if (formData.password.length < 8) {
       setError('Password must be at least 8 characters')
+      setIsLoading(false)
+      return
+    }
+    
+    // Validate maximum lengths
+    if (formData.password.length > LIMITS.password) {
+      setError(`Password cannot exceed ${LIMITS.password} characters`)
+      setIsLoading(false)
+      return
+    }
+    
+    if (formData.nickname && formData.nickname.length > LIMITS.nickname) {
+      setError(`Nickname cannot exceed ${LIMITS.nickname} characters`)
+      setIsLoading(false)
+      return
+    }
+    
+    if (formData.email.length > LIMITS.email) {
+      setError(`Email cannot exceed ${LIMITS.email} characters`)
       setIsLoading(false)
       return
     }
@@ -468,7 +504,8 @@ export default function RegisterPage() {
                     <Button 
                       type="button" 
                       onClick={goToNextStep} 
-                      className="w-[48%] sm:w-1/3 h-9 sm:h-10 text-xs sm:text-sm bg-gray-800 hover:bg-gray-900 text-white"
+                      disabled={nicknameError !== ''}
+                      className="w-[48%] sm:w-1/3 h-9 sm:h-10 text-xs sm:text-sm bg-gray-800 hover:bg-gray-900 text-white disabled:opacity-50"
                     >
                       Next
                     </Button>
@@ -699,7 +736,7 @@ export default function RegisterPage() {
                     <Button 
                       type="button" 
                       onClick={goToNextStep} 
-                      disabled={!formData.email.includes('@')}
+                      disabled={!formData.email.includes('@') || emailError !== ''}
                       className="w-1/3 bg-gray-800 hover:bg-gray-900 text-white disabled:opacity-50"
                     >
                       Next
@@ -754,7 +791,7 @@ export default function RegisterPage() {
                     <Button 
                       type="button" 
                       onClick={goToNextStep} 
-                      disabled={formData.password.length < 8}
+                      disabled={formData.password.length < 8 || passwordError !== ''}
                       className="w-1/3 bg-gray-800 hover:bg-gray-900 text-white disabled:opacity-50"
                     >
                       Next
