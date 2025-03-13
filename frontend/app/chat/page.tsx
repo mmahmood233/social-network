@@ -58,7 +58,7 @@ interface User {
   avatar?: string;  // URL to user's avatar image
   aboutMe?: string;
   status: string;  // 'online' | 'offline'
-  lastMessageTimestamp?: string;
+  lastMessageTimestamp?: string | null;
   profileVisibility: string;
 }
 
@@ -111,22 +111,48 @@ export default function ChatPage() {
     }
   };
 
-  const filteredUsers = users.filter(user => {
-    // Filter by search query
-    if (searchQuery && !user.nickName.toLowerCase().includes(searchQuery.toLowerCase())) {
-      return false;
-    }
-    
-    // Filter by active tab
-    if (activeTab === 'online' && user.status !== 'online') {
-      return false;
-    }
-    if (activeTab === 'unread' && !unreadMessages[user.userId]) {
-      return false;
-    }
-    
-    return true;
-  });
+  // Sort and filter users based on chat history and search criteria
+  const filteredUsers = users
+    .filter(user => {
+      // Filter by search query
+      if (searchQuery && !user.nickName.toLowerCase().includes(searchQuery.toLowerCase())) {
+        return false;
+      }
+      
+      // Filter by active tab
+      if (activeTab === 'online' && user.status !== 'online') {
+        return false;
+      }
+      if (activeTab === 'unread' && !unreadMessages[user.userId]) {
+        return false;
+      }
+      
+      return true;
+    })
+    .sort((a, b) => {
+      // First sort by whether they have chat history (lastMessageTimestamp)
+      const aHasHistory = a.lastMessageTimestamp && a.lastMessageTimestamp !== '' && a.lastMessageTimestamp !== null;
+      const bHasHistory = b.lastMessageTimestamp && b.lastMessageTimestamp !== '' && b.lastMessageTimestamp !== null;
+      
+      if (aHasHistory && !bHasHistory) return -1; // a comes first
+      if (!aHasHistory && bHasHistory) return 1;  // b comes first
+      
+      // If both have chat history, sort by most recent message
+      if (aHasHistory && bHasHistory) {
+        try {
+          const aTime = new Date(a.lastMessageTimestamp!).getTime();
+          const bTime = new Date(b.lastMessageTimestamp!).getTime();
+          return bTime - aTime; // Most recent first
+        } catch (error) {
+          console.error('Error comparing timestamps:', error);
+          // Fallback to alphabetical if date parsing fails
+          return a.nickName.localeCompare(b.nickName);
+        }
+      }
+      
+      // If neither has chat history, sort alphabetically by nickname
+      return a.nickName.localeCompare(b.nickName);
+    });
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -184,6 +210,13 @@ export default function ChatPage() {
           setError(data.content);
           return;
         }
+        
+        // If this is a chat message and we're already chatting with this user,
+        // clear any notifications from them
+        if (data.type === 'chat' && selectedUser && data.senderId === selectedUser.userId) {
+          console.log('Received message from current chat partner, clearing notifications');
+          clearNotificationsForUser(data.senderId);
+        }
 
         if (data.type === 'status') {
           const now = Date.now();
@@ -219,6 +252,18 @@ export default function ChatPage() {
         
         if (data.type === 'chat') {
           console.log('Chat message received. Current user:', currentUserId);
+          const timestamp = data.createdAt;
+          
+          // Always update lastMessageTimestamp for both sender and receiver
+          // This ensures the user list sorting stays current
+          if (data.senderId !== currentUserId) {
+            // Update timestamp for the sender (the other person)
+            updateUserLastMessageTimestamp(data.senderId, timestamp);
+          }
+          if (data.receiverId !== currentUserId) {
+            // Update timestamp for the receiver (the other person)
+            updateUserLastMessageTimestamp(data.receiverId, timestamp);
+          }
           
           // If message is for the current chat
           if (selectedUser && (
@@ -290,14 +335,77 @@ export default function ChatPage() {
       if (response.data && response.data.users) {
         console.log('Received users data:', response.data.users);
         // Keep existing status if available, otherwise default to offline
-        setUsers(response.data.users.map((user: User) => ({
+        const usersWithoutTimestamps = response.data.users.map((user: User) => ({
           ...user,
           status: user.status || 'offline'
-        })));
+        }));
+        
+        // Fetch last message timestamps for each user
+        await fetchLastMessageTimestamps(usersWithoutTimestamps);
       }
     } catch (err) {
       console.error('Error fetching users:', err);
       toast.error('Failed to fetch users');
+    }
+  };
+
+  // Fetch last message timestamp for each user
+  const fetchLastMessageTimestamps = async (users: User[]) => {
+    if (!currentUserId || users.length === 0) {
+      // If no users, just set the empty array to avoid blocking the UI
+      setUsers(users);
+      return;
+    }
+    
+    try {
+      // First set the users without timestamps to display them immediately
+      setUsers(users);
+      
+      // Then fetch timestamps in the background
+      const lastMessagePromises = users.map(async (user) => {
+        try {
+          const response = await axios.get<{messages: Message[]}>(`${BASE_URL}/api/messages`, {
+            params: {
+              userId: user.userId,
+              limit: 1 // We only need the most recent message
+            },
+            withCredentials: true
+          });
+          
+          // If there are messages, get the timestamp of the most recent one
+          if (response.data.messages && response.data.messages.length > 0) {
+            return {
+              userId: user.userId,
+              lastMessageTimestamp: response.data.messages[0].createdAt
+            };
+          }
+          return { userId: user.userId, lastMessageTimestamp: null };
+        } catch (error) {
+          console.error(`Error fetching last message for user ${user.userId}:`, error);
+          return { userId: user.userId, lastMessageTimestamp: null };
+        }
+      });
+      
+      // Wait for all promises to resolve
+      const results = await Promise.all(lastMessagePromises);
+      
+      // Update users with last message timestamps
+      const updatedUsers = users.map(user => {
+        const result = results.find(r => r.userId === user.userId);
+        return {
+          ...user,
+          lastMessageTimestamp: result?.lastMessageTimestamp || null
+        };
+      }) as User[];
+      
+      console.log('Users with last message timestamps:', updatedUsers);
+      setUsers(updatedUsers);
+    } catch (error) {
+      console.error('Error fetching last message timestamps:', error);
+      // Make sure users are still displayed even if there's an error
+      if (users.length > 0 && !users.some(u => u.lastMessageTimestamp)) {
+        setUsers(users);
+      }
     }
   };
 
@@ -377,6 +485,45 @@ export default function ChatPage() {
     }
   }, [selectedUser, currentUserId]);
   
+  // Check for userId query parameter when users are loaded
+  useEffect(() => {
+    console.log('Checking URL query parameters for userId...');
+    
+    // Only proceed if we have users loaded
+    if (users.length > 0) {
+      try {
+        // Get URL query parameters
+        const urlParams = new URLSearchParams(window.location.search);
+        const userIdParam = urlParams.get('userId');
+        console.log('userId from URL params:', userIdParam);
+        
+        if (userIdParam) {
+          const userId = parseInt(userIdParam);
+          console.log('Parsed user ID from URL:', userId);
+          
+          // Find the user in our users list
+          const userToOpen = users.find(user => user.userId === userId);
+          console.log('Found user to open chat with:', userToOpen);
+          
+          if (userToOpen) {
+            console.log(`Setting selected user to ${userToOpen.nickName} (ID: ${userId})`);
+            // Set the selected user
+            setSelectedUser(userToOpen);
+            
+            // Clear the URL parameter after use (without refreshing the page)
+            const newUrl = window.location.pathname;
+            window.history.replaceState({}, document.title, newUrl);
+            console.log('Cleared userId from URL parameters');
+          } else {
+            console.log(`User with ID ${userId} not found in users list`);
+          }
+        }
+      } catch (error) {
+        console.error('Error processing URL parameters:', error);
+      }
+    }
+  }, [users]);
+  
   // Scroll to bottom when messages change
   useEffect(() => {
     scrollToBottom();
@@ -427,6 +574,39 @@ export default function ChatPage() {
     setMessages([]);
     setSelectedUser(user);
     fetchMessages(user.userId);
+    
+    // Clear notifications for this user
+    clearNotificationsForUser(user.userId);
+  };
+  
+  // Function to clear notifications for a specific user
+  const clearNotificationsForUser = async (userId: number) => {
+    try {
+      console.log(`Clearing notifications for user ID: ${userId}`);
+      
+      // Call API to clear notifications for this specific user
+      await axios.post(`${BASE_URL}/api/notifications/clear-by-sender`, {
+        senderId: userId
+      }, {
+        withCredentials: true
+      });
+      
+      console.log(`Successfully cleared notifications for user ID: ${userId}`);
+    } catch (error) {
+      console.error('Error clearing notifications:', error);
+    }
+  };
+
+  // Helper function to update lastMessageTimestamp for a user
+  const updateUserLastMessageTimestamp = (userId: number, timestamp: string) => {
+    setUsers(prevUsers => {
+      return prevUsers.map(user => {
+        if (user.userId === userId) {
+          return { ...user, lastMessageTimestamp: timestamp };
+        }
+        return user;
+      });
+    });
   };
 
   const sendMessage = async (e: React.FormEvent) => {
@@ -439,13 +619,16 @@ export default function ChatPage() {
     }
 
     try {
+      // Create timestamp for the new message
+      const timestamp = new Date().toISOString();
+      
       // Send the message
       const messageData = {
         type: 'chat',
         senderId: currentUserId,
         receiverId: selectedUser.userId,
         content: newMessage.trim(),
-        createdAt: new Date().toISOString(),
+        createdAt: timestamp,
         senderName: 'John Doe', // Add senderName property
         // Add metadata for rich messages if needed
         metadata: {
@@ -460,6 +643,9 @@ export default function ChatPage() {
       setError(''); // Clear any previous errors
       setIsAttachmentMenuOpen(false);
       scrollToBottom();
+      
+      // Update lastMessageTimestamp for the selected user
+      updateUserLastMessageTimestamp(selectedUser.userId, timestamp);
       
       // Typing functionality removed
     } catch (error) {
@@ -483,12 +669,15 @@ export default function ChatPage() {
     }
     
     try {
+      // Create timestamp for the new attachment message
+      const timestamp = new Date().toISOString();
+      
       const messageData = {
         type: 'chat',
         senderId: currentUserId,
         receiverId: selectedUser.userId,
         content: `Sent ${type}`,
-        createdAt: new Date().toISOString(),
+        createdAt: timestamp,
         senderName: 'John Doe',
         metadata: {
           isAttachment: true,
@@ -499,6 +688,9 @@ export default function ChatPage() {
       
       socket.send(JSON.stringify(messageData));
       setIsAttachmentMenuOpen(false);
+      
+      // Update lastMessageTimestamp for the selected user
+      updateUserLastMessageTimestamp(selectedUser.userId, timestamp);
     } catch (error) {
       console.error('Failed to send attachment:', error);
       setError('Failed to send attachment');
