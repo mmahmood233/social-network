@@ -215,7 +215,36 @@ export default function ChatPage() {
         // clear any notifications from them
         if (data.type === 'chat' && selectedUser && data.senderId === selectedUser.userId) {
           console.log('Received message from current chat partner, clearing notifications');
-          clearNotificationsForUser(data.senderId);
+          // Clear notifications for this user
+          setUnreadMessages(prev => ({
+            ...prev,
+            [data.senderId]: 0
+          }));
+        }
+        
+        // Handle follow events to update user list immediately
+        if (data.type === 'follow') {
+          console.log('Follow event received:', data);
+          const followerUserId = data.content.followerUserId;
+          const targetUserId = data.content.targetUserId;
+          const status = data.content.status;
+          
+          // If current user is involved in the follow relationship (either as follower or target)
+          if (currentUserId === followerUserId || currentUserId === targetUserId) {
+            // If it's a follow action (not unfollow) and the status is accepted or pending
+            if (status === 'accepted' || status === 'pending') {
+              // Fetch the other user involved in the follow relationship
+              const otherUserId = currentUserId === followerUserId ? targetUserId : followerUserId;
+              
+              // Check if this user is already in our list
+              const userExists = users.some(user => user.userId === otherUserId);
+              
+              if (!userExists) {
+                // Fetch the user's details and add them to the list
+                fetchUserDetails(otherUserId);
+              }
+            }
+          }
         }
 
         if (data.type === 'status') {
@@ -258,11 +287,27 @@ export default function ChatPage() {
           // This ensures the user list sorting stays current
           if (data.senderId !== currentUserId) {
             // Update timestamp for the sender (the other person)
-            updateUserLastMessageTimestamp(data.senderId, timestamp);
+            // Update the user's last message timestamp
+            setUsers(prevUsers => {
+              return prevUsers.map(user => {
+                if (user.userId === data.senderId) {
+                  return { ...user, lastMessageTimestamp: timestamp };
+                }
+                return user;
+              });
+            });
           }
           if (data.receiverId !== currentUserId) {
             // Update timestamp for the receiver (the other person)
-            updateUserLastMessageTimestamp(data.receiverId, timestamp);
+            // Update the user's last message timestamp
+            setUsers(prevUsers => {
+              return prevUsers.map(user => {
+                if (user.userId === data.receiverId) {
+                  return { ...user, lastMessageTimestamp: timestamp };
+                }
+                return user;
+              });
+            });
           }
           
           // If message is for the current chat
@@ -349,6 +394,70 @@ export default function ChatPage() {
     }
   };
 
+  // Fetch a single user's details and add them to the user list
+  const fetchUserDetails = async (userId: number) => {
+    try {
+      // Use the existing userlist API to get all users and filter for the specific one
+      const response = await axios.get(`${BASE_URL}/api/userlist`, {
+        withCredentials: true
+      });
+      
+      if (response.data && response.data.users) {
+        // Find the specific user in the list
+        const user = response.data.users.find((u: User) => u.userId === userId);
+        
+        if (user) {
+          const newUser = {
+            ...user,
+            status: 'offline', // Default to offline until we get status update
+            lastMessageTimestamp: null // Default to no messages
+          };
+          
+          // Add the new user to the list
+          setUsers(prevUsers => {
+            // Make sure we don't add duplicates
+            if (prevUsers.some(u => u.userId === newUser.userId)) {
+              return prevUsers;
+            }
+            return [...prevUsers, newUser];
+          });
+          
+          // Fetch last message timestamp for this user
+          try {
+            const msgResponse = await axios.get<{messages: Message[]}>(`${BASE_URL}/api/messages`, {
+              params: {
+                userId: userId,
+                limit: 1 // We only need the most recent message
+              },
+              withCredentials: true
+            });
+            
+            if (msgResponse.data.messages && msgResponse.data.messages.length > 0) {
+              const timestamp = msgResponse.data.messages[0].createdAt;
+              
+              // Update the user with the timestamp
+              setUsers(prevUsers => {
+                return prevUsers.map(user => {
+                  if (user.userId === userId) {
+                    return {
+                      ...user,
+                      lastMessageTimestamp: timestamp
+                    };
+                  }
+                  return user;
+                });
+              });
+            }
+          } catch (error) {
+            console.error(`Error fetching last message for user ${userId}:`, error);
+          }
+        }
+      }
+    } catch (error) {
+      console.error(`Error fetching user details for ${userId}:`, error);
+    }
+  };
+  
   // Fetch last message timestamp for each user
   const fetchLastMessageTimestamps = async (users: User[]) => {
     if (!currentUserId || users.length === 0) {
