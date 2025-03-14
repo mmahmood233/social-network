@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import { Button, Input } from "@nextui-org/react"
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { 
   PhoneIcon, 
   VideoCameraIcon, 
@@ -43,7 +44,7 @@ function GroupChatPage() {
   const [groupDetails, setGroupDetails] = useState<GroupDetails | null>(null)
   const [showEmojiPicker, setShowEmojiPicker] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
-  const pollingInterval = useRef<NodeJS.Timeout>()
+  const pollingInterval = useRef<NodeJS.Timeout | null>(null)
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })
@@ -132,25 +133,31 @@ function GroupChatPage() {
         <div className="container mx-auto px-4 py-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
-              <Button 
-                isIconOnly
-                variant="light"
+              <button
+                type="button"
+                className="h-9 w-9 p-0 inline-flex items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground"
                 onClick={() => router.back()}
               >
                 <ArrowLeftIcon className="w-5 h-5" />
-              </Button>
+              </button>
               <div>
                 <h1 className="text-lg font-semibold">{groupDetails?.title}</h1>
                 <p className="text-sm text-gray-500">{groupDetails?.members} members</p>
               </div>
             </div>
             <div className="flex items-center space-x-2">
-              <Button isIconOnly variant="light">
+              <button
+                type="button"
+                className="h-9 w-9 p-0 inline-flex items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground"
+              >
                 <PhoneIcon className="w-5 h-5" />
-              </Button>
-              <Button isIconOnly variant="light">
+              </button>
+              <button
+                type="button"
+                className="h-9 w-9 p-0 inline-flex items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground"
+              >
                 <VideoCameraIcon className="w-5 h-5" />
-              </Button>
+              </button>
             </div>
           </div>
         </div>
@@ -195,36 +202,38 @@ function GroupChatPage() {
           {/* Input Area */}
           <div className="border-t p-4">
             <div className="flex items-center space-x-2">
-              <Button isIconOnly variant="light">
+              <button
+                type="button"
+                className="h-9 w-9 p-0 inline-flex items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground"
+              >
                 <PaperClipIcon className="w-5 h-5" />
-              </Button>
+              </button>
               <div className="relative flex-1">
-                <Input
-                  placeholder="Type a message..."
-                  value={newMessage}
-                  onChange={(e) => setNewMessage(e.target.value)}
-                  onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
-                  endContent={
-                    <div className="flex items-center space-x-2">
-                      <Button
-                        isIconOnly
-                        variant="light"
-                        size="sm"
-                        onClick={() => setShowEmojiPicker(!showEmojiPicker)}
-                      >
-                        <FaceSmileIcon className="w-5 h-5" />
-                      </Button>
-                      <Button 
-                        isIconOnly 
-                        size="sm" 
-                        color="primary"
-                        onClick={handleSendMessage}
-                      >
-                        <PaperAirplaneIcon className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  }
-                />
+                <div className="relative w-full">
+                  <Input
+                    placeholder="Type a message..."
+                    value={newMessage}
+                    onChange={(e) => setNewMessage(e.target.value)}
+                    onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
+                    className="pr-20"
+                  />
+                  <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center space-x-2">
+                    <button
+                      type="button"
+                      className="h-8 w-8 p-0 inline-flex items-center justify-center rounded-md"
+                      onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+                    >
+                      <FaceSmileIcon className="w-5 h-5" />
+                    </button>
+                    <button
+                      type="button"
+                      className="h-8 w-8 p-0 inline-flex items-center justify-center rounded-md bg-primary text-primary-foreground"
+                      onClick={handleSendMessage}
+                    >
+                      <PaperAirplaneIcon className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
                 {showEmojiPicker && (
                   <div className="absolute bottom-full right-0 mb-2">
                     <Picker
