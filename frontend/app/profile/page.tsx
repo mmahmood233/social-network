@@ -218,7 +218,8 @@ function ProfilePage() {
   };
 
   // Clean notification messages by removing text inside brackets
-  const cleanNotificationMessage = (message: string): string => {
+  const cleanNotificationMessage = (message: string | undefined): string => {
+    if (!message) return '';
     // Remove patterns like (variableName:value) or (variableName:value,anotherName:value)
     return message.replace(/\s*\([^)]*?\)/g, '');
   };

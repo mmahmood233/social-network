@@ -5,9 +5,9 @@ import { useRouter } from 'next/navigation'
 import axios from 'axios'
 import { 
   Card, CardBody, CardHeader, Button, Modal, ModalContent, ModalHeader, 
-  ModalBody, ModalFooter, Input, Textarea, useDisclosure, Spinner,
-  Divider
+  ModalBody, ModalFooter, Input
 } from "@nextui-org/react"
+import { Separator } from "@radix-ui/react-separator"
 import { 
   PlusIcon, UserGroupIcon, UserPlusIcon, ChatBubbleLeftIcon,
   ArrowRightStartOnRectangleIcon, ExclamationCircleIcon, CalendarIcon
