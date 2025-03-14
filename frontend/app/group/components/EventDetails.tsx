@@ -1,7 +1,9 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Card, CardBody, CardHeader, CardFooter, Divider, Button, Chip, Spinner } from "@nextui-org/react";
+import { Card, CardBody, CardHeader, CardFooter, Button, Spinner } from "@nextui-org/react";
+import { Chip } from "@nextui-org/chip";
+import { Separator } from "@radix-ui/react-separator";
 import { CalendarIcon, UserGroupIcon, CheckIcon, XMarkIcon, ClockIcon, UserIcon } from '@heroicons/react/24/outline';
 import axios from 'axios';
 import toast from 'react-hot-toast';
@@ -231,7 +233,7 @@ export default function EventDetails({ eventId, groupId, socket }: EventDetailsP
         </div>
       </CardHeader>
       
-      <Divider className="my-3" />
+      <Separator className="my-3" />
       
       <CardBody className="py-2">
         <div className="space-y-4">
@@ -280,7 +282,7 @@ export default function EventDetails({ eventId, groupId, socket }: EventDetailsP
         </div>
       </CardBody>
       
-      <Divider />
+      <Separator />
       
       <CardFooter className="flex justify-between">
         <div className="text-sm text-gray-500">

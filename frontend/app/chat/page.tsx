@@ -5,12 +5,12 @@ import axios from 'axios';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Button } from '@/components/ui/button';
+
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Badge } from '@/components/ui/badge';
+
 import { Card } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -215,7 +215,71 @@ export default function ChatPage() {
         // clear any notifications from them
         if (data.type === 'chat' && selectedUser && data.senderId === selectedUser.userId) {
           console.log('Received message from current chat partner, clearing notifications');
-          clearNotificationsForUser(data.senderId);
+          // Clear notifications for this user
+          setUnreadMessages(prev => ({
+            ...prev,
+            [data.senderId]: 0
+          }));
+        }
+        
+        // Handle follow events to update user list immediately
+        if (data.type === 'follow') {
+          console.log('Follow event received:', data);
+          const followerUserId = data.content.followerUserId;
+          const followerUsername = data.content.followerUsername;
+          const targetUserId = data.content.targetUserId;
+          const targetUsername = data.content.targetUsername;
+          const status = data.content.status; // Follow relationship status
+          
+          console.log(`Follow event: ${status} between ${followerUserId} and ${targetUserId}`);
+          
+          // If current user is involved in the follow relationship (either as follower or target)
+          if (currentUserId === followerUserId || currentUserId === targetUserId) {
+            if (status === 'accepted' || status === 'pending') {
+              // This is a follow event - add or update the other user in our list
+              const otherUserId = currentUserId === followerUserId ? targetUserId : followerUserId;
+              
+              // Check if this user is already in our list
+              const userExists = users.some(user => user.userId === otherUserId);
+              
+              if (!userExists) {
+                // If the user doesn't exist in our list, fetch their details and add them
+                fetchUserDetails(otherUserId);
+              } else {
+                // If the user already exists, just update their status
+                requestUserStatus([otherUserId]);
+              }
+            } else if (status === 'none') {
+              // This is an unfollow event
+              const otherUserId = currentUserId === followerUserId ? targetUserId : followerUserId;
+              
+              // If current user is the one who unfollowed the other user, remove that user from the list
+              if (currentUserId === followerUserId) {
+                // Remove the unfollowed user from the list
+                setUsers(prevUsers => prevUsers.filter(user => user.userId !== otherUserId));
+                
+                // If the unfollowed user was the selected user, clear the selection
+                if (selectedUser && selectedUser.userId === otherUserId) {
+                  setSelectedUser(null);
+                  setMessages([]);
+                }
+              } else {
+                // The current user was unfollowed by someone else
+                // Update the user list to reflect this change
+                fetchUsers();
+              }
+            }
+          } else {
+            // If current user is not directly involved, still update statuses for all users
+            // This ensures all clients have the latest follow relationship info
+            
+            // Request status updates for all users in our list
+            // This will automatically remove users we can no longer message
+            if (users.length > 0) {
+              const userIds = users.map(user => user.userId);
+              requestUserStatus(userIds);
+            }
+          }
         }
 
         if (data.type === 'status') {
@@ -250,6 +314,38 @@ export default function ChatPage() {
           return;
         }
         
+        // Handle specific user status updates
+        if (data.type === 'userStatus') {
+          console.log('User status update received:', data);
+          const userStatus = data.content.userStatus || {};
+          
+          // Update the status of specific users and filter out users with 'none' status
+          setUsers(prevUsers => {
+            // First update all statuses
+            const updatedUsers = prevUsers.map(user => {
+              const userId = user.userId.toString();
+              if (userStatus[userId]) {
+                return {
+                  ...user,
+                  status: userStatus[userId]
+                };
+              }
+              return user;
+            });
+            
+            // Then filter out users with 'none' status (no follow relationship)
+            return updatedUsers.filter(user => user.status !== 'none');
+          });
+          
+          // If the selected user has a 'none' status, clear the selection
+          if (selectedUser && userStatus[selectedUser.userId.toString()] === 'none') {
+            setSelectedUser(null);
+            setMessages([]);
+          }
+          
+          return;
+        }
+        
         if (data.type === 'chat') {
           console.log('Chat message received. Current user:', currentUserId);
           const timestamp = data.createdAt;
@@ -258,11 +354,27 @@ export default function ChatPage() {
           // This ensures the user list sorting stays current
           if (data.senderId !== currentUserId) {
             // Update timestamp for the sender (the other person)
-            updateUserLastMessageTimestamp(data.senderId, timestamp);
+            // Update the user's last message timestamp
+            setUsers(prevUsers => {
+              return prevUsers.map(user => {
+                if (user.userId === data.senderId) {
+                  return { ...user, lastMessageTimestamp: timestamp };
+                }
+                return user;
+              });
+            });
           }
           if (data.receiverId !== currentUserId) {
             // Update timestamp for the receiver (the other person)
-            updateUserLastMessageTimestamp(data.receiverId, timestamp);
+            // Update the user's last message timestamp
+            setUsers(prevUsers => {
+              return prevUsers.map(user => {
+                if (user.userId === data.receiverId) {
+                  return { ...user, lastMessageTimestamp: timestamp };
+                }
+                return user;
+              });
+            });
           }
           
           // If message is for the current chat
@@ -349,6 +461,103 @@ export default function ChatPage() {
     }
   };
 
+  // Helper function to request user status via WebSocket
+  const requestUserStatus = (userIds: number[]) => {
+    if (!userIds || userIds.length === 0) return;
+    
+    // Make sure WebSocket is open before sending
+    if (socket && socket.readyState === WebSocket.OPEN) {
+      console.log('Requesting status for users:', userIds);
+      socket.send(JSON.stringify({ 
+        type: 'getUserStatus',
+        content: { userIds }
+      }));
+    } else {
+      console.log('WebSocket not ready, cannot request user status');
+    }
+  };
+  
+  // Fetch a single user's details and add them to the user list
+  const fetchUserDetails = async (userId: number): Promise<void> => {
+    try {
+      // First, check if we already have this user in our list
+      const existingUser = users.find(u => u.userId === userId);
+      if (existingUser) {
+        // If user exists, just update their status
+        requestUserStatus([userId]);
+        return Promise.resolve();
+      }
+
+      // Use the existing userlist API to get all users and filter for the specific one
+      const response = await axios.get(`${BASE_URL}/api/userlist`, {
+        withCredentials: true
+      });
+      
+      if (response.data && response.data.users) {
+        // Find the specific user in the list
+        const user = response.data.users.find((u: User) => u.userId === userId);
+        
+        if (user) {
+          const newUser = {
+            ...user,
+            status: 'offline', // Default to offline until we get status update
+            lastMessageTimestamp: null // Default to no messages
+          };
+          
+          // Add the new user to the list
+          setUsers(prevUsers => {
+            // Make sure we don't add duplicates
+            if (prevUsers.some(u => u.userId === newUser.userId)) {
+              return prevUsers;
+            }
+            return [...prevUsers, newUser];
+          });
+          
+          // Immediately request the user's online status after adding them
+          // No delay needed, do it right away
+          requestUserStatus([userId]);
+          
+          // Fetch last message timestamp for this user
+          try {
+            const msgResponse = await axios.get<{messages: Message[]}>(`${BASE_URL}/api/messages`, {
+              params: {
+                userId: userId,
+                limit: 1 // We only need the most recent message
+              },
+              withCredentials: true
+            });
+            
+            if (msgResponse.data.messages && msgResponse.data.messages.length > 0) {
+              const timestamp = msgResponse.data.messages[0].createdAt;
+              
+              // Update the user with the timestamp
+              setUsers(prevUsers => {
+                return prevUsers.map(user => {
+                  if (user.userId === userId) {
+                    return {
+                      ...user,
+                      lastMessageTimestamp: timestamp
+                    };
+                  }
+                  return user;
+                });
+              });
+            }
+          } catch (error) {
+            console.error(`Error fetching last message for user ${userId}:`, error);
+          }
+          
+          // Return a resolved promise to allow chaining
+          return Promise.resolve();
+        }
+      }
+      return Promise.resolve(); // Return resolved promise even if user not found
+    } catch (error) {
+      console.error(`Error fetching user details for ${userId}:`, error);
+      return Promise.resolve(); // Return resolved promise even on error
+    }
+  };
+  
   // Fetch last message timestamp for each user
   const fetchLastMessageTimestamps = async (users: User[]) => {
     if (!currentUserId || users.length === 0) {
@@ -739,16 +948,20 @@ export default function ChatPage() {
           {isSidebarOpen && (
             <div className="flex items-center gap-2">
               <h1 className="text-xl font-bold">Messages</h1>
-              <Badge variant="outline" className="ml-2">{users.length}</Badge>
+              <span className="ml-2 inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80">{users.length}</span>
             </div>
           )}
           <div className="flex items-center gap-2">
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button variant="ghost" size="icon" onClick={toggleDarkMode}>
+                  <button
+                    type="button"
+                    className="h-9 w-9 inline-flex items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground"
+                    onClick={toggleDarkMode}
+                  >
                     {isDarkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-                  </Button>
+                  </button>
                 </TooltipTrigger>
                 <TooltipContent side="bottom">Toggle theme</TooltipContent>
               </Tooltip>
@@ -757,13 +970,13 @@ export default function ChatPage() {
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
+                  <button
+                    type="button"
+                    className="h-9 w-9 p-0 inline-flex items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground"
                     onClick={() => setIsSidebarOpen(!isSidebarOpen)}
                   >
                     {isSidebarOpen ? <ChevronLeft className="h-5 w-5" /> : <ChevronRight className="h-5 w-5" />}
-                  </Button>
+                  </button>
                 </TooltipTrigger>
                 <TooltipContent side="bottom">{isSidebarOpen ? 'Collapse' : 'Expand'}</TooltipContent>
               </Tooltip>
@@ -790,9 +1003,9 @@ export default function ChatPage() {
                 <TabsTrigger value="unread" className="flex-1">
                   Unread
                   {Object.values(unreadMessages).reduce((a, b) => a + b, 0) > 0 && (
-                    <Badge variant="destructive" className="ml-2">
+                    <span className="ml-2 inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80">
                       {Object.values(unreadMessages).reduce((a, b) => a + b, 0)}
-                    </Badge>
+                    </span>
                   )}
                 </TabsTrigger>
               </TabsList>
@@ -839,7 +1052,7 @@ export default function ChatPage() {
                         {user.status === 'online' ? 'Online' : 'Offline'}
                       </p>
                       {unreadMessages[user.userId] > 0 && (
-                        <Badge variant="destructive" className="ml-2">{unreadMessages[user.userId]}</Badge>
+                        <span className="ml-2 inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80">{unreadMessages[user.userId]}</span>
                       )}
                     </div>
                   </div>
@@ -854,9 +1067,13 @@ export default function ChatPage() {
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button variant="outline" size="icon" onClick={handleLogout}>
+                <button
+                  type="button"
+                  className="h-9 w-9 p-0 inline-flex items-center justify-center rounded-md border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground"
+                  onClick={handleLogout}
+                >
                   <LogOut className="h-5 w-5" />
-                </Button>
+                </button>
               </TooltipTrigger>
               <TooltipContent side={isSidebarOpen ? 'top' : 'right'}>Logout</TooltipContent>
             </Tooltip>
@@ -893,9 +1110,12 @@ export default function ChatPage() {
                 <TooltipProvider>
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <Button variant="ghost" size="icon">
+                      <button
+                        type="button"
+                        className="h-9 w-9 inline-flex items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground"
+                      >
                         <Phone className="h-5 w-5" />
-                      </Button>
+                      </button>
                     </TooltipTrigger>
                     <TooltipContent side="bottom">Voice call</TooltipContent>
                   </Tooltip>
@@ -904,9 +1124,12 @@ export default function ChatPage() {
                 <TooltipProvider>
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <Button variant="ghost" size="icon">
+                      <button
+                        type="button"
+                        className="h-9 w-9 inline-flex items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground"
+                      >
                         <Video className="h-5 w-5" />
-                      </Button>
+                      </button>
                     </TooltipTrigger>
                     <TooltipContent side="bottom">Video call</TooltipContent>
                   </Tooltip>
@@ -914,9 +1137,12 @@ export default function ChatPage() {
                 
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon">
+                    <button
+                      type="button"
+                      className="h-9 w-9 inline-flex items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground"
+                    >
                       <MoreVertical className="h-5 w-5" />
-                    </Button>
+                    </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuItem onClick={() => setShowUserInfo(!showUserInfo)}>
@@ -1010,38 +1236,48 @@ export default function ChatPage() {
                   {isAttachmentMenuOpen && (
                     <div className="absolute bottom-16 right-4 bg-card rounded-lg shadow-lg border p-2 z-10">
                       <div className="grid grid-cols-3 gap-2">
-                        <Button variant="outline" size="icon" className="h-10 w-10" onClick={() => sendAttachment('image', 'https://example.com/image.jpg')}>
+                        <button
+                          type="button"
+                          className="h-10 w-10 inline-flex items-center justify-center rounded-md border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground"
+                          onClick={() => sendAttachment('image', 'https://example.com/image.jpg')}
+                        >
                           <ImageIcon className="h-5 w-5" />
-                        </Button>
-                        <Button variant="outline" size="icon" className="h-10 w-10" onClick={() => sendAttachment('file', 'https://example.com/file.pdf')}>
+                        </button>
+                        <button
+                          type="button"
+                          className="h-10 w-10 inline-flex items-center justify-center rounded-md border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground"
+                          onClick={() => sendAttachment('file', 'https://example.com/file.pdf')}
+                        >
                           <Paperclip className="h-5 w-5" />
-                        </Button>
-                        <Button variant="outline" size="icon" className="h-10 w-10" onClick={() => setIsRecording(!isRecording)}>
+                        </button>
+                        <button
+                          type="button"
+                          className="h-10 w-10 inline-flex items-center justify-center rounded-md border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground"
+                          onClick={() => setIsRecording(!isRecording)}
+                        >
                           <Mic className="h-5 w-5" />
-                        </Button>
+                        </button>
                       </div>
                     </div>
                   )}
                   
                   {canMessage ? (
                     <form onSubmit={sendMessage} className="flex items-center gap-2">
-                      <Button
+                      <button
                         type="button"
-                        variant="ghost"
-                        size="icon"
+                        className="h-9 w-9 p-0 inline-flex items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground"
                         onClick={() => setShowEmojiPicker(!showEmojiPicker)}
                       >
                         <Smile className="h-5 w-5" />
-                      </Button>
+                      </button>
                       
-                      <Button
+                      <button
                         type="button"
-                        variant="ghost"
-                        size="icon"
+                        className="h-9 w-9 p-0 inline-flex items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground"
                         onClick={() => setIsAttachmentMenuOpen(!isAttachmentMenuOpen)}
                       >
                         <Paperclip className="h-5 w-5" />
-                      </Button>
+                      </button>
                       
                       <Input
                         value={newMessage}
@@ -1051,9 +1287,13 @@ export default function ChatPage() {
                         maxLength={MESSAGE_CHAR_LIMIT}
                       />
                       
-                      <Button type="submit" disabled={!newMessage.trim()}>
+                      <button
+                        type="submit"
+                        disabled={!newMessage.trim()}
+                        className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors bg-primary text-primary-foreground shadow hover:bg-primary/90 h-9 px-4 py-2 disabled:pointer-events-none disabled:opacity-50"
+                      >
                         <Send className="mr-2 h-4 w-4" /> Send
-                      </Button>
+                      </button>
 
                       <div className="flex justify-end">
                       <span className={`text-xs ${newMessage.length >= MESSAGE_CHAR_LIMIT ? 'text-destructive' : 'text-muted-foreground'}`}>
@@ -1075,9 +1315,13 @@ export default function ChatPage() {
                 <div className="w-80 border-l bg-card p-4 flex flex-col overflow-y-auto">
                   <div className="flex justify-between items-center mb-4">
                     <h3 className="text-lg font-semibold">Profile</h3>
-                    <Button variant="ghost" size="icon" onClick={() => setShowUserInfo(false)}>
+                    <button
+                      type="button"
+                      className="h-9 w-9 inline-flex items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground"
+                      onClick={() => setShowUserInfo(false)}
+                    >
                       <ChevronRight className="h-5 w-5" />
-                    </Button>
+                    </button>
                   </div>
                   
                   <div className="flex flex-col items-center mb-6">
@@ -1117,12 +1361,18 @@ export default function ChatPage() {
                   <Separator className="my-4" />
                   
                   <div className="mt-auto space-y-2">
-                    <Button variant="outline" className="w-full justify-start">
+                    <button
+                      type="button"
+                      className="w-full justify-start inline-flex items-center rounded-md border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground h-9 px-4 py-2 text-sm font-medium transition-colors"
+                    >
                       <BellOff className="mr-2 h-4 w-4" /> Mute Notifications
-                    </Button>
-                    <Button variant="outline" className="w-full justify-start">
+                    </button>
+                    <button
+                      type="button"
+                      className="w-full justify-start inline-flex items-center rounded-md border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground h-9 px-4 py-2 text-sm font-medium transition-colors"
+                    >
                       <Trash className="mr-2 h-4 w-4" /> Delete Chat
-                    </Button>
+                    </button>
                   </div>
                 </div>
               )}
@@ -1134,9 +1384,12 @@ export default function ChatPage() {
               <div className="text-center space-y-4">
                 <h2 className="text-2xl font-bold">Welcome to Messages</h2>
                 <p className="text-muted-foreground">Select a conversation from the sidebar or start a new chat</p>
-                <Button className="mt-2">
+                <button
+                  type="button"
+                  className="mt-2 inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors bg-primary text-primary-foreground shadow hover:bg-primary/90 h-9 px-4 py-2"
+                >
                   <UserPlus className="mr-2 h-4 w-4" /> New Conversation
-                </Button>
+                </button>
               </div>
             </Card>
           </div>

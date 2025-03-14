@@ -196,6 +196,23 @@ func HandleFollow(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	rowsAffected, _ := result.RowsAffected()
 	log.Printf("Follow record inserted. Status: %s, Rows affected: %d", status, rowsAffected)
 
+	// Get nicknames for both users for the WebSocket notification
+	var followerNickname, targetNickname string
+	err = db.QueryRow("SELECT nickname FROM users WHERE user_id = ?", userId).Scan(&followerNickname)
+	if err != nil {
+		log.Printf("Error getting follower nickname: %v", err)
+		// Continue anyway, as the follow was successful
+	}
+
+	err = db.QueryRow("SELECT nickname FROM users WHERE user_id = ?", targetUserId).Scan(&targetNickname)
+	if err != nil {
+		log.Printf("Error getting target nickname: %v", err)
+		// Continue anyway, as the follow was successful
+	}
+
+	// Send WebSocket notification to both users
+	BroadcastFollowEvent(db, userId, targetUserId, status)
+
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
 		"status":  status,
