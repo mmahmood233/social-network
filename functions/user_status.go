@@ -230,5 +230,9 @@ func SetUserOnline(db *sql.DB, userID int) error {
 	if err != nil {
 		return fmt.Errorf("error setting user online: %v", err)
 	}
+	
+	// Broadcast the status change to all connected clients
+	broadcastUserStatus(db, userID, "online")
+	
 	return nil
 }
