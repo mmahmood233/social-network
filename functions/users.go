@@ -26,7 +26,7 @@ func GetUserList(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		// This ensures chat history remains accessible even after unfollowing
 		rows, err = db.Query(`
 			SELECT u.user_id, u.nickname, u.date_of_birth, u.gender, u.firstname, u.lastname, 
-				   u.email, u.avatar, u.about_me, u.profile_visibility,
+				   u.email, u.avatar, u.about_me, u.profile_visibility, u.status,
 				   (
 					   SELECT MAX(created_at) 
 					   FROM messages 
@@ -54,7 +54,7 @@ func GetUserList(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		// Query to get all users with last message timestamp
 		rows, err = db.Query(`
 			SELECT u.user_id, u.nickname, u.date_of_birth, u.gender, u.firstname, u.lastname, 
-				   u.email, u.avatar, u.about_me, u.profile_visibility,
+				   u.email, u.avatar, u.about_me, u.profile_visibility, u.status,
 				   (
 					   SELECT MAX(created_at) 
 					   FROM messages 
@@ -77,7 +77,7 @@ func GetUserList(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	var users []User
 	for rows.Next() {
 		var user User
-		var avatar, aboutMe, lastMessageTimestamp sql.NullString
+		var avatar, aboutMe, lastMessageTimestamp, status sql.NullString
 		err := rows.Scan(
 			&user.UserID,
 			&user.NickName,
@@ -89,6 +89,7 @@ func GetUserList(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			&avatar,
 			&aboutMe,
 			&user.ProfileVisibility,
+			&status,
 			&lastMessageTimestamp,
 		)
 		if err != nil {
@@ -106,6 +107,11 @@ func GetUserList(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		}
 		if lastMessageTimestamp.Valid {
 			user.LastMessageTimestamp = lastMessageTimestamp.String
+		}
+		if status.Valid {
+			user.Status = status.String
+		} else {
+			user.Status = "offline" // Default to offline if not set
 		}
 		if user.ProfileVisibility == "" {
 			user.ProfileVisibility = "public" // Default to public if not set

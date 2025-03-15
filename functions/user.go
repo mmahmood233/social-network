@@ -69,8 +69,8 @@ func InsertUser(db *sql.DB, user *User) error {
 	insertUserSQL := `
 		INSERT INTO users (
 			nickname, date_of_birth, gender, firstname, lastname, 
-			email, password, avatar, about_me, profile_visibility
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+			email, password, avatar, about_me, profile_visibility, status
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 	`
 	statement, err := db.Prepare(insertUserSQL)
 	if err != nil {
@@ -91,6 +91,7 @@ func InsertUser(db *sql.DB, user *User) error {
 		user.Avatar,
 		user.AboutMe,
 		user.ProfileVisibility,
+		"online", // Set the user's status to 'online' by default
 	)
 	if err != nil {
 		log.Printf("Error executing SQL statement: %v", err)
