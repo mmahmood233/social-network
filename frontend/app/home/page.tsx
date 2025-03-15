@@ -281,9 +281,10 @@ export default function Home() {
             }, 30000);
             
             // Request user list
-            if (wsRef.current.readyState === WebSocket.OPEN) {
+            const ws = wsRef.current;
+            if (ws && ws.readyState === WebSocket.OPEN) {
               try {
-                wsRef.current.send(JSON.stringify({ type: 'getUserList' }));
+                ws.send(JSON.stringify({ type: 'getUserList' }));
               } catch (err) {
                 console.error('Error requesting user list:', err);
               }
@@ -344,13 +345,53 @@ export default function Home() {
                   });
                 }
                 
+                // Update existing users' status
                 setUsers(prevUsers => {
-                  return prevUsers.map(user => {
-                    return {
-                      ...user,
-                      status: onlineUsers.has(user.userId) ? 'online' : 'offline'
-                    };
+                  // Create a map of existing users by ID for quick lookup
+                  const existingUserMap = new Map(prevUsers.map(user => [user.userId, user]));
+                  
+                  // Update status of existing users
+                  const updatedUsers = prevUsers.map(user => ({
+                    ...user,
+                    status: onlineUsers.has(user.userId) ? 'online' as const : 'offline' as const
+                  }));
+                  
+                  return updatedUsers;
+                });
+                return;
+              }
+              
+              // Handle new user registration notification
+              if (data.type === 'newUser') {
+                console.log('New user registered:', data.content);
+                
+                // Add the new user to the list with online status
+                setUsers(prevUsers => {
+                  // Check if user already exists to avoid duplicates
+                  const userExists = prevUsers.some(user => {
+                    return user.userId === data.content.userId;
                   });
+                  
+                  if (userExists) {
+                    // If user exists, just update their status to online
+                    return prevUsers.map(user => {
+                      if (user.userId === data.content.userId) {
+                        return { ...user, status: 'online' as const };
+                      }
+                      return user;
+                    });
+                  }
+                  
+                  // Add the new user with online status
+                  return [...prevUsers, {
+                    userId: data.content.userId,
+                    nickname: data.content.nickname,
+                    firstName: data.content.firstName || '',
+                    lastName: data.content.lastName || '',
+                    email: data.content.email || '',
+                    status: 'online' as const,
+                    avatar: data.content.avatar || ''
+                  }];
                 });
                 return;
               }
@@ -448,9 +489,23 @@ export default function Home() {
                 className="font-medium p-0 inline-flex items-center justify-center bg-transparent hover:bg-transparent shadow-none border-0"
                 showTooltip={false}
                 onBeforeLogout={() => {
-                  // Close WebSocket connection if it exists
-                  if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-                    wsRef.current.close();
+                  // Send offline status through WebSocket if connected
+                  const ws = wsRef.current;
+                  if (ws && ws.readyState === WebSocket.OPEN) {
+                    try {
+                      ws.send(JSON.stringify({
+                        type: 'status',
+                        content: {
+                          userID: currentUserId,
+                          status: 'offline'
+                        }
+                      }));
+                      
+                      // Close WebSocket connection
+                      ws.close();
+                    } catch (error) {
+                      console.error('Error during logout WebSocket operation:', error);
+                    }
                   }
                 }}
               >
