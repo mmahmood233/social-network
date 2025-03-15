@@ -976,7 +976,9 @@ function ProfilePage() {
   }
 
   if (!userProfile) {
-    return <div className={styles.error}>Profile not found</div>;
+    // Redirect to the 404 page instead of showing an inline error
+    router.push('/404');
+    return null;
   }
 
   return (

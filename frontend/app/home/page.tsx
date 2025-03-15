@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import axios from 'axios'
 import CreatePostModal from './components/CreatePostModal'
 import { toast } from 'react-hot-toast'
+import LogoutButton from '../components/LogoutButton'
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'
 
@@ -219,15 +220,7 @@ export default function Home() {
     } 
   }, [currentUserId]);
 
-  const handleLogout = async () => {
-    try {
-      await axios.post(`${BASE_URL}/api/logout`, {}, { withCredentials: true });
-      router.push('/login');
-    } catch (err) {
-      console.error('Logout error:', err);
-      toast.error('Failed to logout');
-    }
-  };
+  // Logout functionality is now handled by the global LogoutButton component
 
   // WebSocket connection
   useEffect(() => {
@@ -449,13 +442,21 @@ export default function Home() {
               <span className="text-2xl">👤</span>
               <span className="font-medium">Profile</span>
             </Link>
-            <button 
-              onClick={handleLogout}
-              className="flex items-center space-x-4 text-gray-600 hover:text-rose-500 transition-colors duration-200 p-2 rounded-lg hover:bg-rose-50 w-full text-left"
-            >
+            <div className="flex items-center space-x-4 text-gray-600 hover:text-rose-500 transition-colors duration-200 p-2 rounded-lg hover:bg-rose-50 w-full text-left">
               <span className="text-2xl">📱</span>
-              <span className="font-medium">Logout</span>
-            </button>
+              <LogoutButton 
+                className="font-medium p-0 inline-flex items-center justify-center bg-transparent hover:bg-transparent shadow-none border-0"
+                showTooltip={false}
+                onBeforeLogout={() => {
+                  // Close WebSocket connection if it exists
+                  if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+                    wsRef.current.close();
+                  }
+                }}
+              >
+                Logout
+              </LogoutButton>
+            </div>
           </nav>
         </div>
       </div>

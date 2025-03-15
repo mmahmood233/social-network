@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { useRouter, useParams, notFound } from 'next/navigation';
 import Image from 'next/image';
 import styles from './username.module.css';
 import Link from 'next/link';
@@ -191,6 +191,14 @@ export default function UserProfilePage() {
   const router = useRouter();
   const params = useParams();
   const username = params.username as string;
+  
+  // Always check for invalid usernames first and trigger not-found page
+  // This ensures we show the 404 page for any invalid username format
+  if (!username || username === 'not-found' || username.includes('/') || username.includes('\\')) {
+    notFound();
+    return; // Important to return after notFound()
+  }
+  
   console.log('URL params:', params); // Debug log
   console.log('Username from URL:', username); // Debug log
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
@@ -425,12 +433,16 @@ export default function UserProfilePage() {
       });
 
       if (!sessionResponse.ok) {
-        throw new Error('Failed to check session');
+        // Use notFound for any session errors to show the 404 page
+        notFound();
+        return;
       }
 
       const sessionData = await sessionResponse.json();
       if (!sessionData.success || !sessionData.loggedIn) {
-        throw new Error('Not logged in');
+        // Use notFound for any session errors to show the 404 page
+        notFound();
+        return;
       }
       setCurrentUserId(sessionData.userID);
 
@@ -445,18 +457,21 @@ export default function UserProfilePage() {
       console.log('Profile response status:', profileResponse.status);
 
       if (!profileResponse.ok) {
-        if (profileResponse.status === 404) {
-          setError('User not found');
-        } else {
-          setError('Failed to load profile');
-        }
-        setIsLoading(false);
+        console.error('Profile not found or error:', profileResponse.status);
+        // Always trigger the not-found page for any profile fetch error
+        notFound();
         return;
       }
 
       const data = await profileResponse.json();
       console.log('Profile data:', data);
 
+      if (!data.success || !data.profile) {
+        console.error('Profile data invalid:', data);
+        notFound();
+        return;
+      }
+      
       if (data.success) {
         const isCurrentUser = sessionData.userID === data.profile.userID;
         
@@ -511,11 +526,15 @@ export default function UserProfilePage() {
           }
         }
       } else {
-        setError(data.error || 'Failed to load profile');
+        console.error('Failed to load profile:', data.error);
+        notFound();
+        return;
       }
     } catch (error) {
       console.error('Error fetching profile:', error);
-      setError('Failed to load profile');
+      // Use notFound for any errors to show the 404 page
+      notFound();
+      return;
     } finally {
       setIsLoading(false);
     }
@@ -598,6 +617,8 @@ export default function UserProfilePage() {
         }
       } catch (error) {
         console.error('Error in profile initialization:', error);
+        // Don't call notFound() in the catch block as it causes runtime errors
+        // Instead, we'll rely on the notFound() calls in the fetchProfile function
       }
     };
 
@@ -1196,6 +1217,12 @@ export default function UserProfilePage() {
     if (isLoading) {
       return <div className="flex justify-center p-8">Loading...</div>;
     }
+    
+
+    
+    if (error) {
+      return <div className="flex justify-center p-8 text-red-500">{error}</div>;
+    }
 
     if (userProfile?.profileVisibility === 'private' && !isOwnProfile && followStatus !== 'accepted') {
       return (
@@ -1348,7 +1375,8 @@ export default function UserProfilePage() {
   }
 
   if (!userProfile) {
-    return <div className={styles.error}>Profile not found</div>;
+    // Use notFound() to trigger the 404 page instead of showing an inline error
+    notFound();
   }
 
   const renderFollowButton = () => {
