@@ -231,6 +231,10 @@ export default function ChatPage() {
           const targetUsername = data.content.targetUsername;
           const status = data.content.status; // Follow relationship status
           
+          // Get the status of the other user from the follow event
+          // This is crucial for immediately showing the correct status
+          const otherUserStatus = data.content.otherUserStatus || 'online';
+          
           console.log(`Follow event: ${status} between ${followerUserId} and ${targetUserId}`);
           
           // If current user is involved in the follow relationship (either as follower or target)
@@ -239,15 +243,71 @@ export default function ChatPage() {
               // This is a follow event - add or update the other user in our list
               const otherUserId = currentUserId === followerUserId ? targetUserId : followerUserId;
               
+              console.log(`Follow event detected. Adding/updating user ${otherUserId} in chat list`);
+              
               // Check if this user is already in our list
               const userExists = users.some(user => user.userId === otherUserId);
               
               if (!userExists) {
                 // If the user doesn't exist in our list, fetch their details and add them
-                fetchUserDetails(otherUserId);
+                console.log(`User ${otherUserId} not in list yet, fetching details...`);
+                
+                // For the follow case, we already know the user's status from the follow event
+                // So we'll set it directly when adding the user
+                // If the status isn't provided, assume 'online' since they must be online to accept the follow
+                const initialStatus = data.content.otherUserStatus || 'online';
+                console.log(`Setting initial status for user ${otherUserId} to ${initialStatus}`);
+                
+                // Fetch user details and immediately set their status
+                axios.get(`${BASE_URL}/api/userlist`, {
+                  withCredentials: true
+                }).then(response => {
+                  if (response.data && response.data.users) {
+                    // Find the specific user in the list
+                    const user = response.data.users.find((u: User) => u.userId === otherUserId);
+                    
+                    if (user) {
+                      console.log(`Found user in API response:`, user);
+                      
+                      const newUser = {
+                        ...user,
+                        status: initialStatus, // Use status from follow event
+                        lastMessageTimestamp: null // Default to no messages
+                      };
+                      
+                      // Add the new user to the list with the correct status
+                      setUsers(prevUsers => {
+                        // Make sure we don't add duplicates
+                        if (prevUsers.some(u => u.userId === newUser.userId)) {
+                          return prevUsers;
+                        }
+                        console.log(`Adding new user to list with status ${initialStatus}:`, newUser);
+                        return [...prevUsers, newUser];
+                      });
+                      
+                      // Also fetch last message timestamp for this user
+                      // We'll use the existing function in fetchUserDetails that already handles this
+                    }
+                  }
+                }).catch(error => {
+                  console.error(`Error fetching user details for ${otherUserId}:`, error);
+                });
               } else {
-                // If the user already exists, just update their status
-                requestUserStatus([otherUserId]);
+                // If the user already exists, update their status directly from the follow event
+                // The follow event should include the status of the other user
+                // If not, we'll set it to 'online' since they must be online to accept the follow
+                const newStatus = data.content.otherUserStatus || 'online';
+                console.log(`Updating existing user ${otherUserId} status to ${newStatus}`);
+                
+                setUsers(prevUsers => {
+                  return prevUsers.map(user => {
+                    if (user.userId === otherUserId) {
+                      console.log(`User ${user.nickName} (ID: ${otherUserId}) status updated from ${user.status} to ${newStatus}`);
+                      return { ...user, status: newStatus };
+                    }
+                    return user;
+                  });
+                });
               }
             } else if (status === 'none') {
               // This is an unfollow event
@@ -319,12 +379,18 @@ export default function ChatPage() {
           console.log('User status update received:', data);
           const userStatus = data.content.userStatus || {};
           
+          // Log the received statuses for debugging
+          Object.entries(userStatus).forEach(([userId, status]) => {
+            console.log(`Received status update for user ${userId}: ${status}`);
+          });
+          
           // Update the status of specific users and filter out users with 'none' status
           setUsers(prevUsers => {
             // First update all statuses
             const updatedUsers = prevUsers.map(user => {
               const userId = user.userId.toString();
               if (userStatus[userId]) {
+                console.log(`Updating user ${user.nickName} (ID: ${userId}) status from ${user.status} to ${userStatus[userId]}`);
                 return {
                   ...user,
                   status: userStatus[userId]
@@ -468,10 +534,24 @@ export default function ChatPage() {
     // Make sure WebSocket is open before sending
     if (socket && socket.readyState === WebSocket.OPEN) {
       console.log('Requesting status for users:', userIds);
-      socket.send(JSON.stringify({ 
+      
+      // Ensure we're sending the correct format expected by the server
+      const message = {
         type: 'getUserStatus',
-        content: { userIds }
-      }));
+        content: { userIds: userIds }
+      };
+      
+      console.log('Sending status request message:', message);
+      socket.send(JSON.stringify(message));
+      
+      // Add a small delay and request again to ensure we get the latest status
+      // This helps with race conditions where the server might not have updated the status yet
+      setTimeout(() => {
+        if (socket && socket.readyState === WebSocket.OPEN) {
+          console.log('Sending follow-up status request for users:', userIds);
+          socket.send(JSON.stringify(message));
+        }
+      }, 500);
     } else {
       console.log('WebSocket not ready, cannot request user status');
     }
@@ -479,83 +559,95 @@ export default function ChatPage() {
   
   // Fetch a single user's details and add them to the user list
   const fetchUserDetails = async (userId: number): Promise<void> => {
-    try {
-      // First, check if we already have this user in our list
-      const existingUser = users.find(u => u.userId === userId);
-      if (existingUser) {
-        // If user exists, just update their status
-        requestUserStatus([userId]);
-        return Promise.resolve();
-      }
-
-      // Use the existing userlist API to get all users and filter for the specific one
-      const response = await axios.get(`${BASE_URL}/api/userlist`, {
-        withCredentials: true
-      });
-      
-      if (response.data && response.data.users) {
-        // Find the specific user in the list
-        const user = response.data.users.find((u: User) => u.userId === userId);
+    return new Promise<void>(async (resolve) => {
+      try {
+        console.log(`Fetching details for user ID: ${userId}`);
         
-        if (user) {
-          const newUser = {
-            ...user,
-            status: 'offline', // Default to offline until we get status update
-            lastMessageTimestamp: null // Default to no messages
-          };
-          
-          // Add the new user to the list
-          setUsers(prevUsers => {
-            // Make sure we don't add duplicates
-            if (prevUsers.some(u => u.userId === newUser.userId)) {
-              return prevUsers;
-            }
-            return [...prevUsers, newUser];
-          });
-          
-          // Immediately request the user's online status after adding them
-          // No delay needed, do it right away
+        // First, check if we already have this user in our list
+        const existingUser = users.find(u => u.userId === userId);
+        if (existingUser) {
+          console.log(`User ${userId} already exists in list, updating status`);
+          // If user exists, just update their status
           requestUserStatus([userId]);
+          resolve();
+          return;
+        }
+
+        // Use the existing userlist API to get all users and filter for the specific one
+        const response = await axios.get(`${BASE_URL}/api/userlist`, {
+          withCredentials: true
+        });
+        
+        if (response.data && response.data.users) {
+          // Find the specific user in the list
+          const user = response.data.users.find((u: User) => u.userId === userId);
           
-          // Fetch last message timestamp for this user
-          try {
-            const msgResponse = await axios.get<{messages: Message[]}>(`${BASE_URL}/api/messages`, {
-              params: {
-                userId: userId,
-                limit: 1 // We only need the most recent message
-              },
-              withCredentials: true
+          if (user) {
+            console.log(`Found user in API response:`, user);
+            
+            // Check if the user already has a status in the API response
+            // If not, default to 'unknown' so we know we need to update it
+            const initialStatus = user.status || 'unknown';
+            console.log(`Initial status for user ${userId}: ${initialStatus}`);
+            
+            const newUser = {
+              ...user,
+              status: initialStatus, // Use status from API if available
+              lastMessageTimestamp: null // Default to no messages
+            };
+            
+            // Add the new user to the list
+            setUsers(prevUsers => {
+              // Make sure we don't add duplicates
+              if (prevUsers.some(u => u.userId === newUser.userId)) {
+                return prevUsers;
+              }
+              console.log(`Adding new user to list:`, newUser);
+              return [...prevUsers, newUser];
             });
             
-            if (msgResponse.data.messages && msgResponse.data.messages.length > 0) {
-              const timestamp = msgResponse.data.messages[0].createdAt;
-              
-              // Update the user with the timestamp
-              setUsers(prevUsers => {
-                return prevUsers.map(user => {
-                  if (user.userId === userId) {
-                    return {
-                      ...user,
-                      lastMessageTimestamp: timestamp
-                    };
-                  }
-                  return user;
-                });
+            // Fetch last message timestamp for this user
+            try {
+              const msgResponse = await axios.get<{messages: Message[]}>(`${BASE_URL}/api/messages`, {
+                params: {
+                  userId: userId,
+                  limit: 1 // We only need the most recent message
+                },
+                withCredentials: true
               });
+              
+              if (msgResponse.data.messages && msgResponse.data.messages.length > 0) {
+                const timestamp = msgResponse.data.messages[0].createdAt;
+                console.log(`Found last message timestamp for user ${userId}: ${timestamp}`);
+                
+                // Update the user with the timestamp
+                setUsers(prevUsers => {
+                  return prevUsers.map(user => {
+                    if (user.userId === userId) {
+                      return {
+                        ...user,
+                        lastMessageTimestamp: timestamp
+                      };
+                    }
+                    return user;
+                  });
+                });
+              }
+            } catch (error) {
+              console.error(`Error fetching last message for user ${userId}:`, error);
             }
-          } catch (error) {
-            console.error(`Error fetching last message for user ${userId}:`, error);
+          } else {
+            console.log(`User ${userId} not found in API response`);
           }
-          
-          // Return a resolved promise to allow chaining
-          return Promise.resolve();
         }
+        // Always resolve the promise, even if user not found
+        resolve();
+      } catch (error) {
+        console.error(`Error fetching user details for ${userId}:`, error);
+        // Resolve even on error to prevent promise chain from breaking
+        resolve();
       }
-      return Promise.resolve(); // Return resolved promise even if user not found
-    } catch (error) {
-      console.error(`Error fetching user details for ${userId}:`, error);
-      return Promise.resolve(); // Return resolved promise even on error
-    }
+    });
   };
   
   // Fetch last message timestamp for each user
