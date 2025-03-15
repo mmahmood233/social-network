@@ -16,6 +16,7 @@ import axios from 'axios'
 import data from '@emoji-mart/data'
 import Picker from '@emoji-mart/react'
 import { withAuth } from '@/utils/auth'
+import LogoutButton from '../../../components/LogoutButton'
 
 interface Message {
   id: number
@@ -158,6 +159,12 @@ function GroupChatPage() {
               >
                 <VideoCameraIcon className="w-5 h-5" />
               </button>
+              <LogoutButton 
+                className="font-medium p-0 inline-flex items-center justify-center bg-transparent hover:bg-transparent shadow-none border-0"
+                showTooltip={false}
+              >
+                Logout
+              </LogoutButton>
             </div>
           </div>
         </div>
