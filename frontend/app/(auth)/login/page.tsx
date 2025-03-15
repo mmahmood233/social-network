@@ -62,7 +62,7 @@ export default function LoginPage() {
       const data = await response.json()
       console.log(data)
       if (response.ok && data.success) {
-        router.push('/')  // Navigate to home page
+        router.push('/home')  // Navigate to home page
       } else {
         // Show specific error from backend or a default message
         const errorMessage = data.error || 'Invalid email/username or password'
