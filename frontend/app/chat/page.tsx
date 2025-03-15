@@ -5,12 +5,12 @@ import axios from 'axios';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Button } from '@/components/ui/button';
+
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Badge } from '@/components/ui/badge';
+
 import { Card } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -58,7 +58,7 @@ interface User {
   avatar?: string;  // URL to user's avatar image
   aboutMe?: string;
   status: string;  // 'online' | 'offline'
-  lastMessageTimestamp?: string;
+  lastMessageTimestamp?: string | null;
   profileVisibility: string;
 }
 
@@ -111,22 +111,48 @@ export default function ChatPage() {
     }
   };
 
-  const filteredUsers = users.filter(user => {
-    // Filter by search query
-    if (searchQuery && !user.nickName.toLowerCase().includes(searchQuery.toLowerCase())) {
-      return false;
-    }
-    
-    // Filter by active tab
-    if (activeTab === 'online' && user.status !== 'online') {
-      return false;
-    }
-    if (activeTab === 'unread' && !unreadMessages[user.userId]) {
-      return false;
-    }
-    
-    return true;
-  });
+  // Sort and filter users based on chat history and search criteria
+  const filteredUsers = users
+    .filter(user => {
+      // Filter by search query
+      if (searchQuery && !user.nickName.toLowerCase().includes(searchQuery.toLowerCase())) {
+        return false;
+      }
+      
+      // Filter by active tab
+      if (activeTab === 'online' && user.status !== 'online') {
+        return false;
+      }
+      if (activeTab === 'unread' && !unreadMessages[user.userId]) {
+        return false;
+      }
+      
+      return true;
+    })
+    .sort((a, b) => {
+      // First sort by whether they have chat history (lastMessageTimestamp)
+      const aHasHistory = a.lastMessageTimestamp && a.lastMessageTimestamp !== '' && a.lastMessageTimestamp !== null;
+      const bHasHistory = b.lastMessageTimestamp && b.lastMessageTimestamp !== '' && b.lastMessageTimestamp !== null;
+      
+      if (aHasHistory && !bHasHistory) return -1; // a comes first
+      if (!aHasHistory && bHasHistory) return 1;  // b comes first
+      
+      // If both have chat history, sort by most recent message
+      if (aHasHistory && bHasHistory) {
+        try {
+          const aTime = new Date(a.lastMessageTimestamp!).getTime();
+          const bTime = new Date(b.lastMessageTimestamp!).getTime();
+          return bTime - aTime; // Most recent first
+        } catch (error) {
+          console.error('Error comparing timestamps:', error);
+          // Fallback to alphabetical if date parsing fails
+          return a.nickName.localeCompare(b.nickName);
+        }
+      }
+      
+      // If neither has chat history, sort alphabetically by nickname
+      return a.nickName.localeCompare(b.nickName);
+    });
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -189,7 +215,131 @@ export default function ChatPage() {
         // clear any notifications from them
         if (data.type === 'chat' && selectedUser && data.senderId === selectedUser.userId) {
           console.log('Received message from current chat partner, clearing notifications');
-          clearNotificationsForUser(data.senderId);
+          // Clear notifications for this user
+          setUnreadMessages(prev => ({
+            ...prev,
+            [data.senderId]: 0
+          }));
+        }
+        
+        // Handle follow events to update user list immediately
+        if (data.type === 'follow') {
+          console.log('Follow event received:', data);
+          const followerUserId = data.content.followerUserId;
+          const followerUsername = data.content.followerUsername;
+          const targetUserId = data.content.targetUserId;
+          const targetUsername = data.content.targetUsername;
+          const status = data.content.status; // Follow relationship status
+          
+          // Get the status of the other user from the follow event
+          // This is crucial for immediately showing the correct status
+          const otherUserStatus = data.content.otherUserStatus || 'online';
+          
+          console.log(`Follow event: ${status} between ${followerUserId} and ${targetUserId}`);
+          
+          // If current user is involved in the follow relationship (either as follower or target)
+          if (currentUserId === followerUserId || currentUserId === targetUserId) {
+            if (status === 'accepted' || status === 'pending') {
+              // This is a follow event - add or update the other user in our list
+              const otherUserId = currentUserId === followerUserId ? targetUserId : followerUserId;
+              
+              console.log(`Follow event detected. Adding/updating user ${otherUserId} in chat list`);
+              
+              // Check if this user is already in our list
+              const userExists = users.some(user => user.userId === otherUserId);
+              
+              if (!userExists) {
+                // If the user doesn't exist in our list, fetch their details and add them
+                console.log(`User ${otherUserId} not in list yet, fetching details...`);
+                
+                // For the follow case, we already know the user's status from the follow event
+                // So we'll set it directly when adding the user
+                // If the status isn't provided, assume 'online' since they must be online to accept the follow
+                const initialStatus = data.content.otherUserStatus || 'online';
+                console.log(`Setting initial status for user ${otherUserId} to ${initialStatus}`);
+                
+                // Fetch user details and immediately set their status
+                axios.get(`${BASE_URL}/api/userlist`, {
+                  withCredentials: true
+                }).then(response => {
+                  if (response.data && response.data.users) {
+                    // Find the specific user in the list
+                    const user = response.data.users.find((u: User) => u.userId === otherUserId);
+                    
+                    if (user) {
+                      console.log(`Found user in API response:`, user);
+                      
+                      const newUser = {
+                        ...user,
+                        status: initialStatus, // Use status from follow event
+                        lastMessageTimestamp: null // Default to no messages
+                      };
+                      
+                      // Add the new user to the list with the correct status
+                      setUsers(prevUsers => {
+                        // Make sure we don't add duplicates
+                        if (prevUsers.some(u => u.userId === newUser.userId)) {
+                          return prevUsers;
+                        }
+                        console.log(`Adding new user to list with status ${initialStatus}:`, newUser);
+                        return [...prevUsers, newUser];
+                      });
+                      
+                      // Also fetch last message timestamp for this user
+                      // We'll use the existing function in fetchUserDetails that already handles this
+                    }
+                  }
+                }).catch(error => {
+                  console.error(`Error fetching user details for ${otherUserId}:`, error);
+                });
+              } else {
+                // If the user already exists, update their status directly from the follow event
+                // The follow event should include the status of the other user
+                // If not, we'll set it to 'online' since they must be online to accept the follow
+                const newStatus = data.content.otherUserStatus || 'online';
+                console.log(`Updating existing user ${otherUserId} status to ${newStatus}`);
+                
+                setUsers(prevUsers => {
+                  return prevUsers.map(user => {
+                    if (user.userId === otherUserId) {
+                      console.log(`User ${user.nickName} (ID: ${otherUserId}) status updated from ${user.status} to ${newStatus}`);
+                      return { ...user, status: newStatus };
+                    }
+                    return user;
+                  });
+                });
+              }
+            } else if (status === 'none') {
+              // This is an unfollow event
+              const otherUserId = currentUserId === followerUserId ? targetUserId : followerUserId;
+              
+              // If current user is the one who unfollowed the other user, remove that user from the list
+              if (currentUserId === followerUserId) {
+                // Remove the unfollowed user from the list
+                setUsers(prevUsers => prevUsers.filter(user => user.userId !== otherUserId));
+                
+                // If the unfollowed user was the selected user, clear the selection
+                if (selectedUser && selectedUser.userId === otherUserId) {
+                  setSelectedUser(null);
+                  setMessages([]);
+                }
+              } else {
+                // The current user was unfollowed by someone else
+                // Update the user list to reflect this change
+                fetchUsers();
+              }
+            }
+          } else {
+            // If current user is not directly involved, still update statuses for all users
+            // This ensures all clients have the latest follow relationship info
+            
+            // Request status updates for all users in our list
+            // This will automatically remove users we can no longer message
+            if (users.length > 0) {
+              const userIds = users.map(user => user.userId);
+              requestUserStatus(userIds);
+            }
+          }
         }
 
         if (data.type === 'status') {
@@ -224,8 +374,74 @@ export default function ChatPage() {
           return;
         }
         
+        // Handle specific user status updates
+        if (data.type === 'userStatus') {
+          console.log('User status update received:', data);
+          const userStatus = data.content.userStatus || {};
+          
+          // Log the received statuses for debugging
+          Object.entries(userStatus).forEach(([userId, status]) => {
+            console.log(`Received status update for user ${userId}: ${status}`);
+          });
+          
+          // Update the status of specific users and filter out users with 'none' status
+          setUsers(prevUsers => {
+            // First update all statuses
+            const updatedUsers = prevUsers.map(user => {
+              const userId = user.userId.toString();
+              if (userStatus[userId]) {
+                console.log(`Updating user ${user.nickName} (ID: ${userId}) status from ${user.status} to ${userStatus[userId]}`);
+                return {
+                  ...user,
+                  status: userStatus[userId]
+                };
+              }
+              return user;
+            });
+            
+            // Then filter out users with 'none' status (no follow relationship)
+            return updatedUsers.filter(user => user.status !== 'none');
+          });
+          
+          // If the selected user has a 'none' status, clear the selection
+          if (selectedUser && userStatus[selectedUser.userId.toString()] === 'none') {
+            setSelectedUser(null);
+            setMessages([]);
+          }
+          
+          return;
+        }
+        
         if (data.type === 'chat') {
           console.log('Chat message received. Current user:', currentUserId);
+          const timestamp = data.createdAt;
+          
+          // Always update lastMessageTimestamp for both sender and receiver
+          // This ensures the user list sorting stays current
+          if (data.senderId !== currentUserId) {
+            // Update timestamp for the sender (the other person)
+            // Update the user's last message timestamp
+            setUsers(prevUsers => {
+              return prevUsers.map(user => {
+                if (user.userId === data.senderId) {
+                  return { ...user, lastMessageTimestamp: timestamp };
+                }
+                return user;
+              });
+            });
+          }
+          if (data.receiverId !== currentUserId) {
+            // Update timestamp for the receiver (the other person)
+            // Update the user's last message timestamp
+            setUsers(prevUsers => {
+              return prevUsers.map(user => {
+                if (user.userId === data.receiverId) {
+                  return { ...user, lastMessageTimestamp: timestamp };
+                }
+                return user;
+              });
+            });
+          }
           
           // If message is for the current chat
           if (selectedUser && (
@@ -297,14 +513,200 @@ export default function ChatPage() {
       if (response.data && response.data.users) {
         console.log('Received users data:', response.data.users);
         // Keep existing status if available, otherwise default to offline
-        setUsers(response.data.users.map((user: User) => ({
+        const usersWithoutTimestamps = response.data.users.map((user: User) => ({
           ...user,
           status: user.status || 'offline'
-        })));
+        }));
+        
+        // Fetch last message timestamps for each user
+        await fetchLastMessageTimestamps(usersWithoutTimestamps);
       }
     } catch (err) {
       console.error('Error fetching users:', err);
       toast.error('Failed to fetch users');
+    }
+  };
+
+  // Helper function to request user status via WebSocket
+  const requestUserStatus = (userIds: number[]) => {
+    if (!userIds || userIds.length === 0) return;
+    
+    // Make sure WebSocket is open before sending
+    if (socket && socket.readyState === WebSocket.OPEN) {
+      console.log('Requesting status for users:', userIds);
+      
+      // Ensure we're sending the correct format expected by the server
+      const message = {
+        type: 'getUserStatus',
+        content: { userIds: userIds }
+      };
+      
+      console.log('Sending status request message:', message);
+      socket.send(JSON.stringify(message));
+      
+      // Add a small delay and request again to ensure we get the latest status
+      // This helps with race conditions where the server might not have updated the status yet
+      setTimeout(() => {
+        if (socket && socket.readyState === WebSocket.OPEN) {
+          console.log('Sending follow-up status request for users:', userIds);
+          socket.send(JSON.stringify(message));
+        }
+      }, 500);
+    } else {
+      console.log('WebSocket not ready, cannot request user status');
+    }
+  };
+  
+  // Fetch a single user's details and add them to the user list
+  const fetchUserDetails = async (userId: number): Promise<void> => {
+    return new Promise<void>(async (resolve) => {
+      try {
+        console.log(`Fetching details for user ID: ${userId}`);
+        
+        // First, check if we already have this user in our list
+        const existingUser = users.find(u => u.userId === userId);
+        if (existingUser) {
+          console.log(`User ${userId} already exists in list, updating status`);
+          // If user exists, just update their status
+          requestUserStatus([userId]);
+          resolve();
+          return;
+        }
+
+        // Use the existing userlist API to get all users and filter for the specific one
+        const response = await axios.get(`${BASE_URL}/api/userlist`, {
+          withCredentials: true
+        });
+        
+        if (response.data && response.data.users) {
+          // Find the specific user in the list
+          const user = response.data.users.find((u: User) => u.userId === userId);
+          
+          if (user) {
+            console.log(`Found user in API response:`, user);
+            
+            // Check if the user already has a status in the API response
+            // If not, default to 'unknown' so we know we need to update it
+            const initialStatus = user.status || 'unknown';
+            console.log(`Initial status for user ${userId}: ${initialStatus}`);
+            
+            const newUser = {
+              ...user,
+              status: initialStatus, // Use status from API if available
+              lastMessageTimestamp: null // Default to no messages
+            };
+            
+            // Add the new user to the list
+            setUsers(prevUsers => {
+              // Make sure we don't add duplicates
+              if (prevUsers.some(u => u.userId === newUser.userId)) {
+                return prevUsers;
+              }
+              console.log(`Adding new user to list:`, newUser);
+              return [...prevUsers, newUser];
+            });
+            
+            // Fetch last message timestamp for this user
+            try {
+              const msgResponse = await axios.get<{messages: Message[]}>(`${BASE_URL}/api/messages`, {
+                params: {
+                  userId: userId,
+                  limit: 1 // We only need the most recent message
+                },
+                withCredentials: true
+              });
+              
+              if (msgResponse.data.messages && msgResponse.data.messages.length > 0) {
+                const timestamp = msgResponse.data.messages[0].createdAt;
+                console.log(`Found last message timestamp for user ${userId}: ${timestamp}`);
+                
+                // Update the user with the timestamp
+                setUsers(prevUsers => {
+                  return prevUsers.map(user => {
+                    if (user.userId === userId) {
+                      return {
+                        ...user,
+                        lastMessageTimestamp: timestamp
+                      };
+                    }
+                    return user;
+                  });
+                });
+              }
+            } catch (error) {
+              console.error(`Error fetching last message for user ${userId}:`, error);
+            }
+          } else {
+            console.log(`User ${userId} not found in API response`);
+          }
+        }
+        // Always resolve the promise, even if user not found
+        resolve();
+      } catch (error) {
+        console.error(`Error fetching user details for ${userId}:`, error);
+        // Resolve even on error to prevent promise chain from breaking
+        resolve();
+      }
+    });
+  };
+  
+  // Fetch last message timestamp for each user
+  const fetchLastMessageTimestamps = async (users: User[]) => {
+    if (!currentUserId || users.length === 0) {
+      // If no users, just set the empty array to avoid blocking the UI
+      setUsers(users);
+      return;
+    }
+    
+    try {
+      // First set the users without timestamps to display them immediately
+      setUsers(users);
+      
+      // Then fetch timestamps in the background
+      const lastMessagePromises = users.map(async (user) => {
+        try {
+          const response = await axios.get<{messages: Message[]}>(`${BASE_URL}/api/messages`, {
+            params: {
+              userId: user.userId,
+              limit: 1 // We only need the most recent message
+            },
+            withCredentials: true
+          });
+          
+          // If there are messages, get the timestamp of the most recent one
+          if (response.data.messages && response.data.messages.length > 0) {
+            return {
+              userId: user.userId,
+              lastMessageTimestamp: response.data.messages[0].createdAt
+            };
+          }
+          return { userId: user.userId, lastMessageTimestamp: null };
+        } catch (error) {
+          console.error(`Error fetching last message for user ${user.userId}:`, error);
+          return { userId: user.userId, lastMessageTimestamp: null };
+        }
+      });
+      
+      // Wait for all promises to resolve
+      const results = await Promise.all(lastMessagePromises);
+      
+      // Update users with last message timestamps
+      const updatedUsers = users.map(user => {
+        const result = results.find(r => r.userId === user.userId);
+        return {
+          ...user,
+          lastMessageTimestamp: result?.lastMessageTimestamp || null
+        };
+      }) as User[];
+      
+      console.log('Users with last message timestamps:', updatedUsers);
+      setUsers(updatedUsers);
+    } catch (error) {
+      console.error('Error fetching last message timestamps:', error);
+      // Make sure users are still displayed even if there's an error
+      if (users.length > 0 && !users.some(u => u.lastMessageTimestamp)) {
+        setUsers(users);
+      }
     }
   };
 
@@ -496,6 +898,18 @@ export default function ChatPage() {
     }
   };
 
+  // Helper function to update lastMessageTimestamp for a user
+  const updateUserLastMessageTimestamp = (userId: number, timestamp: string) => {
+    setUsers(prevUsers => {
+      return prevUsers.map(user => {
+        if (user.userId === userId) {
+          return { ...user, lastMessageTimestamp: timestamp };
+        }
+        return user;
+      });
+    });
+  };
+
   const sendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedUser || !currentUserId || !newMessage.trim() || !socket || !canMessage) {
@@ -506,13 +920,16 @@ export default function ChatPage() {
     }
 
     try {
+      // Create timestamp for the new message
+      const timestamp = new Date().toISOString();
+      
       // Send the message
       const messageData = {
         type: 'chat',
         senderId: currentUserId,
         receiverId: selectedUser.userId,
         content: newMessage.trim(),
-        createdAt: new Date().toISOString(),
+        createdAt: timestamp,
         senderName: 'John Doe', // Add senderName property
         // Add metadata for rich messages if needed
         metadata: {
@@ -527,6 +944,9 @@ export default function ChatPage() {
       setError(''); // Clear any previous errors
       setIsAttachmentMenuOpen(false);
       scrollToBottom();
+      
+      // Update lastMessageTimestamp for the selected user
+      updateUserLastMessageTimestamp(selectedUser.userId, timestamp);
       
       // Typing functionality removed
     } catch (error) {
@@ -550,12 +970,15 @@ export default function ChatPage() {
     }
     
     try {
+      // Create timestamp for the new attachment message
+      const timestamp = new Date().toISOString();
+      
       const messageData = {
         type: 'chat',
         senderId: currentUserId,
         receiverId: selectedUser.userId,
         content: `Sent ${type}`,
-        createdAt: new Date().toISOString(),
+        createdAt: timestamp,
         senderName: 'John Doe',
         metadata: {
           isAttachment: true,
@@ -566,6 +989,9 @@ export default function ChatPage() {
       
       socket.send(JSON.stringify(messageData));
       setIsAttachmentMenuOpen(false);
+      
+      // Update lastMessageTimestamp for the selected user
+      updateUserLastMessageTimestamp(selectedUser.userId, timestamp);
     } catch (error) {
       console.error('Failed to send attachment:', error);
       setError('Failed to send attachment');
@@ -614,16 +1040,20 @@ export default function ChatPage() {
           {isSidebarOpen && (
             <div className="flex items-center gap-2">
               <h1 className="text-xl font-bold">Messages</h1>
-              <Badge variant="outline" className="ml-2">{users.length}</Badge>
+              <span className="ml-2 inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80">{users.length}</span>
             </div>
           )}
           <div className="flex items-center gap-2">
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button variant="ghost" size="icon" onClick={toggleDarkMode}>
+                  <button
+                    type="button"
+                    className="h-9 w-9 inline-flex items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground"
+                    onClick={toggleDarkMode}
+                  >
                     {isDarkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-                  </Button>
+                  </button>
                 </TooltipTrigger>
                 <TooltipContent side="bottom">Toggle theme</TooltipContent>
               </Tooltip>
@@ -632,13 +1062,13 @@ export default function ChatPage() {
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
+                  <button
+                    type="button"
+                    className="h-9 w-9 p-0 inline-flex items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground"
                     onClick={() => setIsSidebarOpen(!isSidebarOpen)}
                   >
                     {isSidebarOpen ? <ChevronLeft className="h-5 w-5" /> : <ChevronRight className="h-5 w-5" />}
-                  </Button>
+                  </button>
                 </TooltipTrigger>
                 <TooltipContent side="bottom">{isSidebarOpen ? 'Collapse' : 'Expand'}</TooltipContent>
               </Tooltip>
@@ -665,9 +1095,9 @@ export default function ChatPage() {
                 <TabsTrigger value="unread" className="flex-1">
                   Unread
                   {Object.values(unreadMessages).reduce((a, b) => a + b, 0) > 0 && (
-                    <Badge variant="destructive" className="ml-2">
+                    <span className="ml-2 inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80">
                       {Object.values(unreadMessages).reduce((a, b) => a + b, 0)}
-                    </Badge>
+                    </span>
                   )}
                 </TabsTrigger>
               </TabsList>
@@ -714,7 +1144,7 @@ export default function ChatPage() {
                         {user.status === 'online' ? 'Online' : 'Offline'}
                       </p>
                       {unreadMessages[user.userId] > 0 && (
-                        <Badge variant="destructive" className="ml-2">{unreadMessages[user.userId]}</Badge>
+                        <span className="ml-2 inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80">{unreadMessages[user.userId]}</span>
                       )}
                     </div>
                   </div>
@@ -729,9 +1159,13 @@ export default function ChatPage() {
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button variant="outline" size="icon" onClick={handleLogout}>
+                <button
+                  type="button"
+                  className="h-9 w-9 p-0 inline-flex items-center justify-center rounded-md border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground"
+                  onClick={handleLogout}
+                >
                   <LogOut className="h-5 w-5" />
-                </Button>
+                </button>
               </TooltipTrigger>
               <TooltipContent side={isSidebarOpen ? 'top' : 'right'}>Logout</TooltipContent>
             </Tooltip>
@@ -768,9 +1202,12 @@ export default function ChatPage() {
                 <TooltipProvider>
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <Button variant="ghost" size="icon">
+                      <button
+                        type="button"
+                        className="h-9 w-9 inline-flex items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground"
+                      >
                         <Phone className="h-5 w-5" />
-                      </Button>
+                      </button>
                     </TooltipTrigger>
                     <TooltipContent side="bottom">Voice call</TooltipContent>
                   </Tooltip>
@@ -779,9 +1216,12 @@ export default function ChatPage() {
                 <TooltipProvider>
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <Button variant="ghost" size="icon">
+                      <button
+                        type="button"
+                        className="h-9 w-9 inline-flex items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground"
+                      >
                         <Video className="h-5 w-5" />
-                      </Button>
+                      </button>
                     </TooltipTrigger>
                     <TooltipContent side="bottom">Video call</TooltipContent>
                   </Tooltip>
@@ -789,9 +1229,12 @@ export default function ChatPage() {
                 
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon">
+                    <button
+                      type="button"
+                      className="h-9 w-9 inline-flex items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground"
+                    >
                       <MoreVertical className="h-5 w-5" />
-                    </Button>
+                    </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuItem onClick={() => setShowUserInfo(!showUserInfo)}>
@@ -885,38 +1328,48 @@ export default function ChatPage() {
                   {isAttachmentMenuOpen && (
                     <div className="absolute bottom-16 right-4 bg-card rounded-lg shadow-lg border p-2 z-10">
                       <div className="grid grid-cols-3 gap-2">
-                        <Button variant="outline" size="icon" className="h-10 w-10" onClick={() => sendAttachment('image', 'https://example.com/image.jpg')}>
+                        <button
+                          type="button"
+                          className="h-10 w-10 inline-flex items-center justify-center rounded-md border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground"
+                          onClick={() => sendAttachment('image', 'https://example.com/image.jpg')}
+                        >
                           <ImageIcon className="h-5 w-5" />
-                        </Button>
-                        <Button variant="outline" size="icon" className="h-10 w-10" onClick={() => sendAttachment('file', 'https://example.com/file.pdf')}>
+                        </button>
+                        <button
+                          type="button"
+                          className="h-10 w-10 inline-flex items-center justify-center rounded-md border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground"
+                          onClick={() => sendAttachment('file', 'https://example.com/file.pdf')}
+                        >
                           <Paperclip className="h-5 w-5" />
-                        </Button>
-                        <Button variant="outline" size="icon" className="h-10 w-10" onClick={() => setIsRecording(!isRecording)}>
+                        </button>
+                        <button
+                          type="button"
+                          className="h-10 w-10 inline-flex items-center justify-center rounded-md border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground"
+                          onClick={() => setIsRecording(!isRecording)}
+                        >
                           <Mic className="h-5 w-5" />
-                        </Button>
+                        </button>
                       </div>
                     </div>
                   )}
                   
                   {canMessage ? (
                     <form onSubmit={sendMessage} className="flex items-center gap-2">
-                      <Button
+                      <button
                         type="button"
-                        variant="ghost"
-                        size="icon"
+                        className="h-9 w-9 p-0 inline-flex items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground"
                         onClick={() => setShowEmojiPicker(!showEmojiPicker)}
                       >
                         <Smile className="h-5 w-5" />
-                      </Button>
+                      </button>
                       
-                      <Button
+                      <button
                         type="button"
-                        variant="ghost"
-                        size="icon"
+                        className="h-9 w-9 p-0 inline-flex items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground"
                         onClick={() => setIsAttachmentMenuOpen(!isAttachmentMenuOpen)}
                       >
                         <Paperclip className="h-5 w-5" />
-                      </Button>
+                      </button>
                       
                       <Input
                         value={newMessage}
@@ -926,9 +1379,13 @@ export default function ChatPage() {
                         maxLength={MESSAGE_CHAR_LIMIT}
                       />
                       
-                      <Button type="submit" disabled={!newMessage.trim()}>
+                      <button
+                        type="submit"
+                        disabled={!newMessage.trim()}
+                        className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors bg-primary text-primary-foreground shadow hover:bg-primary/90 h-9 px-4 py-2 disabled:pointer-events-none disabled:opacity-50"
+                      >
                         <Send className="mr-2 h-4 w-4" /> Send
-                      </Button>
+                      </button>
 
                       <div className="flex justify-end">
                       <span className={`text-xs ${newMessage.length >= MESSAGE_CHAR_LIMIT ? 'text-destructive' : 'text-muted-foreground'}`}>
@@ -950,9 +1407,13 @@ export default function ChatPage() {
                 <div className="w-80 border-l bg-card p-4 flex flex-col overflow-y-auto">
                   <div className="flex justify-between items-center mb-4">
                     <h3 className="text-lg font-semibold">Profile</h3>
-                    <Button variant="ghost" size="icon" onClick={() => setShowUserInfo(false)}>
+                    <button
+                      type="button"
+                      className="h-9 w-9 inline-flex items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground"
+                      onClick={() => setShowUserInfo(false)}
+                    >
                       <ChevronRight className="h-5 w-5" />
-                    </Button>
+                    </button>
                   </div>
                   
                   <div className="flex flex-col items-center mb-6">
@@ -992,12 +1453,18 @@ export default function ChatPage() {
                   <Separator className="my-4" />
                   
                   <div className="mt-auto space-y-2">
-                    <Button variant="outline" className="w-full justify-start">
+                    <button
+                      type="button"
+                      className="w-full justify-start inline-flex items-center rounded-md border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground h-9 px-4 py-2 text-sm font-medium transition-colors"
+                    >
                       <BellOff className="mr-2 h-4 w-4" /> Mute Notifications
-                    </Button>
-                    <Button variant="outline" className="w-full justify-start">
+                    </button>
+                    <button
+                      type="button"
+                      className="w-full justify-start inline-flex items-center rounded-md border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground h-9 px-4 py-2 text-sm font-medium transition-colors"
+                    >
                       <Trash className="mr-2 h-4 w-4" /> Delete Chat
-                    </Button>
+                    </button>
                   </div>
                 </div>
               )}
@@ -1009,9 +1476,12 @@ export default function ChatPage() {
               <div className="text-center space-y-4">
                 <h2 className="text-2xl font-bold">Welcome to Messages</h2>
                 <p className="text-muted-foreground">Select a conversation from the sidebar or start a new chat</p>
-                <Button className="mt-2">
+                <button
+                  type="button"
+                  className="mt-2 inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors bg-primary text-primary-foreground shadow hover:bg-primary/90 h-9 px-4 py-2"
+                >
                   <UserPlus className="mr-2 h-4 w-4" /> New Conversation
-                </Button>
+                </button>
               </div>
             </Card>
           </div>

@@ -1,7 +1,9 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Modal, ModalContent, ModalHeader, ModalBody, Button, Avatar, Chip, Divider } from "@nextui-org/react"
+import { Modal, ModalContent, ModalHeader, ModalBody, Button, Avatar } from "@nextui-org/react"
+import { Chip } from "@nextui-org/chip"
+import { Separator } from "@radix-ui/react-separator"
 import { UserPlusIcon, ChatBubbleLeftIcon, PlusIcon } from "@heroicons/react/24/outline"
 import axios from 'axios'
 import { useRouter } from 'next/navigation'
@@ -71,7 +73,7 @@ export default function GroupInfoModal({ isOpen, onClose, group, currentUserId }
       <Modal 
         isOpen={isOpen} 
         onClose={onClose}
-        size="2xl"
+        size="xl"
         scrollBehavior="inside"
       >
         <ModalContent>
@@ -164,7 +166,7 @@ export default function GroupInfoModal({ isOpen, onClose, group, currentUserId }
               )}
             </div>
 
-            <Divider className="my-6" />
+            <Separator className="my-6" />
 
             {/* Posts Section */}
             <div>

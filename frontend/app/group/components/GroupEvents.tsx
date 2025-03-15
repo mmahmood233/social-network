@@ -1,7 +1,10 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Button, Card, CardBody, CardHeader, Chip, Divider, Modal, ModalContent, ModalHeader, ModalBody } from "@nextui-org/react";
+import { Button, CardBody, CardHeader, Modal, ModalContent, ModalHeader, ModalBody } from "@nextui-org/react";
+import { Card } from "@nextui-org/card";
+import { Chip } from "@nextui-org/chip";
+import { Separator } from "@radix-ui/react-separator";
 import axios from 'axios';
 import { CalendarIcon, UserGroupIcon, CheckIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import EventDetails from './EventDetails';
@@ -333,7 +336,7 @@ export default function GroupEvents({ groupId, refreshTrigger, socket }: GroupEv
                             </Chip>
                         </div>
                     </CardHeader>
-                    <Divider />
+                    <Separator />
                     <CardBody>
                         <p className="mb-4">{event.description}</p>
                         <div className="flex items-center justify-between">
@@ -379,19 +382,15 @@ export default function GroupEvents({ groupId, refreshTrigger, socket }: GroupEv
             <Modal 
                 isOpen={isModalOpen} 
                 onClose={closeModal}
-                size="3xl"
+                size="xl"
             >
                 <ModalContent>
-                    {(onClose) => (
-                        <>
-                            <ModalHeader className="flex flex-col gap-1">Event Details</ModalHeader>
-                            <ModalBody className="pb-6">
-                                {selectedEvent && (
-                                    <EventDetails eventId={selectedEvent} groupId={groupId} socket={socket} />
-                                )}
-                            </ModalBody>
-                        </>
-                    )}
+                    <ModalHeader className="flex flex-col gap-1">Event Details</ModalHeader>
+                    <ModalBody className="pb-6">
+                        {selectedEvent && (
+                            <EventDetails eventId={selectedEvent} groupId={groupId} socket={socket} />
+                        )}
+                    </ModalBody>
                 </ModalContent>
             </Modal>
         </div>

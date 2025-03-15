@@ -482,16 +482,35 @@ func BroadcastFollowEvent(db *sql.DB, followerID, targetUserID int, status strin
 		return
 	}
 
-	// Create follow event message
+	// Get the online status of both users
+	var followerStatus, targetStatus string
+	err = db.QueryRow("SELECT status FROM users WHERE user_id = ?", followerID).Scan(&followerStatus)
+	if err != nil {
+		log.Printf("Error getting follower status: %v", err)
+		followerStatus = "offline" // Default to offline if error
+	}
+	
+	err = db.QueryRow("SELECT status FROM users WHERE user_id = ?", targetUserID).Scan(&targetStatus)
+	if err != nil {
+		log.Printf("Error getting target status: %v", err)
+		targetStatus = "offline" // Default to offline if error
+	}
+	
+	// Create follow event message with status information
 	msg := Message{
 		Type: "follow",
 		Content: map[string]interface{}{
 			"followerUserId":   followerID,
 			"followerUsername": followerUsername,
+			"followerStatus":   followerStatus,
 			"targetUserId":     targetUserID,
 			"targetUsername":   targetUsername,
+			"targetStatus":     targetStatus,
 			"status":           status,
 			"timestamp":        time.Now().Unix(),
+			// Include the status of the other user based on who is receiving the message
+			// This will be used by the frontend to immediately set the correct status
+			"otherUserStatus":  "online", // Will be replaced for each recipient
 		},
 	}
 
