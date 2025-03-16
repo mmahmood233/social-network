@@ -78,6 +78,26 @@ export default function RegisterPage() {
   const [isCheckingNickname, setIsCheckingNickname] = useState(false)
   const [isCheckingEmail, setIsCheckingEmail] = useState(false)
   
+  // Function to check if all required fields are filled
+  const areRequiredFieldsFilled = () => {
+    return (
+      formData.dateOfBirth !== '' &&
+      formData.gender !== '' &&
+      formData.firstname !== '' &&
+      formData.lastname !== '' &&
+      formData.email !== '' && 
+      formData.email.includes('@') && 
+      formData.email.includes('.') &&
+      formData.password !== '' && 
+      formData.password.length >= 8 &&
+      formData.password === formData.confirmPassword &&
+      !emailError && 
+      !passwordError && 
+      !confirmPasswordError && 
+      !dateError
+    )
+  }
+  
   const totalSteps = 11 // Total number of form fields
   
   const goToNextStep = () => {
@@ -112,7 +132,7 @@ export default function RegisterPage() {
     }
   }
 
-  // Check if nickname is unique
+  // Check if nickname is unique - using real API call
   const checkNicknameUnique = async (nickname: string) => {
     if (!nickname || nickname.trim() === '') {
       setNicknameError('')
@@ -204,14 +224,19 @@ export default function RegisterPage() {
       if (value.length > LIMITS.nickname) {
         setNicknameError(`Nickname cannot exceed ${LIMITS.nickname} characters`)
       } else if (value.trim() !== '') {
-        debouncedCheckNickname(value)
+        // Check against database immediately
+        checkNicknameUnique(value)
+      } else {
+        setNicknameError('')
       }
     }
     
-    // Check email uniqueness and length
+    // Check email uniqueness, length, and format
     if (name === 'email') {
       if (value.length > LIMITS.email) {
         setEmailError(`Email cannot exceed ${LIMITS.email} characters`)
+      } else if ((!value.includes('@') || !value.includes('.')) && value.trim() !== '') {
+        setEmailError('Email must contain @ and . symbols')
       } else if (value.trim() !== '') {
         debouncedCheckEmail(value)
       }
@@ -488,7 +513,12 @@ export default function RegisterPage() {
                         )}
                       </div>
                       {nicknameError && (
-                        <p className="text-xs sm:text-sm text-red-500 mt-1">{nicknameError}</p>
+                        <div className="flex items-center space-x-2 mt-1 bg-red-50 dark:bg-red-900/20 p-2 rounded-md border border-red-200 dark:border-red-800">
+                          <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-red-500" viewBox="0 0 20 20" fill="currentColor">
+                            <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                          </svg>
+                          <p className="text-xs sm:text-sm text-red-500">{nicknameError}</p>
+                        </div>
                       )}
                     </div>
                   </div>
@@ -722,6 +752,9 @@ export default function RegisterPage() {
                       {emailError && (
                         <p className="text-xs sm:text-sm text-red-500 mt-1">{emailError}</p>
                       )}
+                      {(!formData.email.includes('@') || !formData.email.includes('.')) && formData.email.trim() !== '' && !emailError && (
+                        <p className="text-xs sm:text-sm text-red-500 mt-1">Email must contain @ and . symbols</p>
+                      )}
                     </div>
                   </div>
                   <div className="flex justify-between mt-6">
@@ -736,7 +769,7 @@ export default function RegisterPage() {
                     <Button 
                       type="button" 
                       onClick={goToNextStep} 
-                      disabled={!formData.email.includes('@') || emailError !== ''}
+                      disabled={!formData.email.includes('@') || !formData.email.includes('.') || emailError !== ''}
                       className="w-1/3 bg-gray-800 hover:bg-gray-900 text-white disabled:opacity-50"
                     >
                       Next
@@ -967,7 +1000,8 @@ export default function RegisterPage() {
                   </Button>
                   <Button 
                     type="submit" 
-                    className="w-1/3 bg-gray-800 hover:bg-gray-900 text-white"
+                    disabled={!areRequiredFieldsFilled()}
+                    className="w-1/3 bg-gray-800 hover:bg-gray-900 text-white disabled:opacity-50"
                   >
                     Register
                   </Button>
@@ -986,8 +1020,8 @@ export default function RegisterPage() {
             
             <Button
               type="submit"
-              disabled={isLoading}
-              className="w-full h-14 bg-gray-800 hover:bg-gray-900 dark:bg-gray-700 dark:hover:bg-gray-600 text-white font-medium shadow-md hover:shadow-lg transition-all duration-200 text-lg md:max-w-full"
+              disabled={isLoading || !areRequiredFieldsFilled()}
+              className="w-full h-14 bg-gray-800 hover:bg-gray-900 dark:bg-gray-700 dark:hover:bg-gray-600 text-white font-medium shadow-md hover:shadow-lg transition-all duration-200 text-lg md:max-w-full disabled:opacity-50"
             >
               {isLoading ? (
                 <div className="flex items-center justify-center">
