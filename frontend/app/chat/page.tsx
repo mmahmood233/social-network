@@ -10,11 +10,12 @@ import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import LogoutButton from '../components/LogoutButton';
 
 import { Card } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { ChevronLeft, ChevronRight, Send, Smile, LogOut, Search, MoreVertical, Phone, Video, UserPlus, Bell, BellOff, Trash, Archive, Paperclip, Image as ImageIcon, Mic, Settings, Moon, Sun, Info } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Send, Smile, Search, MoreVertical, Phone, Video, UserPlus, Bell, BellOff, Trash, Archive, Paperclip, Image as ImageIcon, Mic, Settings, Moon, Sun, Info } from 'lucide-react';
 import Picker from '@emoji-mart/react';
 import data from '@emoji-mart/data';
 import { format, isToday, isYesterday } from 'date-fns';
@@ -998,35 +999,7 @@ export default function ChatPage() {
     }
   };
 
-  const handleLogout = async () => {
-    try {
-      // Send offline status through WebSocket if connected
-      if (socket && socket.readyState === WebSocket.OPEN) {
-        socket.send(JSON.stringify({
-          type: 'status',
-          content: {
-            userID: currentUserId,
-            status: 'offline'
-          }
-        }));
-      }
-
-      // Call logout endpoint
-      await axios.post(`${BASE_URL}/api/logout`, {}, {
-        withCredentials: true
-      });
-
-      // Close WebSocket connection
-      if (socket) {
-        socket.close();
-      }
-
-      // Redirect to login page
-      router.push('/login');
-    } catch (error) {
-      console.error('Logout failed:', error);
-    }
-  };
+  // Logout functionality is now handled by the global LogoutButton component
 
 
   return (
@@ -1156,20 +1129,26 @@ export default function ChatPage() {
         
         {/* Sidebar Footer */}
         <div className="p-4 border-t">
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  className="h-9 w-9 p-0 inline-flex items-center justify-center rounded-md border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground"
-                  onClick={handleLogout}
-                >
-                  <LogOut className="h-5 w-5" />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent side={isSidebarOpen ? 'top' : 'right'}>Logout</TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
+          <LogoutButton 
+            tooltipSide={isSidebarOpen ? 'top' : 'right'} 
+            onBeforeLogout={() => {
+              // Send offline status through WebSocket if connected
+              if (socket && socket.readyState === WebSocket.OPEN) {
+                socket.send(JSON.stringify({
+                  type: 'status',
+                  content: {
+                    userID: currentUserId,
+                    status: 'offline'
+                  }
+                }));
+              }
+              
+              // Close WebSocket connection
+              if (socket) {
+                socket.close();
+              }
+            }} 
+          />
         </div>
       </div>
 

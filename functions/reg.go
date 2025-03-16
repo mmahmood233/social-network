@@ -148,10 +148,39 @@ func HandleReg(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	// DO NOT create a session or get user ID after registration
 	// Instead, just return success and instruct user to log in
 
+	// Broadcast the new user registration to all connected clients
+	go broadcastNewUser(user, db)
+
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
 		"message": "Registration successful. Please login to continue.",
 	})
+}
+
+// Helper function to broadcast new user registration to all connected clients
+func broadcastNewUser(user *User, db *sql.DB) {
+	// Log the broadcast attempt
+	log.Printf("Broadcasting new user registration: %s (ID: %d)", user.NickName, user.UserID)
+	
+	// First, broadcast the new user information
+	newUserMsg := map[string]interface{}{
+		"type": "newUser",
+		"content": map[string]interface{}{
+			"userId": user.UserID,
+			"nickname": user.NickName,
+			"firstName": user.FirstName,
+			"lastName": user.LastName,
+			"email": user.Email,
+			"avatar": user.Avatar,
+			"status": "online", // Explicitly set status to online
+		},
+	}
+	
+	// Broadcast the new user message to all connected clients
+	BroadcastToAll(newUserMsg)
+	
+	// Then, broadcast the user's status as online
+	broadcastUserStatus(db, user.UserID, "online")
 }
 
 func isValidImageFormat(file multipart.File) bool {
