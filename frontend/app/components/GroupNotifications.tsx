@@ -247,7 +247,8 @@ export default function GroupNotifications() {
       console.log(`Attempting to navigate to group page with ID: ${groupId}`);
       
       try {
-        // Navigate to the main group page instead of the events page
+        // Use window.location.href for a full page reload to ensure the group is loaded
+        // This is more reliable for this specific use case
         window.location.href = `/group?id=${groupId}`;
         toast.success('Navigating to group page');
         
