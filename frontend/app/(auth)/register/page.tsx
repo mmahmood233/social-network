@@ -78,6 +78,26 @@ export default function RegisterPage() {
   const [isCheckingNickname, setIsCheckingNickname] = useState(false)
   const [isCheckingEmail, setIsCheckingEmail] = useState(false)
   
+  // Function to check if all required fields are filled
+  const areRequiredFieldsFilled = () => {
+    return (
+      formData.dateOfBirth !== '' &&
+      formData.gender !== '' &&
+      formData.firstname !== '' &&
+      formData.lastname !== '' &&
+      formData.email !== '' && 
+      formData.email.includes('@') && 
+      formData.email.includes('.') &&
+      formData.password !== '' && 
+      formData.password.length >= 8 &&
+      formData.password === formData.confirmPassword &&
+      !emailError && 
+      !passwordError && 
+      !confirmPasswordError && 
+      !dateError
+    )
+  }
+  
   const totalSteps = 11 // Total number of form fields
   
   const goToNextStep = () => {
@@ -208,10 +228,12 @@ export default function RegisterPage() {
       }
     }
     
-    // Check email uniqueness and length
+    // Check email uniqueness, length, and format
     if (name === 'email') {
       if (value.length > LIMITS.email) {
         setEmailError(`Email cannot exceed ${LIMITS.email} characters`)
+      } else if ((!value.includes('@') || !value.includes('.')) && value.trim() !== '') {
+        setEmailError('Email must contain @ and . symbols')
       } else if (value.trim() !== '') {
         debouncedCheckEmail(value)
       }
@@ -722,6 +744,9 @@ export default function RegisterPage() {
                       {emailError && (
                         <p className="text-xs sm:text-sm text-red-500 mt-1">{emailError}</p>
                       )}
+                      {(!formData.email.includes('@') || !formData.email.includes('.')) && formData.email.trim() !== '' && !emailError && (
+                        <p className="text-xs sm:text-sm text-red-500 mt-1">Email must contain @ and . symbols</p>
+                      )}
                     </div>
                   </div>
                   <div className="flex justify-between mt-6">
@@ -736,7 +761,7 @@ export default function RegisterPage() {
                     <Button 
                       type="button" 
                       onClick={goToNextStep} 
-                      disabled={!formData.email.includes('@') || emailError !== ''}
+                      disabled={!formData.email.includes('@') || !formData.email.includes('.') || emailError !== ''}
                       className="w-1/3 bg-gray-800 hover:bg-gray-900 text-white disabled:opacity-50"
                     >
                       Next
@@ -967,7 +992,8 @@ export default function RegisterPage() {
                   </Button>
                   <Button 
                     type="submit" 
-                    className="w-1/3 bg-gray-800 hover:bg-gray-900 text-white"
+                    disabled={!areRequiredFieldsFilled()}
+                    className="w-1/3 bg-gray-800 hover:bg-gray-900 text-white disabled:opacity-50"
                   >
                     Register
                   </Button>
@@ -986,8 +1012,8 @@ export default function RegisterPage() {
             
             <Button
               type="submit"
-              disabled={isLoading}
-              className="w-full h-14 bg-gray-800 hover:bg-gray-900 dark:bg-gray-700 dark:hover:bg-gray-600 text-white font-medium shadow-md hover:shadow-lg transition-all duration-200 text-lg md:max-w-full"
+              disabled={isLoading || !areRequiredFieldsFilled()}
+              className="w-full h-14 bg-gray-800 hover:bg-gray-900 dark:bg-gray-700 dark:hover:bg-gray-600 text-white font-medium shadow-md hover:shadow-lg transition-all duration-200 text-lg md:max-w-full disabled:opacity-50"
             >
               {isLoading ? (
                 <div className="flex items-center justify-center">
