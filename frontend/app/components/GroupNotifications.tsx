@@ -441,9 +441,8 @@ export default function GroupNotifications() {
           {unreadCount > 0 && (
             <Badge 
               color="danger" 
-              shape="circle" 
               size="sm"
-              className="absolute -top-1 -right-1"
+              className="absolute -top-1 -right-1 rounded-full"
             >
               {unreadCount}
             </Badge>
@@ -453,7 +452,6 @@ export default function GroupNotifications() {
       <DropdownMenu 
         aria-label="Notifications" 
         className="w-80"
-        emptyContent="No notifications yet"
       >
         {notifications.length === 0 ? (
           <DropdownItem key="empty" className="text-center py-4">
@@ -464,7 +462,7 @@ export default function GroupNotifications() {
             <DropdownItem
               key={notification.id}
               className={`py-3 ${!notification.read ? 'bg-blue-50' : ''}`}
-              textValue={notification.message}
+              description={new Date(notification.createdAt).toLocaleString()}
               onPress={() => notification.type === 'message' ? handleNotificationClick(notification) : null}
             >
               <div className="flex flex-col gap-1">
@@ -476,9 +474,6 @@ export default function GroupNotifications() {
                 ) : (
                   <p className="text-sm font-medium">{cleanNotificationMessage(notification.message)}</p>
                 )}
-                <p className="text-xs text-gray-500">
-                  {new Date(notification.createdAt).toLocaleString()}
-                </p>
                 
                 {notification.type === 'group_join_request' && !notification.read && (
                   <div className="flex gap-2 mt-2">
