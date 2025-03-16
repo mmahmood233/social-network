@@ -55,7 +55,7 @@ func HandleProfileWebSocket(w http.ResponseWriter, r *http.Request, db *sql.DB) 
 		return
 	}
 
-	client := NewClient(session.UserID, conn)
+	client := NewClient(session.UserID, conn, cookie.Value)
 
 	clientsMu.Lock()
 	clients[client] = true

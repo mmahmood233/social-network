@@ -42,10 +42,33 @@ func CreateSession(w http.ResponseWriter, userID int, db *sql.DB) string {
 	defer tx.Rollback() // Will rollback if not committed
 
 	// Delete any existing sessions for this user to ensure only one session at a time
+	// First, get the existing session IDs to notify clients
+	var existingSessionIDs []string
+	rows, err := tx.Query("SELECT session_id FROM sessions WHERE user_id = ?", userID)
+	if err != nil {
+		log.Printf("Error querying existing sessions: %v", err)
+	} else {
+		defer rows.Close()
+		for rows.Next() {
+			var sessionID string
+			if err := rows.Scan(&sessionID); err == nil {
+				existingSessionIDs = append(existingSessionIDs, sessionID)
+			}
+		}
+	}
+
+	// Now delete the sessions
 	_, err = tx.Exec("DELETE FROM sessions WHERE user_id = ?", userID)
 	if err != nil {
 		log.Printf("Error deleting existing sessions: %v", err)
 		// Continue anyway, we still want to create the new session
+	}
+	
+	// Store the session IDs to notify after transaction completes
+	if len(existingSessionIDs) > 0 {
+		go func(sessionIDs []string) {
+			NotifySessionsTerminated(sessionIDs)
+		}(existingSessionIDs)
 	}
 
 	// Set the user's status to online
