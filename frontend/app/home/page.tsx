@@ -472,6 +472,10 @@ export default function Home() {
               <span className="text-2xl">❤️</span>
               <span className="font-medium">Notifications</span>
             </Link>
+            <Link href="/group" className="flex items-center space-x-4 text-gray-600 hover:text-yellow-500 transition-colors duration-200 p-2 rounded-lg hover:bg-yellow-50">
+              <span className="text-2xl">👥</span>
+              <span className="font-medium">Groups</span>
+            </Link>
             <button 
               onClick={() => setIsCreateModalOpen(true)}
               className="flex items-center space-x-4 text-gray-600 hover:text-purple-500 transition-colors duration-200 p-2 rounded-lg hover:bg-purple-50 w-full text-left"

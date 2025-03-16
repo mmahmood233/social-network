@@ -98,6 +98,7 @@ export default function GroupPage() {
   const [kickError, setKickError] = useState('')
   const [socket, setSocket] = useState<WebSocket | null>(null)
   const [isConnected, setIsConnected] = useState(false)
+  const [postCount, setPostCount] = useState(0)
 
   // Initialize WebSocket connection
   useEffect(() => {
@@ -1761,8 +1762,11 @@ export default function GroupPage() {
             <div className="flex justify-between items-center">
               <div className="flex items-center gap-2">
                 <button 
-                  onClick={() => setSelectedGroup(null)}
-                  className="text-primary hover:text-primary-dark"
+                  onClick={() => {
+                    setSelectedGroup(null);
+                    router.push('/group');
+                  }}
+                  className="text-primary hover:text-primary-dark flex items-center gap-1"
                 >
                   ← Back to Groups
                 </button>
@@ -1992,7 +1996,7 @@ export default function GroupPage() {
                   key={group.id} 
                   className="w-full cursor-pointer hover:shadow-lg transition-shadow"
                   isPressable
-                  onPress={() => handleGroupSelection(group)}
+                  onClick={() => handleGroupSelection(group)}
                 >
                   <CardBody>
                     <div className="flex justify-between items-start mb-4">
@@ -2036,7 +2040,7 @@ export default function GroupPage() {
                   label="Title"
                   value={newGroup.title}
                   onChange={(e) => setNewGroup({ ...newGroup, title: e.target.value })}
-                  isRequired
+                  required
                 />
                 <Input
                   label="Description"
