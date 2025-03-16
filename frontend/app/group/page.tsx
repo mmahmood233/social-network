@@ -1761,8 +1761,11 @@ export default function GroupPage() {
             <div className="flex justify-between items-center">
               <div className="flex items-center gap-2">
                 <button 
-                  onClick={() => setSelectedGroup(null)}
-                  className="text-primary hover:text-primary-dark"
+                  onClick={() => {
+                    setSelectedGroup(null);
+                    router.push('/group');
+                  }}
+                  className="text-primary hover:text-primary-dark flex items-center gap-1"
                 >
                   ← Back to Groups
                 </button>
