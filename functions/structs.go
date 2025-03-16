@@ -111,6 +111,7 @@ type Client struct {
 	ChatID     int            `json:"chatId"`
 	Groups     map[int]bool   `json:"-"`
 	mu         sync.Mutex     `json:"-"`
+	SessionID  string         `json:"-"`
 }
 
 type Conversation struct {
