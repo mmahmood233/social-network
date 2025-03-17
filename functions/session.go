@@ -382,6 +382,32 @@ func GetUserSession(r *http.Request, db *sql.DB) (int, error) {
 	return session.UserID, nil
 }
 
+// ValidateSessionHandler checks if a session is valid without modifying it
+func ValidateSessionHandler(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+	SetupCORS(w)
+	w.Header().Set("Content-Type", "application/json")
+	
+	// Get the session
+	session, err := GetSession(r, db)
+	if err != nil {
+		log.Printf("Session validation failed: %v", err)
+		w.WriteHeader(http.StatusUnauthorized)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"message": "Invalid or expired session",
+		})
+		return
+	}
+	
+	// Session is valid, return success with user ID
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+		"userId": session.UserID,
+		"expiresAt": session.ExpiresAt,
+	})
+}
+
 func HandleLogout(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	SetupCORS(w)
 	w.Header().Set("Content-Type", "application/json")
