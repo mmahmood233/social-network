@@ -378,21 +378,6 @@ export default function GroupEvents({ groupId, refreshTrigger, socket }: GroupEv
                     </CardBody>
                 </Card>
             ))}
-
-            <Modal 
-                isOpen={isModalOpen} 
-                onClose={closeModal}
-                size="xl"
-            >
-                <ModalContent>
-                    <ModalHeader className="flex flex-col gap-1">Event Details</ModalHeader>
-                    <ModalBody className="pb-6">
-                        {selectedEvent && (
-                            <EventDetails eventId={selectedEvent} groupId={groupId} socket={socket} />
-                        )}
-                    </ModalBody>
-                </ModalContent>
-            </Modal>
         </div>
     );
 }

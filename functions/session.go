@@ -42,10 +42,33 @@ func CreateSession(w http.ResponseWriter, userID int, db *sql.DB) string {
 	defer tx.Rollback() // Will rollback if not committed
 
 	// Delete any existing sessions for this user to ensure only one session at a time
+	// First, get the existing session IDs to notify clients
+	var existingSessionIDs []string
+	rows, err := tx.Query("SELECT session_id FROM sessions WHERE user_id = ?", userID)
+	if err != nil {
+		log.Printf("Error querying existing sessions: %v", err)
+	} else {
+		defer rows.Close()
+		for rows.Next() {
+			var sessionID string
+			if err := rows.Scan(&sessionID); err == nil {
+				existingSessionIDs = append(existingSessionIDs, sessionID)
+			}
+		}
+	}
+
+	// Now delete the sessions
 	_, err = tx.Exec("DELETE FROM sessions WHERE user_id = ?", userID)
 	if err != nil {
 		log.Printf("Error deleting existing sessions: %v", err)
 		// Continue anyway, we still want to create the new session
+	}
+	
+	// Store the session IDs to notify after transaction completes
+	if len(existingSessionIDs) > 0 {
+		go func(sessionIDs []string) {
+			NotifySessionsTerminated(sessionIDs)
+		}(existingSessionIDs)
 	}
 
 	// Set the user's status to online
@@ -357,6 +380,32 @@ func GetUserSession(r *http.Request, db *sql.DB) (int, error) {
 		return 0, err
 	}
 	return session.UserID, nil
+}
+
+// ValidateSessionHandler checks if a session is valid without modifying it
+func ValidateSessionHandler(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+	SetupCORS(w)
+	w.Header().Set("Content-Type", "application/json")
+	
+	// Get the session
+	session, err := GetSession(r, db)
+	if err != nil {
+		log.Printf("Session validation failed: %v", err)
+		w.WriteHeader(http.StatusUnauthorized)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"message": "Invalid or expired session",
+		})
+		return
+	}
+	
+	// Session is valid, return success with user ID
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+		"userId": session.UserID,
+		"expiresAt": session.ExpiresAt,
+	})
 }
 
 func HandleLogout(w http.ResponseWriter, r *http.Request, db *sql.DB) {

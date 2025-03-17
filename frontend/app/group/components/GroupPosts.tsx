@@ -87,15 +87,48 @@ const ReactionButtons = ({ likes, dislikes, userReaction, onReact, className = '
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
 export default function GroupPosts({ posts, currentUserId, onPostsChange, groupId, socket }: GroupPostsProps) {
-    const [expandedComments, setExpandedComments] = useState<{ [key: number]: boolean }>({});
-    const [commentInputs, setCommentInputs] = useState<{ [key: number]: string }>({});
-    const [submittingComment, setSubmittingComment] = useState<{ [key: number]: boolean }>({});
     const [localPosts, setLocalPosts] = useState<Post[]>(posts);
+    const [expandedComments, setExpandedComments] = useState<Record<number, boolean>>({});
+    const [commentInputs, setCommentInputs] = useState<Record<number, string>>({});
+    const [submittingComment, setSubmittingComment] = useState<Record<number, boolean>>({});
+    const [isLoading, setIsLoading] = useState<Record<number, boolean>>({});
 
     // Update local posts when props change
     useEffect(() => {
         setLocalPosts(posts);
+        // Fetch comments for all posts when they are loaded
+        fetchAllComments(posts);
     }, [posts]);
+
+    // Fetch comments for all posts
+    const fetchAllComments = async (postsToFetch: Post[]) => {
+        try {
+            const updatedPosts = await Promise.all(
+                postsToFetch.map(async (post) => {
+                    try {
+                        const response = await axios.get(`${BASE_URL}/api/groups/comments/${post.id}`, {
+                            withCredentials: true
+                        });
+                        
+                        if (response.data.success) {
+                            return {
+                                ...post,
+                                comments: response.data.comments || []
+                            };
+                        }
+                        return post;
+                    } catch (error) {
+                        console.error(`Error fetching comments for post ${post.id}:`, error);
+                        return post;
+                    }
+                })
+            );
+            
+            setLocalPosts(updatedPosts);
+        } catch (error) {
+            console.error('Error fetching all comments:', error);
+        }
+    };
 
     // Listen for real-time updates via WebSocket
     useEffect(() => {
@@ -216,7 +249,16 @@ export default function GroupPosts({ posts, currentUserId, onPostsChange, groupI
             return;
         }
 
-        // Otherwise, fetch comments first
+        // Check if we already have comments for this post
+        const post = localPosts.find(p => p.id === postId);
+        if (post && post.comments && post.comments.length > 0) {
+            // We already have comments, just expand them
+            setExpandedComments(prev => ({ ...prev, [postId]: true }));
+            return;
+        }
+
+        // Otherwise, fetch comments if needed
+        setIsLoading(prev => ({ ...prev, [postId]: true }));
         try {
             const response = await axios.get(`${BASE_URL}/api/groups/comments/${postId}`, {
                 withCredentials: true
@@ -238,6 +280,8 @@ export default function GroupPosts({ posts, currentUserId, onPostsChange, groupI
             }
         } catch (error) {
             console.error('Error fetching comments:', error);
+        } finally {
+            setIsLoading(prev => ({ ...prev, [postId]: false }));
         }
     };
 

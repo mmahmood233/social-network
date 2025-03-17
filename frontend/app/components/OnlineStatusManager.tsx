@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+// Define the base URL directly without relying on process.env
+const BASE_URL = 'http://localhost:8080';
 
 const OnlineStatusManager = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Modal, ModalContent, ModalHeader, ModalBody, ModalFooter, Button, Input, Textarea } from "@nextui-org/react";
+import { Modal, ModalContent, ModalHeader, ModalBody, ModalFooter, Button, Input } from "@nextui-org/react";
 import axios from 'axios';
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
@@ -29,14 +29,27 @@ export default function CreateEventModal({ isOpen, onClose, groupId, onEventCrea
         const day = String(now.getDate()).padStart(2, '0');
         const hours = String(now.getHours()).padStart(2, '0');
         const minutes = String(now.getMinutes()).padStart(2, '0');
-        
-        const formattedDateTime = `${year}-${month}-${day}T${hours}:${minutes}`;
-        setMinDateTime(formattedDateTime);
+
+        setMinDateTime(`${year}-${month}-${day}T${hours}:${minutes}`);
     }, []);
 
     const handleSubmit = async () => {
-        if (!title.trim() || !description.trim() || !dateTime) {
-            setError('Please fill in all fields');
+        // Validate inputs
+        if (!title.trim()) {
+            setError('Event title is required');
+            return;
+        }
+
+        if (!dateTime) {
+            setError('Event date and time are required');
+            return;
+        }
+
+        const eventDate = new Date(dateTime);
+        const now = new Date();
+
+        if (eventDate <= now) {
+            setError('Event date must be in the future');
             return;
         }
 
@@ -44,27 +57,35 @@ export default function CreateEventModal({ isOpen, onClose, groupId, onEventCrea
         setError('');
 
         try {
-            const response = await axios.post(`${BASE_URL}/api/group/events/create`, {
+            const response = await axios.post(`${BASE_URL}/api/groups/events/create`, {
                 groupId,
-                title: title.trim(),
-                description: description.trim(),
-                dateTime: new Date(dateTime).toISOString()
-            }, {
-                withCredentials: true
-            });
+                title,
+                description,
+                dateTime: eventDate.toISOString()
+            }, { withCredentials: true });
 
-            if (response.data.success) {
-                onEventCreated();
-                onClose();
+            // Check if response contains data
+            if (response.data && response.data.success) {
+                // Reset form fields
                 setTitle('');
                 setDescription('');
                 setDateTime('');
+                setError('');
+                
+                // Notify parent component and close modal
+                onEventCreated();
+                onClose();
             } else {
-                setError(response.data.error || 'Failed to create event');
+                // Handle error from API response
+                const errorMessage = response.data?.message || 'Failed to create event';
+                setError(errorMessage);
+                console.error('API Error:', errorMessage);
             }
-        } catch (err) {
-            setError('Failed to create event. Please try again.');
+        } catch (err: any) {
+            // Improved error logging
             console.error('Error creating event:', err);
+            const errorMessage = err.response?.data?.message || err.message || 'An error occurred while creating the event';
+            setError(errorMessage);
         } finally {
             setIsLoading(false);
         }
@@ -82,19 +103,26 @@ export default function CreateEventModal({ isOpen, onClose, groupId, onEventCrea
                         label="Event Title"
                         placeholder="Enter event title"
                         value={title}
-                        onChange={(e) => setTitle(e.target.value)}
+                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setTitle(e.target.value)}
                     />
-                    <Textarea
-                        label="Description"
-                        placeholder="Enter event description"
-                        value={description}
-                        onChange={(e) => setDescription(e.target.value)}
-                    />
+                    <div className="space-y-1">
+                        <label className="text-sm font-medium text-foreground">
+                            Description
+                        </label>
+                        <textarea
+                            placeholder="Enter event description"
+                            value={description}
+                            onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setDescription(e.target.value)}
+                            rows={5}
+                            className="w-full rounded-md border border-default-200 bg-background p-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                            style={{ resize: 'none' }}
+                        />
+                    </div>
                     <Input
                         type="datetime-local"
                         label="Date and Time"
                         value={dateTime}
-                        onChange={(e) => setDateTime(e.target.value)}
+                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDateTime(e.target.value)}
                         min={minDateTime}
                     />
                 </ModalBody>
