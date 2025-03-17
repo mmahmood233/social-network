@@ -30,12 +30,13 @@ func ValidateSession(db *sql.DB, sessionToken string) (*Session, error) {
 	return &session, nil
 }
 
-func NewClient(userID int, conn *websocket.Conn) *Client {
+func NewClient(userID int, conn *websocket.Conn, sessionID string) *Client {
 	return &Client{
 		UserID:     userID,
 		Connection: conn,
 		Groups:     make(map[int]bool),
 		mu:         sync.Mutex{},
+		SessionID:  sessionID,
 	}
 }
 
@@ -64,7 +65,7 @@ func HandleWebSocket(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
 	log.Printf("WebSocket session validated for user: %d", session.UserID)
 
-	client := NewClient(session.UserID, conn)
+	client := NewClient(session.UserID, conn, cookie.Value)
 
 	clientsMu.Lock()
 	clients[client] = true
@@ -1218,6 +1219,40 @@ func broadcastNewGroupEvent(db *sql.DB, client *Client, msg *Message) {
 
 	// Broadcast to all group members
 	broadcastToGroupMembers(db, groupID, *msg)
+}
+
+// NotifySessionsTerminated notifies clients with the given session IDs that their session has been terminated
+func NotifySessionsTerminated(sessionIDs []string) {
+	if len(sessionIDs) == 0 {
+		return
+	}
+
+	clientsMu.Lock()
+	defer clientsMu.Unlock()
+
+	for client := range clients {
+		client.mu.Lock()
+		// Check if this client's connection is associated with one of the terminated sessions
+		for _, sessionID := range sessionIDs {
+			if client.SessionID == sessionID {
+				// Send session terminated message
+				msg := map[string]interface{}{
+					"type": "session_terminated",
+					"content": "Your session has been terminated because you logged in from another device",
+				}
+				messageJSON, _ := json.Marshal(msg)
+				client.Connection.WriteMessage(websocket.TextMessage, messageJSON)
+				
+				// We'll close the connection after a short delay to ensure the message is sent
+				go func(c *Client) {
+					time.Sleep(500 * time.Millisecond)
+					c.Connection.Close()
+				}(client)
+				break
+			}
+		}
+		client.mu.Unlock()
+	}
 }
 
 func broadcastEventResponse(db *sql.DB, client *Client, msg *Message) {

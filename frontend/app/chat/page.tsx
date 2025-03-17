@@ -831,33 +831,8 @@ export default function ChatPage() {
     scrollToBottom();
   }, [messages]);
   
-  // Set up activity tracking
-  useEffect(() => {
-    // Define the activity handler inside the effect to ensure it has access to the latest state
-    const handleUserActivity = () => {
-      // Only send status update if it's been more than 5 minutes since last update
-      const now = Date.now();
-      if (now - lastStatusUpdate > 5 * 60 * 1000 && socket && socket.readyState === WebSocket.OPEN) {
-        const statusData = {
-          type: 'status',
-          userId: currentUserId,
-          status: 'online'
-        };
-        socket.send(JSON.stringify(statusData));
-        setLastStatusUpdate(now);
-      }
-    };
-    
-    window.addEventListener('mousemove', handleUserActivity);
-    window.addEventListener('keydown', handleUserActivity);
-    window.addEventListener('click', handleUserActivity);
-    
-    return () => {
-      window.removeEventListener('mousemove', handleUserActivity);
-      window.removeEventListener('keydown', handleUserActivity);
-      window.removeEventListener('click', handleUserActivity);
-    };
-  }, [currentUserId, socket, lastStatusUpdate]);
+  // Online status is now handled at the application level in WebSocketContext
+  // No need for additional status tracking in the chat page
 
   // Clear unread messages when selecting a user
   useEffect(() => {
