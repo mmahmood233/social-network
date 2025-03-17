@@ -198,6 +198,11 @@ func main() {
 		})
 	})))
 
+	// Session validation endpoint for checking session validity without side effects
+	http.HandleFunc("/api/session/validate", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.ValidateSessionHandler(w, r, database)
+	})))
+
 	http.HandleFunc("/api/user/online", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.HandleSetUserOnline(w, r, database)
 	})))
