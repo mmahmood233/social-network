@@ -161,26 +161,26 @@ func HandleReg(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 func broadcastNewUser(user *User, db *sql.DB) {
 	// Log the broadcast attempt
 	log.Printf("Broadcasting new user registration: %s (ID: %d)", user.NickName, user.UserID)
-	
+
 	// First, broadcast the new user information
 	newUserMsg := map[string]interface{}{
 		"type": "newUser",
 		"content": map[string]interface{}{
-			"userId": user.UserID,
-			"nickname": user.NickName,
+			"userId":    user.UserID,
+			"nickname":  user.NickName,
 			"firstName": user.FirstName,
-			"lastName": user.LastName,
-			"email": user.Email,
-			"avatar": user.Avatar,
-			"status": "online", // Explicitly set status to online
+			"lastName":  user.LastName,
+			"email":     user.Email,
+			"avatar":    user.Avatar,
+			"status":    "offline", // Explicitly set status to online
 		},
 	}
-	
+
 	// Broadcast the new user message to all connected clients
 	BroadcastToAll(newUserMsg)
-	
+
 	// Then, broadcast the user's status as online
-	broadcastUserStatus(db, user.UserID, "online")
+	// broadcastUserStatus(db, user.UserID, "online")
 }
 
 func isValidImageFormat(file multipart.File) bool {
