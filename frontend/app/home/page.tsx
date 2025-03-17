@@ -80,6 +80,8 @@ export default function Home() {
           status: user.status || 'offline'
         })));
       }
+
+      console.log('Fetched users:', users);
     } catch (err) {
       console.error('Error fetching users:', err);
       toast.error('Failed to fetch users');
@@ -376,7 +378,7 @@ export default function Home() {
                     // If user exists, just update their status to online
                     return prevUsers.map(user => {
                       if (user.userId === data.content.userId) {
-                        return { ...user, status: 'online' as const };
+                        return { ...user, status: 'offline' as const };
                       }
                       return user;
                     });
@@ -389,7 +391,7 @@ export default function Home() {
                     firstName: data.content.firstName || '',
                     lastName: data.content.lastName || '',
                     email: data.content.email || '',
-                    status: 'online' as const,
+                    status: 'offline' as const,
                     avatar: data.content.avatar || ''
                   }];
                 });

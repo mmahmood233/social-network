@@ -582,6 +582,8 @@ export default function ChatPage() {
         if (response.data && response.data.users) {
           // Find the specific user in the list
           const user = response.data.users.find((u: User) => u.userId === userId);
+
+          console.log(`Found user in API response:`, user);
           
           if (user) {
             console.log(`Found user in API response:`, user);
