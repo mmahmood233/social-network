@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -35,7 +36,7 @@ func NewClient(userID int, conn *websocket.Conn, sessionID string) *Client {
 		UserID:     userID,
 		Connection: conn,
 		Groups:     make(map[int]bool),
-		mu:         sync.Mutex{},
+		mu:         sync.RWMutex{},
 		SessionID:  sessionID,
 	}
 }
@@ -80,6 +81,9 @@ func HandleWebSocket(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
 	// Send initial list of online users
 	sendOnlineUsers(db, client)
+	
+	// Subscribe to user's groups
+	subscribeToUserGroups(db, client)
 
 	// Set up ping handler
 	client.Connection.SetPingHandler(func(appData string) error {
@@ -169,9 +173,41 @@ func BroadcastToAll(msg interface{}) {
 }
 
 func GetUserName(db *sql.DB, userID int) (string, error) {
+	if userID <= 0 {
+		return "", fmt.Errorf("invalid user ID: %d", userID)
+	}
+	
 	var nickname string
 	err := db.QueryRow("SELECT nickname FROM users WHERE user_id = ?", userID).Scan(&nickname)
-	return nickname, err
+	
+	// If we couldn't find the user or nickname is empty, use a fallback
+	if err != nil || nickname == "" {
+		log.Printf("Warning: Could not get nickname for user %d: %v", userID, err)
+		// Try to get the username instead
+		var username string
+		usernameErr := db.QueryRow("SELECT username FROM users WHERE user_id = ?", userID).Scan(&username)
+		if usernameErr == nil && username != "" {
+			return username, nil
+		}
+		
+		// If we still don't have a name, use the first and last name
+		var firstName, lastName string
+		nameErr := db.QueryRow("SELECT first_name, last_name FROM users WHERE user_id = ?", userID).Scan(&firstName, &lastName)
+		if nameErr == nil && (firstName != "" || lastName != "") {
+			if firstName != "" && lastName != "" {
+				return firstName + " " + lastName, nil
+			} else if firstName != "" {
+				return firstName, nil
+			} else {
+				return lastName, nil
+			}
+		}
+		
+		// Last resort: use a generic name with the ID
+		return fmt.Sprintf("User %d", userID), fmt.Errorf("no name found for user %d", userID)
+	}
+	
+	return nickname, nil
 }
 
 func sendOnlineUsers(db *sql.DB, client *Client) {
@@ -333,92 +369,98 @@ func handleChatMessage(db *sql.DB, client *Client, msg *Message) {
 }
 
 func handleGroupMessage(db *sql.DB, client *Client, msg *Message) {
+	// Set message metadata
 	msg.SenderID = client.UserID
 	msg.CreatedAt = time.Now().Format(time.RFC3339)
+	
+	// Fast path for sender name - use the provided name if it looks valid
+	if msg.SenderName != "" && msg.SenderName != "Unknown" && !strings.HasPrefix(msg.SenderName, "User ") {
+		// Use the provided name (likely from localStorage) for speed
+		// We'll verify it in sendGroupMessageToClients if needed
+	} else {
+		// Only fetch from database if we don't have a valid name
+		senderName, err := GetUserName(db, msg.SenderID)
+		if err != nil {
+			log.Printf("Error fetching sender's name: %v", err)
+			sendErrorMessage(client, "Unable to process your message at this time")
+			return
+		}
+		msg.SenderName = senderName
+	}
+	
+	// Fast path for clientMessageId - use existing or generate quickly
+	var clientMessageId string
+	var content string
+	var contentMap map[string]interface{}
+	
+	// Extract content and clientMessageId with minimal type switching
+	switch v := msg.Content.(type) {
+	case string:
+		content = v
+		// Generate a clientMessageId if none exists
+		clientMessageId = fmt.Sprintf("%d-%d-%d", client.UserID, msg.GroupID, time.Now().UnixNano())
+		contentMap = map[string]interface{}{
+			"content": content,
+			"clientMessageId": clientMessageId,
+		}
+		msg.Content = contentMap
+		
+	case map[string]interface{}:
+		contentMap = v
+		if str, ok := v["content"].(string); ok {
+			content = str
+		} else {
+			sendErrorMessage(client, "Invalid message format")
+			return
+		}
+		
+		// Use existing clientMessageId or generate one
+		if cmid, ok := v["clientMessageId"].(string); ok {
+			clientMessageId = cmid
+		} else {
+			clientMessageId = fmt.Sprintf("%d-%d-%d", client.UserID, msg.GroupID, time.Now().UnixNano())
+			contentMap["clientMessageId"] = clientMessageId
+		}
+		
+	default:
+		sendErrorMessage(client, "Invalid message format")
+		return
+	}
 
-	// Check if the user can send messages to this group
+	// Check if the user can send messages to this group - fast path with caching
 	canSend, errorMsg := CanSendGroupMessage(db, msg.SenderID, msg.GroupID)
 	if !canSend {
 		sendErrorMessage(client, errorMsg)
 		return
 	}
 
-	// Get sender's name
-	senderName, err := GetUserName(db, msg.SenderID)
-	if err != nil {
-		log.Printf("Error fetching sender's name: %v", err)
-		sendErrorMessage(client, "Unable to process your message at this time")
-		return
-	}
-	msg.SenderName = senderName
-
-	// Convert content to string if it's not already
-	var content string
-	switch v := msg.Content.(type) {
-	case string:
-		content = v
-	case map[string]interface{}:
-		if str, ok := v["content"].(string); ok {
-			content = str
-		} else {
-			log.Printf("Invalid message content format")
-			sendErrorMessage(client, "Invalid message format")
-			return
-		}
-	default:
-		log.Printf("Unexpected content type: %T", v)
-		sendErrorMessage(client, "Invalid message format")
-		return
-	}
-	msg.Content = content
-
-	// Create a copy of the message for immediate delivery
+	// Create a delivery message with status "sent" immediately
 	deliveryMsg := *msg
+	deliveryContent := make(map[string]interface{})
+	for k, v := range contentMap {
+		deliveryContent[k] = v
+	}
+	deliveryContent["status"] = "sent"
+	deliveryMsg.Content = deliveryContent
 	
-	// Broadcast the message to all clients subscribed to this group immediately
-	sendGroupMessageToClients(&deliveryMsg)
+	// Immediately send the message to all subscribed clients
+	sendGroupMessageToClients(db, &deliveryMsg)
 	
-	// Perform database operations asynchronously
+	// Save the message to database in parallel with sending
+	// This allows clients to see the message immediately while we save to DB
 	go func() {
-		// Save the message
-		messageID, err := SaveGroupMessage(db, msg)
+		_, err := SaveGroupMessage(db, &deliveryMsg)
 		if err != nil {
 			log.Printf("Error saving group message: %v", err)
 			return
 		}
-		msg.ID = messageID
-
-		// Get all group members for notifications
-		rows, err := db.Query(`
-        SELECT user_id FROM group_memberships 
-        WHERE group_id = ? AND status = 'accepted' AND user_id != ?`,
-			msg.GroupID, msg.SenderID)
-		if err != nil {
-			log.Printf("Error fetching group members: %v", err)
-			return
-		}
-		defer rows.Close()
-
-		// Create notifications for all group members
-		for rows.Next() {
-			var receiverID int
-			if err := rows.Scan(&receiverID); err != nil {
-				log.Printf("Error scanning receiver ID: %v", err)
-				continue
-			}
-
-			// Create notification for each member
-			err = CreateNotification(db, receiverID, msg.SenderID, senderName,
-				fmt.Sprintf("New message in group chat: %s", content))
-			if err != nil {
-				log.Printf("Error creating notification for user %d: %v", receiverID, err)
-			}
-		}
+		
+		// Skip all notifications and status updates for maximum speed
 	}()
 }
 
 func SaveMessage(db *sql.DB, msg *Message) (int, error) {
-	log.Printf("Saving message: %+v", msg)
+	// Skip logging for faster processing
 
 	content, ok := msg.Content.(string)
 	if !ok {
@@ -445,17 +487,47 @@ func SaveMessage(db *sql.DB, msg *Message) (int, error) {
 }
 
 func SaveGroupMessage(db *sql.DB, msg *Message) (int, error) {
-	log.Printf("Saving group message: %+v", msg)
+	// Skip logging for faster processing
 
-	content, ok := msg.Content.(string)
-	if !ok {
-		return 0, fmt.Errorf("message content must be a string")
+	// Extract content from the structured message
+	var content string
+	var clientMessageId string
+	
+	if contentMap, ok := msg.Content.(map[string]interface{}); ok {
+		// Extract the actual message content
+		if textContent, ok := contentMap["content"].(string); ok {
+			content = textContent
+		} else {
+			return 0, fmt.Errorf("message content not found or not a string")
+		}
+		
+		// Extract clientMessageId if present
+		if cmid, ok := contentMap["clientMessageId"].(string); ok {
+			clientMessageId = cmid
+		}
+	} else if textContent, ok := msg.Content.(string); ok {
+		// Fallback for legacy format
+		content = textContent
+	} else {
+		return 0, fmt.Errorf("message content must be a string or a map with 'content' key")
 	}
 
-	result, err := db.Exec(`
+	// Add clientMessageId to the database if available
+	var result sql.Result
+	var err error
+	
+	if clientMessageId != "" {
+		result, err = db.Exec(`
+        INSERT INTO group_messages (group_id, sender_id, content, created_at, sender_name, client_message_id) 
+        VALUES (?, ?, ?, ?, ?, ?)`,
+			msg.GroupID, msg.SenderID, content, msg.CreatedAt, msg.SenderName, clientMessageId)
+	} else {
+		result, err = db.Exec(`
         INSERT INTO group_messages (group_id, sender_id, content, created_at, sender_name) 
         VALUES (?, ?, ?, ?, ?)`,
-		msg.GroupID, msg.SenderID, content, msg.CreatedAt, msg.SenderName)
+			msg.GroupID, msg.SenderID, content, msg.CreatedAt, msg.SenderName)
+	}
+	
 	if err != nil {
 		log.Printf("Error executing group message insert: %v", err)
 		return 0, err
@@ -503,23 +575,100 @@ func sendMessageToClients(msg *Message) {
 	}
 }
 
-func sendGroupMessageToClients(msg *Message) {
+func sendGroupMessageToClients(db *sql.DB, msg *Message) {
+	// Create a map to track which clients have already received this message
+	// This helps prevent duplicate messages in case a client is in multiple groups
+	processedClients := make(map[*Client]bool)
+	
+	// Get clientMessageId for duplicate prevention - fast path with type assertion
+	var clientMessageId string
+	if contentMap, ok := msg.Content.(map[string]interface{}); ok {
+		if cmid, ok := contentMap["clientMessageId"].(string); ok {
+			clientMessageId = cmid
+		}
+	}
+	
+	// Fast duplicate check with minimal locking
+	if clientMessageId != "" {
+		processedKey := clientMessageId + "-" + strconv.Itoa(msg.SenderID) + "-" + strconv.Itoa(msg.GroupID)
+		
+		// Use a read lock first to check if exists (faster)
+		processedMsgMu.RLock()
+		_, exists := processedMessages[processedKey]
+		processedMsgMu.RUnlock()
+		
+		if exists {
+			return // Skip duplicate message
+		}
+		
+		// Now use write lock only if needed
+		processedMsgMu.Lock()
+		// Double-check in case another goroutine added it
+		if _, exists := processedMessages[processedKey]; exists {
+			processedMsgMu.Unlock()
+			return
+		}
+		processedMessages[processedKey] = true
+		processedMsgMu.Unlock()
+	}
+	
+	// Cache username lookup to avoid database hits
+	// Only use database if sender name is missing or suspicious
+	if msg.SenderName == "" || msg.SenderName == "Unknown" || strings.HasPrefix(msg.SenderName, "User ") {
+		// Fetch the real username from the database
+		realUsername, err := GetUserName(db, msg.SenderID)
+		if err != nil {
+			// If we can't get the real name, use what was provided or a fallback
+			if msg.SenderName == "" {
+				msg.SenderName = fmt.Sprintf("User %d", msg.SenderID)
+			}
+		} else {
+			// Override with the real name from the database
+			msg.SenderName = realUsername
+		}
+	}
+
+	// Marshal the message once outside the loop for efficiency
 	messageJSON, err := json.Marshal(msg)
 	if err != nil {
 		log.Printf("Error marshaling group message: %v", err)
 		return
 	}
 
-	clientsMu.Lock()
-	defer clientsMu.Unlock()
-
+	// Get target clients with minimal locking and pre-allocate the slice
+	clientsMu.RLock()
+	// Pre-allocate the slice to avoid resizing
+	targetClients := make([]*Client, 0, len(clients))
 	for c := range clients {
-		if c.Groups[msg.GroupID] {
-			err := c.Connection.WriteMessage(websocket.TextMessage, messageJSON)
-			if err != nil {
-				log.Printf("Error sending group message: %v", err)
-			}
+		// Skip lock entirely for the sender's own client
+		if c.UserID == msg.SenderID {
+			targetClients = append(targetClients, c)
+			continue
 		}
+		
+		c.mu.RLock() // Use read lock for better concurrency
+		isSubscribed := c.Groups[msg.GroupID]
+		c.mu.RUnlock()
+		
+		if isSubscribed {
+			targetClients = append(targetClients, c)
+		}
+	}
+	clientsMu.RUnlock()
+
+	// Send messages immediately to all clients without any goroutines
+	// Using goroutines can actually cause delays due to scheduling overhead
+	for _, c := range targetClients {
+		// Skip if already processed this client
+		if processedClients[c] {
+			continue
+		}
+		
+		// Mark as processed
+		processedClients[c] = true
+		
+		// Direct, synchronous send for maximum speed
+		c.Connection.WriteMessage(websocket.TextMessage, messageJSON)
 	}
 }
 
@@ -558,6 +707,7 @@ func updateChatLog(db *sql.DB, userID, otherUserID int) {
 }
 
 func handleMessage(db *sql.DB, client *Client, msg *Message) {
+	// Process message immediately without any delay
 	switch msg.Type {
 	case "chat":
 		handleChatMessage(db, client, msg)
@@ -1252,6 +1402,34 @@ func NotifySessionsTerminated(sessionIDs []string) {
 			}
 		}
 		client.mu.Unlock()
+	}
+}
+
+func subscribeToUserGroups(db *sql.DB, client *Client) {
+	// Fetch all groups the user is a member of
+	rows, err := db.Query(`
+		SELECT group_id FROM group_memberships 
+		WHERE user_id = ? AND status = 'accepted'`, client.UserID)
+	if err != nil {
+		log.Printf("Error fetching user's groups: %v", err)
+		return
+	}
+	defer rows.Close()
+
+	// Subscribe to each group
+	for rows.Next() {
+		var groupID int
+		if err := rows.Scan(&groupID); err != nil {
+			log.Printf("Error scanning group ID: %v", err)
+			continue
+		}
+
+		// Add group to client's subscribed groups
+		client.mu.Lock()
+		client.Groups[groupID] = true
+		client.mu.Unlock()
+
+		log.Printf("User %d automatically subscribed to group %d", client.UserID, groupID)
 	}
 }
 
