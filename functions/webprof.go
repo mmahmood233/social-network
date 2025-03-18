@@ -24,7 +24,12 @@ var (
 
 	// Global variables for managing clients
 	clients   = make(map[*Client]bool)
-	clientsMu sync.Mutex
+	clientsMu sync.RWMutex // Using RWMutex for better concurrency
+	
+	// Map to track processed messages to prevent duplicates
+	// Key format: "clientMessageId-senderId-groupId" or "clientMessageId-senderId-receiverId"
+	processedMessages = make(map[string]bool)
+	processedMsgMu    sync.RWMutex // Using RWMutex for better concurrency
 )
 
 // Using existing Client and Message types from structs.go

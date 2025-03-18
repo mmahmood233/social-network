@@ -110,7 +110,7 @@ type Client struct {
 	UserID     int            `json:"userId"`
 	ChatID     int            `json:"chatId"`
 	Groups     map[int]bool   `json:"-"`
-	mu         sync.Mutex     `json:"-"`
+	mu         sync.RWMutex    `json:"-"`
 	SessionID  string         `json:"-"`
 }
 
