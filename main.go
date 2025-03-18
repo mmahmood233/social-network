@@ -92,6 +92,10 @@ func main() {
 		forum.CheckSession(w, r, database)
 	})))
 
+	http.HandleFunc("/api/user/current", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.GetCurrentUserHandler(w, r, database)
+	})))
+
 	http.HandleFunc("/api/logout", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.HandleLogout(w, r, database)
 	})))
