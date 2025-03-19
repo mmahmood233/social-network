@@ -4,6 +4,9 @@ import './globals.css'
 import { Providers } from "./providers";
 import { Toaster } from 'react-hot-toast'
 import ClientOnlineStatusWrapper from './components/ClientOnlineStatusWrapper'
+import dynamic from 'next/dynamic';
+
+const Navigation = dynamic(() => import('./components/Navigation'), { ssr: false });
 
 const inter = Inter({ subsets: ['latin'] })
 
@@ -22,7 +25,10 @@ export default function RootLayout({
       <body className={`${inter.className} min-h-screen bg-background`}>
         <Providers>
           <ClientOnlineStatusWrapper />
-          {children}
+          <Navigation />
+          <main className="md:ml-16 pb-16 md:pb-0">
+            {children}
+          </main>
           <Toaster />
         </Providers>
       </body>

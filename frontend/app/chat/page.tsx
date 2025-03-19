@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import { useRouter } from 'next/navigation';
+import { useUnreadMessages } from '@/contexts/UnreadMessagesContext';
 import Link from 'next/link';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
@@ -91,9 +92,11 @@ export default function ChatPage() {
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [showUserInfo, setShowUserInfo] = useState(false);
   const [activeTab, setActiveTab] = useState('all');
-  const [unreadMessages, setUnreadMessages] = useState<{[key: number]: number}>({});
   const [isAttachmentMenuOpen, setIsAttachmentMenuOpen] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  
+  // Use the global unread messages context
+  const { unreadMessages, clearUnreadMessages } = useUnreadMessages();
   // Removed typing functionality
 
   const onEmojiSelect = (emoji: any) => {
@@ -216,11 +219,8 @@ export default function ChatPage() {
         // clear any notifications from them
         if (data.type === 'chat' && selectedUser && data.senderId === selectedUser.userId) {
           console.log('Received message from current chat partner, clearing notifications');
-          // Clear notifications for this user
-          setUnreadMessages(prev => ({
-            ...prev,
-            [data.senderId]: 0
-          }));
+          // Clear notifications for this user in the global context
+          clearUnreadMessages(data.senderId);
         }
         
         // Handle follow events to update user list immediately
@@ -453,13 +453,8 @@ export default function ChatPage() {
             setMessages(prev => [...prev, data]);
             setError(''); // Clear any previous errors
           } 
-          // If message is from someone else, increment unread counter
-          else if (data.senderId !== currentUserId) {
-            setUnreadMessages(prev => ({
-              ...prev,
-              [data.senderId]: (prev[data.senderId] || 0) + 1
-            }));
-          }
+          // If message is from someone else, the global unread counter is already handled in WebSocketContext
+          // No need to handle it here
         // Typing functionality completely removed
       }
       };
@@ -779,12 +774,9 @@ export default function ChatPage() {
       console.log('Selected user changed, fetching messages');
       fetchMessages(selectedUser.userId);
       
-      // Clear unread messages for this user
+      // Clear unread messages for this user using the global context
       if (unreadMessages[selectedUser.userId]) {
-        setUnreadMessages(prev => ({
-          ...prev,
-          [selectedUser.userId]: 0
-        }));
+        clearUnreadMessages(selectedUser.userId);
       }
     }
   }, [selectedUser, currentUserId]);
@@ -839,14 +831,15 @@ export default function ChatPage() {
   // Clear unread messages when selecting a user
   useEffect(() => {
     if (selectedUser) {
-      // Clear unread messages for this user
-      setUnreadMessages(prev => {
-        const newState = { ...prev };
-        delete newState[selectedUser.userId];
-        return newState;
-      });
+      // Clear unread messages for this user using the global context
+      clearUnreadMessages(selectedUser.userId);
+      
+      // Also clear any session storage debounce keys for this user
+      if (typeof window !== 'undefined') {
+        sessionStorage.removeItem(`last_update_${selectedUser.userId}`);
+      }
     }
-  }, [selectedUser]);
+  }, [selectedUser?.userId]); // Only depend on the userId, not the clearUnreadMessages function
 
   const handleUserSelect = (user: User) => {
     // Clear messages before loading new ones
@@ -856,6 +849,13 @@ export default function ChatPage() {
     
     // Clear notifications for this user
     clearNotificationsForUser(user.userId);
+    
+    // Update URL without navigating (to avoid 404)
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      url.searchParams.set('userId', user.userId.toString());
+      window.history.pushState({}, '', url.toString());
+    }
   };
   
   // Function to clear notifications for a specific user

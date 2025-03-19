@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import { useUnreadMessages } from './UnreadMessagesContext';
 
 interface WebSocketContextType {
   socket: WebSocket | null;
@@ -32,6 +33,8 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
   const [currentUser, setCurrentUser] = useState<{id: number, name: string} | null>(null);
   const userFetchTimeRef = useRef<number>(0);
   const [messageStatuses, setMessageStatuses] = useState<{[key: string]: string}>({});
+  const { addUnreadMessage } = useUnreadMessages();
+  const processedMessageIds = useRef<Set<string>>(new Set());
   
   // Function to fetch current user info from the server
   const fetchCurrentUser = async () => {
@@ -170,9 +173,22 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
             updateMessageStatus(data.content.clientMessageId, 'sent');
           }
           
-          // Process username information for chat messages
-          if ((data.type === 'chat' || data.type === 'groupChat') && data.senderId) {
+          // Handle chat messages for unread count tracking
+          if (data.type === 'chat' && data.senderId) {
             const currentUserId = parseInt(localStorage.getItem('userId') || '0');
+            
+            // If message is from someone else, increment unread counter
+            if (data.senderId !== currentUserId) {
+              // Only increment unread messages for incoming messages, not our own
+              console.log('Received message from user:', data.senderId, 'Current user:', currentUserId);
+              
+              // Force a small delay to ensure the URL params are updated
+              setTimeout(() => {
+                addUnreadMessage(data.senderId);
+              }, 100);
+            }
+            
+            // Process username information for chat messages
             
             // If this is the current user's message
             if (data.senderId === currentUserId) {
@@ -206,6 +222,7 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
             }
           }
           
+          // Always set the last message for context consumers
           setLastMessage(data);
         } catch (error) {
           console.error('Error parsing WebSocket message:', error);
