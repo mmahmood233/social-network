@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import { useRouter } from 'next/navigation';
+import { useUnreadMessages } from '@/contexts/UnreadMessagesContext';
 import Link from 'next/link';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
@@ -10,11 +11,12 @@ import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import LogoutButton from '../components/LogoutButton';
 
 import { Card } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { ChevronLeft, ChevronRight, Send, Smile, LogOut, Search, MoreVertical, Phone, Video, UserPlus, Bell, BellOff, Trash, Archive, Paperclip, Image as ImageIcon, Mic, Settings, Moon, Sun, Info } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Send, Smile, Search, MoreVertical, Phone, Video, UserPlus, Bell, BellOff, Trash, Archive, Paperclip, Image as ImageIcon, Mic, Settings, Moon, Sun, Info } from 'lucide-react';
 import Picker from '@emoji-mart/react';
 import data from '@emoji-mart/data';
 import { format, isToday, isYesterday } from 'date-fns';
@@ -90,9 +92,11 @@ export default function ChatPage() {
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [showUserInfo, setShowUserInfo] = useState(false);
   const [activeTab, setActiveTab] = useState('all');
-  const [unreadMessages, setUnreadMessages] = useState<{[key: number]: number}>({});
   const [isAttachmentMenuOpen, setIsAttachmentMenuOpen] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  
+  // Use the global unread messages context
+  const { unreadMessages, clearUnreadMessages } = useUnreadMessages();
   // Removed typing functionality
 
   const onEmojiSelect = (emoji: any) => {
@@ -215,11 +219,8 @@ export default function ChatPage() {
         // clear any notifications from them
         if (data.type === 'chat' && selectedUser && data.senderId === selectedUser.userId) {
           console.log('Received message from current chat partner, clearing notifications');
-          // Clear notifications for this user
-          setUnreadMessages(prev => ({
-            ...prev,
-            [data.senderId]: 0
-          }));
+          // Clear notifications for this user in the global context
+          clearUnreadMessages(data.senderId);
         }
         
         // Handle follow events to update user list immediately
@@ -452,13 +453,8 @@ export default function ChatPage() {
             setMessages(prev => [...prev, data]);
             setError(''); // Clear any previous errors
           } 
-          // If message is from someone else, increment unread counter
-          else if (data.senderId !== currentUserId) {
-            setUnreadMessages(prev => ({
-              ...prev,
-              [data.senderId]: (prev[data.senderId] || 0) + 1
-            }));
-          }
+          // If message is from someone else, the global unread counter is already handled in WebSocketContext
+          // No need to handle it here
         // Typing functionality completely removed
       }
       };
@@ -581,6 +577,8 @@ export default function ChatPage() {
         if (response.data && response.data.users) {
           // Find the specific user in the list
           const user = response.data.users.find((u: User) => u.userId === userId);
+
+          console.log(`Found user in API response:`, user);
           
           if (user) {
             console.log(`Found user in API response:`, user);
@@ -776,12 +774,9 @@ export default function ChatPage() {
       console.log('Selected user changed, fetching messages');
       fetchMessages(selectedUser.userId);
       
-      // Clear unread messages for this user
+      // Clear unread messages for this user using the global context
       if (unreadMessages[selectedUser.userId]) {
-        setUnreadMessages(prev => ({
-          ...prev,
-          [selectedUser.userId]: 0
-        }));
+        clearUnreadMessages(selectedUser.userId);
       }
     }
   }, [selectedUser, currentUserId]);
@@ -830,45 +825,21 @@ export default function ChatPage() {
     scrollToBottom();
   }, [messages]);
   
-  // Set up activity tracking
-  useEffect(() => {
-    // Define the activity handler inside the effect to ensure it has access to the latest state
-    const handleUserActivity = () => {
-      // Only send status update if it's been more than 5 minutes since last update
-      const now = Date.now();
-      if (now - lastStatusUpdate > 5 * 60 * 1000 && socket && socket.readyState === WebSocket.OPEN) {
-        const statusData = {
-          type: 'status',
-          userId: currentUserId,
-          status: 'online'
-        };
-        socket.send(JSON.stringify(statusData));
-        setLastStatusUpdate(now);
-      }
-    };
-    
-    window.addEventListener('mousemove', handleUserActivity);
-    window.addEventListener('keydown', handleUserActivity);
-    window.addEventListener('click', handleUserActivity);
-    
-    return () => {
-      window.removeEventListener('mousemove', handleUserActivity);
-      window.removeEventListener('keydown', handleUserActivity);
-      window.removeEventListener('click', handleUserActivity);
-    };
-  }, [currentUserId, socket, lastStatusUpdate]);
+  // Online status is now handled at the application level in WebSocketContext
+  // No need for additional status tracking in the chat page
 
   // Clear unread messages when selecting a user
   useEffect(() => {
     if (selectedUser) {
-      // Clear unread messages for this user
-      setUnreadMessages(prev => {
-        const newState = { ...prev };
-        delete newState[selectedUser.userId];
-        return newState;
-      });
+      // Clear unread messages for this user using the global context
+      clearUnreadMessages(selectedUser.userId);
+      
+      // Also clear any session storage debounce keys for this user
+      if (typeof window !== 'undefined') {
+        sessionStorage.removeItem(`last_update_${selectedUser.userId}`);
+      }
     }
-  }, [selectedUser]);
+  }, [selectedUser?.userId]); // Only depend on the userId, not the clearUnreadMessages function
 
   const handleUserSelect = (user: User) => {
     // Clear messages before loading new ones
@@ -878,6 +849,13 @@ export default function ChatPage() {
     
     // Clear notifications for this user
     clearNotificationsForUser(user.userId);
+    
+    // Update URL without navigating (to avoid 404)
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      url.searchParams.set('userId', user.userId.toString());
+      window.history.pushState({}, '', url.toString());
+    }
   };
   
   // Function to clear notifications for a specific user
@@ -998,35 +976,7 @@ export default function ChatPage() {
     }
   };
 
-  const handleLogout = async () => {
-    try {
-      // Send offline status through WebSocket if connected
-      if (socket && socket.readyState === WebSocket.OPEN) {
-        socket.send(JSON.stringify({
-          type: 'status',
-          content: {
-            userID: currentUserId,
-            status: 'offline'
-          }
-        }));
-      }
-
-      // Call logout endpoint
-      await axios.post(`${BASE_URL}/api/logout`, {}, {
-        withCredentials: true
-      });
-
-      // Close WebSocket connection
-      if (socket) {
-        socket.close();
-      }
-
-      // Redirect to login page
-      router.push('/login');
-    } catch (error) {
-      console.error('Logout failed:', error);
-    }
-  };
+  // Logout functionality is now handled by the global LogoutButton component
 
 
   return (
@@ -1156,20 +1106,26 @@ export default function ChatPage() {
         
         {/* Sidebar Footer */}
         <div className="p-4 border-t">
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  className="h-9 w-9 p-0 inline-flex items-center justify-center rounded-md border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground"
-                  onClick={handleLogout}
-                >
-                  <LogOut className="h-5 w-5" />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent side={isSidebarOpen ? 'top' : 'right'}>Logout</TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
+          <LogoutButton 
+            tooltipSide={isSidebarOpen ? 'top' : 'right'} 
+            onBeforeLogout={() => {
+              // Send offline status through WebSocket if connected
+              if (socket && socket.readyState === WebSocket.OPEN) {
+                socket.send(JSON.stringify({
+                  type: 'status',
+                  content: {
+                    userID: currentUserId,
+                    status: 'offline'
+                  }
+                }));
+              }
+              
+              // Close WebSocket connection
+              if (socket) {
+                socket.close();
+              }
+            }} 
+          />
         </div>
       </div>
 

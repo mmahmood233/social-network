@@ -19,6 +19,7 @@ import GroupEvents from './components/GroupEvents'
 import CreatePostModal from './components/CreatePostModal'
 import GroupPosts from './components/GroupPosts'
 import GroupNotifications from '../components/GroupNotifications'
+import LogoutButton from '../components/LogoutButton'
 import { showSuccess, showError, showInfo } from '../../utils/toast'
 
 // Configure axios defaults
@@ -97,6 +98,7 @@ export default function GroupPage() {
   const [kickError, setKickError] = useState('')
   const [socket, setSocket] = useState<WebSocket | null>(null)
   const [isConnected, setIsConnected] = useState(false)
+  const [postCount, setPostCount] = useState(0)
 
   // Initialize WebSocket connection
   useEffect(() => {
@@ -1760,14 +1762,29 @@ export default function GroupPage() {
             <div className="flex justify-between items-center">
               <div className="flex items-center gap-2">
                 <button 
-                  onClick={() => setSelectedGroup(null)}
-                  className="text-primary hover:text-primary-dark"
+                  onClick={() => {
+                    setSelectedGroup(null);
+                    router.push('/group');
+                  }}
+                  className="text-primary hover:text-primary-dark flex items-center gap-1"
                 >
                   ← Back to Groups
                 </button>
                 <h1 className="text-2xl font-bold">{selectedGroup.title}</h1>
               </div>
               <div className="flex gap-2">
+                <LogoutButton 
+                  className="font-medium p-0 inline-flex items-center justify-center bg-transparent hover:bg-transparent shadow-none border-0"
+                  showTooltip={false}
+                  onBeforeLogout={() => {
+                    // Close WebSocket connection if it exists
+                    if (socket && socket.readyState === WebSocket.OPEN) {
+                      socket.close();
+                    }
+                  }}
+                >
+                  Logout
+                </LogoutButton>
                 {currentUserId && selectedGroup && currentUserId === selectedGroup.creatorId ? (
                   <Button
                     color="danger"
@@ -1943,6 +1960,18 @@ export default function GroupPage() {
             <h1 className="text-2xl font-bold">Groups</h1>
             <div className="flex items-center gap-4">
               <GroupNotifications />
+              <LogoutButton 
+                className="font-medium p-0 inline-flex items-center justify-center bg-transparent hover:bg-transparent shadow-none border-0"
+                showTooltip={false}
+                onBeforeLogout={() => {
+                  // Close WebSocket connection if it exists
+                  if (socket && socket.readyState === WebSocket.OPEN) {
+                    socket.close();
+                  }
+                }}
+              >
+                Logout
+              </LogoutButton>
               <Button 
                 color="primary" 
                 onPress={() => setIsOpen(true)}
@@ -1967,7 +1996,7 @@ export default function GroupPage() {
                   key={group.id} 
                   className="w-full cursor-pointer hover:shadow-lg transition-shadow"
                   isPressable
-                  onPress={() => handleGroupSelection(group)}
+                  onClick={() => handleGroupSelection(group)}
                 >
                   <CardBody>
                     <div className="flex justify-between items-start mb-4">
@@ -2011,7 +2040,7 @@ export default function GroupPage() {
                   label="Title"
                   value={newGroup.title}
                   onChange={(e) => setNewGroup({ ...newGroup, title: e.target.value })}
-                  isRequired
+                  required
                 />
                 <Input
                   label="Description"

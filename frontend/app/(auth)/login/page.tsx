@@ -60,9 +60,24 @@ export default function LoginPage() {
       })
 
       const data = await response.json()
-      console.log(data)
+      console.log('Login response:', data)
+      
       if (response.ok && data.success) {
-        router.push('/')  // Navigate to home page
+        // Store user information in localStorage
+        if (data.user) {
+          localStorage.setItem('userId', data.user.id.toString())
+          
+          // Store the actual username/nickname instead of generic 'User X'
+          if (data.user.username) {
+            localStorage.setItem('userName', data.user.username)
+            console.log('Stored actual username in localStorage:', data.user.username)
+          } else if (data.user.name) {
+            localStorage.setItem('userName', data.user.name)
+            console.log('Stored user name in localStorage:', data.user.name)
+          }
+        }
+        
+        router.push('/home')  // Navigate to home page
       } else {
         // Show specific error from backend or a default message
         const errorMessage = data.error || 'Invalid email/username or password'

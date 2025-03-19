@@ -69,8 +69,8 @@ func InsertUser(db *sql.DB, user *User) error {
 	insertUserSQL := `
 		INSERT INTO users (
 			nickname, date_of_birth, gender, firstname, lastname, 
-			email, password, avatar, about_me, profile_visibility
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+			email, password, avatar, about_me, profile_visibility, status
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 	`
 	statement, err := db.Prepare(insertUserSQL)
 	if err != nil {
@@ -91,6 +91,7 @@ func InsertUser(db *sql.DB, user *User) error {
 		user.Avatar,
 		user.AboutMe,
 		user.ProfileVisibility,
+		"offline", // Set the user's status to 'online' by default
 	)
 	if err != nil {
 		log.Printf("Error executing SQL statement: %v", err)
@@ -131,7 +132,6 @@ func ValByEmailOrUsername(db *sql.DB, input string) (*User, error) {
 		&user.AboutMe,
 		&user.ProfileVisibility,
 	)
-
 	if err != nil {
 		if err == sql.ErrNoRows {
 			log.Printf("No user found with email or username: %s", input)
@@ -244,7 +244,6 @@ func GetUserProfile(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		&profile.Bio,
 		&profile.ProfileVisibility,
 	)
-
 	if err != nil {
 		log.Printf("Error fetching user profile: %v", err)
 		http.Error(w, "User not found", http.StatusNotFound)
@@ -346,7 +345,6 @@ func SearchUsers(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		AND user_id != ?
 		LIMIT 10
 	`, searchPattern, searchPattern, session.UserID)
-
 	if err != nil {
 		log.Printf("Search query error: %v", err)
 		w.WriteHeader(http.StatusInternalServerError)

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import axios from 'axios'
 import CreatePostModal from './components/CreatePostModal'
 import { toast } from 'react-hot-toast'
+import LogoutButton from '../components/LogoutButton'
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'
 
@@ -79,6 +80,8 @@ export default function Home() {
           status: user.status || 'offline'
         })));
       }
+
+      console.log('Fetched users:', users);
     } catch (err) {
       console.error('Error fetching users:', err);
       toast.error('Failed to fetch users');
@@ -219,15 +222,7 @@ export default function Home() {
     } 
   }, [currentUserId]);
 
-  const handleLogout = async () => {
-    try {
-      await axios.post(`${BASE_URL}/api/logout`, {}, { withCredentials: true });
-      router.push('/login');
-    } catch (err) {
-      console.error('Logout error:', err);
-      toast.error('Failed to logout');
-    }
-  };
+  // Logout functionality is now handled by the global LogoutButton component
 
   // WebSocket connection
   useEffect(() => {
@@ -288,9 +283,10 @@ export default function Home() {
             }, 30000);
             
             // Request user list
-            if (wsRef.current.readyState === WebSocket.OPEN) {
+            const ws = wsRef.current;
+            if (ws && ws.readyState === WebSocket.OPEN) {
               try {
-                wsRef.current.send(JSON.stringify({ type: 'getUserList' }));
+                ws.send(JSON.stringify({ type: 'getUserList' }));
               } catch (err) {
                 console.error('Error requesting user list:', err);
               }
@@ -351,13 +347,53 @@ export default function Home() {
                   });
                 }
                 
+                // Update existing users' status
                 setUsers(prevUsers => {
-                  return prevUsers.map(user => {
-                    return {
-                      ...user,
-                      status: onlineUsers.has(user.userId) ? 'online' : 'offline'
-                    };
+                  // Create a map of existing users by ID for quick lookup
+                  const existingUserMap = new Map(prevUsers.map(user => [user.userId, user]));
+                  
+                  // Update status of existing users
+                  const updatedUsers = prevUsers.map(user => ({
+                    ...user,
+                    status: onlineUsers.has(user.userId) ? 'online' as const : 'offline' as const
+                  }));
+                  
+                  return updatedUsers;
+                });
+                return;
+              }
+              
+              // Handle new user registration notification
+              if (data.type === 'newUser') {
+                console.log('New user registered:', data.content);
+                
+                // Add the new user to the list with online status
+                setUsers(prevUsers => {
+                  // Check if user already exists to avoid duplicates
+                  const userExists = prevUsers.some(user => {
+                    return user.userId === data.content.userId;
                   });
+                  
+                  if (userExists) {
+                    // If user exists, just update their status to online
+                    return prevUsers.map(user => {
+                      if (user.userId === data.content.userId) {
+                        return { ...user, status: 'offline' as const };
+                      }
+                      return user;
+                    });
+                  }
+                  
+                  // Add the new user with online status
+                  return [...prevUsers, {
+                    userId: data.content.userId,
+                    nickname: data.content.nickname,
+                    firstName: data.content.firstName || '',
+                    lastName: data.content.lastName || '',
+                    email: data.content.email || '',
+                    status: 'offline' as const,
+                    avatar: data.content.avatar || ''
+                  }];
                 });
                 return;
               }
@@ -438,6 +474,10 @@ export default function Home() {
               <span className="text-2xl">❤️</span>
               <span className="font-medium">Notifications</span>
             </Link>
+            <Link href="/group" className="flex items-center space-x-4 text-gray-600 hover:text-yellow-500 transition-colors duration-200 p-2 rounded-lg hover:bg-yellow-50">
+              <span className="text-2xl">👥</span>
+              <span className="font-medium">Groups</span>
+            </Link>
             <button 
               onClick={() => setIsCreateModalOpen(true)}
               className="flex items-center space-x-4 text-gray-600 hover:text-purple-500 transition-colors duration-200 p-2 rounded-lg hover:bg-purple-50 w-full text-left"
@@ -449,13 +489,35 @@ export default function Home() {
               <span className="text-2xl">👤</span>
               <span className="font-medium">Profile</span>
             </Link>
-            <button 
-              onClick={handleLogout}
-              className="flex items-center space-x-4 text-gray-600 hover:text-rose-500 transition-colors duration-200 p-2 rounded-lg hover:bg-rose-50 w-full text-left"
-            >
+            <div className="flex items-center space-x-4 text-gray-600 hover:text-rose-500 transition-colors duration-200 p-2 rounded-lg hover:bg-rose-50 w-full text-left">
               <span className="text-2xl">📱</span>
-              <span className="font-medium">Logout</span>
-            </button>
+              <LogoutButton 
+                className="font-medium p-0 inline-flex items-center justify-center bg-transparent hover:bg-transparent shadow-none border-0"
+                showTooltip={false}
+                onBeforeLogout={() => {
+                  // Send offline status through WebSocket if connected
+                  const ws = wsRef.current;
+                  if (ws && ws.readyState === WebSocket.OPEN) {
+                    try {
+                      ws.send(JSON.stringify({
+                        type: 'status',
+                        content: {
+                          userID: currentUserId,
+                          status: 'offline'
+                        }
+                      }));
+                      
+                      // Close WebSocket connection
+                      ws.close();
+                    } catch (error) {
+                      console.error('Error during logout WebSocket operation:', error);
+                    }
+                  }
+                }}
+              >
+                Logout
+              </LogoutButton>
+            </div>
           </nav>
         </div>
       </div>

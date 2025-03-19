@@ -1982,7 +1982,7 @@ export default function GroupPage() {
               </h2>
             </div>
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-4">
-              <GroupEvents groupId={selectedGroup.id} refreshTrigger={refreshEvents} />
+              <GroupEvents groupId={selectedGroup.id} refreshTrigger={refreshEvents} socket={socket} />
             </div>
           </div>
 

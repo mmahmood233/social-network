@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Modal, ModalContent, ModalHeader, ModalBody, ModalFooter, Button, Textarea } from "@nextui-org/react"
+import { Modal, ModalContent, ModalHeader, ModalBody, ModalFooter, Button } from "@nextui-org/react"
 import axios from 'axios'
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'
@@ -82,12 +82,12 @@ export default function CreatePostModal({ isOpen, onClose, groupId, onPostCreate
                     <h2 className="text-xl">Create Post</h2>
                 </ModalHeader>
                 <ModalBody>
-                    <Textarea
+                    <textarea
                         placeholder="What's on your mind?"
                         value={content}
                         onChange={(e) => setContent(e.target.value)}
-                        minRows={3}
-                        size="lg"
+                        rows={3}
+                        style={{ width: '100%', padding: '1rem', fontSize: '1rem', borderRadius: '0.5rem', resize: 'none' }}
                     />
                 </ModalBody>
                 <ModalFooter>

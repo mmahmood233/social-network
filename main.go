@@ -92,6 +92,10 @@ func main() {
 		forum.CheckSession(w, r, database)
 	})))
 
+	http.HandleFunc("/api/user/current", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.GetCurrentUserHandler(w, r, database)
+	})))
+
 	http.HandleFunc("/api/logout", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.HandleLogout(w, r, database)
 	})))
@@ -196,6 +200,11 @@ func main() {
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"userId": session.UserID,
 		})
+	})))
+
+	// Session validation endpoint for checking session validity without side effects
+	http.HandleFunc("/api/session/validate", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.ValidateSessionHandler(w, r, database)
 	})))
 
 	http.HandleFunc("/api/user/online", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
