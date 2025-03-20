@@ -18,7 +18,6 @@ import CreateEventModal from './components/CreateEventModal'
 import GroupEvents from './components/GroupEvents'
 import CreatePostModal from './components/CreatePostModal'
 import GroupPosts from './components/GroupPosts'
-import GroupNotifications from '../components/GroupNotifications'
 import LogoutButton from '../components/LogoutButton'
 import { showSuccess, showError, showInfo } from '../../utils/toast'
 
@@ -1656,34 +1655,34 @@ export default function GroupPage() {
              accessDeniedReason === 'left' ? 'You Have Left This Group' : 
              'You Have Been Removed From This Group'}
           </ModalHeader>
-          <ModalBody>
-            {accessDeniedReason === 'not_member' ? (
-              <>
-                <p>You must be a member of the group to view this page.</p>
-                <p>Please request to join the group first.</p>
-              </>
-            ) : accessDeniedReason === 'left' ? (
-              <>
-                <p>You have left this group and no longer have access to its content.</p>
-                <p>You can request to join again if you wish to rejoin.</p>
-              </>
-            ) : (
-              <>
-                <p>You have been removed from this group by the admin.</p>
-                <p>You no longer have access to the group content.</p>
-              </>
-            )}
-          </ModalBody>
-          <ModalFooter>
-            <Button 
-              color="primary" 
-              onPress={handleCloseAccessDeniedModal}
-            >
-              Back to Groups
-            </Button>
-          </ModalFooter>
-        </ModalContent>
-      </Modal>
+        <ModalBody>
+          {accessDeniedReason === 'not_member' ? (
+            <>
+              <p>You must be a member of the group to view this page.</p>
+              <p>Please request to join the group first.</p>
+            </>
+          ) : accessDeniedReason === 'left' ? (
+            <>
+              <p>You have left this group and no longer have access to its content.</p>
+              <p>You can request to join again if you wish to rejoin.</p>
+            </>
+          ) : (
+            <>
+              <p>You have been removed from this group by the admin.</p>
+              <p>You no longer have access to the group content.</p>
+            </>
+          )}
+        </ModalBody>
+        <ModalFooter>
+          <Button 
+            color="primary" 
+            onPress={handleCloseAccessDeniedModal}
+          >
+            Back to Groups
+          </Button>
+        </ModalFooter>
+      </ModalContent>
+    </Modal>
 
       {/* Leave Group Confirmation Modal */}
       <Modal 
@@ -1959,7 +1958,6 @@ export default function GroupPage() {
           <div className="flex justify-between items-center mb-6">
             <h1 className="text-2xl font-bold">Groups</h1>
             <div className="flex items-center gap-4">
-              <GroupNotifications />
               <LogoutButton 
                 className="font-medium p-0 inline-flex items-center justify-center bg-transparent hover:bg-transparent shadow-none border-0"
                 showTooltip={false}

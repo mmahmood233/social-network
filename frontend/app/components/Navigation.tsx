@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { Home, Search, MessageCircle, User, Users } from 'lucide-react';
 import UnreadMessagesBadge from './UnreadMessagesBadge';
 import LogoutButton from './LogoutButton';
+import GlobalNotifications from './GlobalNotifications';
 
 export default function Navigation() {
   const pathname = usePathname();
@@ -35,6 +36,10 @@ export default function Navigation() {
         <Users className="h-6 w-6" />
       </Link>
       
+      <div className="p-2 rounded-full relative">
+        <GlobalNotifications />
+      </div>
+      
       <Link href="/profile" className={`p-2 rounded-full ${isActive('/profile') ? 'bg-primary text-primary-foreground' : 'hover:bg-accent'}`}>
         <User className="h-6 w-6" />
       </Link>
@@ -45,4 +50,3 @@ export default function Navigation() {
     </div>
   );
 }
-
