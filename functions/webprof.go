@@ -12,19 +12,23 @@ import (
 )
 
 var (
-	// Configure the upgrader
-	upgrader = websocket.Upgrader{
-		ReadBufferSize:  1024,
-		WriteBufferSize: 1024,
-		CheckOrigin: func(r *http.Request) bool {
-			// More permissive origin check to improve connection speed
-			return true // Allow all origins in development environment
-		},
-	}
+    // Configure the upgrader
+    upgrader = websocket.Upgrader{
+        ReadBufferSize:  1024,
+        WriteBufferSize: 1024,
+        CheckOrigin: func(r *http.Request) bool {
+            // More permissive origin check to improve connection speed
+            return true // Allow all origins in development environment
+        },
+    }
 
-	// Global variables for managing clients
-	clients   = make(map[*Client]bool)
-	clientsMu sync.Mutex
+    // Global variables for managing clients
+    clients   = make(map[*Client]bool)
+    clientsMu sync.RWMutex  // Changed from sync.Mutex to sync.RWMutex
+    
+    // Add these new variables
+    processedMsgMu   sync.RWMutex
+    processedMessages = make(map[string]bool)
 )
 
 // Using existing Client and Message types from structs.go
@@ -33,13 +37,13 @@ var (
 func HandleProfileWebSocket(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	// Start timing the connection process
 	startTime := time.Now()
-	
+
 	conn, err := upgrader.Upgrade(w, r, nil)
 	if err != nil {
 		log.Printf("Error upgrading to WebSocket: %v", err)
 		return
 	}
-	
+
 	log.Printf("WebSocket upgrade completed in %v ms", time.Since(startTime).Milliseconds())
 
 	// Get session from cookie
@@ -62,7 +66,7 @@ func HandleProfileWebSocket(w http.ResponseWriter, r *http.Request, db *sql.DB) 
 	}
 	log.Printf("Session validation completed in %v ms", time.Since(sessionStartTime).Milliseconds())
 
-	client := NewClient(session.UserID, conn)
+	client := NewClient(session.UserID, conn, cookie.Value)
 
 	clientsMu.Lock()
 	clients[client] = true
@@ -70,16 +74,16 @@ func HandleProfileWebSocket(w http.ResponseWriter, r *http.Request, db *sql.DB) 
 
 	// Send success message immediately to confirm connection
 	client.Connection.WriteMessage(websocket.TextMessage, []byte(`{"type":"connection","content":"established"}`))
-	
+
 	// Set user as online and fetch online users in a separate goroutine
 	// to avoid blocking the connection establishment
 	go func() {
 		// Set user as online
 		SetUserOnline(db, client.UserID)
-		
+
 		// Send initial state
 		sendProfileOnlineUsers(db, client)
-		
+
 		log.Printf("Total WebSocket connection process completed in %v ms", time.Since(startTime).Milliseconds())
 	}()
 
@@ -92,16 +96,16 @@ func handleProfileMessages(db *sql.DB, client *Client) {
 		clientsMu.Lock()
 		delete(clients, client)
 		clientsMu.Unlock()
-		
+
 		// Set user as offline
 		SetUserOffline(db, client.UserID)
-		
+
 		client.Connection.Close()
 	}()
 
 	client.Connection.SetReadLimit(512 * 1024) // 512KB max message size
 	client.Connection.SetReadDeadline(time.Now().Add(60 * time.Second))
-	
+
 	client.Connection.SetPongHandler(func(string) error {
 		client.Connection.SetReadDeadline(time.Now().Add(60 * time.Second))
 		return nil
@@ -312,9 +316,9 @@ func handleCommentLike(db *sql.DB, client *Client, content interface{}) {
 	msg := Message{
 		Type: "comment_like_update",
 		Content: map[string]interface{}{
-			"comment_id":     commentID,
+			"comment_id":    commentID,
 			"likes":         likeCount,
-			"dislikes":     dislikeCount,
+			"dislikes":      dislikeCount,
 			"user_reaction": userReaction,
 		},
 	}
@@ -428,9 +432,9 @@ func handleCommentDislike(db *sql.DB, client *Client, content interface{}) {
 	msg := Message{
 		Type: "comment_like_update",
 		Content: map[string]interface{}{
-			"comment_id":     commentID,
+			"comment_id":    commentID,
 			"likes":         likeCount,
-			"dislikes":     dislikeCount,
+			"dislikes":      dislikeCount,
 			"user_reaction": userReaction,
 		},
 	}
