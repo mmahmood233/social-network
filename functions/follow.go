@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 )
 
 type FollowRequest struct {
@@ -67,7 +68,7 @@ func HandleFollow(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	w.Header().Set("Access-Control-Allow-Credentials", "true")
 	w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS")
 	w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
-	
+
 	if r.Method == "OPTIONS" {
 		w.WriteHeader(http.StatusOK)
 		return
@@ -193,25 +194,120 @@ func HandleFollow(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
+	lastInsertId, err := result.LastInsertId()
+	if err != nil {
+		log.Printf("Error getting last insert ID: %v", err)
+		sendJSONError(w, "Server error", http.StatusInternalServerError)
+		return
+	}
+
 	rowsAffected, _ := result.RowsAffected()
 	log.Printf("Follow record inserted. Status: %s, Rows affected: %d", status, rowsAffected)
 
-	// Get nicknames for both users for the WebSocket notification
-	var followerNickname, targetNickname string
-	err = db.QueryRow("SELECT nickname FROM users WHERE user_id = ?", userId).Scan(&followerNickname)
-	if err != nil {
-		log.Printf("Error getting follower nickname: %v", err)
-		// Continue anyway, as the follow was successful
-	}
+	// Create a notification if this is a follow request (pending status)
+	if status == "pending" {
+		// Get follower's username for the notification message
+		var followerUsername string
+		var followerAvatar string
+		err := db.QueryRow("SELECT username, avatar FROM users WHERE user_id = ?", userId).Scan(&followerUsername, &followerAvatar)
+		if err != nil {
+			log.Printf("Error getting follower username: %v", err)
+			sendJSONError(w, "Server error", http.StatusInternalServerError)
+			return
+		}
+		log.Printf("Follower username: %s, avatar: %s", followerUsername, followerAvatar)
 
-	err = db.QueryRow("SELECT nickname FROM users WHERE user_id = ?", targetUserId).Scan(&targetNickname)
-	if err != nil {
-		log.Printf("Error getting target nickname: %v", err)
-		// Continue anyway, as the follow was successful
-	}
+		// Create notification message with the correct requestId (the ID from the followers table)
+		notificationMessage := fmt.Sprintf("%s wants to follow you (requestId:%d,followerId:%d,userId:%d)",
+			followerUsername, lastInsertId, userId, targetUserId)
+		log.Printf("Notification message created: %s", notificationMessage)
 
-	// Send WebSocket notification to both users
-	BroadcastFollowEvent(db, userId, targetUserId, status)
+		// Check if a notification already exists for this follow request
+		var notificationExists bool
+		err = db.QueryRow(`
+			SELECT EXISTS(
+				SELECT 1 FROM notifications 
+				WHERE user_id = ? AND sender_id = ? AND type = 'follow_request'
+			)
+		`, targetUserId, userId).Scan(&notificationExists)
+		
+		if err != nil {
+			log.Printf("Error checking for existing notification: %v", err)
+			// Continue with creating the notification anyway
+		}
+		
+		if notificationExists {
+			log.Printf("Notification already exists for this follow request")
+		} else {
+			// Create notification with type 'follow_request'
+			result, err := db.Exec(`
+				INSERT INTO notifications (user_id, sender_id, type, message, created_at, read)
+				VALUES (?, ?, 'follow_request', ?, CURRENT_TIMESTAMP, FALSE)
+			`, targetUserId, userId, notificationMessage)
+			
+			if err != nil {
+				log.Printf("Error creating notification in database: %v", err)
+				// Don't fail the entire transaction if just the notification fails
+				// We'll rely on the sync function to create it later
+			} else {
+				rowsAffected, _ := result.RowsAffected()
+				log.Printf("Notification created successfully. Rows affected: %d", rowsAffected)
+			}
+		}
+		
+		// As a fallback, schedule an immediate sync of follow requests to notifications
+		go func() {
+			// Wait a short time to ensure the transaction is committed
+			time.Sleep(500 * time.Millisecond)
+			
+			// Instead of calling SyncFollowRequestsToNotifications, directly create the notification
+			// This avoids the function redeclaration issue
+			log.Printf("Creating follow request notification directly as fallback")
+			
+			// Get follower's username for the notification message
+			var followerUsername string
+			var followerAvatar string
+			err := db.QueryRow("SELECT username, avatar FROM users WHERE user_id = ?", userId).Scan(&followerUsername, &followerAvatar)
+			if err != nil {
+				log.Printf("Error getting follower username in fallback: %v", err)
+				return
+			}
+			
+			// Create notification message
+			notificationMessage := fmt.Sprintf("%s wants to follow you (requestId:%d,followerId:%d,userId:%d)",
+				followerUsername, lastInsertId, userId, targetUserId)
+			
+			// Check if notification exists
+			var exists bool
+			err = db.QueryRow(`
+				SELECT EXISTS(
+					SELECT 1 FROM notifications 
+					WHERE user_id = ? AND sender_id = ? AND type = 'follow_request'
+				)
+			`, targetUserId, userId).Scan(&exists)
+			
+			if err != nil {
+				log.Printf("Error checking for notification existence in fallback: %v", err)
+				return
+			}
+			
+			if !exists {
+				// Insert notification
+				_, err = db.Exec(`
+					INSERT INTO notifications (user_id, sender_id, type, message, created_at, read)
+					VALUES (?, ?, 'follow_request', ?, CURRENT_TIMESTAMP, FALSE)
+				`, targetUserId, userId, notificationMessage)
+				
+				if err != nil {
+					log.Printf("Error creating notification in fallback: %v", err)
+				} else {
+					log.Printf("Successfully created follow request notification in fallback")
+				}
+			} else {
+				log.Printf("Notification already exists, skipping creation in fallback")
+			}
+		}()
+	}
 
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
@@ -306,7 +402,6 @@ func GetFollowing(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		LEFT JOIN followers f ON f.follower_id = ? AND f.followed_id = ?
 		WHERE u.user_id = ?
 	`, requestingUserID, userID, userID).Scan(&profileVisibility, &followStatus)
-
 	if err != nil {
 		if err == sql.ErrNoRows {
 			sendJSONError(w, "User not found", http.StatusNotFound)
@@ -317,8 +412,8 @@ func GetFollowing(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	}
 
 	// Check if the user can view the following list
-	canView := isOwnProfile || 
-		profileVisibility == "public" || 
+	canView := isOwnProfile ||
+		profileVisibility == "public" ||
 		(profileVisibility == "almost-private" && followStatus.Valid && followStatus.String == "accepted") ||
 		(profileVisibility == "private" && followStatus.Valid && followStatus.String == "accepted")
 
@@ -373,7 +468,7 @@ func GetFollowing(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		following = append(following, map[string]interface{}{
 			"id":        user.ID,
 			"nickname":  user.Nickname,
-			"username":  user.Nickname,  // Add username field using nickname as the value
+			"username":  user.Nickname, // Add username field using nickname as the value
 			"firstName": user.FirstName.String,
 			"lastName":  user.LastName.String,
 			"avatar":    avatarPath,
@@ -434,7 +529,6 @@ func GetUserFollowers(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		LEFT JOIN followers f ON f.follower_id = ? AND f.followed_id = ?
 		WHERE u.user_id = ?
 	`, requestingUserID, userID, userID).Scan(&profileVisibility, &followStatus)
-
 	if err != nil {
 		if err == sql.ErrNoRows {
 			sendJSONError(w, "User not found", http.StatusNotFound)
@@ -445,8 +539,8 @@ func GetUserFollowers(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	}
 
 	// Check if the user can view the followers list
-	canView := isOwnProfile || 
-		profileVisibility == "public" || 
+	canView := isOwnProfile ||
+		profileVisibility == "public" ||
 		(profileVisibility == "almost-private" && followStatus.Valid && followStatus.String == "accepted") ||
 		(profileVisibility == "private" && followStatus.Valid && followStatus.String == "accepted")
 
@@ -501,7 +595,7 @@ func GetUserFollowers(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		followers = append(followers, map[string]interface{}{
 			"id":        user.ID,
 			"nickname":  user.Nickname,
-			"username":  user.Nickname,  // Add username field using nickname as the value
+			"username":  user.Nickname, // Add username field using nickname as the value
 			"firstName": user.FirstName.String,
 			"lastName":  user.LastName.String,
 			"avatar":    avatarPath,
@@ -631,7 +725,7 @@ func GetFollowRequests(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			"id":          request.ID,
 			"follower_id": request.FollowerID,
 			"nickname":    request.Nickname,
-			"username":    request.Nickname,  // Add username field using nickname as the value
+			"username":    request.Nickname, // Add username field using nickname as the value
 			"avatar":      avatarPath,
 			"first_name":  request.FirstName.String,
 			"last_name":   request.LastName.String,
@@ -767,6 +861,19 @@ func HandleAcceptFollowRequest(w http.ResponseWriter, r *http.Request, db *sql.D
 		// Don't return error to user, as the follow request was successful
 	}
 
+	// Delete the original follow request notification
+	_, err = tx.Exec(`
+		DELETE FROM notifications 
+		WHERE user_id = ? AND type = 'follow_request' AND message LIKE ?
+	`, userId, "%requestId:"+fmt.Sprintf("%d", requestData.RequestID)+"%")
+	
+	if err != nil {
+		log.Printf("Error deleting follow request notification: %v", err)
+		// Don't return error to user, as the follow request acceptance was successful
+	} else {
+		log.Printf("Successfully deleted notification for follow request ID %d", requestData.RequestID)
+	}
+
 	// Commit the transaction
 	if err := tx.Commit(); err != nil {
 		log.Printf("Error committing transaction: %v", err)
@@ -824,6 +931,19 @@ func HandleRejectFollowRequest(w http.ResponseWriter, r *http.Request, db *sql.D
 	if rowsAffected == 0 {
 		sendJSONError(w, "Follow request not found or already processed", http.StatusNotFound)
 		return
+	}
+
+	// Delete the corresponding notification
+	_, err = db.Exec(`
+		DELETE FROM notifications 
+		WHERE user_id = ? AND type = 'follow_request' AND message LIKE ?
+	`, userId, "%requestId:"+fmt.Sprintf("%d", requestData.RequestID)+"%")
+	
+	if err != nil {
+		log.Printf("Error deleting follow request notification: %v", err)
+		// Don't return error to user, as the follow request rejection was successful
+	} else {
+		log.Printf("Successfully deleted notification for follow request ID %d", requestData.RequestID)
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -933,6 +1053,20 @@ func HandleUnfollow(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
+	// Delete any follow-related notifications between these users
+	_, err = db.Exec(`
+		DELETE FROM notifications 
+		WHERE (user_id = ? AND sender_id = ? AND type IN ('follow_request', 'follow_accepted'))
+		OR (user_id = ? AND sender_id = ? AND type IN ('follow_request', 'follow_accepted'))
+	`, targetUserId, userId, userId, targetUserId)
+	
+	if err != nil {
+		log.Printf("Error deleting follow-related notifications: %v", err)
+		// Don't return error to user, as the unfollow was successful
+	} else {
+		log.Printf("Successfully deleted follow-related notifications between users %d and %d", userId, targetUserId)
+	}
+
 	log.Printf("Successfully unfollowed user %d", targetUserId)
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
@@ -947,7 +1081,7 @@ func HandleFollowRequest(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	w.Header().Set("Access-Control-Allow-Credentials", "true")
 	w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS")
 	w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
-	
+
 	if r.Method == "OPTIONS" {
 		w.WriteHeader(http.StatusOK)
 		return
@@ -957,51 +1091,58 @@ func HandleFollowRequest(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	session, err := GetSession(r, db)
 	if err != nil {
 		log.Printf("Error getting session: %v", err)
-		sendJSONError(w, "Not authenticated", http.StatusUnauthorized)
+		sendJSONError(w, "Unauthorized", http.StatusUnauthorized)
 		return
 	}
-	followerID := session.UserID
 
-	// Get target user ID from request
-	var data struct {
+	var followerID int
+	if session.UserID == 0 {
+		log.Printf("User not logged in")
+		sendJSONError(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+	followerID = session.UserID
+
+	// Parse request body
+	var req struct {
 		TargetUserId interface{} `json:"targetUserId"`
 		ToUsername   string      `json:"toUsername"`
 	}
 
-	if err := json.NewDecoder(r.Body).Decode(&data); err != nil {
-		log.Printf("Error decoding follow request JSON: %v", err)
-		sendJSONError(w, "Invalid request", http.StatusBadRequest)
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		log.Printf("Error decoding request body: %v", err)
+		sendJSONError(w, "Invalid request data", http.StatusBadRequest)
 		return
 	}
 
-	// Get the target user ID either directly or by username
-	var followedID int
+	var targetUserId int
 
-	if data.TargetUserId != nil {
+	if req.TargetUserId != nil {
 		// Handle different types for targetUserId
-		switch v := data.TargetUserId.(type) {
+		switch v := req.TargetUserId.(type) {
 		case float64:
-			followedID = int(v)
+			targetUserId = int(v)
 		case string:
-			followedID, err = strconv.Atoi(v)
+			var err error
+			targetUserId, err = strconv.Atoi(v)
 			if err != nil {
 				log.Printf("Invalid target user ID: %v", err)
 				sendJSONError(w, "Invalid target user ID", http.StatusBadRequest)
 				return
 			}
 		case int:
-			followedID = v
+			targetUserId = v
 		default:
-			log.Printf("Unsupported targetUserId type: %T", data.TargetUserId)
+			log.Printf("Unsupported targetUserId type: %T", req.TargetUserId)
 			sendJSONError(w, "Invalid target user ID format", http.StatusBadRequest)
 			return
 		}
-	} else if data.ToUsername != "" {
+	} else if req.ToUsername != "" {
 		// Look up user ID by username
-		err = db.QueryRow("SELECT user_id FROM users WHERE username = ?", data.ToUsername).Scan(&followedID)
+		err := db.QueryRow("SELECT user_id FROM users WHERE username = ?", req.ToUsername).Scan(&targetUserId)
 		if err != nil {
 			if err == sql.ErrNoRows {
-				log.Printf("Target user with username %s not found", data.ToUsername)
+				log.Printf("Target user with username %s not found", req.ToUsername)
 				sendJSONError(w, "Target user not found", http.StatusNotFound)
 			} else {
 				log.Printf("Error looking up user by username: %v", err)
@@ -1014,30 +1155,36 @@ func HandleFollowRequest(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		sendJSONError(w, "Must provide either targetUserId or toUsername", http.StatusBadRequest)
 		return
 	}
-	log.Printf("Processing follow request: FollowerID = %d, FollowedID = %d", followerID, followedID)
+	log.Printf("Processing follow request: FollowerID = %d, FollowedID = %d", followerID, targetUserId)
+
+	if followerID == targetUserId {
+		log.Printf("User %d attempted to follow themselves", followerID)
+		sendJSONError(w, "Cannot follow yourself", http.StatusBadRequest)
+		return
+	}
 
 	// Check if the followed user exists and get their profile visibility
 	var followedExists bool
 	var profileVisibility string
 	err = db.QueryRow("SELECT EXISTS(SELECT 1 FROM users WHERE user_id = ?), COALESCE(profile_visibility, 'public') FROM users WHERE user_id = ?",
-		followedID, followedID).Scan(&followedExists, &profileVisibility)
+		targetUserId, targetUserId).Scan(&followedExists, &profileVisibility)
 	if err != nil {
 		log.Printf("Error checking user and profile visibility: %v", err)
 		sendJSONError(w, "Server error", http.StatusInternalServerError)
 		return
 	}
 	if !followedExists {
-		log.Printf("Followed user with ID %d not found", followedID)
+		log.Printf("Followed user with ID %d not found", targetUserId)
 		sendJSONError(w, "Target user not found", http.StatusNotFound)
 		return
 	}
 
-	log.Printf("User %d profile visibility: %s", followedID, profileVisibility)
+	log.Printf("User %d profile visibility: %s", targetUserId, profileVisibility)
 
 	// Check if already following
 	var exists int
 	err = db.QueryRow("SELECT COUNT(*) FROM followers WHERE follower_id = ? AND followed_id = ?",
-		followerID, followedID).Scan(&exists)
+		followerID, targetUserId).Scan(&exists)
 	if err != nil {
 		log.Printf("Error checking existing follow relationship: %v", err)
 		sendJSONError(w, "Server error", http.StatusInternalServerError)
@@ -1058,21 +1205,144 @@ func HandleFollowRequest(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		log.Printf("Setting follow status to pending for private profile")
 	}
 
+	// Start a transaction to ensure both the follow request and notification are created
+	tx, err := db.Begin()
+	if err != nil {
+		log.Printf("Error starting transaction: %v", err)
+		sendJSONError(w, "Server error", http.StatusInternalServerError)
+		return
+	}
+	defer tx.Rollback()
+
 	// Create follow request/relationship
-	_, err = db.Exec("INSERT INTO followers (follower_id, followed_id, status) VALUES (?, ?, ?)",
-		followerID, followedID, status)
+	result, err := tx.Exec("INSERT INTO followers (follower_id, followed_id, status) VALUES (?, ?, ?)",
+		followerID, targetUserId, status)
 	if err != nil {
 		log.Printf("Error creating follow request: %v", err)
 		sendJSONError(w, "Server error", http.StatusInternalServerError)
 		return
 	}
 
-	// Create notification for private profiles or when status is pending
+	lastInsertId, err := result.LastInsertId()
+	if err != nil {
+		log.Printf("Error getting last insert ID: %v", err)
+		sendJSONError(w, "Server error", http.StatusInternalServerError)
+		return
+	}
+
+	rowsAffected, _ := result.RowsAffected()
+	log.Printf("Follow record inserted. Status: %s, Rows affected: %d", status, rowsAffected)
+
+	// Create a notification if this is a follow request (pending status)
 	if status == "pending" {
-		if err := NotifyFollowRequest(db, followerID, followedID); err != nil {
-			log.Printf("Error creating follow request notification: %v", err)
-			// Don't return error to user, as the follow request was successful
+		// Get follower's username for the notification message
+		var followerUsername string
+		var followerAvatar string
+		err := tx.QueryRow("SELECT username, avatar FROM users WHERE user_id = ?", followerID).Scan(&followerUsername, &followerAvatar)
+		if err != nil {
+			log.Printf("Error getting follower username: %v", err)
+			sendJSONError(w, "Server error", http.StatusInternalServerError)
+			return
 		}
+		log.Printf("Follower username: %s, avatar: %s", followerUsername, followerAvatar)
+
+		// Create notification message with the correct requestId (the ID from the followers table)
+		notificationMessage := fmt.Sprintf("%s wants to follow you (requestId:%d,followerId:%d,userId:%d)",
+			followerUsername, lastInsertId, followerID, targetUserId)
+		log.Printf("Notification message created: %s", notificationMessage)
+
+		// Check if a notification already exists for this follow request
+		var notificationExists bool
+		err = tx.QueryRow(`
+			SELECT EXISTS(
+				SELECT 1 FROM notifications 
+				WHERE user_id = ? AND sender_id = ? AND type = 'follow_request'
+			)
+		`, targetUserId, followerID).Scan(&notificationExists)
+		
+		if err != nil {
+			log.Printf("Error checking for existing notification: %v", err)
+			// Continue with creating the notification anyway
+		}
+		
+		if notificationExists {
+			log.Printf("Notification already exists for this follow request")
+		} else {
+			// Create notification with type 'follow_request'
+			result, err := tx.Exec(`
+				INSERT INTO notifications (user_id, sender_id, type, message, created_at, read)
+				VALUES (?, ?, 'follow_request', ?, CURRENT_TIMESTAMP, FALSE)
+			`, targetUserId, followerID, notificationMessage)
+			
+			if err != nil {
+				log.Printf("Error creating notification in database: %v", err)
+				// Don't fail the entire transaction if just the notification fails
+				// We'll rely on the sync function to create it later
+			} else {
+				rowsAffected, _ := result.RowsAffected()
+				log.Printf("Notification created successfully. Rows affected: %d", rowsAffected)
+			}
+		}
+		
+		// As a fallback, schedule an immediate sync of follow requests to notifications
+		go func() {
+			// Wait a short time to ensure the transaction is committed
+			time.Sleep(500 * time.Millisecond)
+			
+			// Instead of calling SyncFollowRequestsToNotifications, directly create the notification
+			// This avoids the function redeclaration issue
+			log.Printf("Creating follow request notification directly as fallback")
+			
+			// Get follower's username for the notification message
+			var followerUsername string
+			var followerAvatar string
+			err := db.QueryRow("SELECT username, avatar FROM users WHERE user_id = ?", followerID).Scan(&followerUsername, &followerAvatar)
+			if err != nil {
+				log.Printf("Error getting follower username in fallback: %v", err)
+				return
+			}
+			
+			// Create notification message
+			notificationMessage := fmt.Sprintf("%s wants to follow you (requestId:%d,followerId:%d,userId:%d)",
+				followerUsername, lastInsertId, followerID, targetUserId)
+			
+			// Check if notification exists
+			var exists bool
+			err = db.QueryRow(`
+				SELECT EXISTS(
+					SELECT 1 FROM notifications 
+					WHERE user_id = ? AND sender_id = ? AND type = 'follow_request'
+				)
+			`, targetUserId, followerID).Scan(&exists)
+			
+			if err != nil {
+				log.Printf("Error checking for notification existence in fallback: %v", err)
+				return
+			}
+			
+			if !exists {
+				// Insert notification
+				_, err = db.Exec(`
+					INSERT INTO notifications (user_id, sender_id, type, message, created_at, read)
+					VALUES (?, ?, 'follow_request', ?, CURRENT_TIMESTAMP, FALSE)
+				`, targetUserId, followerID, notificationMessage)
+				
+				if err != nil {
+					log.Printf("Error creating notification in fallback: %v", err)
+				} else {
+					log.Printf("Successfully created follow request notification in fallback")
+				}
+			} else {
+				log.Printf("Notification already exists, skipping creation in fallback")
+			}
+		}()
+	}
+
+	// Commit the transaction
+	if err := tx.Commit(); err != nil {
+		log.Printf("Error committing transaction: %v", err)
+		sendJSONError(w, "Server error", http.StatusInternalServerError)
+		return
 	}
 
 	// Return success response
@@ -1090,12 +1360,6 @@ func HandleFollowRequest(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	})
 }
 
-func respondJSON(w http.ResponseWriter, status int, data interface{}) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	json.NewEncoder(w).Encode(data)
-}
-
 func HandleFollowRequestResponse(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	if r.Method != http.MethodPost {
 		sendJSONError(w, "Method not allowed", http.StatusMethodNotAllowed)
@@ -1105,6 +1369,7 @@ func HandleFollowRequestResponse(w http.ResponseWriter, r *http.Request, db *sql
 	// Get user ID from session
 	session, err := GetSession(r, db)
 	if err != nil {
+		log.Printf("Error getting session: %v", err)
 		sendJSONError(w, "Not authenticated", http.StatusUnauthorized)
 		return
 	}
@@ -1113,12 +1378,17 @@ func HandleFollowRequestResponse(w http.ResponseWriter, r *http.Request, db *sql
 		RequestID int `json:"requestId"` // Changed from RequestID to requestId to match frontend
 	}
 	if err := json.NewDecoder(r.Body).Decode(&data); err != nil {
+		log.Printf("Error decoding request body: %v", err)
 		sendJSONError(w, "Invalid request body", http.StatusBadRequest)
 		return
 	}
 
+	log.Printf("Processing follow request response for request ID: %d", data.RequestID)
+
+	// Start a transaction
 	tx, err := db.Begin()
 	if err != nil {
+		log.Printf("Error starting transaction: %v", err)
 		sendJSONError(w, "Database error", http.StatusInternalServerError)
 		return
 	}
@@ -1136,94 +1406,164 @@ func HandleFollowRequestResponse(w http.ResponseWriter, r *http.Request, db *sql
     `, data.RequestID).Scan(&followerID, &followedID, &profileVisibility)
 
 	if err == sql.ErrNoRows {
+		log.Printf("Follow request not found or not pending: %d", data.RequestID)
 		sendJSONError(w, "Follow request not found", http.StatusNotFound)
 		return
 	} else if err != nil {
+		log.Printf("Error querying follow request: %v", err)
 		sendJSONError(w, "Database error", http.StatusInternalServerError)
 		return
 	}
 
+	log.Printf("Follow request details - followerID: %d, followedID: %d", followerID, followedID)
+
 	// Check if the current user is the one being followed
 	if followedID != session.UserID {
+		log.Printf("Unauthorized: User %d attempting to respond to follow request for user %d", session.UserID, followedID)
 		sendJSONError(w, "Unauthorized", http.StatusUnauthorized)
 		return
 	}
 
 	// Get the endpoint path to determine action
 	action := strings.TrimPrefix(r.URL.Path, "/api/follow-request/")
+	log.Printf("Action: %s", action)
+
 	var status string
 	if action == "accept" {
 		// Update the follow request status
-		_, err = tx.Exec(`
+		result, err := tx.Exec(`
 			UPDATE followers 
 			SET status = 'accepted' 
 			WHERE id = ? AND status = 'pending'
 		`, data.RequestID)
-
 		if err != nil {
 			log.Printf("Error accepting follow request: %v", err)
 			sendJSONError(w, "Error updating follow request", http.StatusInternalServerError)
 			return
 		}
 
+		rowsAffected, _ := result.RowsAffected()
+		log.Printf("Follow request accepted. Rows affected: %d", rowsAffected)
+
+		if rowsAffected == 0 {
+			log.Printf("No follow request was updated, possibly already processed")
+			sendJSONError(w, "Follow request not found or already processed", http.StatusBadRequest)
+			return
+		}
+
 		// Create notification for accepted follow request
-		if err := NotifyFollowAccepted(tx, followerID, followedID); err != nil {
-			log.Printf("Error creating notification: %v", err)
-			// Don't return error for notification failure
+		err = NotifyFollowAccepted(tx, followerID, followedID)
+		if err != nil {
+			log.Printf("Error creating follow accepted notification: %v", err)
+			// Don't return error for notification failure, but log it
+		} else {
+			log.Printf("Follow accepted notification created successfully")
+		}
+
+		// Delete the original follow request notification
+		_, err = tx.Exec(`
+			DELETE FROM notifications 
+			WHERE user_id = ? AND type = 'follow_request' AND message LIKE ?
+		`, followedID, "%requestId:"+fmt.Sprintf("%d", data.RequestID)+"%")
+		
+		if err != nil {
+			log.Printf("Error deleting follow request notification: %v", err)
+			// Don't return error to user, as the follow request acceptance was successful
+		} else {
+			log.Printf("Successfully deleted notification for follow request ID %d", data.RequestID)
 		}
 
 		status = "accepted"
 	} else if action == "reject" {
 		status = "rejected"
-		// For reject, we don't need to do anything special
-		_, err = tx.Exec(`
-			UPDATE followers 
-			SET status = ? 
-			WHERE id = ?
-		`, status, data.RequestID)
-
+		// For reject, we delete the follow request
+		result, err := tx.Exec(`
+			DELETE FROM followers 
+			WHERE id = ? AND status = 'pending'
+		`, data.RequestID)
 		if err != nil {
+			log.Printf("Error rejecting follow request: %v", err)
 			sendJSONError(w, "Error updating follow request", http.StatusInternalServerError)
 			return
 		}
+
+		rowsAffected, _ := result.RowsAffected()
+		log.Printf("Follow request rejected. Rows affected: %d", rowsAffected)
+
+		if rowsAffected == 0 {
+			log.Printf("No follow request was deleted, possibly already processed")
+			sendJSONError(w, "Follow request not found or already processed", http.StatusBadRequest)
+			return
+		}
+		
+		// Delete the corresponding notification
+		_, err = tx.Exec(`
+			DELETE FROM notifications 
+			WHERE user_id = ? AND type = 'follow_request' AND message LIKE ?
+		`, followedID, "%requestId:"+fmt.Sprintf("%d", data.RequestID)+"%")
+		
+		if err != nil {
+			log.Printf("Error deleting follow request notification: %v", err)
+			// Don't return error to user, as the follow request rejection was successful
+		} else {
+			log.Printf("Successfully deleted notification for follow request ID %d", data.RequestID)
+		}
 	} else {
+		log.Printf("Invalid action: %s", action)
 		sendJSONError(w, "Invalid action", http.StatusBadRequest)
 		return
 	}
 
+	// Commit the transaction
 	if err = tx.Commit(); err != nil {
+		log.Printf("Error committing transaction: %v", err)
 		sendJSONError(w, "Error committing transaction", http.StatusInternalServerError)
 		return
 	}
 
+	log.Printf("Follow request response processed successfully. Status: %s", status)
 	respondJSON(w, http.StatusOK, map[string]interface{}{
 		"success": true,
 		"status":  status,
 	})
 }
 
-// NotifyFollowRequest creates a notification for a follow request
-func NotifyFollowRequest(db *sql.DB, followerID, followedID int) error {
-    // Get follower's username for the notification message
-    var followerUsername string
-    err := db.QueryRow("SELECT username FROM users WHERE user_id = ?", followerID).Scan(&followerUsername)
-    if err != nil {
-        return fmt.Errorf("error getting follower username: %v", err)
-    }
-
-    // Create notification
-    _, err = db.Exec(`
-        INSERT INTO notifications (user_id, type, content, related_user_id, created_at)
-        VALUES (?, 'follow_request', ?, ?, CURRENT_TIMESTAMP)
-    `, followedID, fmt.Sprintf("%s wants to follow you", followerUsername), followerID)
-    
-    if err != nil {
-        return fmt.Errorf("error creating notification: %v", err)
-    }
-
-    return nil
+func HandleFollowNotification(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+	// Handle follow notifications
 }
 
-func HandleFollowNotification(w http.ResponseWriter, r *http.Request, db *sql.DB) {
-    // Handle follow notifications
+// NotifyFollowRequest creates a notification for a follow request
+func NotifyFollowRequest(db *sql.DB, followerID, followedID int64, requestId int) error {
+	log.Printf("NotifyFollowRequest called: followerID=%d, followedID=%d, requestId=%d", followerID, followedID, requestId)
+
+	// Get follower's username for the notification message
+	var followerUsername string
+	var followerAvatar string
+	err := db.QueryRow("SELECT username, avatar FROM users WHERE user_id = ?", followerID).Scan(&followerUsername, &followerAvatar)
+	if err != nil {
+		log.Printf("Error getting follower username: %v", err)
+		return err
+	}
+	log.Printf("Follower username: %s, avatar: %s", followerUsername, followerAvatar)
+
+	// Create notification message with embedded IDs for frontend processing
+	notificationMessage := fmt.Sprintf("%s wants to follow you (requestId:%d,followerId:%d,userId:%d)",
+		followerUsername, requestId, followerID, followedID)
+	log.Printf("Notification message created: %s", notificationMessage)
+
+	// Create notification with type 'follow_request'
+	_, err = db.Exec("INSERT INTO notifications (user_id, sender_id, type, message, created_at) VALUES (?, ?, 'follow_request', ?, CURRENT_TIMESTAMP)", followedID, followerID, notificationMessage)
+	if err != nil {
+		log.Printf("Error creating notification: %v", err)
+		return err
+	}
+
+	log.Printf("Follow request notification created for user %d from follower %d", followedID, followerID)
+	return nil
+}
+
+func respondJSON(w http.ResponseWriter, status int, data interface{}) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	json.NewEncoder(w).Encode(data)
 }

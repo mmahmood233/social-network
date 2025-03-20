@@ -9,6 +9,7 @@ import (
 	"os"
 	"strings"
 	"time"
+
 	forum "forum/functions"
 
 	_ "github.com/mattn/go-sqlite3"
@@ -36,6 +37,10 @@ func main() {
 		log.Printf("Error adding status column: %v", err)
 	}
 
+	// Initialize scheduled syncing of follow requests to notifications
+	forum.ScheduleSyncFollowRequestsToNotifications(database)
+	log.Println("Initialized scheduled syncing of follow requests to notifications")
+
 	// Set up periodic cleanup of expired sessions
 	go func() {
 		for {
@@ -55,7 +60,7 @@ func main() {
 	// Run an initial update to set correct statuses
 	forum.UpdateUserStatuses(database)
 
-	logFile, err := os.OpenFile("log.txt", os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
+	logFile, err := os.OpenFile("log.txt", os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
 	if err != nil {
 		log.Fatal("Error opening log file:", err)
 	}
@@ -90,10 +95,6 @@ func main() {
 
 	http.HandleFunc("/api/session", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.CheckSession(w, r, database)
-	})))
-
-	http.HandleFunc("/api/user/current", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.GetCurrentUserHandler(w, r, database)
 	})))
 
 	http.HandleFunc("/api/logout", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
@@ -174,7 +175,7 @@ func main() {
 	http.HandleFunc("/ws/profile", func(w http.ResponseWriter, r *http.Request) {
 		forum.HandleProfileWebSocket(w, r, database)
 	})
-	
+
 	http.HandleFunc("/api/notifications", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.GetNotifications(w, r, database)
 	})))
@@ -191,6 +192,10 @@ func main() {
 		forum.ClearNotificationsBySender(w, r, database)
 	})))
 
+	http.HandleFunc("/api/notifications/sync-follow-requests", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.SyncFollowRequestsHandler(w, r, database)
+	})))
+
 	http.HandleFunc("/api/user", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		session, err := forum.GetSession(r, database)
 		if err != nil {
@@ -200,11 +205,6 @@ func main() {
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"userId": session.UserID,
 		})
-	})))
-
-	// Session validation endpoint for checking session validity without side effects
-	http.HandleFunc("/api/session/validate", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
-		forum.ValidateSessionHandler(w, r, database)
 	})))
 
 	http.HandleFunc("/api/user/online", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
@@ -229,6 +229,18 @@ func main() {
 
 	http.HandleFunc("/api/follow", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.HandleFollow(w, r, database)
+	})))
+
+	http.HandleFunc("/api/follow/request", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.HandleFollowRequest(w, r, database)
+	})))
+
+	http.HandleFunc("/api/follow/accept", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.HandleAcceptFollowRequest(w, r, database)
+	})))
+
+	http.HandleFunc("/api/follow/reject", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.HandleRejectFollowRequest(w, r, database)
 	})))
 
 	http.HandleFunc("/api/unfollow", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
@@ -324,28 +336,28 @@ func main() {
 	http.HandleFunc("/api/groups/delete", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.DeleteGroup(w, r, database)
 	})))
-	
+
 	// Add endpoint for kicking a member from a group
 	http.HandleFunc("/api/groups/kick-member", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		forum.KickGroupMember(w, r, database)
 	})))
-	
+
 	http.HandleFunc("/api/groups/", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		path := strings.TrimPrefix(r.URL.Path, "/api/groups/")
 		parts := strings.Split(path, "/")
-		
+
 		if len(parts) >= 2 && parts[1] == "members" {
 			forum.GetGroupMembers(w, r, database)
 			return
 		}
-		
+
 		// Handle group details request (single group by ID)
 		if len(parts) == 1 && parts[0] != "" {
 			// This is a request for a specific group by ID
 			forum.GetGroupDetails(w, r, database)
 			return
 		}
-		
+
 		// Handle other group-specific routes here if needed
 		http.NotFound(w, r)
 	})))
@@ -436,11 +448,11 @@ func main() {
 	// Group chat endpoints
 	http.HandleFunc("/api/chat/group/", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		log.Printf("Group chat request received: %s %s", r.Method, r.URL.Path)
-		
+
 		// Extract group ID and check if it's a messages endpoint
 		pathParts := strings.Split(strings.TrimPrefix(r.URL.Path, "/api/chat/group/"), "/")
 		log.Printf("Path parts after trim: %v", pathParts)
-		
+
 		if len(pathParts) >= 2 && pathParts[1] == "messages" {
 			if r.Method == "GET" {
 				forum.GetGroupMessages(w, r, database)
@@ -502,7 +514,7 @@ func addStatusColumnIfNotExists(db *sql.DB) error {
 		return fmt.Errorf("error checking table info: %v", err)
 	}
 	defer rows.Close()
-	
+
 	for rows.Next() {
 		var cid int
 		var name string
@@ -510,17 +522,17 @@ func addStatusColumnIfNotExists(db *sql.DB) error {
 		var notNull int
 		var dfltValue interface{}
 		var pk int
-		
+
 		if err := rows.Scan(&cid, &name, &dataType, &notNull, &dfltValue, &pk); err != nil {
 			return fmt.Errorf("error scanning column info: %v", err)
 		}
-		
+
 		if name == "status" {
 			hasStatusColumn = true
 			break
 		}
 	}
-	
+
 	// Add status column if it doesn't exist
 	if !hasStatusColumn {
 		log.Println("Adding status column to users table")
@@ -532,6 +544,6 @@ func addStatusColumnIfNotExists(db *sql.DB) error {
 	} else {
 		log.Println("Status column already exists")
 	}
-	
+
 	return nil
 }

@@ -6,7 +6,7 @@ import styles from './profile.module.css';
 
 interface Notification {
   id: string;
-  type: 'like' | 'dislike' | 'comment' | 'follow_request';
+  type: 'like' | 'dislike' | 'comment' | 'follow_request' | 'follow_accepted' | 'group_invitation';
   fromUser: string;
   toUser: string;
   postId?: string;
@@ -17,6 +17,7 @@ interface Notification {
   avatar?: string;
   firstName?: string;
   lastName?: string;
+  requestId?: number; // Added for follow requests
 }
 
 interface NotificationsModalProps {
@@ -38,6 +39,18 @@ const NotificationsModal: FC<NotificationsModalProps> = ({
     if (isOpen) {
       fetchNotifications();
       setupWebSocket();
+      
+      // Set up a periodic refresh while the modal is open
+      const refreshInterval = setInterval(() => {
+        fetchNotifications();
+      }, 5000); // Refresh every 5 seconds
+      
+      return () => {
+        clearInterval(refreshInterval);
+        if (ws.current) {
+          ws.current.close();
+        }
+      };
     }
 
     return () => {
@@ -46,6 +59,18 @@ const NotificationsModal: FC<NotificationsModalProps> = ({
       }
     };
   }, [isOpen, username]);
+
+  useEffect(() => {
+    const handleFollowRequestUpdate = () => {
+      fetchNotifications();
+    };
+
+    window.addEventListener('followRequestUpdated', handleFollowRequestUpdate);
+
+    return () => {
+      window.removeEventListener('followRequestUpdated', handleFollowRequestUpdate);
+    };
+  }, []);
 
   const setupWebSocket = () => {
     ws.current = new WebSocket(`ws://localhost:8080/ws/profile?username=${username}`);
@@ -94,19 +119,101 @@ const NotificationsModal: FC<NotificationsModalProps> = ({
     }
   };
 
-  const getNotificationMessage = (notification: Notification) => {
-    switch (notification.type) {
-      case 'like':
-        return `${notification.fromUser} liked your post`;
-      case 'dislike':
-        return `${notification.fromUser} disliked your post`;
-      case 'comment':
-        return `${notification.fromUser} commented on your post`;
-      case 'follow_request':
-        return `${notification.fromUser} wants to follow you`;
-      default:
-        return notification.message;
+  const handleAcceptFollowRequest = async (notification: Notification, e: React.MouseEvent) => {
+    e.stopPropagation(); // Prevent triggering the parent click handler
+    
+    try {
+      // Extract requestId from notification message using regex
+      const requestId = notification.requestId || 
+                      extractRequestIdFromMessage(notification.message);
+      
+      if (!requestId) {
+        console.error('No request ID found in notification');
+        return;
+      }
+      
+      const response = await fetch('http://localhost:8080/api/follow/accept', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ requestId }),
+        credentials: 'include'
+      });
+      
+      if (response.ok) {
+        // Mark notification as read
+        await handleNotificationClick(notification.id);
+        
+        // Remove this notification from the list
+        setNotifications(prev => prev.filter(n => n.id !== notification.id));
+        
+        // Optionally show a success message
+        console.log(`Accepted follow request from ${notification.fromUser}`);
+      } else {
+        console.error('Failed to accept follow request');
+      }
+    } catch (error) {
+      console.error('Error accepting follow request:', error);
     }
+  };
+
+  const handleDeclineFollowRequest = async (notification: Notification, e: React.MouseEvent) => {
+    e.stopPropagation(); // Prevent triggering the parent click handler
+    
+    try {
+      // Extract requestId from notification message using regex
+      const requestId = notification.requestId || 
+                      extractRequestIdFromMessage(notification.message);
+      
+      if (!requestId) {
+        console.error('No request ID found in notification');
+        return;
+      }
+      
+      const response = await fetch('http://localhost:8080/api/follow/reject', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ requestId }),
+        credentials: 'include'
+      });
+      
+      if (response.ok) {
+        // Mark notification as read
+        await handleNotificationClick(notification.id);
+        
+        // Remove this notification from the list
+        setNotifications(prev => prev.filter(n => n.id !== notification.id));
+        
+        // Optionally show a success message
+        console.log(`Declined follow request from ${notification.fromUser}`);
+      } else {
+        console.error('Failed to decline follow request');
+      }
+    } catch (error) {
+      console.error('Error declining follow request:', error);
+    }
+  };
+
+  // Helper function to extract requestId from notification message
+  const extractRequestIdFromMessage = (message: string): number => {
+    // Extract requestId from message format: "username wants to follow you (requestId:123,followerId:456)"
+    const requestIdMatch = message.match(/requestId:(\d+)/);
+    if (requestIdMatch && requestIdMatch[1]) {
+      return parseInt(requestIdMatch[1]);
+    }
+    
+    // Extract followerId as fallback (since in our case, followerId is the same as requestId)
+    const followerIdMatch = message.match(/followerId:(\d+)/);
+    if (followerIdMatch && followerIdMatch[1]) {
+      return parseInt(followerIdMatch[1]);
+    }
+    
+    return 0;
+  };
+
+  // Helper function to get notification message text
+  const getNotificationMessage = (notification: Notification): string => {
+    // For follow requests and other notifications, just use the message directly
+    return notification.message;
   };
 
   if (!isOpen) return null;
@@ -150,19 +257,13 @@ const NotificationsModal: FC<NotificationsModalProps> = ({
                 {notification.type === 'follow_request' && (
                   <div className={styles.actionButtons}>
                     <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        // Handle accept follow request
-                      }}
+                      onClick={(e) => handleAcceptFollowRequest(notification, e)}
                       className={styles.acceptButton}
                     >
                       Accept
                     </button>
                     <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        // Handle reject follow request
-                      }}
+                      onClick={(e) => handleDeclineFollowRequest(notification, e)}
                       className={styles.rejectButton}
                     >
                       Reject
