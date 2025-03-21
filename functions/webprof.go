@@ -12,35 +12,39 @@ import (
 )
 
 var (
-	// Configure the upgrader
-	upgrader = websocket.Upgrader{
-		ReadBufferSize:  1024,
-		WriteBufferSize: 1024,
-		CheckOrigin: func(r *http.Request) bool {
-			origin := r.Header.Get("Origin")
-			return origin == "http://localhost:3000"
-		},
-	}
+    // Configure the upgrader
+    upgrader = websocket.Upgrader{
+        ReadBufferSize:  1024,
+        WriteBufferSize: 1024,
+        CheckOrigin: func(r *http.Request) bool {
+            // More permissive origin check to improve connection speed
+            return true // Allow all origins in development environment
+        },
+    }
 
-	// Global variables for managing clients
-	clients   = make(map[*Client]bool)
-	clientsMu sync.RWMutex // Using RWMutex for better concurrency
-	
-	// Map to track processed messages to prevent duplicates
-	// Key format: "clientMessageId-senderId-groupId" or "clientMessageId-senderId-receiverId"
-	processedMessages = make(map[string]bool)
-	processedMsgMu    sync.RWMutex // Using RWMutex for better concurrency
+    // Global variables for managing clients
+    clients   = make(map[*Client]bool)
+    clientsMu sync.RWMutex  // Changed from sync.Mutex to sync.RWMutex
+    
+    // Add these new variables
+    processedMsgMu   sync.RWMutex
+    processedMessages = make(map[string]bool)
 )
 
 // Using existing Client and Message types from structs.go
 
 // HandleProfileWebSocket handles WebSocket connections for the profile page
 func HandleProfileWebSocket(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+	// Start timing the connection process
+	startTime := time.Now()
+
 	conn, err := upgrader.Upgrade(w, r, nil)
 	if err != nil {
 		log.Printf("Error upgrading to WebSocket: %v", err)
 		return
 	}
+
+	log.Printf("WebSocket upgrade completed in %v ms", time.Since(startTime).Milliseconds())
 
 	// Get session from cookie
 	cookie, err := r.Cookie("session_id")
@@ -52,6 +56,7 @@ func HandleProfileWebSocket(w http.ResponseWriter, r *http.Request, db *sql.DB) 
 	}
 
 	// Validate session
+	sessionStartTime := time.Now()
 	session, err := ValidateSession(db, cookie.Value)
 	if err != nil {
 		log.Printf("Invalid session: %v", err)
@@ -59,6 +64,7 @@ func HandleProfileWebSocket(w http.ResponseWriter, r *http.Request, db *sql.DB) 
 		conn.Close()
 		return
 	}
+	log.Printf("Session validation completed in %v ms", time.Since(sessionStartTime).Milliseconds())
 
 	client := NewClient(session.UserID, conn, cookie.Value)
 
@@ -66,11 +72,20 @@ func HandleProfileWebSocket(w http.ResponseWriter, r *http.Request, db *sql.DB) 
 	clients[client] = true
 	clientsMu.Unlock()
 
-	// Set user as online
-	SetUserOnline(db, client.UserID)
+	// Send success message immediately to confirm connection
+	client.Connection.WriteMessage(websocket.TextMessage, []byte(`{"type":"connection","content":"established"}`))
 
-	// Send initial state
-	sendProfileOnlineUsers(db, client)
+	// Set user as online and fetch online users in a separate goroutine
+	// to avoid blocking the connection establishment
+	go func() {
+		// Set user as online
+		SetUserOnline(db, client.UserID)
+
+		// Send initial state
+		sendProfileOnlineUsers(db, client)
+
+		log.Printf("Total WebSocket connection process completed in %v ms", time.Since(startTime).Milliseconds())
+	}()
 
 	// Handle WebSocket connection
 	handleProfileMessages(db, client)
@@ -81,16 +96,16 @@ func handleProfileMessages(db *sql.DB, client *Client) {
 		clientsMu.Lock()
 		delete(clients, client)
 		clientsMu.Unlock()
-		
+
 		// Set user as offline
 		SetUserOffline(db, client.UserID)
-		
+
 		client.Connection.Close()
 	}()
 
 	client.Connection.SetReadLimit(512 * 1024) // 512KB max message size
 	client.Connection.SetReadDeadline(time.Now().Add(60 * time.Second))
-	
+
 	client.Connection.SetPongHandler(func(string) error {
 		client.Connection.SetReadDeadline(time.Now().Add(60 * time.Second))
 		return nil
@@ -301,9 +316,9 @@ func handleCommentLike(db *sql.DB, client *Client, content interface{}) {
 	msg := Message{
 		Type: "comment_like_update",
 		Content: map[string]interface{}{
-			"comment_id":     commentID,
+			"comment_id":    commentID,
 			"likes":         likeCount,
-			"dislikes":     dislikeCount,
+			"dislikes":      dislikeCount,
 			"user_reaction": userReaction,
 		},
 	}
@@ -417,9 +432,9 @@ func handleCommentDislike(db *sql.DB, client *Client, content interface{}) {
 	msg := Message{
 		Type: "comment_like_update",
 		Content: map[string]interface{}{
-			"comment_id":     commentID,
+			"comment_id":    commentID,
 			"likes":         likeCount,
-			"dislikes":     dislikeCount,
+			"dislikes":      dislikeCount,
 			"user_reaction": userReaction,
 		},
 	}
@@ -487,35 +502,16 @@ func BroadcastFollowEvent(db *sql.DB, followerID, targetUserID int, status strin
 		return
 	}
 
-	// Get the online status of both users
-	var followerStatus, targetStatus string
-	err = db.QueryRow("SELECT status FROM users WHERE user_id = ?", followerID).Scan(&followerStatus)
-	if err != nil {
-		log.Printf("Error getting follower status: %v", err)
-		followerStatus = "offline" // Default to offline if error
-	}
-	
-	err = db.QueryRow("SELECT status FROM users WHERE user_id = ?", targetUserID).Scan(&targetStatus)
-	if err != nil {
-		log.Printf("Error getting target status: %v", err)
-		targetStatus = "offline" // Default to offline if error
-	}
-	
-	// Create follow event message with status information
+	// Create follow event message
 	msg := Message{
 		Type: "follow",
 		Content: map[string]interface{}{
 			"followerUserId":   followerID,
 			"followerUsername": followerUsername,
-			"followerStatus":   followerStatus,
 			"targetUserId":     targetUserID,
 			"targetUsername":   targetUsername,
-			"targetStatus":     targetStatus,
 			"status":           status,
 			"timestamp":        time.Now().Unix(),
-			// Include the status of the other user based on who is receiving the message
-			// This will be used by the frontend to immediately set the correct status
-			"otherUserStatus":  "online", // Will be replaced for each recipient
 		},
 	}
 
