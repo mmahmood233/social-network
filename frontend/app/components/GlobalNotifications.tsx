@@ -50,6 +50,25 @@ export default function GlobalNotifications() {
         const allNotifications = response.data.notifications || [];
         console.log('Notifications fetched:', allNotifications.length);
 
+        // Check for new notifications by comparing with current state
+        if (notificationsCache.current) {
+          const currentIds = new Set(notificationsCache.current.data.map((n: Notification) => n.id));
+          const newNotifications = allNotifications.filter((n: Notification) => !currentIds.has(n.id));
+          
+          // Dispatch banner notifications for new notifications
+          newNotifications.forEach((notification: Notification) => {
+            const bannerEvent = new CustomEvent('bannerNotification', { 
+              detail: {
+                type: notification.type,
+                message: notification.message,
+                senderName: notification.sender,
+                senderId: notification.senderId
+              } 
+            });
+            window.dispatchEvent(bannerEvent);
+          });
+        }
+
         setNotifications(allNotifications);
 
         const unread = allNotifications.filter((n: Notification) => !n.read).length;
@@ -99,6 +118,17 @@ export default function GlobalNotifications() {
 
           setNotifications(prev => [newNotification, ...prev]);
           setUnreadCount(prev => prev + 1);
+          
+          // Dispatch banner notification event
+          const bannerEvent = new CustomEvent('bannerNotification', { 
+            detail: {
+              type: data.type,
+              message: data.message,
+              senderName: data.senderName,
+              groupTitle: data.groupTitle
+            } 
+          });
+          window.dispatchEvent(bannerEvent);
         }
 
         fetchNotifications(true);

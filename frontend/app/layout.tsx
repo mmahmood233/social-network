@@ -5,6 +5,7 @@ import { Providers } from "./providers";
 import { Toaster } from 'react-hot-toast'
 import ClientOnlineStatusWrapper from './components/ClientOnlineStatusWrapper'
 import ClientNavigation from './components/ClientNavigation';
+import BannerNotifications from './components/BannerNotifications';
 
 const inter = Inter({ subsets: ['latin'] })
 
@@ -24,6 +25,7 @@ export default function RootLayout({
         <Providers>
           <ClientOnlineStatusWrapper />
           <ClientNavigation />
+          <BannerNotifications />
           <main className="md:ml-16 pb-16 md:pb-0">
             {children}
           </main>
