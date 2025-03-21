@@ -1,31 +1,14 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Badge, Button, Dropdown, DropdownTrigger, DropdownMenu, DropdownItem } from "@nextui-org/react";
 import { BellIcon } from '@heroicons/react/24/outline';
 import axios from 'axios';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
-import { useWebSocket } from '@/contexts/WebSocketContext';
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
-
-// Simple debounce function implementation
-const debounce = (func: Function, wait: number) => {
-  let timeout: NodeJS.Timeout | null = null;
-  
-  return function executedFunction(...args: any[]) {
-    const later = () => {
-      timeout = null;
-      func(...args);
-    };
-    
-    if (timeout) {
-      clearTimeout(timeout);
-    }
-    timeout = setTimeout(later, wait);
-  };
-};
+const WS_URL = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8080';
 
 interface Notification {
   id: number;
@@ -47,124 +30,31 @@ export default function GlobalNotifications() {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const router = useRouter();
-  const { socket, isConnected } = useWebSocket();
+  const socketRef = useRef<WebSocket | null>(null);
+  const [isConnected, setIsConnected] = useState(false);
   const notificationsCache = useRef<CachedData | null>(null);
-  
-  // Create a debounced version of fetchNotifications
-  const debouncedFetch = useRef(
-    debounce(() => {
-      fetchNotifications();
-    }, 300)
-  ).current;
+  const heartbeatIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
-  // Initial setup and event listeners
-  useEffect(() => {
-    console.log('GlobalNotifications component mounted');
-    fetchNotifications();
-    
-    // Set up event listener for WebSocket notifications
-    const handleWebSocketNotification = (event: CustomEvent) => {
-      console.log('Received custom notification event:', event.detail);
-      fetchNotifications();
-    };
-    
-    // Add event listener for WebSocket notifications
-    window.addEventListener('newNotification', handleWebSocketNotification as EventListener);
-    
-    // Set up polling as a fallback
-    const interval = setInterval(fetchNotifications, 30000);
-    
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener('newNotification', handleWebSocketNotification as EventListener);
-    };
-  }, []);
-
-  // Handle WebSocket messages directly
-  useEffect(() => {
-    if (!socket || !isConnected) return;
-    
-    console.log('Setting up WebSocket message handler for notifications');
-    
-    const handleMessage = (event: MessageEvent) => {
-      try {
-        const data = JSON.parse(event.data);
-        console.log('WebSocket message received in GlobalNotifications:', data);
-        
-        // Check if this is a notification message
-        if (data.type === 'notification' || 
-            data.type === 'notification_update' || 
-            data.type === 'notification_refresh' ||
-            data.type === 'group_invitation' ||
-            data.type === 'group_join_request' ||
-            data.type === 'group_event' ||
-            data.type === 'message') {
-          console.log('Received notification via WebSocket, fetching notifications');
-          
-          // Immediately fetch notifications to update the UI
-          fetchNotifications();
-          
-          // Create a custom event to notify other components
-          const notificationEvent = new CustomEvent('newNotification', { detail: data });
-          window.dispatchEvent(notificationEvent);
-        }
-      } catch (error) {
-        console.error('Error processing WebSocket message:', error);
-      }
-    };
-    
-    // Add event listener directly to the socket
-    socket.addEventListener('message', handleMessage);
-    
-    // Subscribe to notification channel
-    const subscribeMessage = {
-      type: 'subscribe',
-      channel: 'notifications'
-    };
-    
-    try {
-      socket.send(JSON.stringify(subscribeMessage));
-      console.log('Subscribed to notifications channel');
-    } catch (error) {
-      console.error('Error subscribing to notifications channel:', error);
-    }
-    
-    return () => {
-      // Remove event listener when component unmounts
-      socket.removeEventListener('message', handleMessage);
-      
-      // Unsubscribe when component unmounts
-      const unsubscribeMessage = {
-        type: 'unsubscribe',
-        channel: 'notifications'
-      };
-      
-      try {
-        socket.send(JSON.stringify(unsubscribeMessage));
-        console.log('Unsubscribed from notifications channel');
-      } catch (error) {
-        console.error('Error unsubscribing from notifications channel:', error);
-      }
-    };
-  }, [socket, isConnected]);
-
-  const fetchNotifications = async () => {
+  const fetchNotifications = useCallback(async (force = false) => {
     console.log('Fetching notifications...');
+
     try {
       const response = await axios.get(`${BASE_URL}/api/notifications`, {
-        withCredentials: true
+        withCredentials: true,
+        params: { _t: Date.now() }
       });
-      
+
       if (response.data.success) {
         const allNotifications = response.data.notifications || [];
         console.log('Notifications fetched:', allNotifications.length);
+
         setNotifications(allNotifications);
-        
-        // Count unread notifications
+
         const unread = allNotifications.filter((n: Notification) => !n.read).length;
         setUnreadCount(unread);
-        
-        // Update cache
+
         notificationsCache.current = {
           data: allNotifications,
           timestamp: Date.now()
@@ -172,137 +62,315 @@ export default function GlobalNotifications() {
       }
     } catch (error) {
       console.error('Error fetching notifications:', error);
-    }
-  };
 
-  // Function to clean notification messages by removing text inside brackets
+      if (notificationsCache.current) {
+        console.log('Using cached notifications as fallback after error');
+        setNotifications(notificationsCache.current.data);
+        setUnreadCount(notificationsCache.current.data.filter(n => !n.read).length);
+      }
+    }
+  }, []);
+
+  const handleWebSocketMessage = useCallback((event: MessageEvent) => {
+    try {
+      const data = JSON.parse(event.data);
+      console.log('Direct WebSocket message received in GlobalNotifications:', data);
+
+      if (data.type === 'notification' || 
+          data.type === 'notification_update' || 
+          data.type === 'notification_refresh' ||
+          data.type === 'group_invitation' ||
+          data.type === 'group_join_request' ||
+          data.type === 'group_event' ||
+          data.type === 'message') {
+        console.log('Received notification via direct WebSocket, updating immediately');
+
+        if (data.type === 'group_join_request' || data.type === 'group_invitation') {
+          const newNotification: Notification = {
+            id: Date.now(),
+            userId: data.userId || 0,
+            senderId: data.senderId || 0,
+            type: data.type,
+            message: data.message || `New ${data.type.replace('_', ' ')}`,
+            sender: data.senderName || 'Someone',
+            createdAt: new Date().toISOString(),
+            read: false
+          };
+
+          setNotifications(prev => [newNotification, ...prev]);
+          setUnreadCount(prev => prev + 1);
+        }
+
+        fetchNotifications(true);
+
+        const notificationEvent = new CustomEvent('newNotification', { detail: data });
+        window.dispatchEvent(notificationEvent);
+      }
+    } catch (error) {
+      console.error('Error processing WebSocket message:', error);
+    }
+  }, [fetchNotifications]);
+
+  useEffect(() => {
+    console.log('Setting up dedicated WebSocket connection for notifications');
+    
+    // Function to establish connection
+    const connectWebSocket = () => {
+      // Close existing connection if any
+      if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
+        socketRef.current.close();
+      }
+      
+      // Create a new WebSocket connection
+      const ws = new WebSocket(`${WS_URL}/ws`);
+      
+      ws.onopen = () => {
+        console.log('Dedicated WebSocket connected for notifications');
+        socketRef.current = ws;
+        setIsConnected(true);
+        
+        // Subscribe to notifications channel immediately with high priority
+        const subscribeMessage = {
+          type: 'subscribe',
+          channel: 'notifications',
+          priority: 'high'
+        };
+        
+        try {
+          ws.send(JSON.stringify(subscribeMessage));
+          console.log('Subscribed to notifications channel with high priority');
+          
+          // Also send a refresh request to get latest notifications
+          const refreshMessage = {
+            type: 'notification_refresh_request'
+          };
+          ws.send(JSON.stringify(refreshMessage));
+          
+          // Force fetch notifications immediately after connection
+          fetchNotifications(true);
+        } catch (error) {
+          console.error('Error subscribing to notifications channel:', error);
+        }
+        
+        // Send a heartbeat every 5 seconds to keep the connection alive
+        if (heartbeatIntervalRef.current) {
+          clearInterval(heartbeatIntervalRef.current);
+        }
+        
+        heartbeatIntervalRef.current = setInterval(() => {
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: 'heartbeat' }));
+          }
+        }, 5000); // More frequent heartbeat
+      };
+      
+      // Use the separate handler function for message processing
+      ws.onmessage = handleWebSocketMessage;
+      
+      ws.onerror = (error) => {
+        console.error('WebSocket error:', error);
+        setIsConnected(false);
+        
+        // Attempt to reconnect after error
+        if (reconnectTimeoutRef.current) {
+          clearTimeout(reconnectTimeoutRef.current);
+        }
+        
+        reconnectTimeoutRef.current = setTimeout(() => {
+          console.log('Attempting to reconnect WebSocket after error...');
+          connectWebSocket();
+        }, 1000); // Faster reconnect
+      };
+      
+      ws.onclose = () => {
+        console.log('WebSocket disconnected');
+        socketRef.current = null;
+        setIsConnected(false);
+        
+        // Clear heartbeat interval
+        if (heartbeatIntervalRef.current) {
+          clearInterval(heartbeatIntervalRef.current);
+        }
+        
+        // Attempt to reconnect
+        if (reconnectTimeoutRef.current) {
+          clearTimeout(reconnectTimeoutRef.current);
+        }
+        
+        reconnectTimeoutRef.current = setTimeout(() => {
+          console.log('Attempting to reconnect WebSocket...');
+          connectWebSocket();
+        }, 1000); // Faster reconnect
+      };
+      
+      return ws;
+    };
+    
+    // Initial connection
+    const ws = connectWebSocket();
+    
+    // Cleanup function
+    return () => {
+      if (heartbeatIntervalRef.current) {
+        clearInterval(heartbeatIntervalRef.current);
+      }
+      
+      if (reconnectTimeoutRef.current) {
+        clearTimeout(reconnectTimeoutRef.current);
+      }
+      
+      if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
+        // Unsubscribe when component unmounts
+        const unsubscribeMessage = {
+          type: 'unsubscribe',
+          channel: 'notifications'
+        };
+        
+        try {
+          socketRef.current.send(JSON.stringify(unsubscribeMessage));
+          console.log('Unsubscribed from notifications channel');
+        } catch (error) {
+          console.error('Error unsubscribing from notifications channel:', error);
+        }
+        
+        socketRef.current.close();
+      }
+    };
+  }, [handleWebSocketMessage]);
+
+  useEffect(() => {
+    console.log('GlobalNotifications component mounted');
+
+    fetchNotifications(true);
+
+    const handleWebSocketNotification = (event: CustomEvent) => {
+      console.log('Received custom notification event:', event.detail);
+      fetchNotifications(true);
+    };
+
+    window.addEventListener('newNotification', handleWebSocketNotification as EventListener);
+
+    const interval = setInterval(() => fetchNotifications(true), 5000);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('newNotification', handleWebSocketNotification as EventListener);
+    };
+  }, [fetchNotifications]);
+
   const cleanNotificationMessage = (message: string): string => {
-    // Remove patterns like (variableName:value) or (variableName:value,anotherName:value)
     return message.replace(/\s*\([^)]*?\)/g, '');
   };
 
   const markAsRead = async (notificationId: number) => {
     try {
-      await axios.post(`${BASE_URL}/api/notifications/read`, {
-        notificationId
-      }, {
+      const response = await axios.post(`${BASE_URL}/api/notifications/${notificationId}/read`, {}, {
         withCredentials: true
       });
       
-      // Update local state
-      setNotifications(prev => 
-        prev.map(n => n.id === notificationId ? { ...n, read: true } : n)
-      );
-      
-      // Update cache
-      if (notificationsCache.current) {
-        notificationsCache.current.data = notificationsCache.current.data.map(
-          n => n.id === notificationId ? { ...n, read: true } : n
+      if (response.data.success) {
+        // Optimistically update the UI
+        setNotifications(prev => 
+          prev.map(n => n.id === notificationId ? { ...n, read: true } : n)
         );
+        
+        // Update unread count
+        setUnreadCount(prev => Math.max(0, prev - 1));
+        
+        // Update cache
+        if (notificationsCache.current) {
+          notificationsCache.current.data = notificationsCache.current.data.map(
+            n => n.id === notificationId ? { ...n, read: true } : n
+          );
+        }
       }
-      
-      // Update unread count
-      setUnreadCount(prev => Math.max(0, prev - 1));
     } catch (error) {
       console.error('Error marking notification as read:', error);
+      // Force refresh notifications if there was an error
+      fetchNotifications(true);
     }
   };
 
-  // Function to remove notification from UI after it's been handled
   const removeNotification = async (notificationId: number) => {
     try {
-      // Call API to delete notification from database
-      await axios.post(`${BASE_URL}/api/notifications/delete`, {
+      const response = await axios.post(`${BASE_URL}/api/notifications/delete`, {
         notificationId
       }, {
         withCredentials: true
       });
       
-      // Remove from local state
-      setNotifications(prev => prev.filter(n => n.id !== notificationId));
-      
-      // Update cache
-      if (notificationsCache.current) {
-        notificationsCache.current.data = notificationsCache.current.data.filter(
-          n => n.id !== notificationId
-        );
-      }
-      
-      // Update unread count if needed
-      const wasUnread = notifications.find(n => n.id === notificationId && !n.read);
-      if (wasUnread) {
-        setUnreadCount(prev => Math.max(0, prev - 1));
+      if (response.data.success) {
+        // Optimistically update the UI
+        setNotifications(prev => prev.filter(n => n.id !== notificationId));
+        
+        // Update unread count if needed
+        const wasUnread = notifications.find(n => n.id === notificationId && !n.read);
+        if (wasUnread) {
+          setUnreadCount(prev => Math.max(0, prev - 1));
+        }
+        
+        // Update cache
+        if (notificationsCache.current) {
+          notificationsCache.current.data = notificationsCache.current.data.filter(
+            n => n.id !== notificationId
+          );
+        }
       }
     } catch (error) {
       console.error('Error deleting notification:', error);
-      // Still remove from UI even if API call fails
+      // Still update UI optimistically even on error
       setNotifications(prev => prev.filter(n => n.id !== notificationId));
       
-      // Update cache
-      if (notificationsCache.current) {
-        notificationsCache.current.data = notificationsCache.current.data.filter(
-          n => n.id !== notificationId
-        );
-      }
-      
-      // Update unread count if needed
       const wasUnread = notifications.find(n => n.id === notificationId && !n.read);
       if (wasUnread) {
         setUnreadCount(prev => Math.max(0, prev - 1));
       }
     }
   };
-  
-  // Function to clear all notifications from a specific sender
+
   const clearAllNotificationsFromSender = async (senderId: number) => {
     try {
       console.log(`Clearing all notifications from sender ID: ${senderId}`);
       
-      // Call API to clear all notifications from this sender
-      await axios.post(`${BASE_URL}/api/notifications/clear-by-sender`, {
+      const response = await axios.post(`${BASE_URL}/api/notifications/clear-by-sender`, {
         senderId
       }, {
         withCredentials: true
       });
       
-      // Filter out all notifications from this sender in the UI
-      const notificationsFromSender = notifications.filter(n => n.senderId === senderId && n.type === 'message');
-      const unreadCount = notificationsFromSender.filter(n => !n.read).length;
-      
-      // Update local state to remove these notifications
-      setNotifications(prev => prev.filter(n => !(n.senderId === senderId && n.type === 'message')));
-      
-      // Update cache
-      if (notificationsCache.current) {
-        notificationsCache.current.data = notificationsCache.current.data.filter(
-          n => !(n.senderId === senderId && n.type === 'message')
-        );
+      if (response.data.success) {
+        const notificationsFromSender = notifications.filter(n => n.senderId === senderId && n.type === 'message');
+        const unreadCount = notificationsFromSender.filter(n => !n.read).length;
+        
+        setNotifications(prev => prev.filter(n => !(n.senderId === senderId && n.type === 'message')));
+        
+        if (notificationsCache.current) {
+          notificationsCache.current.data = notificationsCache.current.data.filter(
+            n => !(n.senderId === senderId && n.type === 'message')
+          );
+        }
+        
+        if (unreadCount > 0) {
+          setUnreadCount(prev => Math.max(0, prev - unreadCount));
+        }
+        
+        console.log(`Cleared ${notificationsFromSender.length} notifications from sender ${senderId}`);
       }
-      
-      // Update unread count
-      if (unreadCount > 0) {
-        setUnreadCount(prev => Math.max(0, prev - unreadCount));
-      }
-      
-      console.log(`Cleared ${notificationsFromSender.length} notifications from sender ${senderId}`);
     } catch (error) {
       console.error('Error clearing notifications by sender:', error);
       
-      // Even if the API call fails, still remove from UI for better UX
+      // Still update UI optimistically even on error
       const notificationsFromSender = notifications.filter(n => n.senderId === senderId && n.type === 'message');
       const unreadCount = notificationsFromSender.filter(n => !n.read).length;
       
-      // Update local state
       setNotifications(prev => prev.filter(n => !(n.senderId === senderId && n.type === 'message')));
       
-      // Update cache
       if (notificationsCache.current) {
         notificationsCache.current.data = notificationsCache.current.data.filter(
           n => !(n.senderId === senderId && n.type === 'message')
         );
       }
       
-      // Update unread count
       if (unreadCount > 0) {
         setUnreadCount(prev => Math.max(0, prev - unreadCount));
       }
@@ -310,17 +378,19 @@ export default function GlobalNotifications() {
   };
 
   const handleNotificationClick = (notification: Notification) => {
-    // Mark as read
-    markAsRead(notification.id);
+    // Mark as read first for better UX
+    if (!notification.read) {
+      markAsRead(notification.id);
+    }
     
-    // Handle different notification types
+    // Close dropdown
+    setIsDropdownOpen(false);
+    
+    // Navigate based on notification type
     if (notification.type === 'group_join_request') {
-      // Extract group ID from the notification message if possible
-      // This is a simple approach - a more robust solution would store the group ID in the notification
       const match = notification.message.match(/group '(.+?)'/);
       if (match) {
         const groupName = match[1];
-        // Navigate to the group page
         router.push('/group');
         toast.success(`Navigated to groups to review the join request`);
       } else {
@@ -330,49 +400,36 @@ export default function GlobalNotifications() {
       router.push('/group');
       toast.success(`Navigated to groups to view your invitations`);
     } else if (notification.type === 'group_event') {
-      // Extract group ID from notification if possible
       const groupIdMatch = notification.message.match(/groupId:(\d+)/);
       const eventIdMatch = notification.message.match(/eventId:(\d+)/);
-      
+
       if (groupIdMatch) {
         const groupId = parseInt(groupIdMatch[1]);
         router.push(`/group/${groupId}/events`);
         toast.success('Navigated to group events');
-        
-        // Remove notification after navigating to event
+
         removeNotification(notification.id);
       } else {
         router.push('/group');
         toast.success('Navigated to groups');
       }
     } else if (notification.type === 'message') {
-      // Navigate to chat with the specific sender
-      console.log('Message notification clicked:', notification);
-      
       if (notification.senderId) {
-        console.log('Sender ID found:', notification.senderId);
-        
         try {
-          // Clear ALL notifications from this sender
           clearAllNotificationsFromSender(notification.senderId);
-          
-          // Use URL query parameter approach instead of localStorage
-          // This is more reliable for Next.js navigation
+
           const chatUrl = `/chat?userId=${notification.senderId}`;
           console.log('Navigating to:', chatUrl);
-          
-          // Navigate to chat page with query parameter
+
           router.push(chatUrl);
-          
+
           toast.success(`Opening chat with ${notification.sender}`);
         } catch (error) {
           console.error('Error navigating:', error);
-          // Fallback to general chat page
           router.push('/chat');
         }
       } else {
         console.log('No sender ID found in notification');
-        // Fallback to general chat page if no sender ID
         router.push('/chat');
       }
     } else if (notification.type === 'follow_request') {
@@ -381,71 +438,55 @@ export default function GlobalNotifications() {
   };
 
   const handleViewEvent = (notification: Notification) => {
-    // Extract group ID from notification
     const groupIdMatch = notification.message.match(/groupId:(\d+)/);
-    
+
     if (groupIdMatch) {
       const groupId = parseInt(groupIdMatch[1]);
       markAsRead(notification.id);
-      
-      // Log for debugging
-      console.log(`Full notification message: "${notification.message}"`);
-      console.log(`Attempting to navigate to group page with ID: ${groupId}`);
-      
+
       try {
-        // Use window.location.href for a full page reload to ensure the group is loaded
-        // This is more reliable for this specific use case
         window.location.href = `/group?id=${groupId}`;
         toast.success('Navigating to group page');
-        
-        // Remove notification after viewing
+
         removeNotification(notification.id);
       } catch (error) {
         console.error('Navigation error:', error);
-        // Fallback
         router.push('/group');
         toast.error('Error navigating to group, redirected to groups page');
       }
     } else {
       console.error('Could not extract group ID from notification message:', notification.message);
       toast.error('Could not extract group information');
-      // Fallback to groups page
       router.push('/group');
     }
   };
 
   const handleAcceptRequest = async (notification: Notification) => {
     try {
-      // Extract request ID and group ID from notification data
-      // For this to work properly, we need to store the request ID and group ID in the notification
-      // As a temporary solution, we'll parse it from the message
       const requestIdMatch = notification.message.match(/requestId:(\d+)/);
       const groupIdMatch = notification.message.match(/groupId:(\d+)/);
-      
+
       if (!requestIdMatch || !groupIdMatch) {
         toast.error('Could not extract request information');
         return;
       }
-      
+
       const requestId = parseInt(requestIdMatch[1]);
       const groupId = parseInt(groupIdMatch[1]);
-      
-      // Call the API to accept the request
+
       const response = await axios.post(`${BASE_URL}/api/groups/requests/accept`, {
         requestId,
         groupId
       }, {
         withCredentials: true
       });
-      
+
       if (response.data.success) {
-        // Mark notification as read
         await markAsRead(notification.id);
         toast.success('Join request accepted');
-        
-        // Remove notification after accepting
+
         removeNotification(notification.id);
-        
+
         fetchNotifications();
       } else {
         toast.error(response.data.error || 'Failed to accept request');
@@ -458,34 +499,30 @@ export default function GlobalNotifications() {
 
   const handleRejectRequest = async (notification: Notification) => {
     try {
-      // Extract request ID and group ID from notification data
       const requestIdMatch = notification.message.match(/requestId:(\d+)/);
       const groupIdMatch = notification.message.match(/groupId:(\d+)/);
-      
+
       if (!requestIdMatch || !groupIdMatch) {
         toast.error('Could not extract request information');
         return;
       }
-      
+
       const requestId = parseInt(requestIdMatch[1]);
       const groupId = parseInt(groupIdMatch[1]);
-      
-      // Call the API to reject the request
+
       const response = await axios.post(`${BASE_URL}/api/groups/requests/reject`, {
         requestId,
         groupId
       }, {
         withCredentials: true
       });
-      
+
       if (response.data.success) {
-        // Mark notification as read
         await markAsRead(notification.id);
         toast.success('Join request rejected');
-        
-        // Remove notification after rejecting
+
         removeNotification(notification.id);
-        
+
         fetchNotifications();
       } else {
         toast.error(response.data.error || 'Failed to reject request');
@@ -498,34 +535,30 @@ export default function GlobalNotifications() {
 
   const handleAcceptInvitation = async (notification: Notification) => {
     try {
-      // Extract invitation ID and group ID from notification data
       const invitationIdMatch = notification.message.match(/invitationId:(\d+)/);
       const groupIdMatch = notification.message.match(/groupId:(\d+)/);
-      
+
       if (!invitationIdMatch || !groupIdMatch) {
         toast.error('Could not extract invitation information');
         return;
       }
-      
+
       const invitationId = parseInt(invitationIdMatch[1]);
       const groupId = parseInt(groupIdMatch[1]);
-      
-      // Call the API to accept the invitation
+
       const response = await axios.post(`${BASE_URL}/api/groups/invitations/respond`, {
         invitationId: invitationId,
         response: 'accept'
       }, {
         withCredentials: true
       });
-      
+
       if (response.data.success) {
-        // Mark notification as read
         await markAsRead(notification.id);
         toast.success('Group invitation accepted');
-        
-        // Remove notification after accepting
+
         removeNotification(notification.id);
-        
+
         fetchNotifications();
       } else {
         toast.error(response.data.error || 'Failed to accept invitation');
@@ -538,32 +571,28 @@ export default function GlobalNotifications() {
 
   const handleRejectInvitation = async (notification: Notification) => {
     try {
-      // Extract invitation ID from notification data
       const invitationIdMatch = notification.message.match(/invitationId:(\d+)/);
-      
+
       if (!invitationIdMatch) {
         toast.error('Could not extract invitation information');
         return;
       }
-      
+
       const invitationId = parseInt(invitationIdMatch[1]);
-      
-      // Call the API to reject the invitation
+
       const response = await axios.post(`${BASE_URL}/api/groups/invitations/respond`, {
         invitationId: invitationId,
         response: 'reject'
       }, {
         withCredentials: true
       });
-      
+
       if (response.data.success) {
-        // Mark notification as read
         await markAsRead(notification.id);
         toast.success('Group invitation rejected');
-        
-        // Remove notification after rejecting
+
         removeNotification(notification.id);
-        
+
         fetchNotifications();
       } else {
         toast.error(response.data.error || 'Failed to reject invitation');
@@ -575,13 +604,13 @@ export default function GlobalNotifications() {
   };
 
   return (
-    <Dropdown>
+    <Dropdown isOpen={isDropdownOpen} onOpenChange={setIsDropdownOpen}>
       <DropdownTrigger>
         <Button 
           isIconOnly 
           variant="light" 
-          aria-label="Notifications"
           className="relative"
+          aria-label="Notifications"
         >
           <BellIcon className="h-6 w-6" />
           {unreadCount > 0 && (
