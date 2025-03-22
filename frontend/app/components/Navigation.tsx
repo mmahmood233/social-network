@@ -2,8 +2,8 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { Home, Search, MessageCircle, User, Users, Plus } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+import { Home, Search, MessageCircle, User, Users, Plus, ArrowLeft } from 'lucide-react';
 import ChatNavigationBadge from './ChatNavigationBadge';
 import LogoutButton from './LogoutButton';
 import GlobalNotifications from './GlobalNotifications';
@@ -16,6 +16,7 @@ const CreatePostModal = dynamic(() => import('@/app/home/components/CreatePostMo
 
 export default function Navigation() {
   const pathname = usePathname();
+  const router = useRouter();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   
   const isActive = (path: string) => {
@@ -39,6 +40,13 @@ export default function Navigation() {
       )}
       
       <div className="fixed bottom-0 left-0 right-0 bg-background border-t border-border p-2 flex justify-around items-center md:top-0 md:bottom-auto md:flex-col md:w-16 md:h-screen md:border-r md:border-t-0 z-10">
+        <button 
+          onClick={() => router.back()}
+          className="p-2 rounded-full hover:bg-accent transition-colors md:mt-2"
+          aria-label="Go back"
+        >
+          <ArrowLeft className="h-6 w-6" />
+        </button>
         <Link href="/home" className={`p-2 rounded-full ${isActive('/home') ? 'bg-primary text-primary-foreground' : 'hover:bg-accent'}`}>
           <Home className="h-6 w-6" />
         </Link>
