@@ -4,7 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Home, Search, MessageCircle, User, Users } from 'lucide-react';
-import UnreadMessagesBadge from './UnreadMessagesBadge';
+import ChatNavigationBadge from './ChatNavigationBadge';
 import LogoutButton from './LogoutButton';
 import GlobalNotifications from './GlobalNotifications';
 
@@ -28,7 +28,7 @@ export default function Navigation() {
       <Link href="/chat" className={`p-2 rounded-full relative ${isActive('/chat') ? 'bg-primary text-primary-foreground' : 'hover:bg-accent'}`}>
         <MessageCircle className="h-6 w-6" />
         <div className="absolute -top-1 -right-1">
-          <UnreadMessagesBadge />
+          <ChatNavigationBadge />
         </div>
       </Link>
       

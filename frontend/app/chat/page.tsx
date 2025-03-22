@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import { useRouter } from 'next/navigation';
 import { useUnreadMessages } from '@/contexts/UnreadMessagesContext';
+import { addToViewedChats, hasViewedChat } from '@/utils/viewedChats';
 import Link from 'next/link';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
@@ -127,8 +128,12 @@ export default function ChatPage() {
       if (activeTab === 'online' && user.status !== 'online') {
         return false;
       }
-      if (activeTab === 'unread' && !unreadMessages[user.userId]) {
-        return false;
+      if (activeTab === 'unread') {
+        // For unread tab, exclude users with no unread messages
+        // Also exclude users whose chats have been viewed
+        if (!unreadMessages[user.userId] || hasViewedChat(user.userId)) {
+          return false;
+        }
       }
       
       return true;
@@ -221,6 +226,12 @@ export default function ChatPage() {
           console.log('Received message from current chat partner, clearing notifications');
           // Clear notifications for this user in the global context
           clearUnreadMessages(data.senderId);
+          
+          // Also clear unread messages in the global context
+          // This is important to ensure the badge doesn't show when in chat
+          setTimeout(() => {
+            clearUnreadMessages(data.senderId);
+          }, 50);
         }
         
         // Handle follow events to update user list immediately
@@ -778,6 +789,9 @@ export default function ChatPage() {
       if (unreadMessages[selectedUser.userId]) {
         clearUnreadMessages(selectedUser.userId);
       }
+      
+      // Add this user to viewed chats
+      addToViewedChats(selectedUser.userId);
     }
   }, [selectedUser, currentUserId]);
   
@@ -849,6 +863,9 @@ export default function ChatPage() {
     
     // Clear notifications for this user
     clearNotificationsForUser(user.userId);
+    
+    // Clear unread messages for this user
+    clearUnreadMessages(user.userId);
     
     // Update URL without navigating (to avoid 404)
     if (typeof window !== 'undefined') {
@@ -1044,11 +1061,24 @@ export default function ChatPage() {
                 <TabsTrigger value="online" className="flex-1">Online</TabsTrigger>
                 <TabsTrigger value="unread" className="flex-1">
                   Unread
-                  {Object.values(unreadMessages).reduce((a, b) => a + b, 0) > 0 && (
-                    <span className="ml-2 inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80">
-                      {Object.values(unreadMessages).reduce((a, b) => a + b, 0)}
-                    </span>
-                  )}
+                  {(() => {
+                    // Calculate unread count excluding viewed chats
+                    const totalUnread = Object.entries(unreadMessages).reduce((sum, [userIdStr, count]) => {
+                      const userId = parseInt(userIdStr);
+                      // Skip if this user's chat has been viewed
+                      if (hasViewedChat(userId)) {
+                        return sum;
+                      }
+                      return sum + count;
+                    }, 0);
+                    
+                    return totalUnread > 0 && (
+                      <span className="ml-2 inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80">
+                        {totalUnread}
+                      </span>
+                    );
+                  })()
+                  }
                 </TabsTrigger>
               </TabsList>
             </Tabs>
@@ -1093,7 +1123,7 @@ export default function ChatPage() {
                       <p className="text-sm text-muted-foreground truncate">
                         {user.status === 'online' ? 'Online' : 'Offline'}
                       </p>
-                      {unreadMessages[user.userId] > 0 && (
+                      {unreadMessages[user.userId] > 0 && !hasViewedChat(user.userId) && (
                         <span className="ml-2 inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80">{unreadMessages[user.userId]}</span>
                       )}
                     </div>
