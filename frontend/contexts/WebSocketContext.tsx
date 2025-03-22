@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUnreadMessages } from './UnreadMessagesContext';
+import { addUnreadMessage } from '@/utils/unreadMessageManager';
 
 interface WebSocketContextType {
   socket: WebSocket | null;
@@ -33,7 +33,6 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
   const [currentUser, setCurrentUser] = useState<{id: number, name: string} | null>(null);
   const userFetchTimeRef = useRef<number>(0);
   const [messageStatuses, setMessageStatuses] = useState<{[key: string]: string}>({});
-  const { addUnreadMessage } = useUnreadMessages();
   const processedMessageIds = useRef<Set<string>>(new Set());
   
   // Function to fetch current user info from the server
@@ -177,15 +176,22 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
           if (data.type === 'chat' && data.senderId) {
             const currentUserId = parseInt(localStorage.getItem('userId') || '0');
             
-            // If message is from someone else, increment unread counter
+            // If message is from someone else, check if we should increment unread counter
             if (data.senderId !== currentUserId) {
               // Only increment unread messages for incoming messages, not our own
               console.log('Received message from user:', data.senderId, 'Current user:', currentUserId);
               
-              // Force a small delay to ensure the URL params are updated
-              setTimeout(() => {
-                addUnreadMessage(data.senderId);
-              }, 100);
+              // Check if we're currently on the chat page
+              const isOnChatPage = window.location.pathname === '/chat';
+              
+              // Check if the URL has the senderId as a parameter
+              const urlParams = new URLSearchParams(window.location.search);
+              const selectedUserId = urlParams.get('userId');
+              const isChattingWithSender = selectedUserId === data.senderId.toString();
+              
+              // Add unread message - our utility will handle all the logic
+              console.log('Received message from user:', data.senderId);
+              addUnreadMessage(data.senderId);
             }
             
             // Process username information for chat messages
