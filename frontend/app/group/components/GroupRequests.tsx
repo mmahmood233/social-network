@@ -97,6 +97,20 @@ export default function GroupRequests({ groupId }: GroupRequestsProps) {
         
         if (action === 'accept') {
           toast.success(`${username}'s request accepted. They are now a member of the group.`);
+          
+          // Dispatch a custom event for local UI updates
+          const joinRequestAcceptedEvent = new CustomEvent('joinRequestAcceptedLocally', {
+            detail: {
+              groupId,
+              userId: request?.userId,
+              memberCount: null // We don't know the exact count, but UI will update
+            }
+          });
+          window.dispatchEvent(joinRequestAcceptedEvent);
+          
+          // Also dispatch a force UI update event to ensure immediate UI refresh
+          const forceUpdateEvent = new Event('forceGroupUIUpdate');
+          window.dispatchEvent(forceUpdateEvent);
         } else {
           toast.success(`${username}'s request rejected.`);
         }

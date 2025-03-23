@@ -98,6 +98,7 @@ export default function GroupPage() {
   const [socket, setSocket] = useState<WebSocket | null>(null)
   const [isConnected, setIsConnected] = useState(false)
   const [postCount, setPostCount] = useState(0)
+  const [renderKey, setRenderKey] = useState(0) // Add render key state for forced re-renders
 
   // Initialize WebSocket connection - only for notifications, not for group events
   useEffect(() => {
@@ -490,6 +491,20 @@ export default function GroupPage() {
     return () => clearTimeout(refreshTimeout);
   }, [selectedGroup]);
 
+  useEffect(() => {
+    // Listen for forceGroupUIUpdate events to trigger a re-render
+    const handleForceGroupUIUpdate = () => {
+      console.log('Force group UI update event received');
+      setRenderKey(prev => prev + 1);
+    };
+
+    window.addEventListener('forceGroupUIUpdate', handleForceGroupUIUpdate as EventListener);
+
+    return () => {
+      window.removeEventListener('forceGroupUIUpdate', handleForceGroupUIUpdate as EventListener);
+    };
+  }, []);
+
   const handleGroupSelection = (group: Group) => {
     if (!group.isMember) {
       // User is not a member, show access denied modal
@@ -581,23 +596,19 @@ export default function GroupPage() {
     try {
       const response = await axios.post(`${BASE_URL}/api/groups/request`, {
         groupId
+      }, {
+        withCredentials: true
       })
       
       if (response.data.success) {
-        // Get the group title
-        const group = groups?.find(g => g.id === groupId);
-        
-        // No longer using WebSockets for group join requests
-        // The server will handle notifications through the regular notification system
-        
-        // Show success message
-        showSuccess('Join request sent successfully')
-      } else {
-        setError(response.data.error || 'Failed to send join request')
+        fetchGroups()
       }
-    } catch (err) {
-      console.error('Error requesting to join group:', err)
-      setError('Error requesting to join group')
+    } catch (err: any) {
+      console.error('Error sending join request:', err)
+      if (err.response?.data?.message) {
+        // Handle specific error messages
+        console.log(err.response.data.message)
+      }
     }
   }
 
@@ -722,6 +733,12 @@ export default function GroupPage() {
       
       if (response.data.success) {
         console.log('Members fetched successfully:', response.data.members);
+        // Debug avatar data specifically
+        console.log('Member avatars:', response.data.members.map(m => ({ 
+          nickname: m.nickname, 
+          hasAvatar: !!m.avatar, 
+          avatarValue: m.avatar 
+        })));
         setMembers(response.data.members);
         
         // Debug: Check if current user is in the members list
@@ -1282,7 +1299,7 @@ export default function GroupPage() {
         // Check if the deleted group matches the current URL parameter
         const urlParams = new URLSearchParams(window.location.search);
         const urlGroupId = urlParams.get('id');
-        const isCurrentUrlGroup = urlGroupId && parseInt(urlGroupId) === data.content.groupId;
+        const isCurrentUrlGroup = urlGroupId !== null && parseInt(urlGroupId) === data.content.groupId;
         
         // If the deleted group is the currently selected group or matches the URL parameter, clear the selection and redirect
         if ((selectedGroup && selectedGroup.id === data.content.groupId) || isCurrentUrlGroup) {
@@ -1322,7 +1339,7 @@ export default function GroupPage() {
         // Check if the kicked group matches the current URL parameter
         const kickUrlParams = new URLSearchParams(window.location.search);
         const kickUrlGroupId = kickUrlParams.get('id');
-        const isCurrentKickUrlGroup = kickUrlGroupId && parseInt(kickUrlGroupId) === kickedGroupId;
+        const isCurrentKickUrlGroup = kickUrlGroupId !== null && parseInt(kickUrlGroupId) === kickedGroupId;
         
         // If the current user is the one who was kicked
         if (isCurrentUserKicked) {
@@ -1520,11 +1537,19 @@ export default function GroupPage() {
             }
             return prev;
           });
+          
+          // Force a re-render of the group UI
+          const forceUpdateEvent = new Event('forceGroupUIUpdate');
+          window.dispatchEvent(forceUpdateEvent);
         }
         
         // Fetch the group details to ensure we have the latest data
         fetch(`${BASE_URL}/api/groups/${acceptedGroupId}`, {
-          credentials: 'include'
+          credentials: 'include',
+          headers: {
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
+            'Pragma': 'no-cache'
+          }
         })
         .then(res => res.json())
         .then(groupData => {
@@ -1553,6 +1578,10 @@ export default function GroupPage() {
                 }
                 return prev;
               });
+              
+              // Force a re-render of the group UI again after data is fetched
+              const forceUpdateEvent = new Event('forceGroupUIUpdate');
+              window.dispatchEvent(forceUpdateEvent);
             }
           }
         })
@@ -1660,7 +1689,7 @@ export default function GroupPage() {
   };
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div key={renderKey} className="container mx-auto px-4 py-8">
       {/* Access Denied Modal */}
       <Modal 
         isOpen={showAccessDeniedModal} 
@@ -1904,10 +1933,42 @@ export default function GroupPage() {
                   {members.map(member => (
                     <div key={member.id} className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-gray-200" />
+                        {member.avatar ? (
+                          <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-gray-200">
+                            <img 
+                              src={member.avatar.startsWith('http') ? member.avatar : 
+                                  member.avatar.startsWith('/') ? `${BASE_URL}${member.avatar}` : 
+                                  `${BASE_URL}/uploads/avatars/${member.avatar}`} 
+                              alt={`${member.nickname}'s avatar`} 
+                              className="w-full h-full object-cover"
+                              onError={(e) => {
+                                // Log the error for debugging
+                                console.error(`Failed to load avatar for ${member.nickname}:`, member.avatar);
+                                // Fallback to initial if image fails to load
+                                e.currentTarget.style.display = 'none';
+                                const parent = e.currentTarget.parentElement;
+                                if (parent) {
+                                  parent.innerHTML = `
+                                    <div class="w-full h-full bg-gray-200 flex items-center justify-center">
+                                      <span class="text-gray-600 text-sm font-medium">
+                                        ${member.nickname.charAt(0).toUpperCase()}
+                                      </span>
+                                    </div>
+                                  `;
+                                }
+                              }}
+                            />
+                          </div>
+                        ) : (
+                          <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center border-2 border-gray-200">
+                            <span className="text-gray-600 text-base font-medium">
+                              {member.nickname.charAt(0).toUpperCase()}
+                            </span>
+                          </div>
+                        )}
                         <div>
                           <p className="font-medium">{member.nickname}</p>
-                          <p className="text-xs text-gray-500">{member.role}</p>
+                          <p className="text-xs text-gray-400 mt-1">{member.role}</p>
                         </div>
                       </div>
                       {/* Show kick button only if current user is the creator and member is not the creator */}
