@@ -4,9 +4,6 @@ import { useState, useEffect, useRef } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { Input } from '@/components/ui/input'
 import { 
-  PhoneIcon, 
-  VideoCameraIcon, 
-  PaperClipIcon, 
   PaperAirplaneIcon,
   ArrowLeftIcon,
   FaceSmileIcon
@@ -323,24 +320,7 @@ const GroupChatPage = (): ReactElement => {
               </div>
             </div>
             <div className="flex items-center space-x-2">
-              <button
-                type="button"
-                className="h-9 w-9 p-0 inline-flex items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground"
-              >
-                <PhoneIcon className="w-5 h-5" />
-              </button>
-              <button
-                type="button"
-                className="h-9 w-9 p-0 inline-flex items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground"
-              >
-                <VideoCameraIcon className="w-5 h-5" />
-              </button>
-              <LogoutButton 
-                className="font-medium p-0 inline-flex items-center justify-center bg-transparent hover:bg-transparent shadow-none border-0"
-                showTooltip={false}
-              >
-                Logout
-              </LogoutButton>
+              {/* All buttons removed as they're already in the navbar */}
             </div>
           </div>
         </div>
@@ -350,7 +330,7 @@ const GroupChatPage = (): ReactElement => {
       <div className="container mx-auto p-4">
         <div className="bg-white rounded-lg border shadow-sm">
           {/* Messages */}
-          <div className="h-[calc(100vh-280px)] overflow-y-auto p-4">
+          <div className="h-[calc(100vh-280px)] overflow-y-auto p-4 w-full">
             <div className="flex flex-col space-y-4">
               {messages.length > 0 ? (
                 messages.map((message, index) => (
@@ -431,12 +411,7 @@ const GroupChatPage = (): ReactElement => {
           {/* Input Area */}
           <div className="border-t p-4">
             <div className="flex items-center space-x-2">
-              <button
-                type="button"
-                className="h-9 w-9 p-0 inline-flex items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground"
-              >
-                <PaperClipIcon className="w-5 h-5" />
-              </button>
+              {/* Attachment button removed */}
               <div className="relative flex-1">
                 <div className="relative w-full">
                   <Input
