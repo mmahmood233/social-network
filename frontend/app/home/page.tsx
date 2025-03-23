@@ -8,7 +8,7 @@ import CreatePostModal from './components/CreatePostModal'
 import { toast } from 'react-hot-toast'
 import LogoutButton from '../components/LogoutButton'
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
 interface User {
   userId: number;
@@ -880,15 +880,37 @@ export default function Home() {
                         >
                           <div className="flex items-center space-x-3">
                             <div className="relative">
-                              <div className="w-12 h-12 rounded-full bg-gray-200 flex items-center justify-center text-gray-500">
+                              <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-gray-200 flex items-center justify-center">
                                 {user.avatar ? (
                                   <img
-                                    src={user.avatar}
+                                    src={user.avatar.startsWith('http') ? user.avatar : 
+                                        user.avatar.startsWith('/') ? `${BASE_URL}${user.avatar}` : 
+                                        `${BASE_URL}/uploads/avatars/${user.avatar}`}
                                     alt={user.nickname || user.firstName || 'User'}
-                                    className="w-full h-full rounded-full object-cover"
+                                    className="w-full h-full object-cover"
+                                    onError={(e) => {
+                                      // Log the error for debugging
+                                      console.error(`Failed to load avatar for user:`, user);
+                                      // Fallback to initial if image fails to load
+                                      e.currentTarget.style.display = 'none';
+                                      const parent = e.currentTarget.parentElement;
+                                      if (parent) {
+                                        parent.innerHTML = `
+                                          <div class="w-full h-full bg-gray-200 flex items-center justify-center">
+                                            <span class="text-gray-600 text-xl font-medium">
+                                              ${(user.nickname || user.firstName || user.username || 'U').charAt(0).toUpperCase()}
+                                            </span>
+                                          </div>
+                                        `;
+                                      }
+                                    }}
                                   />
                                 ) : (
-                                  <span className="text-xl">👤</span>
+                                  <div className="w-full h-full bg-gray-200 flex items-center justify-center">
+                                    <span className="text-gray-600 text-xl font-medium">
+                                      {(user.nickname || user.firstName || user.username || 'U').charAt(0).toUpperCase()}
+                                    </span>
+                                  </div>
                                 )}
                               </div>
                               {/* Online/Offline indicator */}

@@ -98,7 +98,9 @@ export default function GroupPage() {
   const [socket, setSocket] = useState<WebSocket | null>(null)
   const [isConnected, setIsConnected] = useState(false)
   const [postCount, setPostCount] = useState(0)
+  const [requestedGroups, setRequestedGroups] = useState<number[]>([])
   const [renderKey, setRenderKey] = useState(0) // Add render key state for forced re-renders
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
 
   // Initialize WebSocket connection - only for notifications, not for group events
   useEffect(() => {
@@ -160,6 +162,7 @@ export default function GroupPage() {
         const data = await response.json();
         setCurrentUserId(data.userId);
         localStorage.setItem('userId', data.userId.toString());
+        setIsLoggedIn(true);
       } catch (err) {
         console.error('Error fetching user:', err);
         // Single retry with shorter timeout
@@ -292,10 +295,8 @@ export default function GroupPage() {
           setSelectedGroup(group);
           console.log('Auto-selecting group from URL:', group.title);
         } else {
-          // If user is not a member, show access denied modal
-          setAccessDeniedReason('not_member');
-          setShowAccessDeniedModal(true);
-          console.log('User is not a member of the group in URL, showing access denied');
+          // If user is not a member, don't show modal but just log it
+          console.log('User is not a member of the group in URL, not showing access denied modal');
         }
       }
     }
@@ -427,7 +428,7 @@ export default function GroupPage() {
       
       // Immediately fetch all groups to ensure the list is up-to-date with force refresh
       setTimeout(() => {
-        fetchGroups(0, true);
+        fetchGroups();
       }, 100);
       
       // The WebSocket will handle notifying other users
@@ -459,6 +460,7 @@ export default function GroupPage() {
           // Don't show loading state for background refreshes
           const response = await axios.get(`${BASE_URL}/api/groups?_t=${Date.now()}`, {
             withCredentials: true,
+            // Add timeout to prevent hanging requests
             timeout: 8000
           });
           
@@ -504,6 +506,32 @@ export default function GroupPage() {
       window.removeEventListener('forceGroupUIUpdate', handleForceGroupUIUpdate as EventListener);
     };
   }, []);
+
+  useEffect(() => {
+    // Fetch groups on initial load
+    if (isLoggedIn) {
+      fetchGroups();
+      
+      // Fetch user's join requests
+      const fetchJoinRequests = async () => {
+        try {
+          const response = await axios.get(`${BASE_URL}/api/groups/requests`, {
+            withCredentials: true
+          });
+          
+          if (response.data.success && response.data.requests) {
+            // Extract the group IDs from the requests
+            const requestedGroupIds = response.data.requests.map((req: any) => req.groupId);
+            setRequestedGroups(requestedGroupIds);
+          }
+        } catch (err) {
+          console.error('Error fetching join requests:', err);
+        }
+      };
+      
+      fetchJoinRequests();
+    }
+  }, [isLoggedIn]);
 
   const handleGroupSelection = (group: Group) => {
     if (!group.isMember) {
@@ -602,6 +630,7 @@ export default function GroupPage() {
       
       if (response.data.success) {
         fetchGroups()
+        setRequestedGroups(prevGroups => [...prevGroups, groupId])
       }
     } catch (err: any) {
       console.error('Error sending join request:', err)
@@ -708,14 +737,14 @@ export default function GroupPage() {
               console.log('Auto-selecting group from URL:', group.title);
               setSelectedGroup(group);
             } else {
-              console.log('User is not a member of the group in URL, showing access denied');
-              setAccessDeniedReason('not_member');
-              setShowAccessDeniedModal(true);
+              console.log('User is not a member of the group in URL, not showing access denied modal');
+              // Don't show error toast anymore
+              // showError('Group not found or you do not have access to it');
             }
           } else {
             console.log('Group not found in fetched groups');
-            // Group not found - either doesn't exist or user has no access
-            showError('Group not found or you do not have access to it');
+            // Don't show error toast anymore
+            // showError('Group not found or you do not have access to it');
           }
         }
       }
@@ -733,12 +762,7 @@ export default function GroupPage() {
       
       if (response.data.success) {
         console.log('Members fetched successfully:', response.data.members);
-        // Debug avatar data specifically
-        console.log('Member avatars:', response.data.members.map(m => ({ 
-          nickname: m.nickname, 
-          hasAvatar: !!m.avatar, 
-          avatarValue: m.avatar 
-        })));
+        
         setMembers(response.data.members);
         
         // Debug: Check if current user is in the members list
@@ -878,6 +902,7 @@ export default function GroupPage() {
       
       if (response.data.success) {
         fetchGroups()
+        setRequestedGroups(prevGroups => [...prevGroups, groupId])
       }
     } catch (err: any) {
       console.error('Error sending join request:', err)
@@ -1890,11 +1915,16 @@ export default function GroupPage() {
             </Button>
             {selectedGroup && !selectedGroup.isMember && (
               <Button
-                color="primary"
-                variant="bordered"
-                onPress={() => handleJoinRequest(selectedGroup.id)}
+                color={requestedGroups.includes(selectedGroup.id) ? "success" : "primary"}
+                variant="flat"
+                size="sm"
+                onPress={(e) => {
+                  if (!requestedGroups.includes(selectedGroup.id)) {
+                    handleJoinRequest(selectedGroup.id);
+                  }
+                }}
               >
-                Request to Join
+                {requestedGroups.includes(selectedGroup.id) ? "Requested" : "Request to Join"}
               </Button>
             )}
           </div>
@@ -2065,8 +2095,6 @@ export default function GroupPage() {
               <div className="col-span-full text-center py-8">Loading groups...</div>
             ) : groups === null ? (
               <div className="col-span-full text-center py-8">No groups yet</div>
-            ) : groups.length === 0 ? (
-              <div className="col-span-full text-center py-8">No groups found. Create one to get started!</div>
             ) : (
               groups.map((group) => (
                 <Card 
@@ -2085,14 +2113,16 @@ export default function GroupPage() {
                     </div>
                     {!group.isMember && (
                       <Button
-                        color="primary"
+                        color={requestedGroups.includes(group.id) ? "success" : "primary"}
                         variant="flat"
                         size="sm"
                         onPress={(e) => {
-                          handleJoinRequest(group.id);
+                          if (!requestedGroups.includes(group.id)) {
+                            handleJoinRequest(group.id);
+                          }
                         }}
                       >
-                        Request to Join
+                        {requestedGroups.includes(group.id) ? "Requested" : "Request to Join"}
                       </Button>
                     )}
                   </CardBody>
