@@ -333,72 +333,76 @@ const GroupChatPage = (): ReactElement => {
           <div className="h-[calc(100vh-280px)] overflow-y-auto p-4 w-full">
             <div className="flex flex-col space-y-4">
               {messages.length > 0 ? (
-                messages.map((message, index) => (
-                  <div key={message.clientMessageId || index} className="flex items-start space-x-3">
-                    <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center">
-                      {message.senderAvatar ? (
-                        <img src={message.senderAvatar} alt={message.senderName} className="w-full h-full rounded-full" />
-                      ) : (
-                        <span className="text-sm">{(message.senderName || 'U')[0].toUpperCase()}</span>
-                      )}
-                    </div>
-                    <div className="flex-1">
-                      <div className="flex items-baseline justify-between">
-                        <div className="flex items-baseline space-x-2">
-                          <span className="font-medium">
-                            {(() => {
-                              // For current user's messages
-                              const currentUserId = parseInt(localStorage.getItem('userId') || '0');
-                              if (message.senderId === currentUserId) {
-                                // For the current user, use the name from the message object first
-                                // This ensures we use the server-provided name which is most accurate
-                                if (message.senderName && message.senderName !== 'Unknown' && !message.senderName.startsWith('User ')) {
-                                  console.log('Using server-provided name for current user:', message.senderName);
-                                  // Update localStorage with this name to ensure consistency
-                                  if (localStorage.getItem('userName') !== message.senderName) {
-                                    localStorage.setItem('userName', message.senderName);
-                                    console.log('Updated localStorage with server name:', message.senderName);
-                                  }
-                                  return message.senderName;
-                                }
-                                
-                                // Fallback to localStorage if message doesn't have a proper name
-                                const myName = localStorage.getItem('userName');
-                                if (myName && !myName.startsWith('User ')) {
-                                  console.log('Using my name from localStorage:', myName);
-                                  return myName;
-                                }
-                              }
-                              
-                              // For messages with User in the name, keep that display
-                              if (message.senderName && message.senderName.startsWith('User ')) {
-                                return message.senderName;
-                              }
-                              
-                              // For other users, try the cache first
-                              if (userCache[message.senderId]) {
-                                return userCache[message.senderId];
-                              }
-                              
-                              // If we have a sender name that's not 'Unknown', use it
-                              if (message.senderName && message.senderName !== 'Unknown') {
-                                return message.senderName;
-                              }
-                              
-                              // Last resort: show User ID
-                              return `User ${message.senderId}`;
-                            })()}
-                          </span>
-                          <span className="text-xs text-gray-500">
-                            {new Date(message.timestamp).toLocaleTimeString()}
-                          </span>
+                messages.map((message, index) => {
+                  const currentUserId = parseInt(localStorage.getItem('userId') || '0');
+                  const isMyMessage = message.senderId === currentUserId;
+                  
+                  // Get sender name
+                  const getSenderName = () => {
+                    // For current user's messages
+                    if (isMyMessage) {
+                      // For the current user, use the name from the message object first
+                      if (message.senderName && message.senderName !== 'Unknown' && !message.senderName.startsWith('User ')) {
+                        // Update localStorage with this name to ensure consistency
+                        if (localStorage.getItem('userName') !== message.senderName) {
+                          localStorage.setItem('userName', message.senderName);
+                        }
+                        return message.senderName;
+                      }
+                      
+                      // Fallback to localStorage if message doesn't have a proper name
+                      const myName = localStorage.getItem('userName');
+                      if (myName && !myName.startsWith('User ')) {
+                        return myName;
+                      }
+                    }
+                    
+                    // For messages with User in the name, keep that display
+                    if (message.senderName && message.senderName.startsWith('User ')) {
+                      return message.senderName;
+                    }
+                    
+                    // For other users, try the cache first
+                    if (userCache[message.senderId]) {
+                      return userCache[message.senderId];
+                    }
+                    
+                    // If we have a sender name that's not 'Unknown', use it
+                    if (message.senderName && message.senderName !== 'Unknown') {
+                      return message.senderName;
+                    }
+                    
+                    // Last resort: show User ID
+                    return `User ${message.senderId}`;
+                  };
+                  
+                  return (
+                    <div key={message.clientMessageId || index} className={`flex w-full ${isMyMessage ? 'justify-end' : 'justify-start'}`}>
+                      <div className={`flex max-w-[75%] ${isMyMessage ? 'flex-row-reverse' : 'flex-row'}`}>
+                        {!isMyMessage && (
+                          <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center flex-shrink-0 mr-2">
+                            {message.senderAvatar ? (
+                              <img src={message.senderAvatar} alt={getSenderName()} className="w-full h-full rounded-full" />
+                            ) : (
+                              <span className="text-sm">{(getSenderName() || 'U')[0].toUpperCase()}</span>
+                            )}
+                          </div>
+                        )}
+                        <div className={`rounded-lg p-3 ${isMyMessage ? 'bg-green-100 rounded-tr-none' : 'bg-white border rounded-tl-none'}`}>
+                          {!isMyMessage && (
+                            <div className="font-medium text-sm text-blue-600 mb-1">
+                              {getSenderName()}
+                            </div>
+                          )}
+                          <p className="text-gray-800 whitespace-pre-wrap break-words">{message.content}</p>
+                          <div className={`text-xs text-gray-500 mt-1 ${isMyMessage ? 'text-right' : 'text-left'}`}>
+                            {new Date(message.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                          </div>
                         </div>
-                        {/* Status display removed for cleaner UI */}
                       </div>
-                      <p className="text-gray-800 mt-1">{message.content}</p>
                     </div>
-                  </div>
-                ))
+                  );
+                })
               ) : (
                 <div className="text-center text-gray-500 py-4">
                   No messages yet. Start the conversation!
