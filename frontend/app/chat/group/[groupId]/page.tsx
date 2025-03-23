@@ -4,9 +4,6 @@ import { useState, useEffect, useRef } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { Input } from '@/components/ui/input'
 import { 
-  PhoneIcon, 
-  VideoCameraIcon, 
-  PaperClipIcon, 
   PaperAirplaneIcon,
   ArrowLeftIcon,
   FaceSmileIcon
@@ -15,7 +12,6 @@ import axios from 'axios'
 import data from '@emoji-mart/data'
 import Picker from '@emoji-mart/react'
 import { withAuth } from '@/utils/auth'
-import LogoutButton from '../../../components/LogoutButton'
 import { useWebSocket } from '@/contexts/WebSocketContext'
 import { v4 as uuidv4 } from 'uuid'
 import type { ReactElement } from 'react'
@@ -26,7 +22,6 @@ interface Message {
   content: string
   timestamp: string
   senderName: string
-  senderAvatar?: string
   clientMessageId?: string
   status?: 'sending' | 'sent' | 'error'
 }
@@ -85,7 +80,12 @@ const GroupChatPage = (): ReactElement => {
         const members = response.data.members;
         const newCache: Record<number, string> = {};
         
+        // Log the full response for debugging
+        console.log('Group members response:', response.data);
+        
         members.forEach((member: any) => {
+          console.log('Processing member:', member);
+          
           if (member.id && (member.username || member.name)) {
             newCache[member.id] = member.username || member.name;
           }
@@ -97,6 +97,18 @@ const GroupChatPage = (): ReactElement => {
         }));
         
         console.log('Pre-populated user cache with group members:', newCache);
+        
+        // Update all existing messages with cached user info
+        setMessages(prevMessages => {
+          return prevMessages.map(msg => {
+            const updatedMsg = { ...msg };
+            // Update sender name if available in cache
+            if (newCache[msg.senderId]) {
+              updatedMsg.senderName = newCache[msg.senderId];
+            }
+            return updatedMsg;
+          });
+        });
       }
     } catch (error) {
       console.error('Error fetching group members:', error);
@@ -129,13 +141,17 @@ const GroupChatPage = (): ReactElement => {
       
       // Fast path: Use existing sender name or get from cache
       let senderName = lastMessage.senderName;
-      if (!senderName && lastMessage.senderId) {
-        // Try to get from cache first
-        senderName = getUserNameById(lastMessage.senderId) || 'Unknown';
+      
+      if (lastMessage.senderId) {
+        // Try to get name from cache first
+        if (!senderName) {
+          senderName = getUserNameById(lastMessage.senderId) || 'Unknown';
+        }
         
         // If not in cache, fetch in background without blocking
         if (senderName === 'Unknown' || senderName.startsWith('User ')) {
-          setTimeout(() => fetchUserName(lastMessage.senderId), 0);
+          // Immediately fetch user data for this sender
+          fetchUserName(lastMessage.senderId);
         }
       }
 
@@ -153,7 +169,6 @@ const GroupChatPage = (): ReactElement => {
             content: messageContent,
             timestamp: lastMessage.timestamp || new Date().toISOString(),
             senderName: senderName || 'Unknown',
-            senderAvatar: lastMessage.senderAvatar,
             clientMessageId: clientMessageId,
             status: messageStatus as 'sending' | 'sent' | 'error'
           }
@@ -196,25 +211,44 @@ const GroupChatPage = (): ReactElement => {
     return null;
   };
   
+
+  
   // Function to fetch a username by ID and update the cache
   const fetchUserName = async (userId: number) => {
     try {
+      // Skip if this is the current user - we already have their info
+      const currentUserId = parseInt(localStorage.getItem('userId') || '0');
+      if (userId === currentUserId) {
+        return;
+      }
+      
+      console.log(`Fetching user data for user ${userId}`);
       const response = await axios.get(`${BASE_URL}/api/users/${userId}`, {
         withCredentials: true
       });
       
       if (response.data.success && response.data.user) {
-        const userName = response.data.user.username || response.data.user.name;
+        const user = response.data.user;
+        const userName = user.username || user.name;
+        
+        // Update username cache
         if (userName) {
           setUserCache(prev => ({
             ...prev,
             [userId]: userName
           }));
           console.log(`Cached username for user ${userId}: ${userName}`);
+          
+          // Update all messages from this user with the new name
+          setMessages(prevMessages => 
+            prevMessages.map(msg => 
+              msg.senderId === userId ? { ...msg, senderName: userName } : msg
+            )
+          );
         }
       }
     } catch (error) {
-      console.error(`Error fetching username for user ${userId}:`, error);
+      console.error(`Error fetching user data for user ${userId}:`, error);
     }
   };
 
@@ -240,7 +274,24 @@ const GroupChatPage = (): ReactElement => {
       })
       console.log('Messages response:', response.data)
       if (response.data.success) {
+        // Set messages first
         setMessages(response.data.messages || [])
+        
+        // Then fetch user info for all message senders
+        const senderIds = new Set();
+        response.data.messages?.forEach((msg: any) => {
+          if (msg.senderId) {
+            senderIds.add(msg.senderId);
+          }
+        });
+        
+        // Fetch user info for each unique sender
+        Array.from(senderIds).forEach((senderId) => {
+          // Only fetch if we don't already have this user's name in cache
+          if (!getUserNameById(Number(senderId))) {
+            fetchUserName(Number(senderId));
+          }
+        });
       }
     } catch (error) {
       console.error('Error fetching messages:', error)
@@ -266,8 +317,8 @@ const GroupChatPage = (): ReactElement => {
       content: trimmedMessage,
       timestamp: new Date().toISOString(),
       senderName: userName,
-      clientMessageId
-      // No status needed anymore
+      clientMessageId,
+      status: 'sending'
     }
     
     // Immediately update UI with optimistic message
@@ -304,9 +355,9 @@ const GroupChatPage = (): ReactElement => {
 
   // This ensures the component returns a value
   return (
-    <div className="min-h-screen bg-[#f5f5f5]">
+    <div className="min-h-screen bg-background">
       {/* Header */}
-      <div className="bg-white border-b">
+      <div className="bg-card border-b">
         <div className="container mx-auto px-4 py-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
@@ -319,28 +370,11 @@ const GroupChatPage = (): ReactElement => {
               </button>
               <div>
                 <h1 className="text-lg font-semibold">{groupDetails?.title}</h1>
-                <p className="text-sm text-gray-500">{groupDetails?.members} members</p>
+                <p className="text-sm text-muted-foreground">{groupDetails?.members} members</p>
               </div>
             </div>
             <div className="flex items-center space-x-2">
-              <button
-                type="button"
-                className="h-9 w-9 p-0 inline-flex items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground"
-              >
-                <PhoneIcon className="w-5 h-5" />
-              </button>
-              <button
-                type="button"
-                className="h-9 w-9 p-0 inline-flex items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground"
-              >
-                <VideoCameraIcon className="w-5 h-5" />
-              </button>
-              <LogoutButton 
-                className="font-medium p-0 inline-flex items-center justify-center bg-transparent hover:bg-transparent shadow-none border-0"
-                showTooltip={false}
-              >
-                Logout
-              </LogoutButton>
+              {/* All buttons removed as they're already in the navbar */}
             </div>
           </div>
         </div>
@@ -348,79 +382,76 @@ const GroupChatPage = (): ReactElement => {
 
       {/* Chat Area */}
       <div className="container mx-auto p-4">
-        <div className="bg-white rounded-lg border shadow-sm">
+        <div className="bg-card rounded-lg border shadow-sm">
           {/* Messages */}
-          <div className="h-[calc(100vh-280px)] overflow-y-auto p-4">
+          <div className="h-[calc(100vh-280px)] overflow-y-auto p-4 w-full">
             <div className="flex flex-col space-y-4">
               {messages.length > 0 ? (
-                messages.map((message, index) => (
-                  <div key={message.clientMessageId || index} className="flex items-start space-x-3">
-                    <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center">
-                      {message.senderAvatar ? (
-                        <img src={message.senderAvatar} alt={message.senderName} className="w-full h-full rounded-full" />
-                      ) : (
-                        <span className="text-sm">{(message.senderName || 'U')[0].toUpperCase()}</span>
-                      )}
-                    </div>
-                    <div className="flex-1">
-                      <div className="flex items-baseline justify-between">
-                        <div className="flex items-baseline space-x-2">
-                          <span className="font-medium">
-                            {(() => {
-                              // For current user's messages
-                              const currentUserId = parseInt(localStorage.getItem('userId') || '0');
-                              if (message.senderId === currentUserId) {
-                                // For the current user, use the name from the message object first
-                                // This ensures we use the server-provided name which is most accurate
-                                if (message.senderName && message.senderName !== 'Unknown' && !message.senderName.startsWith('User ')) {
-                                  console.log('Using server-provided name for current user:', message.senderName);
-                                  // Update localStorage with this name to ensure consistency
-                                  if (localStorage.getItem('userName') !== message.senderName) {
-                                    localStorage.setItem('userName', message.senderName);
-                                    console.log('Updated localStorage with server name:', message.senderName);
-                                  }
-                                  return message.senderName;
-                                }
-                                
-                                // Fallback to localStorage if message doesn't have a proper name
-                                const myName = localStorage.getItem('userName');
-                                if (myName && !myName.startsWith('User ')) {
-                                  console.log('Using my name from localStorage:', myName);
-                                  return myName;
-                                }
-                              }
-                              
-                              // For messages with User in the name, keep that display
-                              if (message.senderName && message.senderName.startsWith('User ')) {
-                                return message.senderName;
-                              }
-                              
-                              // For other users, try the cache first
-                              if (userCache[message.senderId]) {
-                                return userCache[message.senderId];
-                              }
-                              
-                              // If we have a sender name that's not 'Unknown', use it
-                              if (message.senderName && message.senderName !== 'Unknown') {
-                                return message.senderName;
-                              }
-                              
-                              // Last resort: show User ID
-                              return `User ${message.senderId}`;
-                            })()}
-                          </span>
-                          <span className="text-xs text-gray-500">
-                            {new Date(message.timestamp).toLocaleTimeString()}
-                          </span>
+                messages.map((message, index) => {
+                  const currentUserId = parseInt(localStorage.getItem('userId') || '0');
+                  const isMyMessage = message.senderId === currentUserId;
+                  
+                  // Get sender name
+                  const getSenderName = () => {
+                    // For current user's messages
+                    if (isMyMessage) {
+                      // For the current user, use the name from the message object first
+                      if (message.senderName && message.senderName !== 'Unknown' && !message.senderName.startsWith('User ')) {
+                        // Update localStorage with this name to ensure consistency
+                        if (localStorage.getItem('userName') !== message.senderName) {
+                          localStorage.setItem('userName', message.senderName);
+                        }
+                        return message.senderName;
+                      }
+                      
+                      // Fallback to localStorage if message doesn't have a proper name
+                      const myName = localStorage.getItem('userName');
+                      if (myName && !myName.startsWith('User ')) {
+                        return myName;
+                      }
+                    }
+                    
+                    // For messages with User in the name, keep that display
+                    if (message.senderName && message.senderName.startsWith('User ')) {
+                      return message.senderName;
+                    }
+                    
+                    // For other users, try the cache first
+                    if (userCache[message.senderId]) {
+                      return userCache[message.senderId];
+                    }
+                    
+                    // If we have a sender name that's not 'Unknown', use it
+                    if (message.senderName && message.senderName !== 'Unknown') {
+                      return message.senderName;
+                    }
+                    
+                    // Last resort: show User ID
+                    return `User ${message.senderId}`;
+                  };
+                  
+                  return (
+                    <div key={message.clientMessageId || index} className={`flex w-full ${isMyMessage ? 'justify-end' : 'justify-start'}`}>
+                      <div className={`flex max-w-[75%] ${isMyMessage ? 'flex-row-reverse' : 'flex-row'}`}>
+                        <div className={`rounded-lg p-3 ${isMyMessage ? 'bg-primary text-primary-foreground rounded-tr-none' : 'bg-muted rounded-tl-none'}`}>
+                          {!isMyMessage && (
+                            <div className="font-medium text-sm mb-1">
+                              {getSenderName()}
+                            </div>
+                          )}
+                          <p className="whitespace-pre-wrap break-all overflow-hidden overflow-wrap-anywhere hyphens-auto text-wrap min-w-0 max-w-full">{message.content}</p>
+                          <div className={`flex ${isMyMessage ? 'justify-end' : 'justify-start'} items-center gap-1 mt-1 flex-shrink-0`}>
+                            <p className="text-xs opacity-70 flex-shrink-0">
+                              {new Date(message.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                            </p>
+                          </div>
                         </div>
-                        {/* Status display removed for cleaner UI */}
                       </div>
-                      <p className="text-gray-800 mt-1">{message.content}</p>
                     </div>
-                  </div>
-                ))
+                  );
+                })
               ) : (
-                <div className="text-center text-gray-500 py-4">
+                <div className="text-center text-muted-foreground py-4">
                   No messages yet. Start the conversation!
                 </div>
               )}
@@ -429,14 +460,9 @@ const GroupChatPage = (): ReactElement => {
           </div>
 
           {/* Input Area */}
-          <div className="border-t p-4">
+          <div className="border-t p-4 bg-card">
             <div className="flex items-center space-x-2">
-              <button
-                type="button"
-                className="h-9 w-9 p-0 inline-flex items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground"
-              >
-                <PaperClipIcon className="w-5 h-5" />
-              </button>
+              {/* Attachment button removed */}
               <div className="relative flex-1">
                 <div className="relative w-full">
                   <Input
