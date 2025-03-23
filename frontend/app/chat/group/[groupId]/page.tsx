@@ -22,7 +22,6 @@ interface Message {
   content: string
   timestamp: string
   senderName: string
-  senderAvatar?: string
   clientMessageId?: string
   status?: 'sending' | 'sent' | 'error'
 }
@@ -80,10 +79,6 @@ const GroupChatPage = (): ReactElement => {
       if (response.data.success && response.data.members) {
         const members = response.data.members;
         const newCache: Record<number, string> = {};
-        const newAvatarCache: Record<number, string> = {};
-        
-        // Store current user's avatar in localStorage for future use
-        const currentUserId = parseInt(localStorage.getItem('userId') || '0');
         
         // Log the full response for debugging
         console.log('Group members response:', response.data);
@@ -93,17 +88,6 @@ const GroupChatPage = (): ReactElement => {
           
           if (member.id && (member.username || member.name)) {
             newCache[member.id] = member.username || member.name;
-            
-            // Store avatar if available
-            if (member.avatar) {
-              console.log(`Member ${member.id} has avatar:`, member.avatar);
-              newAvatarCache[member.id] = member.avatar;
-              
-              // If this is the current user, store avatar in localStorage
-              if (member.id === currentUserId) {
-                localStorage.setItem('userAvatar', member.avatar);
-              }
-            }
           }
         });
         
@@ -112,13 +96,7 @@ const GroupChatPage = (): ReactElement => {
           ...newCache
         }));
         
-        setAvatarCache(prev => ({
-          ...prev,
-          ...newAvatarCache
-        }));
-        
         console.log('Pre-populated user cache with group members:', newCache);
-        console.log('Pre-populated avatar cache with group members:', newAvatarCache);
         
         // Update all existing messages with cached user info
         setMessages(prevMessages => {
@@ -127,10 +105,6 @@ const GroupChatPage = (): ReactElement => {
             // Update sender name if available in cache
             if (newCache[msg.senderId]) {
               updatedMsg.senderName = newCache[msg.senderId];
-            }
-            // Update sender avatar if available in cache
-            if (newAvatarCache[msg.senderId]) {
-              updatedMsg.senderAvatar = newAvatarCache[msg.senderId];
             }
             return updatedMsg;
           });
@@ -167,7 +141,6 @@ const GroupChatPage = (): ReactElement => {
       
       // Fast path: Use existing sender name or get from cache
       let senderName = lastMessage.senderName;
-      let senderAvatar = lastMessage.senderAvatar;
       
       if (lastMessage.senderId) {
         // Try to get name from cache first
@@ -175,13 +148,8 @@ const GroupChatPage = (): ReactElement => {
           senderName = getUserNameById(lastMessage.senderId) || 'Unknown';
         }
         
-        // Try to get avatar from cache
-        if (!senderAvatar) {
-          senderAvatar = getUserAvatarById(lastMessage.senderId);
-        }
-        
         // If not in cache, fetch in background without blocking
-        if (senderName === 'Unknown' || senderName.startsWith('User ') || !senderAvatar) {
+        if (senderName === 'Unknown' || senderName.startsWith('User ')) {
           // Immediately fetch user data for this sender
           fetchUserName(lastMessage.senderId);
         }
@@ -201,7 +169,6 @@ const GroupChatPage = (): ReactElement => {
             content: messageContent,
             timestamp: lastMessage.timestamp || new Date().toISOString(),
             senderName: senderName || 'Unknown',
-            senderAvatar: senderAvatar || lastMessage.senderAvatar,
             clientMessageId: clientMessageId,
             status: messageStatus as 'sending' | 'sent' | 'error'
           }
@@ -224,9 +191,7 @@ const GroupChatPage = (): ReactElement => {
   }, [lastMessage, groupId])
 
   // User cache to store usernames
-  const [userCache, setUserCache] = useState<Record<number, string>>({}); 
-  // Avatar cache to store user avatars
-  const [avatarCache, setAvatarCache] = useState<Record<number, string>>({});
+  const [userCache, setUserCache] = useState<Record<number, string>>({});
   
   // Helper function to get username by ID from cache or fetch it
   const getUserNameById = (userId: number): string | null => {
@@ -246,26 +211,14 @@ const GroupChatPage = (): ReactElement => {
     return null;
   };
   
-  // Function to get user avatar by ID
-  const getUserAvatarById = (userId: number): string | undefined => {
-    // Check if we have the user avatar in our cache
-    return avatarCache[userId];
-  };
+
   
-  // Function to fetch a username and avatar by ID and update the cache
+  // Function to fetch a username by ID and update the cache
   const fetchUserName = async (userId: number) => {
     try {
       // Skip if this is the current user - we already have their info
       const currentUserId = parseInt(localStorage.getItem('userId') || '0');
       if (userId === currentUserId) {
-        // Still make sure we have the current user's avatar in cache
-        const currentUserAvatar = localStorage.getItem('userAvatar');
-        if (currentUserAvatar) {
-          setAvatarCache(prev => ({
-            ...prev,
-            [userId]: currentUserAvatar
-          }));
-        }
         return;
       }
       
@@ -290,25 +243,6 @@ const GroupChatPage = (): ReactElement => {
           setMessages(prevMessages => 
             prevMessages.map(msg => 
               msg.senderId === userId ? { ...msg, senderName: userName } : msg
-            )
-          );
-        }
-        
-        // Update avatar cache if available
-        if (user.avatar) {
-          // Log the avatar data for debugging
-          console.log(`User ${userId} avatar:`, user.avatar);
-          
-          setAvatarCache(prev => ({
-            ...prev,
-            [userId]: user.avatar
-          }));
-          console.log(`Cached avatar for user ${userId}: ${user.avatar}`);
-          
-          // Update all messages from this user with the new avatar
-          setMessages(prevMessages => 
-            prevMessages.map(msg => 
-              msg.senderId === userId ? { ...msg, senderAvatar: user.avatar } : msg
             )
           );
         }
@@ -343,7 +277,7 @@ const GroupChatPage = (): ReactElement => {
         // Set messages first
         setMessages(response.data.messages || [])
         
-        // Then fetch user info for all message senders to ensure avatars are loaded
+        // Then fetch user info for all message senders
         const senderIds = new Set();
         response.data.messages?.forEach((msg: any) => {
           if (msg.senderId) {
@@ -353,8 +287,8 @@ const GroupChatPage = (): ReactElement => {
         
         // Fetch user info for each unique sender
         Array.from(senderIds).forEach((senderId) => {
-          // Only fetch if we don't already have this user's avatar
-          if (!getUserAvatarById(Number(senderId))) {
+          // Only fetch if we don't already have this user's name in cache
+          if (!getUserNameById(Number(senderId))) {
             fetchUserName(Number(senderId));
           }
         });
@@ -377,26 +311,12 @@ const GroupChatPage = (): ReactElement => {
     const userId = parseInt(userIdStr || '0')
     const userName = localStorage.getItem('userName') || `User ${userId}`
     
-    // Get current user's avatar from cache or localStorage
-    let userAvatar = getUserAvatarById(userId);
-    if (!userAvatar) {
-      userAvatar = localStorage.getItem('userAvatar') || '';
-      // Store in cache if available
-      if (userAvatar) {
-        setAvatarCache(prev => ({
-          ...prev,
-          [userId]: userAvatar as string
-        }));
-      }
-    }
-    
     // Create optimistic message immediately for UI responsiveness
     const optimisticMessage: Message = {
       senderId: userId,
       content: trimmedMessage,
       timestamp: new Date().toISOString(),
       senderName: userName,
-      senderAvatar: userAvatar, // Include avatar if available
       clientMessageId,
       status: 'sending'
     }
@@ -414,7 +334,6 @@ const GroupChatPage = (): ReactElement => {
       groupId,
       senderName: userName,
       senderId: userId,
-      senderAvatar: userAvatar, // Include avatar in the message
       content: {
         content: trimmedMessage,
         clientMessageId
