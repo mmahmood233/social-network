@@ -5,6 +5,8 @@ import axios from 'axios';
 import { useRouter } from 'next/navigation';
 import { useUnreadMessages } from '@/contexts/UnreadMessagesContext';
 import { addToViewedChats, hasViewedChat } from '@/utils/viewedChats';
+import { clearUnreadMessages } from '@/utils/unreadMessageManager';
+import { useActiveChat } from '@/contexts/ActiveChatContext';
 import Link from 'next/link';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
@@ -96,8 +98,9 @@ export default function ChatPage() {
   const [isAttachmentMenuOpen, setIsAttachmentMenuOpen] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   
-  // Use the global unread messages context
-  const { unreadMessages, clearUnreadMessages } = useUnreadMessages();
+  // Use the global contexts
+  const { unreadMessages } = useUnreadMessages();
+  const { setActiveChatUserId } = useActiveChat();
   // Removed typing functionality
 
   const onEmojiSelect = (emoji: any) => {
@@ -790,9 +793,26 @@ export default function ChatPage() {
         clearUnreadMessages(selectedUser.userId);
       }
       
+      // Set this user as the active chat to prevent notifications
+      // when receiving messages from this user (like WhatsApp)
+      // Force the userId to be a number to ensure proper comparison
+      const userId = parseInt(selectedUser.userId.toString());
+      setActiveChatUserId(userId);
+      console.log('Set active chat user ID to:', userId);
+      
+      // No need to verify with sessionStorage anymore as we're using context
+      
       // Add this user to viewed chats
       addToViewedChats(selectedUser.userId);
     }
+    
+    // When component unmounts or user changes, clear the active chat
+    return () => {
+      if (selectedUser) {
+        setActiveChatUserId(null);
+        console.log('Cleared active chat user ID on unmount/change');
+      }
+    };
   }, [selectedUser, currentUserId]);
   
   // Check for userId query parameter when users are loaded
@@ -847,6 +867,12 @@ export default function ChatPage() {
     if (selectedUser) {
       // Clear unread messages for this user using the global context
       clearUnreadMessages(selectedUser.userId);
+      
+      // Set this user as the active chat (redundant but ensures it's set)
+      // Force the userId to be a number to ensure proper comparison
+      const userId = parseInt(selectedUser.userId.toString());
+      setActiveChatUserId(userId);
+      console.log('Redundant set active chat user ID to:', userId);
       
       // Also clear any session storage debounce keys for this user
       if (typeof window !== 'undefined') {

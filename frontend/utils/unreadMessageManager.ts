@@ -123,9 +123,28 @@ export const getActiveChat = (): number | null => {
 
 /**
  * Check if user is in active chat with a specific user
+ * 
+ * IMPORTANT: This function is deprecated and should not be used directly.
+ * Use the isChattingWith function from ActiveChatContext instead.
+ * This is kept for backward compatibility.
  */
 export const isInActiveChat = (userId: number): boolean => {
+  // Check both methods for maximum compatibility during transition
   const activeChat = getActiveChat();
+  
+  // Try to access the global ActiveChatContext if available
+  try {
+    // This is a fallback for code that can't access the React context directly
+    // It's not ideal but helps during the transition period
+    const activeChatState = window.__ACTIVE_CHAT_STATE__;
+    if (activeChatState && typeof activeChatState === 'number') {
+      return activeChatState === userId;
+    }
+  } catch (e) {
+    console.error('Error accessing global active chat state:', e);
+  }
+  
+  // Fall back to the old method if the context is not available
   return activeChat === userId;
 };
 
