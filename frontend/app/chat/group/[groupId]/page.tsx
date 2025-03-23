@@ -12,7 +12,6 @@ import axios from 'axios'
 import data from '@emoji-mart/data'
 import Picker from '@emoji-mart/react'
 import { withAuth } from '@/utils/auth'
-import LogoutButton from '../../../components/LogoutButton'
 import { useWebSocket } from '@/contexts/WebSocketContext'
 import { v4 as uuidv4 } from 'uuid'
 import type { ReactElement } from 'react'
@@ -81,10 +80,30 @@ const GroupChatPage = (): ReactElement => {
       if (response.data.success && response.data.members) {
         const members = response.data.members;
         const newCache: Record<number, string> = {};
+        const newAvatarCache: Record<number, string> = {};
+        
+        // Store current user's avatar in localStorage for future use
+        const currentUserId = parseInt(localStorage.getItem('userId') || '0');
+        
+        // Log the full response for debugging
+        console.log('Group members response:', response.data);
         
         members.forEach((member: any) => {
+          console.log('Processing member:', member);
+          
           if (member.id && (member.username || member.name)) {
             newCache[member.id] = member.username || member.name;
+            
+            // Store avatar if available
+            if (member.avatar) {
+              console.log(`Member ${member.id} has avatar:`, member.avatar);
+              newAvatarCache[member.id] = member.avatar;
+              
+              // If this is the current user, store avatar in localStorage
+              if (member.id === currentUserId) {
+                localStorage.setItem('userAvatar', member.avatar);
+              }
+            }
           }
         });
         
@@ -93,7 +112,29 @@ const GroupChatPage = (): ReactElement => {
           ...newCache
         }));
         
+        setAvatarCache(prev => ({
+          ...prev,
+          ...newAvatarCache
+        }));
+        
         console.log('Pre-populated user cache with group members:', newCache);
+        console.log('Pre-populated avatar cache with group members:', newAvatarCache);
+        
+        // Update all existing messages with cached user info
+        setMessages(prevMessages => {
+          return prevMessages.map(msg => {
+            const updatedMsg = { ...msg };
+            // Update sender name if available in cache
+            if (newCache[msg.senderId]) {
+              updatedMsg.senderName = newCache[msg.senderId];
+            }
+            // Update sender avatar if available in cache
+            if (newAvatarCache[msg.senderId]) {
+              updatedMsg.senderAvatar = newAvatarCache[msg.senderId];
+            }
+            return updatedMsg;
+          });
+        });
       }
     } catch (error) {
       console.error('Error fetching group members:', error);
@@ -126,13 +167,23 @@ const GroupChatPage = (): ReactElement => {
       
       // Fast path: Use existing sender name or get from cache
       let senderName = lastMessage.senderName;
-      if (!senderName && lastMessage.senderId) {
-        // Try to get from cache first
-        senderName = getUserNameById(lastMessage.senderId) || 'Unknown';
+      let senderAvatar = lastMessage.senderAvatar;
+      
+      if (lastMessage.senderId) {
+        // Try to get name from cache first
+        if (!senderName) {
+          senderName = getUserNameById(lastMessage.senderId) || 'Unknown';
+        }
+        
+        // Try to get avatar from cache
+        if (!senderAvatar) {
+          senderAvatar = getUserAvatarById(lastMessage.senderId);
+        }
         
         // If not in cache, fetch in background without blocking
-        if (senderName === 'Unknown' || senderName.startsWith('User ')) {
-          setTimeout(() => fetchUserName(lastMessage.senderId), 0);
+        if (senderName === 'Unknown' || senderName.startsWith('User ') || !senderAvatar) {
+          // Immediately fetch user data for this sender
+          fetchUserName(lastMessage.senderId);
         }
       }
 
@@ -150,7 +201,7 @@ const GroupChatPage = (): ReactElement => {
             content: messageContent,
             timestamp: lastMessage.timestamp || new Date().toISOString(),
             senderName: senderName || 'Unknown',
-            senderAvatar: lastMessage.senderAvatar,
+            senderAvatar: senderAvatar || lastMessage.senderAvatar,
             clientMessageId: clientMessageId,
             status: messageStatus as 'sending' | 'sent' | 'error'
           }
@@ -173,7 +224,9 @@ const GroupChatPage = (): ReactElement => {
   }, [lastMessage, groupId])
 
   // User cache to store usernames
-  const [userCache, setUserCache] = useState<Record<number, string>>({});
+  const [userCache, setUserCache] = useState<Record<number, string>>({}); 
+  // Avatar cache to store user avatars
+  const [avatarCache, setAvatarCache] = useState<Record<number, string>>({});
   
   // Helper function to get username by ID from cache or fetch it
   const getUserNameById = (userId: number): string | null => {
@@ -193,25 +246,75 @@ const GroupChatPage = (): ReactElement => {
     return null;
   };
   
-  // Function to fetch a username by ID and update the cache
+  // Function to get user avatar by ID
+  const getUserAvatarById = (userId: number): string | undefined => {
+    // Check if we have the user avatar in our cache
+    return avatarCache[userId];
+  };
+  
+  // Function to fetch a username and avatar by ID and update the cache
   const fetchUserName = async (userId: number) => {
     try {
+      // Skip if this is the current user - we already have their info
+      const currentUserId = parseInt(localStorage.getItem('userId') || '0');
+      if (userId === currentUserId) {
+        // Still make sure we have the current user's avatar in cache
+        const currentUserAvatar = localStorage.getItem('userAvatar');
+        if (currentUserAvatar) {
+          setAvatarCache(prev => ({
+            ...prev,
+            [userId]: currentUserAvatar
+          }));
+        }
+        return;
+      }
+      
+      console.log(`Fetching user data for user ${userId}`);
       const response = await axios.get(`${BASE_URL}/api/users/${userId}`, {
         withCredentials: true
       });
       
       if (response.data.success && response.data.user) {
-        const userName = response.data.user.username || response.data.user.name;
+        const user = response.data.user;
+        const userName = user.username || user.name;
+        
+        // Update username cache
         if (userName) {
           setUserCache(prev => ({
             ...prev,
             [userId]: userName
           }));
           console.log(`Cached username for user ${userId}: ${userName}`);
+          
+          // Update all messages from this user with the new name
+          setMessages(prevMessages => 
+            prevMessages.map(msg => 
+              msg.senderId === userId ? { ...msg, senderName: userName } : msg
+            )
+          );
+        }
+        
+        // Update avatar cache if available
+        if (user.avatar) {
+          // Log the avatar data for debugging
+          console.log(`User ${userId} avatar:`, user.avatar);
+          
+          setAvatarCache(prev => ({
+            ...prev,
+            [userId]: user.avatar
+          }));
+          console.log(`Cached avatar for user ${userId}: ${user.avatar}`);
+          
+          // Update all messages from this user with the new avatar
+          setMessages(prevMessages => 
+            prevMessages.map(msg => 
+              msg.senderId === userId ? { ...msg, senderAvatar: user.avatar } : msg
+            )
+          );
         }
       }
     } catch (error) {
-      console.error(`Error fetching username for user ${userId}:`, error);
+      console.error(`Error fetching user data for user ${userId}:`, error);
     }
   };
 
@@ -237,7 +340,24 @@ const GroupChatPage = (): ReactElement => {
       })
       console.log('Messages response:', response.data)
       if (response.data.success) {
+        // Set messages first
         setMessages(response.data.messages || [])
+        
+        // Then fetch user info for all message senders to ensure avatars are loaded
+        const senderIds = new Set();
+        response.data.messages?.forEach((msg: any) => {
+          if (msg.senderId) {
+            senderIds.add(msg.senderId);
+          }
+        });
+        
+        // Fetch user info for each unique sender
+        Array.from(senderIds).forEach((senderId) => {
+          // Only fetch if we don't already have this user's avatar
+          if (!getUserAvatarById(Number(senderId))) {
+            fetchUserName(Number(senderId));
+          }
+        });
       }
     } catch (error) {
       console.error('Error fetching messages:', error)
@@ -257,14 +377,28 @@ const GroupChatPage = (): ReactElement => {
     const userId = parseInt(userIdStr || '0')
     const userName = localStorage.getItem('userName') || `User ${userId}`
     
+    // Get current user's avatar from cache or localStorage
+    let userAvatar = getUserAvatarById(userId);
+    if (!userAvatar) {
+      userAvatar = localStorage.getItem('userAvatar') || '';
+      // Store in cache if available
+      if (userAvatar) {
+        setAvatarCache(prev => ({
+          ...prev,
+          [userId]: userAvatar as string
+        }));
+      }
+    }
+    
     // Create optimistic message immediately for UI responsiveness
     const optimisticMessage: Message = {
       senderId: userId,
       content: trimmedMessage,
       timestamp: new Date().toISOString(),
       senderName: userName,
-      clientMessageId
-      // No status needed anymore
+      senderAvatar: userAvatar, // Include avatar if available
+      clientMessageId,
+      status: 'sending'
     }
     
     // Immediately update UI with optimistic message
@@ -280,6 +414,7 @@ const GroupChatPage = (): ReactElement => {
       groupId,
       senderName: userName,
       senderId: userId,
+      senderAvatar: userAvatar, // Include avatar in the message
       content: {
         content: trimmedMessage,
         clientMessageId
@@ -301,9 +436,9 @@ const GroupChatPage = (): ReactElement => {
 
   // This ensures the component returns a value
   return (
-    <div className="min-h-screen bg-[#f5f5f5]">
+    <div className="min-h-screen bg-background">
       {/* Header */}
-      <div className="bg-white border-b">
+      <div className="bg-card border-b">
         <div className="container mx-auto px-4 py-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
@@ -316,7 +451,7 @@ const GroupChatPage = (): ReactElement => {
               </button>
               <div>
                 <h1 className="text-lg font-semibold">{groupDetails?.title}</h1>
-                <p className="text-sm text-gray-500">{groupDetails?.members} members</p>
+                <p className="text-sm text-muted-foreground">{groupDetails?.members} members</p>
               </div>
             </div>
             <div className="flex items-center space-x-2">
@@ -328,7 +463,7 @@ const GroupChatPage = (): ReactElement => {
 
       {/* Chat Area */}
       <div className="container mx-auto p-4">
-        <div className="bg-white rounded-lg border shadow-sm">
+        <div className="bg-card rounded-lg border shadow-sm">
           {/* Messages */}
           <div className="h-[calc(100vh-280px)] overflow-y-auto p-4 w-full">
             <div className="flex flex-col space-y-4">
@@ -379,24 +514,17 @@ const GroupChatPage = (): ReactElement => {
                   return (
                     <div key={message.clientMessageId || index} className={`flex w-full ${isMyMessage ? 'justify-end' : 'justify-start'}`}>
                       <div className={`flex max-w-[75%] ${isMyMessage ? 'flex-row-reverse' : 'flex-row'}`}>
-                        {!isMyMessage && (
-                          <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center flex-shrink-0 mr-2">
-                            {message.senderAvatar ? (
-                              <img src={message.senderAvatar} alt={getSenderName()} className="w-full h-full rounded-full" />
-                            ) : (
-                              <span className="text-sm">{(getSenderName() || 'U')[0].toUpperCase()}</span>
-                            )}
-                          </div>
-                        )}
-                        <div className={`rounded-lg p-3 ${isMyMessage ? 'bg-green-100 rounded-tr-none' : 'bg-white border rounded-tl-none'}`}>
+                        <div className={`rounded-lg p-3 ${isMyMessage ? 'bg-primary text-primary-foreground rounded-tr-none' : 'bg-muted rounded-tl-none'}`}>
                           {!isMyMessage && (
-                            <div className="font-medium text-sm text-blue-600 mb-1">
+                            <div className="font-medium text-sm mb-1">
                               {getSenderName()}
                             </div>
                           )}
-                          <p className="text-gray-800 whitespace-pre-wrap break-words">{message.content}</p>
-                          <div className={`text-xs text-gray-500 mt-1 ${isMyMessage ? 'text-right' : 'text-left'}`}>
-                            {new Date(message.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                          <p className="whitespace-pre-wrap break-all overflow-hidden overflow-wrap-anywhere hyphens-auto text-wrap min-w-0 max-w-full">{message.content}</p>
+                          <div className={`flex ${isMyMessage ? 'justify-end' : 'justify-start'} items-center gap-1 mt-1 flex-shrink-0`}>
+                            <p className="text-xs opacity-70 flex-shrink-0">
+                              {new Date(message.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                            </p>
                           </div>
                         </div>
                       </div>
@@ -404,7 +532,7 @@ const GroupChatPage = (): ReactElement => {
                   );
                 })
               ) : (
-                <div className="text-center text-gray-500 py-4">
+                <div className="text-center text-muted-foreground py-4">
                   No messages yet. Start the conversation!
                 </div>
               )}
@@ -413,7 +541,7 @@ const GroupChatPage = (): ReactElement => {
           </div>
 
           {/* Input Area */}
-          <div className="border-t p-4">
+          <div className="border-t p-4 bg-card">
             <div className="flex items-center space-x-2">
               {/* Attachment button removed */}
               <div className="relative flex-1">
