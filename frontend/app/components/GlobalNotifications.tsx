@@ -6,6 +6,7 @@ import { BellIcon } from '@heroicons/react/24/outline';
 import axios from 'axios';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
+import { useActiveChat } from '@/contexts/ActiveChatContext';
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 const WS_URL = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8080';
@@ -36,6 +37,7 @@ export default function GlobalNotifications() {
   const heartbeatIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const { isChattingWith } = useActiveChat();
 
   const fetchNotifications = useCallback(async (force = false) => {
     console.log('Fetching notifications...');
@@ -95,6 +97,43 @@ export default function GlobalNotifications() {
       const data = JSON.parse(event.data);
       console.log('Direct WebSocket message received in GlobalNotifications:', data);
 
+      // Check if this is a chat message and if we're actively chatting with the sender
+      if (data.type === 'message') {
+        // Convert sender ID to a number for comparison
+        const senderId = typeof data.senderId === 'string' ? parseInt(data.senderId) : data.senderId;
+        
+        // Multiple checks to ensure we don't show notifications when in active chat
+        // 1. Check using the ActiveChatContext
+        const activelyChattingWithContext = isChattingWith(senderId);
+        
+        // 2. Check using localStorage/sessionStorage as fallback
+        const activeChatFromStorage = parseInt(localStorage.getItem('activeChat') || '0');
+        const activelyChattingWithStorage = activeChatFromStorage === senderId;
+        
+        // 3. Check URL for chat with this user
+        const isOnChatPage = window.location.pathname.includes('/chat');
+        const urlParams = new URLSearchParams(window.location.search);
+        const urlUserId = parseInt(urlParams.get('userId') || '0');
+        const activelyChattingWithUrl = isOnChatPage && urlUserId === senderId;
+        
+        // Log all checks for debugging
+        console.log('GlobalNotifications: Chat notification checks:', {
+          senderId,
+          activelyChattingWithContext,
+          activeChatFromStorage,
+          activelyChattingWithStorage,
+          isOnChatPage,
+          urlUserId,
+          activelyChattingWithUrl
+        });
+        
+        // Skip notification if ANY of the checks indicate we're chatting with this user
+        if (activelyChattingWithContext || activelyChattingWithStorage || activelyChattingWithUrl) {
+          console.log('GlobalNotifications: Skipping notification because user is actively chatting with sender:', senderId);
+          return;
+        }
+      }
+      
       if (data.type === 'notification' || 
           data.type === 'notification_update' || 
           data.type === 'notification_refresh' ||
@@ -104,7 +143,7 @@ export default function GlobalNotifications() {
           data.type === 'message') {
         console.log('Received notification via direct WebSocket, updating immediately');
 
-        if (data.type === 'group_join_request' || data.type === 'group_invitation') {
+        if (data.type === 'group_join_request' || data.type === 'group_invitation' || data.type === 'message') {
           const newNotification: Notification = {
             id: Date.now(),
             userId: data.userId || 0,

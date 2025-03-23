@@ -5,6 +5,8 @@ import axios from 'axios';
 import { useRouter } from 'next/navigation';
 import { useUnreadMessages } from '@/contexts/UnreadMessagesContext';
 import { addToViewedChats, hasViewedChat } from '@/utils/viewedChats';
+import { clearUnreadMessages } from '@/utils/unreadMessageManager';
+import { useActiveChat } from '@/contexts/ActiveChatContext';
 import Link from 'next/link';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
@@ -17,7 +19,7 @@ import LogoutButton from '../components/LogoutButton';
 import { Card } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { ChevronLeft, ChevronRight, Send, Smile, Search, MoreVertical, Phone, Video, UserPlus, Bell, BellOff, Trash, Archive, Paperclip, Image as ImageIcon, Mic, Settings, Moon, Sun, Info } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Send, Smile, Search, MoreVertical, UserPlus, BellOff, Settings, Moon, Sun, Info } from 'lucide-react';
 import Picker from '@emoji-mart/react';
 import data from '@emoji-mart/data';
 import { format, isToday, isYesterday } from 'date-fns';
@@ -93,11 +95,12 @@ export default function ChatPage() {
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [showUserInfo, setShowUserInfo] = useState(false);
   const [activeTab, setActiveTab] = useState('all');
-  const [isAttachmentMenuOpen, setIsAttachmentMenuOpen] = useState(false);
+  // Attachment menu state removed
   const messagesEndRef = useRef<HTMLDivElement>(null);
   
-  // Use the global unread messages context
-  const { unreadMessages, clearUnreadMessages } = useUnreadMessages();
+  // Use the global contexts
+  const { unreadMessages } = useUnreadMessages();
+  const { setActiveChatUserId } = useActiveChat();
   // Removed typing functionality
 
   const onEmojiSelect = (emoji: any) => {
@@ -790,9 +793,26 @@ export default function ChatPage() {
         clearUnreadMessages(selectedUser.userId);
       }
       
+      // Set this user as the active chat to prevent notifications
+      // when receiving messages from this user (like WhatsApp)
+      // Force the userId to be a number to ensure proper comparison
+      const userId = parseInt(selectedUser.userId.toString());
+      setActiveChatUserId(userId);
+      console.log('Set active chat user ID to:', userId);
+      
+      // No need to verify with sessionStorage anymore as we're using context
+      
       // Add this user to viewed chats
       addToViewedChats(selectedUser.userId);
     }
+    
+    // When component unmounts or user changes, clear the active chat
+    return () => {
+      if (selectedUser) {
+        setActiveChatUserId(null);
+        console.log('Cleared active chat user ID on unmount/change');
+      }
+    };
   }, [selectedUser, currentUserId]);
   
   // Check for userId query parameter when users are loaded
@@ -847,6 +867,12 @@ export default function ChatPage() {
     if (selectedUser) {
       // Clear unread messages for this user using the global context
       clearUnreadMessages(selectedUser.userId);
+      
+      // Set this user as the active chat (redundant but ensures it's set)
+      // Force the userId to be a number to ensure proper comparison
+      const userId = parseInt(selectedUser.userId.toString());
+      setActiveChatUserId(userId);
+      console.log('Redundant set active chat user ID to:', userId);
       
       // Also clear any session storage debounce keys for this user
       if (typeof window !== 'undefined') {
@@ -937,7 +963,6 @@ export default function ChatPage() {
       socket.send(JSON.stringify(messageData));
       setNewMessage('');
       setError(''); // Clear any previous errors
-      setIsAttachmentMenuOpen(false);
       scrollToBottom();
       
       // Update lastMessageTimestamp for the selected user
@@ -983,7 +1008,6 @@ export default function ChatPage() {
       };
       
       socket.send(JSON.stringify(messageData));
-      setIsAttachmentMenuOpen(false);
       
       // Update lastMessageTimestamp for the selected user
       updateUserLastMessageTimestamp(selectedUser.userId, timestamp);
@@ -1134,28 +1158,11 @@ export default function ChatPage() {
           )}
         </ScrollArea>
         
-        {/* Sidebar Footer */}
+        {/* Sidebar Footer - Logout button removed as it's already in the navbar */}
         <div className="p-4 border-t">
-          <LogoutButton 
-            tooltipSide={isSidebarOpen ? 'top' : 'right'} 
-            onBeforeLogout={() => {
-              // Send offline status through WebSocket if connected
-              if (socket && socket.readyState === WebSocket.OPEN) {
-                socket.send(JSON.stringify({
-                  type: 'status',
-                  content: {
-                    userID: currentUserId,
-                    status: 'offline'
-                  }
-                }));
-              }
-              
-              // Close WebSocket connection
-              if (socket) {
-                socket.close();
-              }
-            }} 
-          />
+          <div className="text-xs text-muted-foreground text-center">
+            {/* Optional: Add any other footer content here */}
+          </div>
         </div>
       </div>
 
@@ -1185,33 +1192,6 @@ export default function ChatPage() {
               </div>
               
               <div className="flex items-center gap-2">
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button
-                        type="button"
-                        className="h-9 w-9 inline-flex items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground"
-                      >
-                        <Phone className="h-5 w-5" />
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom">Voice call</TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-                
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button
-                        type="button"
-                        className="h-9 w-9 inline-flex items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground"
-                      >
-                        <Video className="h-5 w-5" />
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom">Video call</TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
                 
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
@@ -1225,15 +1205,6 @@ export default function ChatPage() {
                   <DropdownMenuContent align="end">
                     <DropdownMenuItem onClick={() => setShowUserInfo(!showUserInfo)}>
                       <Info className="mr-2 h-4 w-4" /> View profile
-                    </DropdownMenuItem>
-                    <DropdownMenuItem>
-                      <Bell className="mr-2 h-4 w-4" /> Mute notifications
-                    </DropdownMenuItem>
-                    <DropdownMenuItem>
-                      <Archive className="mr-2 h-4 w-4" /> Archive chat
-                    </DropdownMenuItem>
-                    <DropdownMenuItem>
-                      <Trash className="mr-2 h-4 w-4" /> Delete chat
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -1311,33 +1282,7 @@ export default function ChatPage() {
                     </div>
                   )}
                   
-                  {isAttachmentMenuOpen && (
-                    <div className="absolute bottom-16 right-4 bg-card rounded-lg shadow-lg border p-2 z-10">
-                      <div className="grid grid-cols-3 gap-2">
-                        <button
-                          type="button"
-                          className="h-10 w-10 inline-flex items-center justify-center rounded-md border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground"
-                          onClick={() => sendAttachment('image', 'https://example.com/image.jpg')}
-                        >
-                          <ImageIcon className="h-5 w-5" />
-                        </button>
-                        <button
-                          type="button"
-                          className="h-10 w-10 inline-flex items-center justify-center rounded-md border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground"
-                          onClick={() => sendAttachment('file', 'https://example.com/file.pdf')}
-                        >
-                          <Paperclip className="h-5 w-5" />
-                        </button>
-                        <button
-                          type="button"
-                          className="h-10 w-10 inline-flex items-center justify-center rounded-md border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground"
-                          onClick={() => setIsRecording(!isRecording)}
-                        >
-                          <Mic className="h-5 w-5" />
-                        </button>
-                      </div>
-                    </div>
-                  )}
+                  {/* Attachment menu removed */}
                   
                   {canMessage ? (
                     <form onSubmit={sendMessage} className="flex items-center gap-2">
@@ -1349,13 +1294,7 @@ export default function ChatPage() {
                         <Smile className="h-5 w-5" />
                       </button>
                       
-                      <button
-                        type="button"
-                        className="h-9 w-9 p-0 inline-flex items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground"
-                        onClick={() => setIsAttachmentMenuOpen(!isAttachmentMenuOpen)}
-                      >
-                        <Paperclip className="h-5 w-5" />
-                      </button>
+                      {/* Attachment button removed */}
                       
                       <Input
                         value={newMessage}
@@ -1438,20 +1377,7 @@ export default function ChatPage() {
                   
                   <Separator className="my-4" />
                   
-                  <div className="mt-auto space-y-2">
-                    <button
-                      type="button"
-                      className="w-full justify-start inline-flex items-center rounded-md border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground h-9 px-4 py-2 text-sm font-medium transition-colors"
-                    >
-                      <BellOff className="mr-2 h-4 w-4" /> Mute Notifications
-                    </button>
-                    <button
-                      type="button"
-                      className="w-full justify-start inline-flex items-center rounded-md border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground h-9 px-4 py-2 text-sm font-medium transition-colors"
-                    >
-                      <Trash className="mr-2 h-4 w-4" /> Delete Chat
-                    </button>
-                  </div>
+                  {/* Removed Mute Notifications and Delete Chat buttons */}
                 </div>
               )}
             </div>

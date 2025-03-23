@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { XMarkIcon } from '@heroicons/react/24/outline';
+import { useActiveChat } from '@/contexts/ActiveChatContext';
 
 interface BannerNotification {
   id: string;
@@ -13,11 +14,49 @@ interface BannerNotification {
 
 export default function BannerNotifications() {
   const [notifications, setNotifications] = useState<BannerNotification[]>([]);
+  const { isChattingWith } = useActiveChat();
 
   useEffect(() => {
     // Listen for new notifications from the custom event
     const handleNewNotification = (event: CustomEvent) => {
       const data = event.detail;
+      
+      // For chat messages, check if we're actively chatting with the sender
+      if (data.type === 'message' && data.senderId) {
+        // Convert sender ID to number for comparison
+        const senderId = typeof data.senderId === 'string' ? parseInt(data.senderId) : data.senderId;
+        
+        // Multiple checks to ensure we don't show notifications when in active chat
+        // 1. Check using the ActiveChatContext
+        const activelyChattingWithContext = isChattingWith(senderId);
+        
+        // 2. Check using localStorage/sessionStorage as fallback
+        const activeChatFromStorage = parseInt(localStorage.getItem('activeChat') || '0');
+        const activelyChattingWithStorage = activeChatFromStorage === senderId;
+        
+        // 3. Check URL for chat with this user
+        const isOnChatPage = window.location.pathname.includes('/chat');
+        const urlParams = new URLSearchParams(window.location.search);
+        const urlUserId = parseInt(urlParams.get('userId') || '0');
+        const activelyChattingWithUrl = isOnChatPage && urlUserId === senderId;
+        
+        // Log all checks for debugging
+        console.log('BannerNotifications: Chat notification checks:', {
+          senderId,
+          activelyChattingWithContext,
+          activeChatFromStorage,
+          activelyChattingWithStorage,
+          isOnChatPage,
+          urlUserId,
+          activelyChattingWithUrl
+        });
+        
+        // Skip notification if ANY of the checks indicate we're chatting with this user
+        if (activelyChattingWithContext || activelyChattingWithStorage || activelyChattingWithUrl) {
+          console.log('BannerNotifications: Skipping notification because user is actively chatting with sender:', senderId);
+          return; // Skip notification completely
+        }
+      }
       
       // Function to clean notification messages by removing text inside brackets
       const cleanNotificationMessage = (message: string): string => {
