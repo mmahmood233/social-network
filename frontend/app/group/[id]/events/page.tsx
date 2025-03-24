@@ -1657,7 +1657,7 @@ export default function GroupPage() {
         
       case 'group_event':
         // Show a notification for the new event
-        alert(cleanNotificationMessage(data.content.message));
+        // Removed alert to prevent popup
         
         // If the user is viewing the group that received the event, refresh the events
         if (selectedGroup && selectedGroup.id === data.content.groupId) {

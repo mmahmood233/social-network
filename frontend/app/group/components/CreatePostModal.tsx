@@ -1,10 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Modal, ModalContent, ModalHeader, ModalBody, ModalFooter, Button } from "@nextui-org/react"
 import axios from 'axios'
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'
+const MAX_WORDS = 150
 
 interface CreatePostModalProps {
     isOpen: boolean
@@ -17,6 +18,15 @@ interface CreatePostModalProps {
 export default function CreatePostModal({ isOpen, onClose, groupId, onPostCreated, socket }: CreatePostModalProps) {
     const [content, setContent] = useState('')
     const [isLoading, setIsLoading] = useState(false)
+    const [wordCount, setWordCount] = useState(0)
+
+    // Reset content and word count when modal opens
+    useEffect(() => {
+        if (isOpen) {
+            setContent('')
+            setWordCount(0)
+        }
+    }, [isOpen])
 
     const handleSubmit = async () => {
         if (!content.trim()) return
@@ -66,8 +76,32 @@ export default function CreatePostModal({ isOpen, onClose, groupId, onPostCreate
         }
     };
 
+    const countWords = (text: string): number => {
+        // Trim the text and split by whitespace to count words
+        return text.trim() === '' ? 0 : text.trim().split(/\s+/).length;
+    };
+
+    const handleContentChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+        const newContent = e.target.value;
+        const newWordCount = countWords(newContent);
+        
+        // Only update if word count is within limit
+        if (newWordCount <= MAX_WORDS) {
+            setContent(newContent);
+            setWordCount(newWordCount);
+        } else {
+            // If user exceeds the word limit, truncate to the last valid state
+            // Find the position of the last word that keeps us under the limit
+            const words = newContent.split(/\s+/);
+            const validContent = words.slice(0, MAX_WORDS).join(' ');
+            setContent(validContent);
+            setWordCount(MAX_WORDS);
+        }
+    };
+
     const handleClose = () => {
         setContent('')
+        setWordCount(0)
         onClose()
     }
 
@@ -85,10 +119,22 @@ export default function CreatePostModal({ isOpen, onClose, groupId, onPostCreate
                     <textarea
                         placeholder="What's on your mind?"
                         value={content}
-                        onChange={(e) => setContent(e.target.value)}
+                        onChange={handleContentChange}
                         rows={3}
-                        style={{ width: '100%', padding: '1rem', fontSize: '1rem', borderRadius: '0.5rem', resize: 'none' }}
+                        style={{ 
+                            width: '100%', 
+                            padding: '1rem', 
+                            fontSize: '1rem', 
+                            borderRadius: '0.5rem', 
+                            resize: 'none',
+                            border: wordCount === MAX_WORDS ? '1px solid #f31260' : '1px solid #e5e7eb'
+                        }}
                     />
+                    <div className="flex justify-end mt-2">
+                        <span className={`text-sm ${wordCount === MAX_WORDS ? 'text-danger' : 'text-gray-500'}`}>
+                            {wordCount}/{MAX_WORDS} words
+                        </span>
+                    </div>
                 </ModalBody>
                 <ModalFooter>
                     <Button

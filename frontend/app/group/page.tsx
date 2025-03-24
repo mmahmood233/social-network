@@ -1657,7 +1657,7 @@ export default function GroupPage() {
         
       case 'group_event':
         // Show a notification for the new event
-        alert(cleanNotificationMessage(data.content.message));
+        // Removed alert to prevent popup
         
         // If the user is viewing the group that received the event, refresh the events
         if (selectedGroup && selectedGroup.id === data.content.groupId) {
@@ -1964,7 +1964,10 @@ export default function GroupPage() {
                     <div key={member.id} className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
                         {member.avatar ? (
-                          <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-gray-200">
+                          <div 
+                            className="w-10 h-10 rounded-full overflow-hidden border-2 border-gray-200 cursor-pointer"
+                            onClick={() => router.push(`/profile/${member.id}`)}
+                          >
                             <img 
                               src={member.avatar.startsWith('http') ? member.avatar : 
                                   member.avatar.startsWith('/') ? `${BASE_URL}${member.avatar}` : 
@@ -1990,13 +1993,19 @@ export default function GroupPage() {
                             />
                           </div>
                         ) : (
-                          <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center border-2 border-gray-200">
+                          <div 
+                            className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center border-2 border-gray-200 cursor-pointer"
+                            onClick={() => router.push(`/profile/${member.id}`)}
+                          >
                             <span className="text-gray-600 text-base font-medium">
                               {member.nickname.charAt(0).toUpperCase()}
                             </span>
                           </div>
                         )}
-                        <div>
+                        <div 
+                          className="cursor-pointer hover:text-primary transition-colors"
+                          onClick={() => router.push(`/profile/${member.id}`)}
+                        >
                           <p className="font-medium">{member.nickname}</p>
                           <p className="text-xs text-gray-400 mt-1">{member.role}</p>
                         </div>
@@ -2095,6 +2104,8 @@ export default function GroupPage() {
               <div className="col-span-full text-center py-8">Loading groups...</div>
             ) : groups === null ? (
               <div className="col-span-full text-center py-8">No groups yet</div>
+            ) : groups.length === 0 ? (
+              <div className="col-span-full text-center py-8">No groups found. Create one to get started!</div>
             ) : (
               groups.map((group) => (
                 <Card 
