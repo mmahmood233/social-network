@@ -3,6 +3,19 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Custom styles for navigation */
+body.has-navigation main {
+  margin-left: 0;
+  padding-bottom: 16px;
+}
+
+@media (min-width: 768px) {
+  body.has-navigation main {
+    margin-left: 4rem; /* md:ml-16 */
+    padding-bottom: 0;
+  }
+}
+
 
 
 @layer base {
