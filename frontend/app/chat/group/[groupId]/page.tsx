@@ -35,6 +35,9 @@ interface GroupDetails {
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'
 
+// Match the character limit from private chat
+const MESSAGE_CHAR_LIMIT = 3000;
+
 const GroupChatPage = (): ReactElement => {
   const router = useRouter()
   const params = useParams()
@@ -195,10 +198,12 @@ const GroupChatPage = (): ReactElement => {
   
   // Helper function to get username by ID from cache or fetch it
   const getUserNameById = (userId: number): string | null => {
-    // If this is the current user, use the stored username
-    const currentUserId = parseInt(localStorage.getItem('userId') || '0');
-    if (userId === currentUserId) {
-      return localStorage.getItem('userName');
+    // If this is the current user, use the stored username (safely check for browser environment)
+    if (typeof window !== 'undefined') {
+      const currentUserId = parseInt(localStorage.getItem('userId') || '0');
+      if (userId === currentUserId) {
+        return localStorage.getItem('userName');
+      }
     }
     
     // Check if we have this user in our cache
@@ -217,9 +222,11 @@ const GroupChatPage = (): ReactElement => {
   const fetchUserName = async (userId: number) => {
     try {
       // Skip if this is the current user - we already have their info
-      const currentUserId = parseInt(localStorage.getItem('userId') || '0');
-      if (userId === currentUserId) {
-        return;
+      if (typeof window !== 'undefined') {
+        const currentUserId = parseInt(localStorage.getItem('userId') || '0');
+        if (userId === currentUserId) {
+          return;
+        }
       }
       
       console.log(`Fetching user data for user ${userId}`);
@@ -307,9 +314,10 @@ const GroupChatPage = (): ReactElement => {
     const clientMessageId = uuidv4()
     
     // Fast path: Get user info from localStorage (no async operations)
-    const userIdStr = localStorage.getItem('userId')
+    // Safely access localStorage (only available in browser)
+    const userIdStr = typeof window !== 'undefined' ? localStorage.getItem('userId') : null
     const userId = parseInt(userIdStr || '0')
-    const userName = localStorage.getItem('userName') || `User ${userId}`
+    const userName = (typeof window !== 'undefined' ? localStorage.getItem('userName') : null) || `User ${userId}`
     
     // Create optimistic message immediately for UI responsiveness
     const optimisticMessage: Message = {
@@ -349,7 +357,13 @@ const GroupChatPage = (): ReactElement => {
   }
 
   const onEmojiSelect = (emoji: { native: string }) => {
-    setNewMessage((prev: string) => prev + emoji.native)
+    setNewMessage((prev: string) => {
+      // Only add emoji if it won't exceed the character limit
+      if (prev.length + emoji.native.length <= MESSAGE_CHAR_LIMIT) {
+        return prev + emoji.native;
+      }
+      return prev;
+    })
     setShowEmojiPicker(false)
   }
 
@@ -388,7 +402,7 @@ const GroupChatPage = (): ReactElement => {
             <div className="flex flex-col space-y-4">
               {messages.length > 0 ? (
                 messages.map((message, index) => {
-                  const currentUserId = parseInt(localStorage.getItem('userId') || '0');
+                  const currentUserId = typeof window !== 'undefined' ? parseInt(localStorage.getItem('userId') || '0') : 0;
                   const isMyMessage = message.senderId === currentUserId;
                   
                   // Get sender name
@@ -398,14 +412,16 @@ const GroupChatPage = (): ReactElement => {
                       // For the current user, use the name from the message object first
                       if (message.senderName && message.senderName !== 'Unknown' && !message.senderName.startsWith('User ')) {
                         // Update localStorage with this name to ensure consistency
-                        if (localStorage.getItem('userName') !== message.senderName) {
-                          localStorage.setItem('userName', message.senderName);
+                        if (typeof window !== 'undefined') {
+                          if (localStorage.getItem('userName') !== message.senderName) {
+                            localStorage.setItem('userName', message.senderName);
+                          }
                         }
                         return message.senderName;
                       }
                       
                       // Fallback to localStorage if message doesn't have a proper name
-                      const myName = localStorage.getItem('userName');
+                      const myName = typeof window !== 'undefined' ? localStorage.getItem('userName') : null;
                       if (myName && !myName.startsWith('User ')) {
                         return myName;
                       }
@@ -461,14 +477,26 @@ const GroupChatPage = (): ReactElement => {
 
           {/* Input Area */}
           <div className="border-t p-4 bg-card">
-            <div className="flex items-center space-x-2">
-              {/* Attachment button removed */}
-              <div className="relative flex-1">
-                <div className="relative w-full">
+            <div className="flex flex-col space-y-1">
+              {/* Character counter display */}
+              <div className="flex justify-end mb-1">
+                <span className={`text-xs ${newMessage.length >= MESSAGE_CHAR_LIMIT ? 'text-destructive' : 'text-muted-foreground'}`}>
+                  {newMessage.length}/{MESSAGE_CHAR_LIMIT} characters
+                </span>
+              </div>
+              
+              {/* Message input with buttons */}
+              <div className="flex items-center space-x-2">
+                <div className="relative flex-1">
                   <Input
                     placeholder="Type a message..."
                     value={newMessage}
-                    onChange={(e) => setNewMessage(e.target.value)}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      if (value.length <= MESSAGE_CHAR_LIMIT) {
+                        setNewMessage(value);
+                      }
+                    }}
                     onKeyPress={(e) => {
                       if (e.key === 'Enter') {
                         e.preventDefault();
@@ -476,7 +504,9 @@ const GroupChatPage = (): ReactElement => {
                       }
                     }}
                     className="pr-20"
+                    maxLength={MESSAGE_CHAR_LIMIT}
                   />
+                  
                   <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center space-x-2">
                     <button
                       type="button"
@@ -495,16 +525,18 @@ const GroupChatPage = (): ReactElement => {
                     </button>
                   </div>
                 </div>
-                {showEmojiPicker && (
-                  <div className="absolute bottom-full right-0 mb-2">
-                    <Picker
-                      data={data}
-                      onEmojiSelect={onEmojiSelect}
-                      theme="light"
-                    />
-                  </div>
-                )}
               </div>
+              
+              {/* Emoji picker */}
+              {showEmojiPicker && (
+                <div className="absolute bottom-24 right-6 z-10">
+                  <Picker
+                    data={data}
+                    onEmojiSelect={onEmojiSelect}
+                    theme="light"
+                  />
+                </div>
+              )}
             </div>
           </div>
         </div>

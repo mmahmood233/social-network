@@ -206,6 +206,7 @@ export default function UserProfilePage() {
   const [followStatus, setFollowStatus] = useState<'none' | 'pending' | 'accepted'>('none');
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [currentUserNickname, setCurrentUserNickname] = useState<string | null>(null);
+  const [currentUserUsername, setCurrentUserUsername] = useState<string>('');
   const [showModal, setShowModal] = useState(false);
   const [currentUserId, setCurrentUserId] = useState<string>('');
   const [sessionUserId, setSessionUserId] = useState<string>('');
@@ -441,7 +442,8 @@ export default function UserProfilePage() {
         }
         
         setCurrentUserId(sessionData.userID);
-
+        setCurrentUserUsername(sessionData.username); // Set the current user's username
+        
         // Fetch profile by username to get the userID
         const profileResponse = await fetch(`${BASE_URL}/api/user/profile?username=${encodeURIComponent(username)}`, {
           credentials: 'include',
@@ -556,16 +558,22 @@ export default function UserProfilePage() {
           // let ws: WebSocket
 
           // Send user identification to help server route messages correctly
-          if (userProfile && currentUserId) {
-            ws.send(JSON.stringify({
+          if (ws && ws.readyState === WebSocket.OPEN && currentUserId) {
+            const payload = {
               type: 'identify',
               content: {
                 userId: currentUserId,
-                viewedProfileId: userProfile.userID,
-                page: 'userProfile',
-                username: userProfile.username
-              }
-            }));
+                page: 'userProfile'
+              } as any
+            };
+            
+            // Only add these properties if userProfile exists
+            if (userProfile) {
+              payload.content.viewedProfileId = userProfile.userID;
+              payload.content.username = userProfile.username;
+            }
+            
+            ws.send(JSON.stringify(payload));
           }
           
           // Start sending pings every 30 seconds
@@ -736,16 +744,22 @@ export default function UserProfilePage() {
           reconnectAttempts = 0; // Reset attempts on successful connection
           
           // Send user identification to help server route messages correctly
-          if (userProfile && currentUserId) {
-            ws.send(JSON.stringify({
+          if (ws && ws.readyState === WebSocket.OPEN && currentUserId) {
+            const payload = {
               type: 'identify',
               content: {
                 userId: currentUserId,
-                viewedProfileId: userProfile.userID,
-                page: 'userProfile',
-                username: userProfile.username
-              }
-            }));
+                page: 'userProfile'
+              } as any
+            };
+            
+            // Only add these properties if userProfile exists
+            if (userProfile) {
+              payload.content.viewedProfileId = userProfile.userID;
+              payload.content.username = userProfile.username;
+            }
+            
+            ws.send(JSON.stringify(payload));
           }
           
           // Start sending pings every 30 seconds
@@ -881,6 +895,7 @@ export default function UserProfilePage() {
         throw new Error('Not logged in');
       }
       setCurrentUserId(sessionData.userID);
+      setCurrentUserUsername(sessionData.username); // Set the current user's username
       
       // Fetch profile by username
       const profileResponse = await fetch(`${BASE_URL}/api/user/profile?username=${encodeURIComponent(username)}`, {
@@ -1216,16 +1231,22 @@ export default function UserProfilePage() {
           reconnectAttempts = 0; // Reset attempts on successful connection
           
           // Send user identification to help server route messages correctly
-          if (userProfile && currentUserId) {
-            ws.send(JSON.stringify({
+          if (ws && ws.readyState === WebSocket.OPEN && currentUserId) {
+            const payload = {
               type: 'identify',
               content: {
                 userId: currentUserId,
-                viewedProfileId: userProfile.userID,
-                page: 'userProfile',
-                username: userProfile.username
-              }
-            }));
+                page: 'userProfile'
+              } as any
+            };
+            
+            // Only add these properties if userProfile exists
+            if (userProfile) {
+              payload.content.viewedProfileId = userProfile.userID;
+              payload.content.username = userProfile.username;
+            }
+            
+            ws.send(JSON.stringify(payload));
           }
           
           // Start sending pings every 30 seconds
