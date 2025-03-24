@@ -2,7 +2,8 @@
 
 import React, { createContext, useContext, useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUnreadMessages } from './UnreadMessagesContext';
+import { addUnreadMessage } from '@/utils/unreadMessageManager';
+import { useActiveChat } from '@/contexts/ActiveChatContext';
 
 interface WebSocketContextType {
   socket: WebSocket | null;
@@ -27,13 +28,13 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
   const [lastMessage, setLastMessage] = useState<any>(null);
   const reconnectTimeoutRef = useRef<NodeJS.Timeout>();
   const heartbeatIntervalRef = useRef<NodeJS.Timeout>();
+  const { isChattingWith } = useActiveChat();
   const wsUrl = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8080/ws';
   const [sessionTerminated, setSessionTerminated] = useState(false);
   const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
   const [currentUser, setCurrentUser] = useState<{id: number, name: string} | null>(null);
   const userFetchTimeRef = useRef<number>(0);
   const [messageStatuses, setMessageStatuses] = useState<{[key: string]: string}>({});
-  const { addUnreadMessage } = useUnreadMessages();
   const processedMessageIds = useRef<Set<string>>(new Set());
   
   // Function to fetch current user info from the server
@@ -177,15 +178,48 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
           if (data.type === 'chat' && data.senderId) {
             const currentUserId = parseInt(localStorage.getItem('userId') || '0');
             
-            // If message is from someone else, increment unread counter
+            // If message is from someone else, check if we should increment unread counter
             if (data.senderId !== currentUserId) {
               // Only increment unread messages for incoming messages, not our own
               console.log('Received message from user:', data.senderId, 'Current user:', currentUserId);
               
-              // Force a small delay to ensure the URL params are updated
-              setTimeout(() => {
+              // Multiple checks to ensure we don't show notifications when in active chat
+              const senderId = typeof data.senderId === 'string' ? parseInt(data.senderId) : data.senderId;
+              
+              // 1. Check using the ActiveChatContext
+              const activelyChattingWithContext = isChattingWith(senderId);
+              
+              // 2. Check using localStorage/sessionStorage as fallback
+              const activeChatFromStorage = parseInt(localStorage.getItem('activeChat') || '0');
+              const activelyChattingWithStorage = activeChatFromStorage === senderId;
+              
+              // 3. Check URL for chat with this user
+              const isOnChatPage = window.location.pathname.includes('/chat');
+              const urlParams = new URLSearchParams(window.location.search);
+              const urlUserId = parseInt(urlParams.get('userId') || '0');
+              const activelyChattingWithUrl = isOnChatPage && urlUserId === senderId;
+              
+              // Log all checks for debugging
+              console.log('WebSocketContext: Chat notification checks:', {
+                senderId,
+                activelyChattingWithContext,
+                activeChatFromStorage,
+                activelyChattingWithStorage,
+                isOnChatPage,
+                urlUserId,
+                activelyChattingWithUrl
+              });
+              
+              // Skip notification if ANY of the checks indicate we're chatting with this user
+              const isChattingWithSender = activelyChattingWithContext || activelyChattingWithStorage || activelyChattingWithUrl;
+              
+              // Only add unread message if not actively chatting with the sender
+              if (!isChattingWithSender) {
+                console.log('Adding unread message from user:', data.senderId);
                 addUnreadMessage(data.senderId);
-              }, 100);
+              } else {
+                console.log('Not adding unread message because user is actively chatting with sender:', data.senderId);
+              }
             }
             
             // Process username information for chat messages
