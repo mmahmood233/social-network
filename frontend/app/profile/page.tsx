@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -13,6 +13,9 @@ import toast from 'react-hot-toast';
 import axios from 'axios';
 import GroupNotifications from '../components/GroupNotifications';
 import { showInfo, showSuccess, showError } from '../../utils/toast';
+import * as Separator from '@radix-ui/react-separator';
+import * as Avatar from '@radix-ui/react-avatar';
+import * as Tabs from '@radix-ui/react-tabs';
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 const WS_URL = process.env.NEXT_PUBLIC_WS_URL || BASE_URL.replace('http://', 'ws://').replace('https://', 'wss://');
@@ -34,6 +37,18 @@ interface ApiResponse {
   followers?: User[];
   following?: User[];
   error?: string;
+}
+
+interface FollowRequest {
+  id: number;
+  followerId?: number;
+  followerUsername?: string;
+  follower_id?: number;
+  username?: string;
+  avatar?: string;
+  createdAt?: string;
+  created_at?: string;
+  status?: string;
 }
 
 interface UserProfile {
@@ -64,28 +79,6 @@ interface Post {
   user_disliked: boolean;
   image_path: string | null;
   comment_count?: number;
-}
-
-interface FollowRequest {
-  id: number;
-  follower_id: number;
-  nickname: string;
-  avatar?: string;
-  username: string;
-  first_name: string;
-  last_name: string;
-  status: string;
-  created_at: string;
-}
-
-interface GroupNotification {
-  id: number;
-  user_id: number;
-  notification_type: string;
-  notification_text: string;
-  created_at: string;
-  read: boolean;
-  group_id: number;
 }
 
 interface FollowNotification {
@@ -125,23 +118,15 @@ interface Comment {
   user_id?: number;
 }
 
-const Modal = ({ isOpen, onClose, title, children }: { isOpen: boolean; onClose: () => void; title: string; children: React.ReactNode }) => {
-  if (!isOpen) return null;
-
-  return (
-    <div className={styles.modalOverlay} onClick={onClose}>
-      <div className={styles.modalContent} onClick={e => e.stopPropagation()}>
-        <div className={styles.modalHeader}>
-          <h2>{title}</h2>
-          <button className={styles.closeButton} onClick={onClose}>&times;</button>
-        </div>
-        <div className={styles.modalBody}>
-          {children}
-        </div>
-      </div>
-    </div>
-  );
-};
+interface GroupNotification {
+  id: number;
+  user_id: number;
+  notification_type: string;
+  notification_text: string;
+  created_at: string;
+  read: boolean;
+  group_id: number;
+}
 
 const DEFAULT_AVATAR = "http://localhost:8080/uploads/avatars/avatar.png";
   
@@ -164,6 +149,36 @@ const getAvatarUrl = (avatarPath: string | null | undefined) => {
   }
   
   return `http://localhost:8080/${cleanPath}`;
+};
+
+// Modal component with shadcn UI styling
+const Modal = ({ isOpen, onClose, title, children }: { isOpen: boolean; onClose: () => void; title: string; children: React.ReactNode }) => {
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-50 dark:bg-opacity-70 backdrop-blur-sm">
+      <div className="relative w-full max-w-6xl max-h-[90vh] bg-white dark:bg-gray-800 rounded-xl shadow-2xl overflow-hidden transform transition-all duration-300 border border-gray-100 dark:border-gray-700">
+        <div className="absolute inset-0 bg-pattern opacity-5 dark:opacity-10"></div>
+        <div className="relative">
+          <div className="flex items-center justify-between p-5 border-b border-gray-200 dark:border-gray-700 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-gray-900">
+            <h2 className="text-xl font-bold text-gray-900 dark:text-white">{title}</h2>
+            <button
+              onClick={onClose}
+              className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 transition-colors rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 p-2"
+              aria-label="Close"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+          <div className="p-1 overflow-y-auto max-h-[70vh]">
+            {children}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 };
 
 // GroupNotificationModal component to display group invitations
@@ -320,6 +335,74 @@ export default function ProfilePage() {
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const socketRef = React.useRef<WebSocket | null>(null);
   const [isConnected, setIsConnected] = useState(false);
+  const [followRequestLoading, setFollowRequestLoading] = useState<number | null>(null);
+
+  // Toggle theme function
+  const toggleTheme = () => {
+    const newTheme = theme === 'light' ? 'dark' : 'light';
+    setTheme(newTheme);
+    
+    // Update localStorage and apply theme
+    localStorage.setItem('theme', newTheme);
+    if (newTheme === 'dark') {
+      document.documentElement.classList.add('dark');
+      document.documentElement.style.setProperty('--color-bg-dark', '#1a1a1a');
+      document.documentElement.style.setProperty('--color-text-light', '#ffffff');
+      document.documentElement.style.setProperty('--color-primary', '#3b82f6');
+      document.documentElement.style.setProperty('--color-border', '#333333');
+      document.documentElement.style.setProperty('--color-bg-secondary', '#121212');
+      document.documentElement.style.setProperty('--color-text-primary', '#ffffff');
+      document.documentElement.style.setProperty('--color-card-bg', '#1e1e1e');
+      document.documentElement.style.setProperty('--color-shadow', 'rgba(0, 0, 0, 0.3)');
+    } else {
+      document.documentElement.classList.remove('dark');
+      document.documentElement.style.setProperty('--color-bg-dark', '#ffffff');
+      document.documentElement.style.setProperty('--color-text-light', '#262626');
+      document.documentElement.style.setProperty('--color-primary', '#0095f6');
+      document.documentElement.style.setProperty('--color-border', '#dbdbdb');
+      document.documentElement.style.setProperty('--color-bg-secondary', '#fafafa');
+      document.documentElement.style.setProperty('--color-text-primary', '#262626');
+      document.documentElement.style.setProperty('--color-card-bg', '#ffffff');
+      document.documentElement.style.setProperty('--color-shadow', 'rgba(0, 0, 0, 0.1)');
+    }
+  };
+
+  // Initialize theme from localStorage on component mount
+  useEffect(() => {
+    // Check if window is defined (client-side)
+    if (typeof window !== 'undefined') {
+      // Get theme from localStorage or use system preference
+      const savedTheme = localStorage.getItem('theme');
+      const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      
+      // Apply theme
+      if (savedTheme === 'dark' || (!savedTheme && systemPrefersDark)) {
+        document.documentElement.classList.add('dark');
+        localStorage.setItem('theme', 'dark');
+        setTheme('dark');
+        document.documentElement.style.setProperty('--color-bg-dark', '#1a1a1a');
+        document.documentElement.style.setProperty('--color-text-light', '#ffffff');
+        document.documentElement.style.setProperty('--color-primary', '#3b82f6');
+        document.documentElement.style.setProperty('--color-border', '#333333');
+        document.documentElement.style.setProperty('--color-bg-secondary', '#121212');
+        document.documentElement.style.setProperty('--color-text-primary', '#ffffff');
+        document.documentElement.style.setProperty('--color-card-bg', '#1e1e1e');
+        document.documentElement.style.setProperty('--color-shadow', 'rgba(0, 0, 0, 0.3)');
+      } else {
+        document.documentElement.classList.remove('dark');
+        localStorage.setItem('theme', 'light');
+        setTheme('light');
+        document.documentElement.style.setProperty('--color-bg-dark', '#ffffff');
+        document.documentElement.style.setProperty('--color-text-light', '#262626');
+        document.documentElement.style.setProperty('--color-primary', '#0095f6');
+        document.documentElement.style.setProperty('--color-border', '#dbdbdb');
+        document.documentElement.style.setProperty('--color-bg-secondary', '#fafafa');
+        document.documentElement.style.setProperty('--color-text-primary', '#262626');
+        document.documentElement.style.setProperty('--color-card-bg', '#ffffff');
+        document.documentElement.style.setProperty('--color-shadow', 'rgba(0, 0, 0, 0.1)');
+      }
+    }
+  }, []);
 
   // Initialize WebSocket connection
   useEffect(() => {
@@ -452,193 +535,121 @@ export default function ProfilePage() {
     };
   }, [socketRef]);
 
-  // Theme initialization
-  useEffect(() => {
-    // Check if window is defined (client-side)
-    if (typeof window !== 'undefined') {
-      // Get theme from localStorage or use system preference
-      const savedTheme = localStorage.getItem('theme');
-      const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      
-      // Apply theme
-      if (savedTheme === 'dark' || (!savedTheme && systemPrefersDark)) {
-        document.documentElement.classList.add('dark');
-        localStorage.setItem('theme', 'dark');
-        setTheme('dark');
-      } else {
-        document.documentElement.classList.remove('dark');
-        localStorage.setItem('theme', 'light');
-        setTheme('light');
-      }
-    }
-  }, []);
-
   // Handle follow events from WebSocket
   const handleFollowEvent = (data: any) => {
-    console.log('Processing follow event:', data);
+    console.log('Follow event received:', data);
     
-    // The backend sends follow events with specific structure
-    // Check if this is a follow request (status is 'pending')
-    if (data.content && data.content.status === 'pending') {
-      // If we are the target user, show a notification
+    // Check if this follow event is relevant to the current user
+    if (
+      (data.content.targetUserId === parseInt(currentUserId)) || 
+      (data.content.followerUserId === parseInt(currentUserId))
+    ) {
+      console.log('Follow event is relevant to current user');
+      
+      // If the current user is being followed
       if (data.content.targetUserId === parseInt(currentUserId)) {
-        console.log('Received follow request:', data.content);
-        showInfo(`${data.content.followerUsername} requested to follow you`);
+        const followerName = data.content.followerUsername || 'Someone';
         
-        // Refresh follow requests
-        fetchFollowRequests();
-      }
-      // If we are the follower, update our following count
-      else if (data.content.followerUserId === parseInt(currentUserId)) {
-        console.log('We sent a follow request:', data.content);
-        showInfo(`Follow request sent to ${data.content.targetUsername}`);
-        
-        // Update userProfile to reflect the new following count
-        setUserProfile(prevProfile => {
-          if (prevProfile) {
-            return {
-              ...prevProfile,
-              followingCount: prevProfile.followingCount + 1
-            };
-          }
-          return prevProfile;
-        });
-      }
-    }
-    // If this is a follow request being accepted (status is 'accepted')
-    else if (data.content && data.content.status === 'accepted') {
-      // If we are the follower, update our following count
-      if (data.content.followerUserId === parseInt(currentUserId)) {
-        console.log('Our follow request was accepted:', data.content);
-        showSuccess(`You are now following ${data.content.targetUsername}`);
-        
-        // Update userProfile to reflect the new following count
-        setUserProfile(prevProfile => {
-          if (prevProfile) {
-            return {
-              ...prevProfile,
-              followingCount: prevProfile.followingCount + 1
-            };
-          }
-          return prevProfile;
-        });
-      }
-      // If we are the target user, update our followers list
-      else if (data.content.targetUserId === parseInt(currentUserId)) {
-        showSuccess(`You accepted ${data.content.followerUsername}'s follow request`);
-        
-        // Update followers count
-        setUserProfile(prevProfile => {
-          if (prevProfile) {
-            return {
-              ...prevProfile,
-              followersCount: prevProfile.followersCount + 1
-            };
-          }
-          return prevProfile;
-        });
-        
-        // Refresh follow requests to remove the accepted request
-        fetchFollowRequests();
-      }
-    }
-    // If this is a follow request being removed or declined (status is 'none', 'declined', or 'removed')
-    else if (data.content && (data.content.status === 'none' || data.content.status === 'declined' || data.content.status === 'removed')) {
-      // If we are the target user, remove the follow request from our list
-      if (data.content.targetUserId === parseInt(currentUserId)) {
-        console.log('Follow request removed or declined:', data.content);
-        
-        // Update the follow notifications state to remove the request
-        setFollowNotifications(prev => 
-          prev.filter(req => 
-            !(req.senderId === parseInt(data.content.followerUserId) && req.status === 'pending')
-          )
-        );
-        
-        // Also update the followRequests array to remove the request
-        setFollowRequests(prev => 
-          prev.filter(req => req.id === data.content.followerUserId)
-        );
-        
-        // If the status is 'none', it means the user unfollowed us
-        if (data.content.status === 'none') {
-          showInfo(`${data.content.followerUsername} unfollowed you`);
+        if (data.content.status === 'pending') {
+          showSuccess(`${followerName} sent you a follow request`);
+          
+          // Update notification count
+          setNotificationCounts(prev => ({
+            ...prev,
+            followRequests: prev.followRequests + 1
+          }));
+          
+          // Refresh follow requests
+          fetchFollowRequests();
+        } else if (data.content.status === 'accepted') {
+          showSuccess(`${followerName} is now following you`);
           
           // Update followers count
           setUserProfile(prevProfile => {
             if (prevProfile) {
               return {
                 ...prevProfile,
-                followersCount: Math.max(0, prevProfile.followersCount - 1)
+                followersCount: prevProfile.followersCount + 1
               };
             }
             return prevProfile;
           });
           
-          // Remove from followers list if we're displaying it
-          setFollowers(prev => prev.filter(follower => follower.id !== parseInt(data.content.followerUserId)));
-        } else if (data.content.status === 'declined') {
-          showInfo(`You declined ${data.content.followerUsername}'s follow request`);
-        } else if (data.content.status === 'removed') {
-          showInfo(`${data.content.followerUsername} canceled their follow request`);
+          // Refresh followers list
+          fetchFollowers();
+        } else if (data.content.status === 'none' || data.content.status === 'removed') {
+          if (data.content.status === 'removed') {
+            showSuccess(`${followerName} removed their follow request`);
+            
+            // Update notification count
+            setNotificationCounts(prev => ({
+              ...prev,
+              followRequests: Math.max(0, prev.followRequests - 1)
+            }));
+            
+            // Refresh follow requests
+            fetchFollowRequests();
+          } else {
+            showSuccess(`${followerName} unfollowed you`);
+            
+            // Update followers count
+            setUserProfile(prevProfile => {
+              if (prevProfile) {
+                return {
+                  ...prevProfile,
+                  followersCount: Math.max(0, prevProfile.followersCount - 1)
+                };
+              }
+              return prevProfile;
+            });
+            
+            // Refresh followers list
+            fetchFollowers();
+          }
         }
-        
-        // Refresh follow requests to ensure UI is in sync with database
-        fetchFollowRequests();
       }
-      // If we are the follower and we unfollowed someone
-      else if (data.content.followerUserId === parseInt(currentUserId) && data.content.status === 'none') {
-        showInfo(`You unfollowed ${data.content.targetUsername}`);
+      
+      // If the current user is following someone
+      if (data.content.followerUserId === parseInt(currentUserId)) {
+        const targetName = data.content.targetUsername || 'Someone';
         
-        // Update userProfile to reflect the new following count
-        setUserProfile(prevProfile => {
-          if (prevProfile) {
-            return {
-              ...prevProfile,
-              followingCount: Math.max(0, prevProfile.followingCount - 1)
-            };
-          }
-          return prevProfile;
-        });
-        
-        // Remove from following list if we're displaying it
-        setFollowing(prev => prev.filter(following => following.id !== parseInt(data.content.targetUserId)));
-      }
-      // If we are the follower and our request was declined
-      else if (data.content.followerUserId === parseInt(currentUserId) && data.content.status === 'declined') {
-        showInfo(`${data.content.targetUsername} declined your follow request`);
-        
-        // Update userProfile to reflect the new following count
-        setUserProfile(prevProfile => {
-          if (prevProfile) {
-            return {
-              ...prevProfile,
-              followingCount: Math.max(0, prevProfile.followingCount - 1)
-            };
-          }
-          return prevProfile;
-        });
-        
-        // Remove from following list if we're displaying it
-        setFollowing(prev => prev.filter(following => following.id !== parseInt(data.content.targetUserId)));
-      }
-      // If we are the follower and we canceled our request
-      else if (data.content.followerUserId === parseInt(currentUserId) && data.content.status === 'removed') {
-        showInfo(`You canceled your follow request to ${data.content.targetUsername}`);
-        
-        // Update userProfile to reflect the new following count
-        setUserProfile(prevProfile => {
-          if (prevProfile) {
-            return {
-              ...prevProfile,
-              followingCount: Math.max(0, prevProfile.followingCount - 1)
-            };
-          }
-          return prevProfile;
-        });
-        
-        // Remove from following list if we're displaying it
-        setFollowing(prev => prev.filter(following => following.id !== parseInt(data.content.targetUserId)));
+        if (data.content.status === 'pending') {
+          showSuccess(`You sent a follow request to ${targetName}`);
+        } else if (data.content.status === 'accepted') {
+          showSuccess(`${targetName} accepted your follow request`);
+          
+          // Update following count
+          setUserProfile(prevProfile => {
+            if (prevProfile) {
+              return {
+                ...prevProfile,
+                followingCount: prevProfile.followingCount + 1
+              };
+            }
+            return prevProfile;
+          });
+          
+          // Refresh following list
+          fetchFollowing();
+        } else if (data.content.status === 'declined') {
+          showSuccess(`${targetName} declined your follow request`);
+        } else if (data.content.status === 'none' || data.content.status === 'removed') {
+          showSuccess(`You unfollowed ${targetName}`);
+          
+          // Update following count
+          setUserProfile(prevProfile => {
+            if (prevProfile) {
+              return {
+                ...prevProfile,
+                followingCount: Math.max(0, prevProfile.followingCount - 1)
+              };
+            }
+            return prevProfile;
+          });
+          
+          // Refresh following list
+          fetchFollowing();
+        }
       }
     }
   };
@@ -683,19 +694,74 @@ export default function ProfilePage() {
       
       if (data.content.type === 'follow_request' || data.content.type === 'follow' || 
           data.content.type === 'follow_accepted') {
-        // Refresh follow notifications
-        fetchFollowNotifications();
-        fetchFollowRequests();
+        
+        // Immediately update the UI with the new data
+        if (data.content.type === 'follow_request') {
+          // Create a new follow request object from the websocket data
+          const newRequest = {
+            id: data.content.id || requestId || Date.now(), // Use provided ID or generate a temporary one
+            userId: data.content.user_id || userId,
+            followerId: data.content.sender_id || followerId,
+            username: username || data.content.sender || 'User',
+            avatar: data.content.sender_avatar || '',
+            status: 'pending',
+            createdAt: data.content.created_at || new Date().toISOString()
+          };
+          
+          // Update the follow requests state immediately
+          setFollowRequests(prev => {
+            // Check if this request already exists to avoid duplicates
+            const exists = prev.some(req => req.id === newRequest.id || 
+              (req.followerId === newRequest.followerId && req.userId === newRequest.userId));
+            
+            if (!exists) {
+              // Update unread count
+              setUnreadRequestsCount(count => count + 1);
+              return [...prev, newRequest];
+            }
+            return prev;
+          });
+        } else if (data.content.type === 'follow_accepted') {
+          // If a follow request was accepted, move it from pending to accepted
+          setFollowRequests(prev => {
+            // Find the request that was accepted
+            const targetRequestIndex = prev.findIndex(req => 
+              req.id === requestId || req.followerId === followerId);
+            
+            if (targetRequestIndex !== -1) {
+              // Create a copy of the array without the accepted request
+              return prev.filter((_, index) => index !== targetRequestIndex);
+            }
+            return prev;
+          });
+          
+          // Add to accepted requests
+          setAcceptedRequests(prev => {
+            const targetRequest = followRequests.find(req => 
+              req.id === requestId || req.followerId === followerId);
+            
+            if (targetRequest) {
+              const updatedRequest = {...targetRequest, status: 'accepted'};
+              return [...prev, updatedRequest];
+            }
+            return prev;
+          });
+        }
         
         // Show a toast notification
         if (data.content.message) {
           showSuccess(data.content.message);
         }
         
+        // Also fetch from the database to ensure consistency, but the UI is already updated
+        fetchFollowNotifications();
+        fetchFollowRequests();
+        
         // Update the follow notifications state in real-time
         if (data.content.type === 'follow_request') {
           setFollowNotifications(prev => [...prev, {
             id: data.content.id,
+            type: 'follow_request',
             userId: data.content.user_id,
             senderId: data.content.sender_id || followerId,
             senderUsername: username || data.content.sender || 'User',
@@ -707,6 +773,7 @@ export default function ProfilePage() {
         } else if (data.content.type === 'follow_accepted') {
           setFollowNotifications(prev => [...prev, {
             id: data.content.id,
+            type: 'follow_accepted',
             userId: data.content.user_id,
             senderId: data.content.sender_id || userId,
             senderUsername: username || data.content.sender || 'User',
@@ -720,7 +787,7 @@ export default function ProfilePage() {
         // Refresh group notifications
         fetchGroupNotifications();
         
-        // Show a toast notification
+        // Show notification based on the event type
         if (data.content.message) {
           showSuccess(data.content.message);
         }
@@ -770,6 +837,7 @@ export default function ProfilePage() {
     if (data.content.notification_type === 'follow_request') {
       setFollowNotifications(prev => [...prev, {
         id: data.content.id,
+        type: 'follow_request',
         userId: data.content.user_id,
         senderId: data.content.sender_id,
         senderUsername: data.content.sender || 'User',
@@ -781,6 +849,7 @@ export default function ProfilePage() {
     } else if (data.content.notification_type === 'follow') {
       setFollowNotifications(prev => [...prev, {
         id: data.content.id,
+        type: 'follow',
         userId: data.content.user_id,
         senderId: data.content.sender_id,
         senderUsername: data.content.sender || 'User',
@@ -1109,199 +1178,110 @@ export default function ProfilePage() {
   };
 
   // Handle follow request response (accept or decline)
-  const handleFollowRequestResponse = async (notificationId: number, accept: boolean) => {
-    // Find the notification
-    const notification = followNotifications.find(n => n.id === notificationId);
-    
-    if (!notification) {
-      console.error('Notification not found:', notificationId);
+  const handleFollowRequestResponse = async (requestId: number, accept: boolean) => {
+    try {
+      setFollowRequestLoading(requestId);
       
-      // Try to find a matching follow request directly
-      const pendingRequests = followRequests || [];
-      console.log('Looking for matching follow request in pending requests:', pendingRequests);
+      const targetRequest = followRequests.find(req => req.id === requestId);
+      if (!targetRequest) {
+        showError('Follow request not found');
+        setFollowRequestLoading(null);
+        return;
+      }
       
-      // If we can't find the notification, let's try to find a matching follow request
-      // This is a fallback mechanism to handle cases where notification data might be inconsistent
-      if (pendingRequests.length > 0) {
-        // Get the first pending request as a fallback
-        const fallbackRequest = pendingRequests[0];
-        console.log('Using fallback request:', fallbackRequest);
+      // Use the correct endpoint based on accept/reject
+      const endpoint = accept 
+        ? `${BASE_URL}/api/follow/accept` 
+        : `${BASE_URL}/api/follow/reject`;
+      
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          requestId
+        })
+      });
+      
+      const data = await response.json();
+      
+      if (response.ok && data.success) {
+        // Remove the request from the list
+        setFollowRequests(prev => prev.filter(req => req.id !== requestId));
         
-        try {
-          // Use the fallback request ID
-          const requestId = fallbackRequest.id;
-          
-          // Optimistically update UI
-          showInfo(`Processing ${accept ? 'accept' : 'reject'} request using fallback method...`);
-          
-          // Remove from follow requests immediately
-          setFollowRequests(prev => prev.filter(req => req.id !== requestId));
-          
-          // Use the correct endpoint based on accept/reject
-          const endpoint = accept 
-            ? `${BASE_URL}/api/follow/accept` 
-            : `${BASE_URL}/api/follow/reject`;
-            
-          const response = await fetch(endpoint, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            credentials: 'include',
-            body: JSON.stringify({
-              requestId: requestId
-            }),
+        // Update notification counts
+        setNotificationCounts(prev => ({
+          ...prev,
+          followRequests: Math.max(0, prev.followRequests - 1)
+        }));
+        
+        // Show success message
+        showSuccess(accept ? 
+          `You accepted ${targetRequest.username || targetRequest.followerUsername}'s follow request` : 
+          `You declined ${targetRequest.username || targetRequest.followerUsername}'s follow request`
+        );
+        
+        // Immediately update followers count if accepted
+        if (accept) {
+          setUserProfile(prevProfile => {
+            if (prevProfile) {
+              return {
+                ...prevProfile,
+                followersCount: prevProfile.followersCount + 1
+              };
+            }
+            return prevProfile;
           });
-
-          if (!response.ok) {
-            throw new Error('Failed to process follow request');
-          }
-
-          const data = await response.json();
-          console.log('Follow request response data:', data);
           
-          if (data.success) {
-            showSuccess(accept 
-              ? `Follow request accepted!` 
-              : `Follow request rejected!`
-            );
+          // Send WebSocket notification if accepting
+          if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN && targetRequest) {
+            const notificationData = {
+              type: 'follow',
+              content: {
+                status: 'accepted',
+                targetUserId: parseInt(currentUserId),
+                targetUsername: userProfile?.username,
+                followerUserId: targetRequest.follower_id || targetRequest.followerId,
+                followerUsername: targetRequest.username || targetRequest.followerUsername,
+                timestamp: Date.now()
+              }
+            };
             
-            // Refresh follow requests and notifications
-            fetchFollowRequests();
-            fetchFollowNotifications();
-            
-            return;
-          } else {
-            throw new Error(data.error || 'Failed to process follow request');
+            socketRef.current.send(JSON.stringify(notificationData));
+            console.log('Sent follow acceptance notification via WebSocket:', notificationData);
           }
-        } catch (error) {
-          console.error('Error processing follow request with fallback:', error);
-          showError('Failed to process follow request');
-          return;
+          
+          // Refresh followers list
+          fetchFollowers();
+        } else {
+          // Send WebSocket notification if declining
+          if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN && targetRequest) {
+            const notificationData = {
+              type: 'follow',
+              content: {
+                status: 'declined',
+                targetUserId: parseInt(currentUserId),
+                targetUsername: userProfile?.username,
+                followerUserId: targetRequest.follower_id || targetRequest.followerId,
+                followerUsername: targetRequest.username || targetRequest.followerUsername,
+                timestamp: Date.now()
+              }
+            };
+            
+            socketRef.current.send(JSON.stringify(notificationData));
+            console.log('Sent follow decline notification via WebSocket:', notificationData);
+          }
         }
+      } else {
+        showError(data.error || 'Failed to respond to follow request');
       }
-      
-      showError('Notification not found');
-      return;
-    }
-    
-    console.log('Handling follow request response for notification:', notification);
-    
-    // Extract request ID from notification
-    let requestId = notification.requestId;
-    
-    // If requestId is not available in the notification object, try to extract it from the message
-    if (!requestId && notification.message) {
-      const requestIdMatch = notification.message.match(/requestId:(\d+)/);
-      if (requestIdMatch && requestIdMatch[1]) {
-        requestId = parseInt(requestIdMatch[1]);
-      }
-    }
-    
-    // If still no requestId, try to find a matching follow request by sender ID
-    if (!requestId) {
-      console.log('Request ID not found in notification, trying to find matching follow request by sender ID');
-      const matchingRequest = followRequests.find(req => req.follower_id === notification.senderId);
-      
-      if (matchingRequest) {
-        console.log('Found matching follow request by sender ID:', matchingRequest);
-        requestId = matchingRequest.id;
-      }
-    }
-    
-    if (!requestId) {
-      console.error('Request ID not found in notification:', notification);
-      showError('Request ID not found in notification');
-      return;
-    }
-    
-    console.log('Extracted request ID:', requestId);
-    
-    // Optimistically update the notification
-    setFollowNotifications(prev => prev.map(n => {
-      if (n.id === notificationId) {
-        return { 
-          ...n, 
-          status: accept ? 'accepted' : 'rejected',
-          read: true 
-        };
-      }
-      return n;
-    }));
-    
-    // Remove from follow requests if present
-    setFollowRequests(prev => 
-      prev.filter(req => req.id !== requestId)
-    );
-
-    // Also remove the notification from the list completely
-    setFollowNotifications(prev => 
-      prev.filter(n => n.id !== notificationId)
-    );
-
-    // Update unread count
-    setUnreadRequestsCount(prev => Math.max(0, prev - 1));
-    setUnreadFollowNotificationsCount(prev => Math.max(0, prev - 1));
-
-    // Show optimistic toast message
-    showSuccess(accept 
-      ? `Accepting follow request from ${notification.senderUsername}...` 
-      : `Declining follow request from ${notification.senderUsername}...`
-    );
-
-    console.log('Sending follow request response:', {
-      requestId: requestId,
-      accept
-    });
-
-    // Use the correct endpoint based on accept/reject
-    const endpoint = accept 
-      ? `${BASE_URL}/api/follow/accept` 
-      : `${BASE_URL}/api/follow/reject`;
-    
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      credentials: 'include',
-      body: JSON.stringify({
-        requestId: requestId
-      }),
-    });
-
-    const data = await response.json();
-    console.log('Follow request response data:', data);
-    
-    if (response.ok && data.success) {
-      showSuccess(accept 
-        ? `You are now being followed by ${notification.senderUsername}` 
-        : `You declined ${notification.senderUsername}'s follow request`
-      );
-      
-      // Refresh notifications and follow requests
-      fetchFollowNotifications();
-      fetchFollowRequests();
-      
-      // Dispatch event to notify other components about the follow status change
-      window.dispatchEvent(new CustomEvent('followRequestUpdated'));
-    } else {
-      // Revert the optimistic update if the API call fails
-      setFollowNotifications(prev => prev.map(n => {
-        if (n.id === notificationId) {
-          return { 
-            ...n, 
-            status: 'pending',
-            read: false 
-          };
-        }
-        return n;
-      }));
-      
-      // Refresh to get the correct state
-      fetchFollowRequests();
-      
-      throw new Error(data.error || `Failed to ${accept ? 'accept' : 'decline'} follow request`);
+    } catch (error) {
+      console.error('Error responding to follow request:', error);
+      showError('An error occurred while responding to the follow request');
+    } finally {
+      setFollowRequestLoading(null);
     }
   };
 
@@ -1414,7 +1394,7 @@ export default function ProfilePage() {
 
       // Fetch user profile
       const profileResponse = await fetch(`${BASE_URL}/api/user/profile?id=${userId}`, {
-        credentials: 'include',
+        credentials: 'include'
       });
       
       if (!profileResponse.ok) {
@@ -1460,38 +1440,88 @@ export default function ProfilePage() {
 
   // Fetch user posts
   const fetchPosts = async () => {
-    if (!userProfile) return;
-    
+    if (!userProfile?.userID) return;
+
     try {
-      const postsEndpoint = `${BASE_URL}/api/user/posts?userId=${userProfile.userID}`;
-      const postsResponse = await fetch(postsEndpoint, {
+      const endpoint = activeTab === 'posts' 
+        ? `${BASE_URL}/api/posts/user/${userProfile.userID}` 
+        : `${BASE_URL}/api/posts/liked/${userProfile.userID}`;
+
+      const response = await fetch(endpoint, {
+        method: 'GET',
         credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json'
+        }
       });
 
-      if (!postsResponse.ok) {
-        if (postsResponse.status === 401) {
+      if (!response.ok) {
+        if (response.status === 401) {
           router.replace('/login');
           return;
         }
-        if (postsResponse.status === 404) {
-          setPosts([]);
-          setPostsError("No posts made yet");
-          return;
-        }
-        throw new Error('Failed to fetch posts');
+        throw new Error(`Failed to fetch ${activeTab}`);
       }
 
-      const postsData = await postsResponse.json();
-      if (postsData.success) {
-        setPosts(postsData.posts || []);
-        setPostsError('');
+      const data = await response.json();
+
+      if (data.success) {
+        const posts = data.posts || [];
+        if (activeTab === 'posts') {
+          setPosts(posts);
+          setPostsError(posts.length === 0 ? "No posts made yet" : '');
+        } else {
+          setLikedPosts(posts);
+        }
       } else {
-        setPosts([]);
-        setPostsError(postsData.error || 'Failed to fetch posts');
+        console.error(`Failed to fetch ${activeTab}: ${data.error || 'Unknown error'}`);
+        setPostsError(data.error || `Failed to fetch ${activeTab}`);
+        if (activeTab === 'posts') {
+          setPosts([]);
+        } else {
+          setLikedPosts([]);
+        }
       }
     } catch (error) {
-      console.error('Error fetching posts:', error);
-      setPostsError(error instanceof Error ? error.message : 'Failed to fetch posts');
+      console.error(`Error fetching ${activeTab}:`, error);
+      setPostsError((error as Error).message);
+      if (activeTab === 'posts') {
+        setPosts([]);
+      } else {
+        setLikedPosts([]);
+      }
+    }
+  };
+
+  // Function to fetch liked posts
+  const fetchLikedPosts = async () => {
+    try {
+      if (!userProfile || !userProfile.userID) {
+        console.log('User profile or user ID not available');
+        return;
+      }
+
+      console.log(`Fetching liked posts for user ID:`, userProfile.userID);
+      
+      const response = await fetch(`${BASE_URL}/api/posts/liked/${userProfile.userID}`, {
+        credentials: 'include'
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch liked posts`);
+      }
+
+      const data = await response.json();
+      console.log(`Liked posts data:`, data);
+      
+      if (data.success) {
+        setLikedPosts(data.posts || []);
+      } else {
+        setError(data.error || `Failed to fetch liked posts`);
+      }
+    } catch (error) {
+      console.error(`Error fetching liked posts:`, error);
+      setError(`Failed to fetch liked posts`);
     }
   };
 
@@ -1505,7 +1535,7 @@ export default function ProfilePage() {
 
       try {
         const endpoint = activeTab === 'posts' 
-          ? `${BASE_URL}/api/user/posts?userId=${userProfile.userID}`
+          ? `${BASE_URL}/api/posts/user/${userProfile.userID}` 
           : `${BASE_URL}/api/posts/liked/${userProfile.userID}`;
 
         const response = await fetch(endpoint, {
@@ -1531,7 +1561,13 @@ export default function ProfilePage() {
             setLikedPosts(posts);
           }
         } else {
-          throw new Error(data.error || `Failed to fetch ${activeTab}`);
+          console.error(`Failed to fetch ${activeTab}: ${data.error || 'Unknown error'}`);
+          setPostsError(data.error || `Failed to fetch ${activeTab}`);
+          if (activeTab === 'posts') {
+            setPosts([]);
+          } else {
+            setLikedPosts([]);
+          }
         }
       } catch (error) {
         console.error(`Error fetching ${activeTab}:`, error);
@@ -1605,7 +1641,10 @@ export default function ProfilePage() {
 
   useEffect(() => {
     const checkFollowStatus = async () => {
-      if (!userProfile?.userID) return;
+      if (!userProfile?.userID) {
+        console.log('No user ID, skipping follow status check');
+        return;
+      }
       
       // Skip checking follow status for your own profile
       if (userProfile.isCurrentUser) {
@@ -1658,7 +1697,7 @@ export default function ProfilePage() {
       
       if (data.success) {
         // Map the comments to the expected format
-        const formattedComments = data.comments.map((comment: any) => ({
+        const formattedComments = data.comments ? data.comments.map((comment: any) => ({
           comment_id: comment.id,
           username: comment.username,
           created_at: comment.created_at,
@@ -1668,7 +1707,7 @@ export default function ProfilePage() {
           user_liked: comment.user_liked || false,
           user_disliked: comment.user_disliked || false,
           user_id: comment.user_id
-        }));
+        })) : [];
         
         setPostComments(formattedComments);
       } else {
@@ -1690,7 +1729,7 @@ export default function ProfilePage() {
   };
   
   // Function to handle comment like
-  const handleCommentLike = async (commentId: number) => {
+  const toggleCommentLike = async (commentId: number) => {
     try {
       const response = await fetch(`${BASE_URL}/api/comments/like`, {
         method: 'POST',
@@ -1702,7 +1741,7 @@ export default function ProfilePage() {
           commentId: commentId
         }),
       });
-
+      
       if (!response.ok) {
         if (response.status === 401) {
           router.replace('/login');
@@ -1710,8 +1749,9 @@ export default function ProfilePage() {
         }
         throw new Error('Failed to like comment');
       }
-
+      
       const data = await response.json();
+      
       if (data.success) {
         // Update the comments state with the updated like status
         setPostComments(prevComments => 
@@ -1737,7 +1777,7 @@ export default function ProfilePage() {
   };
 
   // Function to handle comment dislike
-  const handleCommentDislike = async (commentId: number) => {
+  const toggleCommentDislike = async (commentId: number) => {
     try {
       const response = await fetch(`${BASE_URL}/api/comments/dislike`, {
         method: 'POST',
@@ -1749,7 +1789,7 @@ export default function ProfilePage() {
           commentId: commentId
         }),
       });
-
+      
       if (!response.ok) {
         if (response.status === 401) {
           router.replace('/login');
@@ -1757,8 +1797,9 @@ export default function ProfilePage() {
         }
         throw new Error('Failed to dislike comment');
       }
-
+      
       const data = await response.json();
+      
       if (data.success) {
         // Update the comments state with the updated dislike status
         setPostComments(prevComments => 
@@ -1783,96 +1824,6 @@ export default function ProfilePage() {
     }
   };
 
-  // Function to handle comment like/dislike
-  const handleCommentLikeDislike = async (commentId: number, action: 'like' | 'dislike') => {
-    try {
-      const response = await fetch(`${BASE_URL}/api/comments/${action}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify({
-          commentId
-        }),
-      });
-      
-      if (!response.ok) {
-        if (response.status === 401) {
-          router.replace('/login');
-          return;
-        }
-        throw new Error(`Failed to ${action} comment`);
-      }
-      
-      const data = await response.json();
-      
-      if (data.success) {
-        // Update the comment in the state
-        setPostComments(prevComments => 
-          prevComments.map(comment => {
-            if (comment.comment_id === commentId) {
-              // If the user already liked/disliked, toggle it off
-              if (action === 'like' && comment.user_liked) {
-                return {
-                  ...comment,
-                  user_liked: false,
-                  like_count: Math.max(0, comment.like_count - 1)
-                };
-              } 
-              // If the user already disliked and is now liking, remove the dislike
-              else if (action === 'like' && comment.user_disliked) {
-                return {
-                  ...comment,
-                  user_liked: true,
-                  user_disliked: false,
-                  like_count: (comment.like_count ?? 0) + 1,
-                  dislike_count: Math.max(0, (comment.dislike_count ?? 0) - 1)
-                };
-              }
-              // If the user already disliked and is clicking dislike again, toggle it off
-              else if (action === 'dislike' && comment.user_disliked) {
-                return {
-                  ...comment,
-                  user_disliked: false,
-                  dislike_count: Math.max(0, (comment.dislike_count ?? 0) - 1)
-                };
-              }
-              // If the user already liked and is now disliking, remove the like
-              else if (action === 'dislike' && comment.user_liked) {
-                return {
-                  ...comment,
-                  user_liked: false,
-                  user_disliked: true,
-                  like_count: Math.max(0, (comment.like_count ?? 0) - 1),
-                  dislike_count: (comment.dislike_count ?? 0) + 1
-                };
-              }
-              // Normal case: user is liking/disliking for the first time
-              else {
-                return {
-                  ...comment,
-                  user_liked: action === 'like',
-                  user_disliked: action === 'dislike',
-                  like_count: action === 'like' ? (comment.like_count ?? 0) + 1 : (comment.like_count ?? 0),
-                  dislike_count: action === 'dislike' ? (comment.dislike_count ?? 0) + 1 : (comment.dislike_count ?? 0)
-                };
-              }
-            }
-            return comment;
-          })
-        );
-        
-        showSuccess(`Comment ${action === 'like' ? 'liked' : 'disliked'} successfully`);
-      } else {
-        throw new Error(data.error || `Failed to ${action} comment`);
-      }
-    } catch (error) {
-      console.error(`Error ${action}ing comment:`, error);
-      showError(`Failed to ${action} comment`);
-    }
-  };
-
   const handleUserClick = (user: User) => {
     if (user.id.toString() === currentUserId) {
       router.push('/profile');
@@ -1883,30 +1834,62 @@ export default function ProfilePage() {
 
   const renderModalContent = () => {
     const users = activeTab === 'followers' ? followers : following;
+    
+    if (users.length === 0) {
+      return (
+        <div className="py-8 text-center">
+          <div className="mx-auto w-16 h-16 mb-4 flex items-center justify-center rounded-full bg-gray-100 dark:bg-gray-700">
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-gray-400 dark:text-gray-500" viewBox="0 0 20 20" fill="currentColor">
+              <path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd" />
+            </svg>
+          </div>
+          <p className="text-gray-500 dark:text-gray-400 font-medium">
+            {activeTab === 'followers' ? 'No followers yet' : 'Not following anyone yet'}
+          </p>
+        </div>
+      );
+    }
+    
     return (
-      <div className={styles.userList}>
+      <div className="space-y-3 p-4">
         {users.map((user) => (
-          <div key={user.id} className={styles.userItem} onClick={() => handleUserClick(user)}>
-            <div className={styles.userInfo}>
-              <Image
-                src={getAvatarUrl(user.avatar)}
-                alt={`${user.nickname}'s avatar`}
-                width={40}
-                height={40}
-                className="rounded-full border-2 border-gray-200 object-cover"
-              />
-              <div className={styles.userTextInfo}>
-                <span className={styles.userName}>@{user.username}</span>
-                <span className={styles.fullName}>{user.firstName} {user.lastName}</span>
+          <Link 
+            key={user.id} 
+            href={String(user.id) === currentUserId ? '/profile' : `/${user.username}`}
+            className="flex items-center p-3 bg-white dark:bg-gray-700 rounded-xl shadow-sm hover:shadow-md transition-all duration-200 border border-gray-100 dark:border-gray-600 group hover:bg-blue-50 dark:hover:bg-gray-600"
+          >
+            <div className="flex-shrink-0">
+              <div className="relative w-12 h-12 rounded-full border-2 border-white dark:border-gray-900 shadow-sm group-hover:shadow transition-all duration-200">
+                <Image
+                  src={getAvatarUrl(user.avatar)}
+                  alt={`${user.nickname || user.username}'s avatar`}
+                  fill
+                  className="object-cover"
+                />
               </div>
             </div>
-          </div>
+            
+            <div className="ml-3 flex-1">
+              <div className="flex flex-col">
+                <div className="flex items-center">
+                  <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
+                    {user.nickname || user.username}
+                  </h3>
+                  {user.verified && (
+                    <span className="ml-1 text-blue-500 dark:text-blue-400">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 inline" viewBox="0 0 20 20" fill="currentColor">
+                        <path fillRule="evenodd" d="M6.267 3.455a3.066 3.066 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clipRule="evenodd" />
+                      </svg>
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  @{user.username}
+                </p>
+              </div>
+            </div>
+          </Link>
         ))}
-        {users.length === 0 && (
-          <div className={styles.noUsers}>
-            No {activeTab === 'followers' ? 'followers' : 'following'} yet
-          </div>
-        )}
       </div>
     );
   };
@@ -2015,7 +1998,7 @@ export default function ProfilePage() {
       
       // Make API call
       try {
-        await handlePostLike(selectedPost);
+        await handleLikeDislike(selectedPost.post_id, 'like');
       } catch (error) {
         // If API call fails, revert to original state
         setSelectedPost(selectedPost);
@@ -2059,7 +2042,7 @@ export default function ProfilePage() {
       
       // Make API call
       try {
-        await handlePostDislike(selectedPost);
+        await handleLikeDislike(selectedPost.post_id, 'dislike');
       } catch (error) {
         // If API call fails, revert to original state
         setSelectedPost(selectedPost);
@@ -2072,74 +2055,75 @@ export default function ProfilePage() {
       }
     };
 
+    const commentInputRef = useRef<HTMLInputElement>(null);
+
     return (
       <Modal isOpen={showPostModal} onClose={closePostModal} title="Post Details">
-        <div className="flex flex-col md:flex-row h-full max-w-6xl bg-white rounded-lg overflow-hidden shadow-xl">
+        <div className="flex flex-col md:flex-row h-full max-w-7xl w-full bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-gray-900 dark:to-gray-800 rounded-xl overflow-hidden shadow-xl border border-gray-100 dark:border-gray-700">
           {/* Left side - Post Image */}
-          <div className="w-full md:w-[55%] bg-gray-900 flex items-center justify-center">
-            {selectedPost.image_path ? (
+          <div className="w-full md:w-3/5 bg-gray-900 flex items-center justify-center relative overflow-hidden">            {/* Background pattern/decoration */}
+            <div className="absolute inset-0 bg-grid-pattern opacity-10 dark:opacity-30"></div>
+            
+            {selectedPost?.image_path ? (
               <Image
                 src={`${BASE_URL}/${selectedPost.image_path}`}
                 alt="Post"
                 width={1080}
                 height={1080}
-                className="object-contain w-full h-full"
+                className="object-contain w-full h-full z-10"
               />
             ) : (
-              <div className="w-full h-full flex items-center justify-center text-white p-8">
-                <p className="text-xl font-light">{selectedPost.post_content}</p>
+              <div className="w-full h-full flex items-center justify-center text-white p-8 z-10 bg-gradient-to-r from-blue-600 to-indigo-700 dark:from-blue-800 dark:to-indigo-900">
+                <p className="text-xl font-light">{selectedPost?.post_content}</p>
               </div>
             )}
           </div>
 
           {/* Right side - Comments and Interactions */}
-          <div className="w-full md:w-[45%] flex flex-col max-h-[80vh]">
-            {/* Post Header */}
-            <div className="p-5 border-b flex items-center space-x-4 bg-white">
-              <div className="relative h-12 w-12">
-                <Image
-                  src={getAvatarUrl(selectedPost.avatar)}
-                  alt={selectedPost.nickname || 'User'}
-                  width={48}
-                  height={48}
-                  className="rounded-full border-2 border-gray-200 object-cover absolute inset-0 h-full w-full"
-                />
-              </div>
-              <div>
-                <span className="font-semibold text-base">
-                  {selectedPost.nickname || 'User'}
-                </span>
-                <div className="text-sm text-gray-500">
-                  {new Date(selectedPost.post_created_at).toLocaleDateString(undefined, {
-                    year: 'numeric',
-                    month: 'short',
-                    day: 'numeric'
-                  })}
+          <div className="w-full md:w-2/5 flex flex-col max-h-[80vh]">            {/* Post Header */}
+            <div className="p-5 border-b border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800">
+              <div className="flex items-center space-x-3">
+                <div className="relative h-10 w-10">
+                  <Image
+                    src={getAvatarUrl(selectedPost?.avatar || '')}
+                    alt={selectedPost?.nickname || 'User'}
+                    width={40}
+                    height={40}
+                    className="rounded-full border-2 border-white dark:border-gray-800 object-cover shadow-sm"
+                  />
+                </div>
+                <div className="flex flex-col">
+                  <span className="font-semibold text-gray-900 dark:text-gray-100">
+                    {selectedPost?.nickname || 'User'}
+                  </span>
+                  <span className="text-xs text-gray-500 dark:text-gray-400">
+                    {selectedPost?.post_created_at && new Date(selectedPost.post_created_at).toLocaleDateString()}
+                  </span>
                 </div>
               </div>
             </div>
-
+            
             {/* Comments Section */}
-            <div className="flex-1 overflow-y-auto p-5 space-y-5 bg-gray-50">
+            <div className="flex-1 overflow-y-auto p-5 space-y-5 bg-gray-50 dark:bg-gray-900">
               {/* Original Post */}
-              <div className="flex space-x-4 pb-5 border-b border-gray-200">
-                <div className="relative h-10 w-10 flex-shrink-0">
+              <div className="flex space-x-4 pb-5 border-b border-gray-200 dark:border-gray-700">
+                <div className="relative w-10 h-10 flex-shrink-0">
                   <Image
-                    src={getAvatarUrl(selectedPost.avatar)}
-                    alt={selectedPost.nickname || 'User'}
+                    src={getAvatarUrl(selectedPost?.avatar || '')}
+                    alt={selectedPost?.nickname || 'User'}
                     width={40}
                     height={40}
-                    className="rounded-full border-2 border-gray-200 object-cover absolute inset-0 h-full w-full"
+                    className="rounded-full border-2 border-white dark:border-gray-800 object-cover shadow-sm"
                   />
                 </div>
                 <div className="flex-1">
-                  <span className="font-semibold">{selectedPost.nickname || 'User'}</span>
-                  <p className="mt-2 text-gray-800 leading-relaxed">{selectedPost.post_content}</p>
+                  <span className="font-semibold text-gray-900 dark:text-gray-100">{selectedPost?.nickname || 'User'}</span>
+                  <p className="mt-2 text-gray-800 dark:text-gray-200 leading-relaxed">{selectedPost?.post_content}</p>
                 </div>
               </div>
               
               {/* Comments */}
-              <h3 className="font-medium text-gray-700 px-1">Comments</h3>
+              <h3 className="font-medium text-gray-700 dark:text-gray-300 px-1">Comments</h3>
               {postComments.length > 0 ? (
                 <div className="space-y-5">
                   {postComments.map((comment) => (
@@ -2153,40 +2137,36 @@ export default function ProfilePage() {
                           alt={comment.username}
                           width={36}
                           height={36}
-                          className="rounded-full border-2 border-gray-200 object-cover absolute inset-0 h-full w-full"
+                          className="rounded-full border-2 border-white dark:border-gray-800 shadow-sm"
                         />
                       </div>
-                      <div className="flex-1 bg-white p-3 rounded-lg shadow-sm">
+                      <div className="flex-1 bg-white dark:bg-gray-800 p-3 rounded-lg shadow-sm">
                         <div className="flex items-start justify-between">
                           <div>
-                            <span className="font-semibold text-sm">{comment.username}</span>
-                            <p className="mt-1 text-sm text-gray-800">{comment.comment_content}</p>
-                            <div className="text-xs text-gray-500 mt-2">
-                              {new Date(comment.created_at).toLocaleDateString(undefined, {
-                                year: 'numeric',
-                                month: 'short',
-                                day: 'numeric'
-                              })}
+                            <span className="font-semibold text-sm text-gray-900 dark:text-gray-100">@{comment.username}</span>
+                            <p className="mt-1 text-sm text-gray-800 dark:text-gray-200">{comment.comment_content}</p>
+                            <div className="text-xs text-gray-500 dark:text-gray-400 mt-2">
+                              {new Date(comment.created_at).toLocaleDateString()}
                             </div>
                           </div>
                           <div className="flex space-x-2 opacity-80 group-hover:opacity-100">
                             <button
                               onClick={() => toggleCommentLike(comment.comment_id)}
-                              className={`p-1 hover:bg-gray-100 rounded-full ${comment.user_liked ? 'text-red-500' : 'text-gray-500'}`}
+                              className={`p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full ${comment.user_liked ? 'text-red-500 dark:text-red-400' : 'text-gray-500 dark:text-gray-400'}`}
                               aria-label={comment.user_liked ? "Unlike comment" : "Like comment"}
                             >
                               <svg className="w-4 h-4" fill={comment.user_liked ? "currentColor" : "none"} stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" clipRule="evenodd" />
                               </svg>
                               <span className="text-xs">{comment.like_count ?? 0}</span>
                             </button>
                             <button
                               onClick={() => toggleCommentDislike(comment.comment_id)}
-                              className={`p-1 hover:bg-gray-100 rounded-full ${comment.user_disliked ? 'text-blue-500' : 'text-gray-500'}`}
+                              className={`p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full ${comment.user_disliked ? 'text-blue-500 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400'}`}
                               aria-label={comment.user_disliked ? "Remove dislike" : "Dislike comment"}
                             >
                               <svg className="w-4 h-4" fill={comment.user_disliked ? "currentColor" : "none"} stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 14H5.236a2 2 0 01-1.789-2.894l3.5-7A2 2 0 018.736 3h4.018a2 2 0 01.485.06l3.76.94m-7 10v5a2 2 0 002 2h.096c.5 0 .905-.405.905-.904 0-.715.211-1.413.608-2.008L17 13V4m-7 10h2m5-10h2a2 2 0 012 2v6a2 2 0 01-2 2h-2.5" />
+                                <path d="M10 14H5.236a2 2 0 01-1.789-2.894l3.5-7A2 2 0 018.736 3h4.018a2 2 0 01.485.06l3.76.94m-7 10v5a2 2 0 002 2h.096c.5 0 .905-.405.905-.904 0-.715.211-1.413.608-2.008L17 13V4m-7 10h2m5-10h2a2 2 0 012 2v6a2 2 0 01-2 2h-2.5" />
                               </svg>
                               <span className="text-xs">{comment.dislike_count ?? 0}</span>
                             </button>
@@ -2197,9 +2177,9 @@ export default function ProfilePage() {
                   ))}
                 </div>
               ) : (
-                <div className="text-center py-10 text-gray-500 bg-white rounded-lg shadow-sm">
-                  <svg className="w-12 h-12 mx-auto text-gray-300 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                <div className="text-center py-10 text-gray-500 dark:text-gray-400 bg-white dark:bg-gray-800 rounded-lg shadow-sm">
+                  <svg className="w-12 h-12 mx-auto text-gray-300 dark:text-gray-600 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
                   </svg>
                   <p>No comments yet</p>
                   <p className="text-sm mt-1">Be the first to comment on this post</p>
@@ -2208,38 +2188,38 @@ export default function ProfilePage() {
             </div>
 
             {/* Post Actions */}
-            <div className="p-4 border-t bg-white">
+            <div className="p-4 border-t border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800">
               <div className="flex space-x-6">
                 <button
                   onClick={togglePostLike}
-                  className={`flex items-center space-x-1 hover:text-red-500 ${selectedPost.user_liked ? 'text-red-500' : 'text-gray-700'}`}
-                  aria-label={selectedPost.user_liked ? "Unlike post" : "Like post"}
+                  className={`flex items-center space-x-1 hover:text-red-500 dark:hover:text-red-400 ${selectedPost?.user_liked ? 'text-red-500 dark:text-red-400' : 'text-gray-700 dark:text-gray-300'}`}
+                  aria-label={selectedPost?.user_liked ? "Unlike post" : "Like post"}
                 >
-                  <svg className="w-6 h-6" fill={selectedPost.user_liked ? "currentColor" : "none"} stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                  <svg className="w-6 h-6" fill={selectedPost?.user_liked ? "currentColor" : "none"} stroke="currentColor" viewBox="0 0 24 24">
+                    <path fillRule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clipRule="evenodd" />
                   </svg>
-                  <span>{selectedPost.like_count}</span>
+                  <span>{selectedPost?.like_count}</span>
                 </button>
                 <button
                   onClick={togglePostDislike}
-                  className={`flex items-center space-x-1 hover:text-blue-500 ${selectedPost.user_disliked ? 'text-blue-500' : 'text-gray-700'}`}
-                  aria-label={selectedPost.user_disliked ? "Remove dislike" : "Dislike post"}
+                  className={`flex items-center space-x-1 hover:text-blue-500 dark:hover:text-blue-400 ${selectedPost?.user_disliked ? 'text-blue-500 dark:text-blue-400' : 'text-gray-700 dark:text-gray-300'}`}
+                  aria-label={selectedPost?.user_disliked ? "Remove dislike" : "Dislike post"}
                 >
-                  <svg className="w-6 h-6" fill={selectedPost.user_disliked ? "currentColor" : "none"} stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M10 14H5.236a2 2 0 01-1.789-2.894l3.5-7A2 2 0 018.736 3h4.018a2 2 0 01.485.06l3.76.94m-7 10v5a2 2 0 002 2h.096c.5 0 .905-.405.905-.904 0-.715.211-1.413.608-2.008L17 13V4m-7 10h2m5-10h2a2 2 0 012 2v6a2 2 0 01-2 2h-2.5" />
+                  <svg className="w-6 h-6" fill={selectedPost?.user_disliked ? "currentColor" : "none"} stroke="currentColor" viewBox="0 0 24 24">
+                    <path d="M10 14H5.236a2 2 0 01-1.789-2.894l3.5-7A2 2 0 018.736 3h4.018a2 2 0 01.485.06l3.76.94m-7 10v5a2 2 0 002 2h.096c.5 0 .905-.405.905-.904 0-.715.211-1.413.608-2.008L17 13V4m-7 10h2m5-10h2a2 2 0 012 2v6a2 2 0 01-2 2h-2.5" />
                   </svg>
-                  <span>{selectedPost.dislike_count}</span>
+                  <span>{selectedPost?.dislike_count}</span>
                 </button>
               </div>
-              <div className="mt-2 text-sm text-gray-600">
-                <span className="font-medium">{selectedPost.like_count} likes</span>
+              <div className="mt-2 text-sm text-gray-600 dark:text-gray-400">
+                <span className="font-medium">{selectedPost?.like_count} likes</span>
                 <span className="mx-2">·</span>
-                <span className="font-medium">{selectedPost.dislike_count} dislikes</span>
+                <span className="font-medium">{selectedPost?.dislike_count} dislikes</span>
               </div>
             </div>
 
             {/* Comment Input */}
-            <form onSubmit={handleCommentSubmit} className="p-4 border-t">
+            <form onSubmit={handleCommentSubmit} className="p-4 border-t border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800">
               <div className="flex items-center space-x-3">
                 <div className="relative h-8 w-8 flex-shrink-0">
                   <Image
@@ -2247,7 +2227,7 @@ export default function ProfilePage() {
                     alt="Your avatar"
                     width={32}
                     height={32}
-                    className="rounded-full border-2 border-gray-200"
+                    className="rounded-full border-2 border-white dark:border-gray-900 shadow-sm"
                   />
                 </div>
                 <input
@@ -2257,22 +2237,27 @@ export default function ProfilePage() {
                     // Limit comment to 150 characters
                     if (e.target.value.length <= 150) {
                       setNewComment(e.target.value);
+                      // Ensure focus is maintained after state update
+                      setTimeout(() => {
+                        commentInputRef.current?.focus();
+                      }, 0);
                     }
                   }}
                   placeholder="Add a comment..."
-                  className="flex-1 border rounded-full px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-base"
+                  className="flex-1 border dark:border-gray-600 rounded-full px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-base bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
                   maxLength={150}
+                  ref={commentInputRef}
                 />
                 <button
                   type="submit"
                   disabled={!newComment.trim() || isSubmittingComment || newComment.length > 150}
-                  className="bg-blue-500 text-white px-4 py-2 rounded-full disabled:opacity-50 disabled:cursor-not-allowed hover:bg-blue-600 transition-colors"
+                  className="bg-gradient-to-r from-blue-500 to-indigo-500 hover:from-blue-600 hover:to-indigo-600 text-white px-4 py-2 rounded-full disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm"
                 >
                   {isSubmittingComment ? 'Posting...' : 'Post'}
                 </button>
               </div>
               {newComment.length > 0 && (
-                <div className="text-xs text-right mt-1 text-gray-500">
+                <div className="text-xs text-right mt-1 text-gray-500 dark:text-gray-400">
                   {newComment.length}/150 characters
                 </div>
               )}
@@ -2281,147 +2266,6 @@ export default function ProfilePage() {
         </div>
       </Modal>
     );
-  };
-
-  const handleLikeDislike = async (postId: number, action: 'like' | 'dislike') => {
-    try {
-      const response = await fetch(`${BASE_URL}/api/posts/${action}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify({
-          postId
-        }),
-      });
-
-      if (!response.ok) {
-        if (response.status === 401) {
-          router.replace('/login');
-          return;
-        }
-        throw new Error('Failed to update like/dislike');
-      }
-
-      // Refresh posts after like/dislike
-      const fetchPosts = async () => {
-        if (!userProfile?.userID) return;
-
-        try {
-          const endpoint = activeTab === 'posts' 
-            ? `${BASE_URL}/api/user/posts?userId=${userProfile.userID}`
-            : `${BASE_URL}/api/posts/liked/${userProfile.userID}`;
-
-          const response = await fetch(endpoint, {
-            credentials: 'include'
-          });
-
-          if (!response.ok) {
-            if (response.status === 401) {
-              router.replace('/login');
-              return;
-            }
-            throw new Error(`Failed to fetch ${activeTab}`);
-          }
-
-          const data = await response.json();
-
-          if (data.success) {
-            const posts = data.posts || [];
-            if (activeTab === 'posts') {
-              setPosts(posts);
-              setPostsError(posts.length === 0 ? "No posts made yet" : '');
-            } else {
-              setLikedPosts(posts);
-            }
-          } else {
-            throw new Error(data.error || `Failed to fetch ${activeTab}`);
-          }
-        } catch (error) {
-          console.error(`Error fetching ${activeTab}:`, error);
-          setPostsError((error as Error).message);
-          if (activeTab === 'posts') {
-            setPosts([]);
-          } else {
-            setLikedPosts([]);
-          }
-        }
-      };
-
-      fetchPosts();
-    } catch (error) {
-      console.error('Error updating like/dislike:', error);
-    }
-  };
-
-  // Function to handle comment submission
-  const handleCommentSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    // Check if comment is empty or exceeds character limit
-    if (!newComment.trim() || isSubmittingComment || newComment.length > 150) {
-      if (newComment.length > 150) {
-        showError('Comment cannot exceed 150 characters');
-      }
-      return;
-    }
-    
-    setIsSubmittingComment(true);
-    
-    try {
-      const response = await fetch(`${BASE_URL}/api/comments`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify({
-          postId: selectedPost.post_id,
-          content: newComment,
-        }),
-      });
-      
-      if (!response.ok) {
-        if (response.status === 401) {
-          router.replace('/login');
-          return;
-        }
-        throw new Error('Failed to post comment');
-      }
-      
-      const data = await response.json();
-      
-      if (data.success) {
-        // Clear comment input
-        setNewComment('');
-        
-        // Create a new comment object
-        const newCommentObj: Comment = {
-          comment_id: data.comment.id,
-          username: userProfile?.username || '',
-          user_id: parseInt(currentUserId),
-          created_at: new Date().toISOString(),
-          comment_content: newComment,
-          like_count: 0,
-          dislike_count: 0,
-          user_liked: false,
-          user_disliked: false,
-        };
-        
-        // Add new comment to the list
-        setPostComments(prevComments => [newCommentObj, ...prevComments]);
-        
-        showSuccess('Comment posted successfully');
-      } else {
-        throw new Error(data.error || 'Failed to post comment');
-      }
-    } catch (error) {
-      console.error('Error creating comment:', error);
-      showError('Failed to create comment');
-    } finally {
-      setIsSubmittingComment(false);
-    }
   };
 
   const [showNotificationModal, setShowNotificationModal] = useState(false);
@@ -2437,6 +2281,9 @@ export default function ProfilePage() {
       const invitationIdMatch = notification.notification_text.match(/invitationId:(\d+)/);
       const invitationId = invitationIdMatch ? parseInt(invitationIdMatch[1]) : notification.id;
       
+      // Immediately remove notification from UI
+      setGroupNotifications(prev => prev.filter(n => n.id !== notification.id));
+      
       const response = await fetch(`${BASE_URL}/api/groups/invitations/respond`, {
         method: 'POST',
         headers: {
@@ -2444,7 +2291,7 @@ export default function ProfilePage() {
         },
         credentials: 'include',
         body: JSON.stringify({
-          invitationId,
+          invitationId: invitationId,
           response: 'accept',
           groupId: notification.group_id
         }),
@@ -2458,8 +2305,19 @@ export default function ProfilePage() {
       if (data.success) {
         showSuccess('Group invitation accepted');
         
+        // Delete the notification from the database
+        await fetch(`${BASE_URL}/api/notifications/delete`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          credentials: 'include',
+          body: JSON.stringify({
+            notificationId: notification.id
+          }),
+        });
+        
         // Update notifications and close modal
-        setGroupNotifications(prev => prev.filter(n => n.id !== notification.id));
         setShowNotificationModal(false);
         setSelectedNotification(null);
       } else {
@@ -2468,6 +2326,8 @@ export default function ProfilePage() {
     } catch (error) {
       console.error('Error accepting invitation:', error);
       showError('Failed to accept invitation');
+      // Restore notifications if there was an error
+      fetchGroupNotifications();
     } finally {
       setIsProcessingNotification(false);
     }
@@ -2482,6 +2342,9 @@ export default function ProfilePage() {
       const invitationIdMatch = notification.notification_text.match(/invitationId:(\d+)/);
       const invitationId = invitationIdMatch ? parseInt(invitationIdMatch[1]) : notification.id;
       
+      // Immediately remove notification from UI
+      setGroupNotifications(prev => prev.filter(n => n.id !== notification.id));
+      
       const response = await fetch(`${BASE_URL}/api/groups/invitations/respond`, {
         method: 'POST',
         headers: {
@@ -2489,7 +2352,7 @@ export default function ProfilePage() {
         },
         credentials: 'include',
         body: JSON.stringify({
-          invitationId,
+          invitationId: invitationId,
           response: 'reject',
           groupId: notification.group_id
         }),
@@ -2503,8 +2366,19 @@ export default function ProfilePage() {
       if (data.success) {
         showSuccess('Group invitation rejected');
         
+        // Delete the notification from the database
+        await fetch(`${BASE_URL}/api/notifications/delete`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          credentials: 'include',
+          body: JSON.stringify({
+            notificationId: notification.id
+          }),
+        });
+        
         // Update notifications and close modal
-        setGroupNotifications(prev => prev.filter(n => n.id !== notification.id));
         setShowNotificationModal(false);
         setSelectedNotification(null);
       } else {
@@ -2513,6 +2387,8 @@ export default function ProfilePage() {
     } catch (error) {
       console.error('Error rejecting invitation:', error);
       showError('Failed to reject invitation');
+      // Restore notifications if there was an error
+      fetchGroupNotifications();
     } finally {
       setIsProcessingNotification(false);
     }
@@ -2521,8 +2397,16 @@ export default function ProfilePage() {
   // Handle click on follow notification
   const handleFollowNotificationClick = async (notification: FollowNotification) => {
     try {
-      // Mark the notification as read
-      const response = await fetch(`${BASE_URL}/api/notifications/mark-as-read`, {
+      // Remove notification from UI immediately for better UX
+      setFollowNotifications(prev => prev.filter(n => n.id !== notification.id));
+      
+      // Update unread count if needed
+      if (!notification.read) {
+        setUnreadFollowNotificationsCount(prev => Math.max(0, prev - 1));
+      }
+      
+      // Delete the notification from the database
+      const response = await fetch(`${BASE_URL}/api/notifications/delete`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -2534,23 +2418,33 @@ export default function ProfilePage() {
       });
 
       if (response.ok) {
-        // Update the notification in state to mark it as read
-        setFollowNotifications(prevNotifications => 
-          prevNotifications.map(n => 
-            n.id === notification.id ? { ...n, read: true } : n
-          )
-        );
-        
-        // Update unread count
-        setUnreadFollowNotificationsCount(prev => Math.max(0, prev - 1));
-        
         // Navigate to the follower's profile
         if (notification.senderUsername) {
           router.push(`/${notification.senderUsername}`);
         }
+      } else {
+        // If deletion fails, at least mark as read
+        const readResponse = await fetch(`${BASE_URL}/api/notifications/mark-as-read`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          credentials: 'include',
+          body: JSON.stringify({
+            notificationId: notification.id
+          }),
+        });
+        
+        if (!readResponse.ok) {
+          console.error('Error marking notification as read');
+          // If marking as read also fails, restore the notification in UI
+          fetchFollowNotifications();
+        }
       }
     } catch (error) {
-      console.error('Error marking notification as read:', error);
+      console.error('Error handling follow notification:', error);
+      // Restore notifications if there's an error
+      fetchFollowNotifications();
     }
   };
 
@@ -2565,6 +2459,9 @@ export default function ProfilePage() {
       }
       
       const invitationId = parseInt(invitationIdMatch[1]);
+      
+      // Immediately remove the notification from UI for better UX
+      setGroupNotifications(prev => prev.filter(n => n.id !== notification.id));
       
       // Call the API to accept the invitation
       const response = await fetch(`${BASE_URL}/api/groups/invitations/respond`, {
@@ -2584,14 +2481,27 @@ export default function ProfilePage() {
       if (data.success) {
         showSuccess('Group invitation accepted');
         
-        // Refresh notifications
-        fetchGroupNotifications();
+        // Delete the notification from the database
+        await fetch(`${BASE_URL}/api/notifications/delete`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          credentials: 'include',
+          body: JSON.stringify({
+            notificationId: notification.id
+          }),
+        });
       } else {
         showError(data.error || 'Failed to accept invitation');
+        // If the API call fails, refresh notifications to restore the original state
+        fetchGroupNotifications();
       }
     } catch (error) {
       console.error('Error accepting invitation:', error);
       showError('Failed to accept invitation');
+      // If there's an error, refresh notifications to restore the original state
+      fetchGroupNotifications();
     }
   };
 
@@ -2606,6 +2516,9 @@ export default function ProfilePage() {
       }
       
       const invitationId = parseInt(invitationIdMatch[1]);
+      
+      // Immediately remove the notification from UI for better UX
+      setGroupNotifications(prev => prev.filter(n => n.id !== notification.id));
       
       // Call the API to reject the invitation
       const response = await fetch(`${BASE_URL}/api/groups/invitations/respond`, {
@@ -2625,14 +2538,27 @@ export default function ProfilePage() {
       if (data.success) {
         showSuccess('Group invitation rejected');
         
-        // Refresh notifications
-        fetchGroupNotifications();
+        // Delete the notification from the database
+        await fetch(`${BASE_URL}/api/notifications/delete`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          credentials: 'include',
+          body: JSON.stringify({
+            notificationId: notification.id
+          }),
+        });
       } else {
         showError(data.error || 'Failed to reject invitation');
+        // If the API call fails, refresh notifications to restore the original state
+        fetchGroupNotifications();
       }
     } catch (error) {
       console.error('Error rejecting invitation:', error);
       showError('Failed to reject invitation');
+      // If there's an error, refresh notifications to restore the original state
+      fetchGroupNotifications();
     }
   };
 
@@ -2642,6 +2568,24 @@ export default function ProfilePage() {
     
     if (groupIdMatch) {
       const groupId = parseInt(groupIdMatch[1]);
+      
+      // Remove notification from UI immediately
+      setGroupNotifications(prev => prev.filter(n => n.id !== notification.id));
+      
+      // Delete the notification from the database
+      fetch(`${BASE_URL}/api/notifications/delete`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          notificationId: notification.id
+        }),
+      }).catch(error => {
+        console.error('Error deleting notification:', error);
+        // If deletion fails, we still continue with navigation
+      });
       
       // Navigate to the group page
       router.push(`/group?id=${groupId}`);
@@ -2663,50 +2607,72 @@ export default function ProfilePage() {
         <>
           {activeTab === 'posts' && (
             <div className={styles.contentArea}>
-              <div className={styles.postsGrid}>
+              <div className="flex flex-col items-center max-w-2xl mx-auto px-4 space-y-6">
                 {posts.map((post) => (
-                  <div key={post.post_id} className={styles.postCard} onClick={() => handlePostClick(post)}>
-                    <div className={styles.postHeader}>
-                      <Image
-                        src={getAvatarUrl(post.avatar)}
-                        alt={post.nickname}
-                        width={40}
-                        height={40}
-                        className="rounded-full border-2 border-gray-200 object-cover"
-                      />
-                      <div className={styles.postUserInfo}>
-                        <span className={styles.postUsername}>{post.nickname}</span>
+                  <div 
+                    key={post.post_id} 
+                    className="w-full max-w-xl bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-gray-900 dark:to-gray-800 rounded-xl shadow-lg overflow-hidden transition-all duration-300 border border-gray-100 dark:border-gray-700 mb-6 transform hover:shadow-xl dark:shadow-black/40 cursor-pointer"
+                    onClick={() => handlePostClick(post)}
+                  >
+                    {/* Background pattern/decoration */}
+                    <div className="absolute inset-0 bg-pattern opacity-5 dark:opacity-10"></div>
+                    
+                    <div className="flex items-center space-x-3 p-4 border-b border-gray-100 dark:border-gray-700">
+                      <div className="relative h-10 w-10">
+                        <Image
+                          src={getAvatarUrl(post.avatar)}
+                          alt={post.nickname}
+                          width={40}
+                          height={40}
+                          className="rounded-full border-2 border-white dark:border-gray-800 object-cover shadow-sm"
+                        />
+                      </div>
+                      <div className="flex flex-col">
+                        <span className="font-semibold text-gray-900 dark:text-gray-100">
+                          {post.nickname || 'User'}
+                        </span>
+                        <span className="text-xs text-gray-500 dark:text-gray-400">
+                          {new Date(post.post_created_at).toLocaleDateString()}
+                        </span>
                       </div>
                     </div>
-                    <div className={styles.postContent}>
+                    
+                    <div className="p-4 text-gray-800 dark:text-gray-200">
                       {post.post_content}
                     </div>
+                    
                     {post.image_path && (
-                      <div className={styles.postImageContainer}>
+                      <div className="relative w-full overflow-hidden bg-gray-100 dark:bg-gray-800">
                         <Image
                           src={`http://localhost:8080/${post.image_path}`}
                           alt="Post"
                           width={1080}
                           height={1080}
-                          className={styles.postImage}
+                          className="w-full h-auto object-cover"
                         />
                       </div>
                     )}
-                    <div className={styles.postStats}>
-                      <span className={styles.postStat}>
-                        <span>❤️</span> {post.like_count}
-                      </span>
-                      <span className={styles.postStat}>
-                        <span>👎</span> {post.dislike_count}
-                      </span>
-                    </div>
-                    <div className={styles.postDate}>
-                      {new Date(post.post_created_at).toLocaleDateString()}
+                    
+                    <div className="flex justify-between items-center p-4 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm">
+                      <div className="flex space-x-4">
+                        <span className="flex items-center space-x-1 text-gray-700 dark:text-gray-300">
+                          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-red-500 dark:text-red-400" viewBox="0 0 20 20" fill="currentColor">
+                            <path fillRule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clipRule="evenodd" />
+                          </svg>
+                          <span>{post.like_count}</span>
+                        </span>
+                        <span className="flex items-center space-x-1 text-gray-700 dark:text-gray-300">
+                          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-blue-500 dark:text-blue-400" viewBox="0 0 20 20" fill="currentColor">
+                            <path d="M18 9.5a1.5 1.5 0 11-3 0v-6a1.5 1.5 0 013 0v6zM14 9.667v-5.43a2 2 0 00-1.105-1.79l-.05-.025A4 4 0 0011.055 2H5.64a2 2 0 00-1.962 1.608l-1.2 6A2 2 0 004.44 12H8v4a2 2 0 002 2 1 1 0 001-1v-.667a4 4 0 01.8-2.4l1.4-1.866a4 4 0 00.8-2.4z" />
+                          </svg>
+                          <span>{post.dislike_count}</span>
+                        </span>
+                      </div>
                     </div>
                   </div>
                 ))}
                 {posts.length === 0 && (
-                  <div className={styles.noPosts}>
+                  <div className="text-center text-gray-500 py-8 w-full">
                     No posts yet
                   </div>
                 )}
@@ -2714,11 +2680,68 @@ export default function ProfilePage() {
             </div>
           )}
           {activeTab === 'liked' && (
-            <div className={styles.postsGrid}>
+            <div className="flex flex-col items-center max-w-2xl mx-auto px-4 space-y-6">
               {likedPosts.map((post) => (
-                <div key={post.post_id} className={styles.postCard} onClick={() => handlePostClick(post)}>
-                  <div className={styles.postContent}>{post.post_content}</div>
-                  <div className={styles.postDate}>{post.post_created_at}</div>
+                <div 
+                  key={post.post_id} 
+                  className="w-full max-w-xl bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-gray-900 dark:to-gray-800 rounded-xl shadow-lg overflow-hidden transition-all duration-300 border border-gray-100 dark:border-gray-700 mb-6 transform hover:shadow-xl dark:shadow-black/40 cursor-pointer"
+                  onClick={() => handlePostClick(post)}
+                >
+                  {/* Background pattern/decoration */}
+                  <div className="absolute inset-0 bg-pattern opacity-5 dark:opacity-10"></div>
+                  
+                  <div className="flex items-center space-x-3 p-4 border-b border-gray-100 dark:border-gray-700">
+                    <div className="relative h-10 w-10">
+                      <Image
+                        src={getAvatarUrl(post.avatar)}
+                        alt={post.nickname}
+                        width={40}
+                        height={40}
+                        className="rounded-full border-2 border-white dark:border-gray-800 object-cover shadow-sm"
+                      />
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="font-semibold text-gray-900 dark:text-gray-100">
+                        {post.nickname || 'User'}
+                      </span>
+                      <span className="text-xs text-gray-500 dark:text-gray-400">
+                        {new Date(post.post_created_at).toLocaleDateString()}
+                      </span>
+                    </div>
+                  </div>
+                  
+                  <div className="p-4 text-gray-800 dark:text-gray-200">
+                    {post.post_content}
+                  </div>
+                  
+                  {post.image_path && (
+                    <div className="relative w-full overflow-hidden bg-gray-100 dark:bg-gray-800">
+                      <Image
+                        src={`http://localhost:8080/${post.image_path}`}
+                        alt="Post"
+                        width={1080}
+                        height={1080}
+                        className="w-full h-auto object-cover"
+                      />
+                    </div>
+                  )}
+                  
+                  <div className="flex justify-between items-center p-4 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm">
+                    <div className="flex space-x-4">
+                      <span className="flex items-center space-x-1 text-gray-700 dark:text-gray-300">
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-red-500 dark:text-red-400" viewBox="0 0 20 20" fill="currentColor">
+                          <path fillRule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clipRule="evenodd" />
+                        </svg>
+                        <span>{post.like_count}</span>
+                      </span>
+                      <span className="flex items-center space-x-1 text-gray-700 dark:text-gray-300">
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-blue-500 dark:text-blue-400" viewBox="0 0 20 20" fill="currentColor">
+                          <path d="M18 9.5a1.5 1.5 0 11-3 0v-6a1.5 1.5 0 013 0v6zM14 9.667v-5.43a2 2 0 00-1.105-1.79l-.05-.025A4 4 0 0011.055 2H5.64a2 2 0 00-1.962 1.608l-1.2 6A2 2 0 004.44 12H8v4a2 2 0 002 2 1 1 0 001-1v-.667a4 4 0 01.8-2.4l1.4-1.866a4 4 0 00.8-2.4z" />
+                        </svg>
+                        <span>{post.dislike_count}</span>
+                      </span>
+                    </div>
+                  </div>
                 </div>
               ))}
               {likedPosts.length === 0 && (
@@ -2747,52 +2770,71 @@ export default function ProfilePage() {
       <>
         {activeTab === 'posts' && (
           <div className={styles.contentArea}>
-            <div className={styles.postsGrid}>
+            <div className="flex flex-col items-center max-w-2xl mx-auto px-4 space-y-6">
               {posts.map((post) => (
-                <div key={post.post_id} className={styles.postCard}>
-                  <div className={styles.postHeader}>
-                    <Link href={`/${post.nickname}`}>
+                <div 
+                  key={post.post_id} 
+                  className="w-full max-w-xl bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-gray-900 dark:to-gray-800 rounded-xl shadow-lg overflow-hidden transition-all duration-300 border border-gray-100 dark:border-gray-700 mb-6 transform hover:shadow-xl dark:shadow-black/40 cursor-pointer"
+                >
+                  {/* Background pattern/decoration */}
+                  <div className="absolute inset-0 bg-pattern opacity-5 dark:opacity-10"></div>
+                  
+                  <div className="flex items-center space-x-3 p-4 border-b border-gray-100 dark:border-gray-700">
+                    <div className="relative h-10 w-10">
                       <Image
                         src={getAvatarUrl(post.avatar)}
                         alt={post.nickname}
                         width={40}
                         height={40}
-                        className="rounded-full border-2 border-gray-200 object-cover"
+                        className="rounded-full border-2 border-white dark:border-gray-800 object-cover shadow-sm"
                       />
-                    </Link>
-                    <div className={styles.postUserInfo}>
-                      <Link href={`/${post.nickname}`} className={styles.postUsername}>{post.nickname}</Link>
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="font-semibold text-gray-900 dark:text-gray-100">
+                        {post.nickname || 'User'}
+                      </span>
+                      <span className="text-xs text-gray-500 dark:text-gray-400">
+                        {new Date(post.post_created_at).toLocaleDateString()}
+                      </span>
                     </div>
                   </div>
-                  <div className={styles.postContent}>
+                  
+                  <div className="p-4 text-gray-800 dark:text-gray-200">
                     {post.post_content}
                   </div>
+                  
                   {post.image_path && (
-                    <div className={styles.postImageContainer}>
+                    <div className="relative w-full overflow-hidden bg-gray-100 dark:bg-gray-800">
                       <Image
                         src={`http://localhost:8080/${post.image_path}`}
                         alt="Post"
                         width={1080}
                         height={1080}
-                        className={styles.postImage}
+                        className="w-full h-auto object-cover"
                       />
                     </div>
                   )}
-                  <div className={styles.postStats}>
-                    <span className={styles.postStat}>
-                      <span>❤️</span> {post.like_count}
-                    </span>
-                    <span className={styles.postStat}>
-                      <span>👎</span> {post.dislike_count}
-                    </span>
-                  </div>
-                  <div className={styles.postDate}>
-                    {new Date(post.post_created_at).toLocaleDateString()}
+                  
+                  <div className="flex justify-between items-center p-4 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm">
+                    <div className="flex space-x-4">
+                      <span className="flex items-center space-x-1 text-gray-700 dark:text-gray-300">
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-red-500 dark:text-red-400" viewBox="0 0 20 20" fill="currentColor">
+                          <path fillRule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clipRule="evenodd" />
+                        </svg>
+                        <span>{post.like_count}</span>
+                      </span>
+                      <span className="flex items-center space-x-1 text-gray-700 dark:text-gray-300">
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-blue-500 dark:text-blue-400" viewBox="0 0 20 20" fill="currentColor">
+                          <path d="M18 9.5a1.5 1.5 0 11-3 0v-6a1.5 1.5 0 013 0v6zM14 9.667v-5.43a2 2 0 00-1.105-1.79l-.05-.025A4 4 0 0011.055 2H5.64a2 2 0 00-1.962 1.608l-1.2 6A2 2 0 004.44 12H8v4a2 2 0 002 2 1 1 0 001-1v-.667a4 4 0 01.8-2.4l1.4-1.866a4 4 0 00.8-2.4z" />
+                        </svg>
+                        <span>{post.dislike_count}</span>
+                      </span>
+                    </div>
                   </div>
                 </div>
               ))}
               {posts.length === 0 && (
-                <div className={styles.noPosts}>
+                <div className="text-center text-gray-500 py-8 w-full">
                   No posts yet
                 </div>
               )}
@@ -2800,11 +2842,68 @@ export default function ProfilePage() {
           </div>
         )}
         {activeTab === 'liked' && (
-          <div className={styles.postsGrid}>
+          <div className="flex flex-col items-center max-w-2xl mx-auto px-4 space-y-6">
             {likedPosts.map((post) => (
-              <div key={post.post_id} className={styles.postCard} onClick={() => handlePostClick(post)}>
-                <div className={styles.postContent}>{post.post_content}</div>
-                <div className={styles.postDate}>{post.post_created_at}</div>
+              <div 
+                key={post.post_id} 
+                className="w-full max-w-xl bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-gray-900 dark:to-gray-800 rounded-xl shadow-lg overflow-hidden transition-all duration-300 border border-gray-100 dark:border-gray-700 mb-6 transform hover:shadow-xl dark:shadow-black/40 cursor-pointer"
+                onClick={() => handlePostClick(post)}
+              >
+                {/* Background pattern/decoration */}
+                <div className="absolute inset-0 bg-pattern opacity-5 dark:opacity-10"></div>
+                
+                <div className="flex items-center space-x-3 p-4 border-b border-gray-100 dark:border-gray-700">
+                  <div className="relative h-10 w-10">
+                    <Image
+                      src={getAvatarUrl(post.avatar)}
+                      alt={post.nickname}
+                      width={40}
+                      height={40}
+                      className="rounded-full border-2 border-white dark:border-gray-800 object-cover shadow-sm"
+                    />
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="font-semibold text-gray-900 dark:text-gray-100">
+                      {post.nickname || 'User'}
+                    </span>
+                    <span className="text-xs text-gray-500 dark:text-gray-400">
+                      {new Date(post.post_created_at).toLocaleDateString()}
+                    </span>
+                  </div>
+                </div>
+                
+                <div className="p-4 text-gray-800 dark:text-gray-200">
+                  {post.post_content}
+                </div>
+                
+                {post.image_path && (
+                  <div className="relative w-full overflow-hidden bg-gray-100 dark:bg-gray-800">
+                    <Image
+                      src={`http://localhost:8080/${post.image_path}`}
+                      alt="Post"
+                      width={1080}
+                      height={1080}
+                      className="w-full h-auto object-cover"
+                    />
+                  </div>
+                )}
+                
+                <div className="flex justify-between items-center p-4 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm">
+                  <div className="flex space-x-4">
+                    <span className="flex items-center space-x-1 text-gray-700 dark:text-gray-300">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-red-500 dark:text-red-400" viewBox="0 0 20 20" fill="currentColor">
+                        <path fillRule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clipRule="evenodd" />
+                      </svg>
+                      <span>{post.like_count}</span>
+                    </span>
+                    <span className="flex items-center space-x-1 text-gray-700 dark:text-gray-300">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-blue-500 dark:text-blue-400" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M18 9.5a1.5 1.5 0 11-3 0v-6a1.5 1.5 0 013 0v6zM14 9.667v-5.43a2 2 0 00-1.105-1.79l-.05-.025A4 4 0 0011.055 2H5.64a2 2 0 00-1.962 1.608l-1.2 6A2 2 0 004.44 12H8v4a2 2 0 002 2 1 1 0 001-1v-.667a4 4 0 01.8-2.4l1.4-1.866a4 4 0 00.8-2.4z" />
+                      </svg>
+                      <span>{post.dislike_count}</span>
+                    </span>
+                  </div>
+                </div>
               </div>
             ))}
             {likedPosts.length === 0 && (
@@ -2846,39 +2945,149 @@ export default function ProfilePage() {
           timestamp: Date.now()
         }
       };
-      console.log('Sending test event:', testEvent);
+      
       socketRef.current.send(JSON.stringify(testEvent));
+      console.log('Sent test event:', testEvent);
     } else {
       console.log('WebSocket not connected, cannot send test event');
       showError('WebSocket not connected');
     }
   };
 
+  const handleNotificationClose = () => {
+    setShowNotification(false);
+    
+    // Mark all notifications as read when closing the notification panel
+    if (followNotifications.length > 0) {
+      setFollowNotifications(prev => prev.map(n => ({ ...n, read: true })));
+    }
+    
+    if (chatNotifications.length > 0) {
+      setChatNotifications(prev => prev.map(n => ({ ...n, read: true })));
+    }
+    
+    if (groupNotifications.length > 0) {
+      setGroupNotifications(prev => prev.map(n => ({ ...n, read: true })));
+    }
+    
+    // Update notification counts
+    setNotificationCounts(prev => ({
+      ...prev,
+      followRequests: 0,
+      chatNotifications: 0,
+      groupNotifications: 0
+    }));
+    
+    // Reset unread count
+    setTotalUnreadCount(0);
+    
+    // Send a request to mark notifications as read on the server
+    markNotificationsAsRead();
+  };
+  
+  const markNotificationsAsRead = async () => {
+    try {
+      const response = await fetch(`${BASE_URL}/api/notifications/mark-read`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      if (!response.ok) {
+        console.error('Failed to mark notifications as read:', response.status);
+      }
+    } catch (error) {
+      console.error('Error marking notifications as read:', error);
+    }
+  };
+
+  const handleCommentSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!selectedPost) {
+      showError('No post selected');
+      return;
+    }
+    
+    // Check if comment is empty or exceeds character limit
+    if (!newComment.trim() || isSubmittingComment || newComment.length > 150) {
+      if (newComment.length > 150) {
+        showError('Comment cannot exceed 150 characters');
+      }
+      return;
+    }
+    
+    setIsSubmittingComment(true);
+    
+    try {
+      const response = await fetch(`${BASE_URL}/api/comments/create`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          postId: selectedPost.post_id,
+          content: newComment,
+        }),
+      });
+      
+      const data = await response.json();
+      
+      if (data.success) {
+        // Clear comment input
+        setNewComment('');
+        
+        // Create a new comment object
+        const newCommentObj: Comment = {
+          comment_id: data.comment.id,
+          username: userProfile?.username || '',
+          user_id: parseInt(currentUserId),
+          created_at: new Date().toISOString(),
+          comment_content: newComment,
+          like_count: 0,
+          dislike_count: 0,
+          user_liked: false,
+          user_disliked: false,
+        };
+        
+        // Add new comment to the list
+        setPostComments(prevComments => [newCommentObj, ...prevComments]);
+        
+        showSuccess('Comment posted successfully');
+      } else {
+        throw new Error(data.error || 'Failed to post comment');
+      }
+    } catch (error) {
+      console.error('Error creating comment:', error);
+      // Only show error toast if we're not just missing comments
+      if (error instanceof Error && error.message !== 'Failed to post comment') {
+        showError('Failed to create comment');
+      }
+    } finally {
+      setIsSubmittingComment(false);
+    }
+  };
+
   return (
-    <div className={styles.container}>
+    <div className={`${theme === 'dark' ? 'dark' : ''} w-full`}>
       {/* Bell Notification */}
       <div className="relative">
         <button 
           onClick={() => setShowNotification(!showNotification)}
-          className="fixed top-4 right-4 bg-white rounded-full p-3 shadow-lg hover:bg-gray-100 z-50 transition-all duration-200"
+          className="fixed top-4 right-4 bg-white dark:bg-gray-800 rounded-full p-3 shadow-lg hover:bg-gray-100 dark:hover:bg-gray-700 z-50 transition-all duration-200"
         >
-          <BellIcon className="h-6 w-6 text-gray-600" />
+          <BellIcon className="h-6 w-6 text-gray-600 dark:text-gray-300" />
           {/* Notification badge - show total count of follow requests and group notifications */}
           {(() => {
             // Calculate total notifications
-            const totalNotifications = 
-              followRequests.length + 
-              acceptedRequests.length + 
-              rejectedRequests.length + 
-              groupNotifications.filter(n => !n.read).length + 
-              chatNotifications.filter(n => !n.read).length + 
-              followNotifications.filter(n => !n.read).length;
+            const totalNotifications = followRequests.length;
             
             // Debug log
             console.log('Notification counts:', {
               followRequests: followRequests.length,
-              acceptedRequests: acceptedRequests.length,
-              rejectedRequests: rejectedRequests.length,
               unreadGroupNotifications: groupNotifications.filter(n => !n.read).length,
               unreadChatNotifications: chatNotifications.filter(n => !n.read).length,
               unreadFollowNotifications: followNotifications.filter(n => !n.read).length,
@@ -2893,324 +3102,347 @@ export default function ProfilePage() {
             ) : null;
           })()}
         </button>
-
-        {showNotification && (
-          <div className="fixed top-16 right-4 bg-white rounded-lg shadow-xl p-4 w-80 z-50 border border-gray-100">
-            <div className="flex justify-between items-center mb-3">
-              <h3 className="text-lg font-semibold text-gray-800">Notifications</h3>
-              <button 
-                onClick={() => setShowNotification(false)}
-                className="text-gray-400 hover:text-gray-600"
-              >
-                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-            
-            <div className="space-y-3 max-h-[300px] overflow-y-auto">
-
-              {/* Follow Requests Section */}
-              {followRequests.length > 0 && (
-                <div className="mb-4">
-                  <h4 className="text-sm font-semibold text-gray-700 mb-2">Follow Requests ({followRequests.length})</h4>
-                  {followRequests.map((request) => (
-                    <div 
-                      key={request.id} 
-                      className="flex items-center space-x-4 p-2 hover:bg-gray-50 rounded-lg transition-colors bg-yellow-50"
-                    >
-                      <div className="relative w-12 h-12 flex-shrink-0">
-                        <Image
-                          src={request.avatar ? getAvatarUrl(request.avatar) : DEFAULT_AVATAR}
-                          alt={request.username || "User"}
-                          fill
-                          className="rounded-full object-cover"
-                        />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-semibold text-gray-900 truncate">
-                          {request.username} wants to follow you
-                        </p>
-                        <div className="mt-2 flex space-x-2">
-                          <button 
-                            onClick={() => handleFollowRequestResponse(request.id, true)}
-                            className="px-3 py-1 bg-blue-500 text-white text-xs rounded hover:bg-blue-600 transition-colors"
-                          >
-                            Accept
-                          </button>
-                          <button 
-                            onClick={() => handleFollowRequestResponse(request.id, false)}
-                            className="px-3 py-1 bg-gray-200 text-gray-700 text-xs rounded hover:bg-gray-300 transition-colors"
-                          >
-                            Decline
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {/* Group Invitations Section */}
-              {groupInvitations.length > 0 && (
-                <div className="mb-4">
-                  <h4 className="text-sm font-semibold text-gray-700 mb-2">Group Invitations</h4>
-                  {groupInvitations.map((invitation) => {
-                    // Extract group name from the message
-                    const groupNameMatch = invitation.message.match(/join the group '([^']+)'/);
-                    const groupName = groupNameMatch ? groupNameMatch[1] : 'a group';
-                    
-                    return (
-                      <div 
-                        key={invitation.id} 
-                        className="flex flex-col p-3 bg-blue-50 rounded-lg mb-2"
-                      >
-                        <p className="text-sm font-medium mb-1">
-                          {invitation.sender} has invited you to join the group '{groupName}'
-                        </p>
-                        <p className="text-xs text-gray-500 mb-2">
-                          {new Date(invitation.createdAt).toLocaleString()}
-                        </p>
-                        <div className="flex space-x-2">
-                          <button 
-                            onClick={() => handleAcceptGroupInvitation(invitation)}
-                            className="px-3 py-1 bg-green-500 text-white text-xs rounded hover:bg-green-600 transition-colors"
-                          >
-                            Accept
-                          </button>
-                          <button 
-                            onClick={() => handleRejectGroupInvitation(invitation)}
-                            className="px-3 py-1 bg-red-200 text-red-700 text-xs rounded hover:bg-red-300 transition-colors"
-                          >
-                            Reject
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-              {/* Group Events Section */}
-              {groupEvents.length > 0 && (
-                <div className="mb-4">
-                  <h4 className="text-sm font-semibold text-gray-700 mb-2">Group Events</h4>
-                  {groupEvents.map((event) => {
-                    // Extract event and group details from the message
-                    const eventNameMatch = event.message.match(/event '([^']+)'/);
-                    const groupNameMatch = event.message.match(/group '([^']+)'/);
-                    const dateMatch = event.message.match(/on ([^']+) at/);
-                    
-                    const eventName = eventNameMatch ? eventNameMatch[1] : 'an event';
-                    const groupName = groupNameMatch ? groupNameMatch[1] : 'a group';
-                    const eventDate = dateMatch ? dateMatch[1] : '';
-                    
-                    return (
-                      <div 
-                        key={event.id} 
-                        className="flex flex-col p-3 bg-yellow-50 rounded-lg mb-2"
-                      >
-                        <p className="text-sm font-medium mb-1">
-                          {event.sender} created a new event '{eventName}' in group '{groupName}' {eventDate && `on ${eventDate}`}
-                        </p>
-                        <p className="text-xs text-gray-500 mb-2">
-                          {new Date(event.createdAt).toLocaleString()}
-                        </p>
-                        <div>
-                          <button 
-                            onClick={() => handleViewGroupEvent(event)}
-                            className="px-3 py-1 bg-blue-500 text-white text-xs rounded hover:bg-blue-600 transition-colors"
-                          >
-                            View Event
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-              {/* Accepted/Rejected Requests Section */}
-              {(acceptedRequests.length > 0 || rejectedRequests.length > 0) && (
-                <div className="mb-4">
-                  <h4 className="text-sm font-semibold text-gray-700 mb-2">Recent Follow Activity</h4>
-                  {[...acceptedRequests, ...rejectedRequests].map((request) => (
-                    <div 
-                      key={request.id} 
-                      className={`flex items-center space-x-4 p-2 hover:bg-gray-50 rounded-lg transition-colors ${
-                        request.status === 'accepted' ? 'bg-green-50' : 'bg-red-50'
-                      }`}
-                    >
-                      <div className="relative w-12 h-12 flex-shrink-0">
-                        <Image
-                          src={request.avatar ? getAvatarUrl(request.avatar) : DEFAULT_AVATAR}
-                          alt={request.username || "User"}
-                          fill
-                          className="rounded-full object-cover"
-                        />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-semibold text-gray-900 truncate">
-                          {request.username}'s follow request was {request.status}
-                        </p>
-                        <p className="text-sm text-gray-500">
-                          {request.status === 'accepted' ? 'You are now connected!' : 'Maybe next time'}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {/* No Notifications Message */}
-              {followRequests.length === 0 && 
-               acceptedRequests.length === 0 && 
-               rejectedRequests.length === 0 && 
-               groupInvitations.length === 0 && 
-               groupEvents.length === 0 && (
-                <div className="text-center py-4 text-gray-500">
-                  No notifications to display
-                </div>
-              )}
-            </div>
-          </div>
-        )}
       </div>
 
-      <aside className={styles.sidebar}>
-        <div className={styles.sidebarTitle}>Social Network</div>
-        <nav className={styles.nav}>
-          <Link href="/home" className={styles.navItem}>
-            <span className={styles.icon}>
-              <HomeIcon width={24} height={24} />
-            </span> Home
-          </Link>
-          <Link href="/search" className={styles.navItem}>
-            <span className={styles.icon}>
-              <MagnifyingGlassIcon width={24} height={24} />
-            </span> Search
-          </Link>
-          <Link href="/chat" className={styles.navItem}>
-            <span className={styles.icon}>
-              <ChatBubbleLeftRightIcon width={24} height={24} />
-            </span> Messages
-          </Link>
-          <Link href="/profile" className={styles.navItem}>
-            <span className={styles.icon}>
-              <UserIcon width={24} height={24} />
-            </span> Profile
-          </Link>
-          <Link href="/login" className={styles.navItem}>
-            <span className={styles.icon}>
-              <ArrowRightOnRectangleIcon width={24} height={24} />
-            </span> Logout
-          </Link>
-          <button 
-            className={styles.themeToggle} 
-            onClick={() => {
-              const theme = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
-              if (theme === 'dark') {
-                document.documentElement.classList.add('dark');
-              } else {
-                document.documentElement.classList.remove('dark');
-              }
-              localStorage.setItem('theme', theme);
-              setTheme(theme);
-            }}
-          >
-            <span className={styles.icon}>
-              {typeof window !== 'undefined' && localStorage.getItem('theme') === 'dark' ? 
-                <SunIcon width={24} height={24} /> : 
-                <MoonIcon width={24} height={24} />
-              }
-            </span>
-            {typeof window !== 'undefined' && localStorage.getItem('theme') === 'dark' ? 'Light Mode' : 'Dark Mode'}
-          </button>
-        </nav>
-      </aside>
+      {showNotification && (
+        <div className="fixed top-28 right-4 bg-white dark:bg-gray-800 rounded-lg shadow-xl p-4 w-80 z-50 border border-gray-100 dark:border-gray-700">
+          <div className="flex justify-between items-center mb-3">
+            <h3 className="text-lg font-semibold text-gray-800 dark:text-white">Notifications</h3>
+            <button 
+              onClick={handleNotificationClose}
+              className="text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-400"
+            >
+              <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+          
+          <div className="space-y-3 max-h-[300px] overflow-y-auto">
 
-      <main className={styles.main}>
+            {/* Follow Requests Section */}
+            {followRequests.length > 0 && (
+              <div className="mb-4">
+                <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2">Follow Requests ({followRequests.length})</h4>
+                {followRequests.map((request) => (
+                  <div 
+                    key={request.id} 
+                    className="flex items-center space-x-4 p-2 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg transition-colors bg-yellow-50 dark:bg-yellow-900"
+                  >
+                    <div className="relative w-12 h-12 flex-shrink-0">
+                      <Image
+                        src={request.avatar ? getAvatarUrl(request.avatar) : DEFAULT_AVATAR}
+                        alt={request.username || request.followerUsername || "User"}
+                        fill
+                        className="rounded-full border-2 border-gray-200"
+                      />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-semibold text-gray-900 dark:text-gray-100 truncate">
+                        {request.username || request.followerUsername} wants to follow you
+                      </p>
+                      <div className="mt-2 flex space-x-2">
+                        <button
+                          onClick={() => handleFollowRequestResponse(request.id, true)}
+                          className="px-3 py-1 bg-blue-500 hover:bg-blue-600 text-white text-xs rounded hover:bg-blue-600 dark:hover:bg-blue-700 transition-colors"
+                          disabled={followRequestLoading === request.id}
+                        >
+                          {followRequestLoading === request.id ? 'Loading...' : 'Accept'}
+                        </button>
+                        <button
+                          onClick={() => handleFollowRequestResponse(request.id, false)}
+                          className="px-3 py-1 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs rounded hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors"
+                          disabled={followRequestLoading === request.id}
+                        >
+                          {followRequestLoading === request.id ? 'Loading...' : 'Decline'}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Group Invitations Section */}
+            {groupInvitations.length > 0 && (
+              <div className="mb-4">
+                <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2">Group Invitations</h4>
+                {groupInvitations.map((invitation) => {
+                  // Extract group name from the message
+                  const groupNameMatch = invitation.message.match(/join the group '([^']+)'/);
+                  const groupName = groupNameMatch ? groupNameMatch[1] : 'a group';
+                  
+                  return (
+                    <div 
+                      key={invitation.id} 
+                      className={`flex flex-col p-3 bg-blue-50 dark:bg-blue-900 rounded-lg mb-2`}
+                    >
+                      <p className="text-sm font-medium mb-1">
+                        {invitation.sender} has invited you to join the group '{groupName}'
+                      </p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">
+                        {new Date(invitation.createdAt).toLocaleString()}
+                      </p>
+                      <div className="flex space-x-2">
+                        <button 
+                          onClick={() => handleAcceptGroupInvitation(invitation)}
+                          className="px-3 py-1 bg-green-500 dark:bg-green-600 text-white text-xs rounded hover:bg-green-600 dark:hover:bg-green-700 transition-colors"
+                        >
+                          Accept
+                        </button>
+                        <button 
+                          onClick={() => handleRejectGroupInvitation(invitation)}
+                          className="px-3 py-1 bg-red-200 dark:bg-red-700 text-red-700 dark:text-red-300 text-xs rounded hover:bg-red-300 dark:hover:bg-red-600 transition-colors"
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Group Events Section */}
+            {groupEvents.length > 0 && (
+              <div className="mb-4">
+                <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2">Group Events</h4>
+                {groupEvents.map((event) => {
+                  // Extract event and group details from the message
+                  const eventNameMatch = event.message.match(/event '([^']+)'/);
+                  const groupNameMatch = event.message.match(/group '([^']+)'/);
+                  const dateMatch = event.message.match(/on ([^']+) at/);
+                  
+                  const eventName = eventNameMatch ? eventNameMatch[1] : 'an event';
+                  const groupName = groupNameMatch ? groupNameMatch[1] : 'a group';
+                  const eventDate = dateMatch ? dateMatch[1] : '';
+                  
+                  return (
+                    <div 
+                      key={event.id} 
+                      className={`flex flex-col p-3 bg-yellow-50 dark:bg-yellow-900 rounded-lg mb-2`}
+                    >
+                      <p className="text-sm font-medium mb-1">
+                        {event.sender} created a new event '{eventName}' in group '{groupName}' {eventDate && `on ${eventDate}`}
+                      </p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">
+                        {new Date(event.createdAt).toLocaleString()}
+                      </p>
+                      <div>
+                        <button 
+                          onClick={() => handleViewGroupEvent(event)}
+                          className="px-3 py-1 bg-blue-500 dark:bg-blue-600 text-white text-xs rounded hover:bg-blue-600 dark:hover:bg-blue-700 transition-colors"
+                        >
+                          View Event
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Accepted/Rejected Requests Section */}
+            {(acceptedRequests.length > 0 || rejectedRequests.length > 0) && (
+              <div className="mb-4">
+                <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2">Recent Follow Activity</h4>
+                {[...acceptedRequests, ...rejectedRequests].map((request) => (
+                  <div 
+                    key={request.id} 
+                    className={`flex items-center space-x-4 p-2 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg transition-colors ${
+                      request.status === 'accepted' ? 'bg-green-50 dark:bg-green-900' : 'bg-red-50 dark:bg-red-900'
+                    }`}
+                  >
+                    <div className="relative w-12 h-12 flex-shrink-0">
+                      <Image
+                        src={request.avatar ? getAvatarUrl(request.avatar) : DEFAULT_AVATAR}
+                        alt={request.username || "User"}
+                        fill
+                        className="rounded-full border-2 border-gray-200"
+                      />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-semibold text-gray-900 dark:text-gray-100 truncate">
+                        {request.username}'s follow request was {request.status}
+                      </p>
+                      <p className="text-sm text-gray-500 dark:text-gray-400">
+                        {request.status === 'accepted' ? 'You are now connected!' : 'Maybe next time'}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* No Notifications Message */}
+            {followRequests.length === 0 && 
+             acceptedRequests.length === 0 && 
+             rejectedRequests.length === 0 && 
+             groupInvitations.length === 0 && 
+             groupEvents.length === 0 && (
+              <div className="text-center py-4 text-gray-500 dark:text-gray-400">
+                No notifications to display
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+      
+      <main className={`${styles.main} dark:bg-gray-900`}>
         {error ? (
           <div className={styles.error}>{error}</div>
         ) : isLoading ? (
-          <div>Loading...</div>
+          <div className="flex justify-center items-center h-64 dark:text-gray-200">
+            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 dark:border-blue-400"></div>
+          </div>
         ) : userProfile ? (
-          <div>
-            <div className={styles.profileHeader}>
-              <div className={styles.avatarSection}>
-                <Image
-                  src={getAvatarUrl(userProfile?.avatar)}
-                  alt="Profile Avatar"
-                  width={150}
-                  height={150}
-                  className="rounded-full border-2 border-gray-200 object-cover"
-                  onError={(e) => {
-                    const target = e.target as HTMLImageElement;
-                    target.src = DEFAULT_AVATAR;
-                  }}
-                />
+          <div className="dark:bg-gray-900">
+            {/* Profile Header with styling copied from [username]/page.tsx */}
+            <div className={`w-full bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-gray-900 dark:to-gray-800 rounded-xl shadow-lg overflow-hidden transition-all duration-300 border border-gray-100 dark:border-gray-700 mb-6 transform hover:shadow-xl dark:shadow-black/40`}>
+              {/* Background pattern/decoration */}
+              <div className="absolute inset-0 bg-pattern opacity-5 dark:opacity-10"></div>
+              
+              {/* Profile banner */}
+              <div className="h-40 bg-gradient-to-r from-blue-400 to-indigo-500 dark:from-blue-700 dark:to-indigo-900 relative overflow-hidden">
+                <div className="absolute inset-0 bg-grid-pattern opacity-10 dark:opacity-30"></div>
               </div>
-
-              <div className={styles.profileInfo}>
-                <div className={styles.nameSection}>
-                  <h1 className={styles.profileName}>
-                    {userProfile.firstName} {userProfile.lastName}
-                  </h1>
-                  <div className={styles.usernameSection}>
-                    <div className={styles.profileUsername}>@{userProfile.username}</div>
-                    {userProfile.isCurrentUser && (
-                      <button className={styles.editButton} onClick={() => router.push('/profile/edit')}>
+              
+              <div className="flex flex-col md:flex-row p-6 gap-6 relative">
+                {/* Avatar section - positioned to overlap the banner */}
+                <div className="flex justify-center md:justify-start -mt-16 md:-mt-20 z-10 relative">
+                  <div className="relative w-32 h-32 rounded-full border-4 border-white dark:border-gray-900 overflow-hidden shadow-lg group">
+                    <Image
+                      src={getAvatarUrl(userProfile?.avatar)} 
+                      alt={`${userProfile?.firstName} ${userProfile?.lastName}`} 
+                      fill
+                      className="object-cover transition-transform duration-300 group-hover:scale-105"
+                    />
+                    {userProfile?.verified && (
+                      <div className="absolute bottom-0 right-0 bg-blue-500 dark:bg-blue-600 p-1 rounded-full border-2 border-white dark:border-gray-900">
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-white" viewBox="0 0 20 20" fill="currentColor">
+                          <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                        </svg>
+                      </div>
+                    )}
+                  </div>
+                </div>
+                
+                {/* Profile info section */}
+                <div className="flex-1 flex flex-col mt-4 md:mt-0">
+                  <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-4">
+                    <div className="flex flex-col">
+                      <div className="flex items-center space-x-2">
+                        <h1 className="text-2xl font-bold text-gray-800 dark:text-gray-100">
+                          {userProfile?.firstName} {userProfile?.lastName}
+                          {userProfile?.verified && (
+                            <span className="ml-1 text-blue-500 dark:text-blue-400">
+                              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 inline" viewBox="0 0 20 20" fill="currentColor">
+                                <path fillRule="evenodd" d="M6.267 3.455a3.066 3.066 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clipRule="evenodd" />
+                              </svg>
+                            </span>
+                          )}
+                        </h1>
+                      </div>
+                      <p className="text-gray-500 dark:text-gray-300 mt-1">@{userProfile?.username}</p>
+                      {/* {userProfile?.bio && (
+                        <p className="text-gray-700 dark:text-gray-200 text-sm mt-1">{userProfile?.bio}</p>
+                      )} */}
+                    </div>
+                    
+                    {/* Edit Profile Button */}
+                    {userProfile?.isCurrentUser && (
+                      <button 
+                        onClick={() => router.push('/profile/edit')}
+                        className="mt-3 md:mt-0 px-6 py-2 rounded-full bg-gradient-to-r from-blue-500 to-indigo-500 hover:from-blue-600 hover:to-indigo-600 text-white shadow-md hover:shadow-lg transition-all duration-200 transform hover:scale-105 font-medium dark:from-blue-600 dark:to-indigo-700 dark:hover:from-blue-700 dark:hover:to-indigo-800"
+                      >
                         Edit Profile
                       </button>
                     )}
                   </div>
+                  
+                  {userProfile?.bio && (
+                    <div className="mb-4 text-gray-700 dark:text-gray-200 bg-white bg-opacity-50 dark:bg-gray-800 dark:bg-opacity-70 p-3 rounded-lg">
+                      {userProfile?.bio}
+                    </div>
+                  )}
+                  
+                  {/* Stats section with interactive hover effects */}
+                  <div className="flex justify-around p-3 bg-white dark:bg-gray-800 rounded-lg shadow-sm dark:shadow-black/20">
+                    <div 
+                      className="flex flex-col items-center transition-transform duration-200 hover:scale-110 cursor-pointer"
+                      onClick={() => setActiveTab('posts')}
+                    >
+                      <span className="font-semibold text-gray-900 dark:text-gray-100 text-xl">{posts.length}</span>
+                      <span className="text-sm text-gray-500 dark:text-gray-300">Posts</span>
+                    </div>
+                    
+                    <div 
+                      className="flex flex-col items-center transition-transform duration-200 hover:scale-110 cursor-pointer"
+                      onClick={() => {
+                        setActiveTab('followers');
+                        setShowModal(true);
+                      }}
+                    >
+                      <span className="font-semibold text-gray-900 dark:text-gray-100 text-xl">{userProfile?.followersCount || 0}</span>
+                      <span className="text-sm text-gray-500 dark:text-gray-300">Followers</span>
+                    </div>
+                    
+                    <div 
+                      className="flex flex-col items-center transition-transform duration-200 hover:scale-110 cursor-pointer"
+                      onClick={() => {
+                        setActiveTab('following');
+                        setShowModal(true);
+                      }}
+                    >
+                      <span className="font-semibold text-gray-900 dark:text-gray-100 text-xl">{userProfile?.followingCount || 0}</span>
+                      <span className="text-sm text-gray-500 dark:text-gray-300">Following</span>
+                    </div>
+                  </div>
                 </div>
-
-                <div className={styles.profileStats}>
-                  <div className={styles.statItem} onClick={() => handleTabChange('posts')}>
-                    <span className={styles.statValue}>{posts.length}</span>
-                    <span className={styles.statLabel}> Posts</span>
-                  </div>
-                  <div 
-                    className={styles.statItem} 
-                    onClick={() => {
-                      setActiveTab('followers');
-                      setShowModal(true);
-                    }}
-                  >
-                    <span className={styles.statValue}>{userProfile.followersCount}</span>
-                    <span className={styles.statLabel}> Followers</span>
-                  </div>
-                  <div 
-                    className={styles.statItem}
-                    onClick={() => {
-                      setActiveTab('following');
-                      setShowModal(true);
-                    }}
-                  >
-                    <span className={styles.statValue}>{userProfile.followingCount}</span>
-                    <span className={styles.statLabel}> Following</span>
-                  </div>
-                </div>
-
-                <div className={styles.profileBio}>{userProfile.bio}</div>
               </div>
-            </div>
-
-            <div className={styles.tabsContainer}>
-              <div className={styles.tabs}>
-                <button 
-                  className={`${styles.tab} ${activeTab === 'posts' ? styles.active : ''}`}
-                  onClick={() => setActiveTab('posts')}
-                >
-                  <span className={styles.tabIcon}>□</span> POSTS
-                </button>
-                <button 
-                  className={`${styles.tab} ${activeTab === 'liked' ? styles.active : ''}`}
-                  onClick={() => setActiveTab('liked')}
-                >
-                  <span className={styles.tabIcon}>❤️</span> LIKED
-                </button>
+              
+              {/* Tabs */}
+              <div className="w-full bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700">
+                <div className="flex">
+                  <Link
+                    href="#"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setActiveTab('posts');
+                      fetchPosts(); // Refresh posts when tab changes
+                    }}
+                    className="flex-1 py-4 px-4 text-center font-medium transition-colors duration-200 relative cursor-pointer"
+                  >
+                    <div className="flex items-center justify-center">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-1" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z" />
+                      </svg>
+                      <span className={activeTab === 'posts' ? 'text-blue-500 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400'}>Posts</span>
+                    </div>
+                    {activeTab === 'posts' && (
+                      <div className="absolute bottom-0 left-0 w-full h-0.5 bg-blue-500 dark:bg-blue-400"></div>
+                    )}
+                  </Link>
+                  <Link
+                    href="#"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setActiveTab('liked');
+                      fetchLikedPosts(); // Refresh liked posts when tab changes
+                    }}
+                    className="flex-1 py-4 px-4 text-center font-medium transition-colors duration-200 relative cursor-pointer"
+                  >
+                    <div className="flex items-center justify-center">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-1" viewBox="0 0 20 20" fill="currentColor">
+                        <path fillRule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clipRule="evenodd" />
+                      </svg>
+                      <span className={activeTab === 'liked' ? 'text-blue-500 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400'}>Liked</span>
+                    </div>
+                    {activeTab === 'liked' && (
+                      <div className="absolute bottom-0 left-0 w-full h-0.5 bg-blue-500 dark:bg-blue-400"></div>
+                    )}
+                  </Link>
+                </div>
               </div>
             </div>
 
@@ -3227,7 +3459,6 @@ export default function ProfilePage() {
                   {renderModalContent()}
                 </Modal>
               )}
-
               {renderContent()}
             </div>
           </div>
@@ -3262,3 +3493,107 @@ export default function ProfilePage() {
     </div>
   );
 }
+
+const togglePostLike = () => {
+  if (!selectedPost) return;
+  handleLikeDislike(selectedPost.post_id, 'like');
+};
+
+const togglePostDislike = () => {
+  if (!selectedPost) return;
+  handleLikeDislike(selectedPost.post_id, 'dislike');
+};
+
+// Function to handle like/dislike actions for posts
+const handleLikeDislike = async (postId: number, action: 'like' | 'dislike') => {
+  try {
+    const response = await fetch(`${BASE_URL}/api/posts/${action}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include',
+      body: JSON.stringify({
+        postId
+      }),
+    });
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        router.replace('/login');
+        return;
+      }
+      throw new Error('Failed to update like/dislike');
+    }
+
+    // Update the selected post if it matches the one being liked/disliked
+    if (selectedPost && selectedPost.post_id === postId) {
+      if (action === 'like') {
+        setSelectedPost({
+          ...selectedPost,
+          user_liked: !selectedPost.user_liked,
+          user_disliked: false,
+          like_count: selectedPost.user_liked ? selectedPost.like_count - 1 : selectedPost.like_count + 1,
+          dislike_count: selectedPost.user_disliked ? selectedPost.dislike_count - 1 : selectedPost.dislike_count
+        });
+      } else {
+        setSelectedPost({
+          ...selectedPost,
+          user_disliked: !selectedPost.user_disliked,
+          user_liked: false,
+          dislike_count: selectedPost.user_disliked ? selectedPost.dislike_count - 1 : selectedPost.dislike_count + 1,
+          like_count: selectedPost.user_liked ? selectedPost.like_count - 1 : selectedPost.like_count
+        });
+      }
+    }
+
+    // Refresh posts after like/dislike
+    const fetchPosts = async () => {
+      if (!userProfile?.userID) return;
+
+      try {
+        const endpoint = activeTab === 'posts' 
+          ? `${BASE_URL}/api/posts/user/${userProfile.userID}` 
+          : `${BASE_URL}/api/posts/liked/${userProfile.userID}`;
+
+        const response = await fetch(endpoint, {
+          credentials: 'include'
+        });
+
+        if (!response.ok) {
+          if (response.status === 401) {
+            router.replace('/login');
+            return;
+          }
+          throw new Error(`Failed to fetch ${activeTab}`);
+        }
+
+        const data = await response.json();
+
+        if (data.success) {
+          const posts = data.posts || [];
+          if (activeTab === 'posts') {
+            setPosts(posts);
+            setPostsError(posts.length === 0 ? "No posts made yet" : '');
+          } else {
+            setLikedPosts(posts);
+          }
+        } else {
+          throw new Error(data.error || `Failed to fetch ${activeTab}`);
+        }
+      } catch (error) {
+        console.error(`Error fetching ${activeTab}:`, error);
+        setPostsError((error as Error).message);
+        if (activeTab === 'posts') {
+          setPosts([]);
+        } else {
+          setLikedPosts([]);
+        }
+      }
+    };
+
+    fetchPosts();
+  } catch (error) {
+    console.error('Error updating like/dislike:', error);
+  }
+};
