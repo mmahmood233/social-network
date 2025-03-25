@@ -2,12 +2,8 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { 
-  PhoneIcon, 
-  VideoCameraIcon, 
-  PaperClipIcon, 
   PaperAirplaneIcon,
   ArrowLeftIcon,
   FaceSmileIcon
@@ -16,15 +12,18 @@ import axios from 'axios'
 import data from '@emoji-mart/data'
 import Picker from '@emoji-mart/react'
 import { withAuth } from '@/utils/auth'
-import LogoutButton from '../../../components/LogoutButton'
+import { useWebSocket } from '@/contexts/WebSocketContext'
+import { v4 as uuidv4 } from 'uuid'
+import type { ReactElement } from 'react'
 
 interface Message {
-  id: number
+  id?: number
   senderId: number
   content: string
   timestamp: string
   senderName: string
-  senderAvatar?: string
+  clientMessageId?: string
+  status?: 'sending' | 'sent' | 'error'
 }
 
 interface GroupDetails {
@@ -36,16 +35,25 @@ interface GroupDetails {
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'
 
-function GroupChatPage() {
+// Match the character limit from private chat
+const MESSAGE_CHAR_LIMIT = 3000;
+
+const GroupChatPage = (): ReactElement => {
   const router = useRouter()
   const params = useParams()
-  const groupId = params.groupId as string
+  const groupId = parseInt(params.groupId as string)
   const [messages, setMessages] = useState<Message[]>([])
   const [newMessage, setNewMessage] = useState('')
   const [groupDetails, setGroupDetails] = useState<GroupDetails | null>(null)
   const [showEmojiPicker, setShowEmojiPicker] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
-  const pollingInterval = useRef<NodeJS.Timeout | null>(null)
+  const isSendingRef = useRef(false)
+  const { sendMessage, lastMessage, isConnected } = useWebSocket()
+  
+  // Display connection status for debugging
+  useEffect(() => {
+    console.log('WebSocket connection status:', isConnected ? 'Connected' : 'Disconnected')
+  }, [isConnected])
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })
@@ -60,17 +68,196 @@ function GroupChatPage() {
       console.log('Group ID:', groupId)
       fetchGroupDetails()
       fetchMessages()
-      
-      // Start polling for new messages
-      pollingInterval.current = setInterval(fetchMessages, 3000)
-    }
-
-    return () => {
-      if (pollingInterval.current) {
-        clearInterval(pollingInterval.current)
-      }
+      fetchGroupMembers() // Fetch group members to pre-populate user cache
     }
   }, [groupId])
+  
+  // Fetch all group members to pre-populate the user cache
+  const fetchGroupMembers = async () => {
+    try {
+      const response = await axios.get(`${BASE_URL}/api/groups/${groupId}/members`, {
+        withCredentials: true
+      });
+      
+      if (response.data.success && response.data.members) {
+        const members = response.data.members;
+        const newCache: Record<number, string> = {};
+        
+        // Log the full response for debugging
+        console.log('Group members response:', response.data);
+        
+        members.forEach((member: any) => {
+          console.log('Processing member:', member);
+          
+          if (member.id && (member.username || member.name)) {
+            newCache[member.id] = member.username || member.name;
+          }
+        });
+        
+        setUserCache(prev => ({
+          ...prev,
+          ...newCache
+        }));
+        
+        console.log('Pre-populated user cache with group members:', newCache);
+        
+        // Update all existing messages with cached user info
+        setMessages(prevMessages => {
+          return prevMessages.map(msg => {
+            const updatedMsg = { ...msg };
+            // Update sender name if available in cache
+            if (newCache[msg.senderId]) {
+              updatedMsg.senderName = newCache[msg.senderId];
+            }
+            return updatedMsg;
+          });
+        });
+      }
+    } catch (error) {
+      console.error('Error fetching group members:', error);
+    }
+  };
+
+  // Optimized handler for incoming WebSocket messages
+  useEffect(() => {
+    if (!lastMessage) return
+
+    // Fast path: Only process relevant group messages
+    if (lastMessage.type === 'groupChat' && lastMessage.groupId === groupId) {
+      // Fast extraction with type checking
+      let messageContent = '';
+      let clientMessageId = '';
+      let messageStatus: 'sending' | 'sent' | 'error' = 'sent'; // Default status
+      
+      // Extract content with minimal type checking
+      if (typeof lastMessage.content === 'object' && lastMessage.content !== null) {
+        const contentObj = lastMessage.content as any;
+        messageContent = contentObj.content || '';
+        clientMessageId = contentObj.clientMessageId || '';
+        messageStatus = contentObj.status || 'sent';
+      } else if (typeof lastMessage.content === 'string') {
+        messageContent = lastMessage.content;
+      }
+      
+      // Skip processing if missing critical data
+      if (!clientMessageId) return;
+      
+      // Fast path: Use existing sender name or get from cache
+      let senderName = lastMessage.senderName;
+      
+      if (lastMessage.senderId) {
+        // Try to get name from cache first
+        if (!senderName) {
+          senderName = getUserNameById(lastMessage.senderId) || 'Unknown';
+        }
+        
+        // If not in cache, fetch in background without blocking
+        if (senderName === 'Unknown' || senderName.startsWith('User ')) {
+          // Immediately fetch user data for this sender
+          fetchUserName(lastMessage.senderId);
+        }
+      }
+
+      // Optimized message state update with immutable pattern
+      setMessages((prevMessages: Message[]) => {
+        // Fast lookup with Map instead of findIndex for large message lists
+        const messageMap = new Map(prevMessages.map(msg => [msg.clientMessageId, msg]));
+        const existingMessage = messageMap.get(clientMessageId);
+        
+        if (!existingMessage) {
+          // New message - add it
+          const newMsg: Message = {
+            id: lastMessage.id,
+            senderId: lastMessage.senderId,
+            content: messageContent,
+            timestamp: lastMessage.timestamp || new Date().toISOString(),
+            senderName: senderName || 'Unknown',
+            clientMessageId: clientMessageId,
+            status: messageStatus as 'sending' | 'sent' | 'error'
+          }
+          return [...prevMessages, newMsg];
+        }
+
+        // Update existing message - only if status or ID changed
+        if (existingMessage.status !== 'sent' || !existingMessage.id) {
+          return prevMessages.map(msg => 
+            msg.clientMessageId === clientMessageId 
+              ? { ...msg, status: 'sent', id: lastMessage.id || msg.id }
+              : msg
+          );
+        }
+        
+        // No changes needed
+        return prevMessages;
+      });
+    }
+  }, [lastMessage, groupId])
+
+  // User cache to store usernames
+  const [userCache, setUserCache] = useState<Record<number, string>>({});
+  
+  // Helper function to get username by ID from cache or fetch it
+  const getUserNameById = (userId: number): string | null => {
+    // If this is the current user, use the stored username (safely check for browser environment)
+    if (typeof window !== 'undefined') {
+      const currentUserId = parseInt(localStorage.getItem('userId') || '0');
+      if (userId === currentUserId) {
+        return localStorage.getItem('userName');
+      }
+    }
+    
+    // Check if we have this user in our cache
+    if (userCache[userId]) {
+      return userCache[userId];
+    }
+    
+    // If not in cache, fetch it (will be updated asynchronously)
+    fetchUserName(userId);
+    return null;
+  };
+  
+
+  
+  // Function to fetch a username by ID and update the cache
+  const fetchUserName = async (userId: number) => {
+    try {
+      // Skip if this is the current user - we already have their info
+      if (typeof window !== 'undefined') {
+        const currentUserId = parseInt(localStorage.getItem('userId') || '0');
+        if (userId === currentUserId) {
+          return;
+        }
+      }
+      
+      console.log(`Fetching user data for user ${userId}`);
+      const response = await axios.get(`${BASE_URL}/api/users/${userId}`, {
+        withCredentials: true
+      });
+      
+      if (response.data.success && response.data.user) {
+        const user = response.data.user;
+        const userName = user.username || user.name;
+        
+        // Update username cache
+        if (userName) {
+          setUserCache(prev => ({
+            ...prev,
+            [userId]: userName
+          }));
+          console.log(`Cached username for user ${userId}: ${userName}`);
+          
+          // Update all messages from this user with the new name
+          setMessages(prevMessages => 
+            prevMessages.map(msg => 
+              msg.senderId === userId ? { ...msg, senderName: userName } : msg
+            )
+          );
+        }
+      }
+    } catch (error) {
+      console.error(`Error fetching user data for user ${userId}:`, error);
+    }
+  };
 
   const fetchGroupDetails = async () => {
     try {
@@ -94,43 +281,97 @@ function GroupChatPage() {
       })
       console.log('Messages response:', response.data)
       if (response.data.success) {
+        // Set messages first
         setMessages(response.data.messages || [])
+        
+        // Then fetch user info for all message senders
+        const senderIds = new Set();
+        response.data.messages?.forEach((msg: any) => {
+          if (msg.senderId) {
+            senderIds.add(msg.senderId);
+          }
+        });
+        
+        // Fetch user info for each unique sender
+        Array.from(senderIds).forEach((senderId) => {
+          // Only fetch if we don't already have this user's name in cache
+          if (!getUserNameById(Number(senderId))) {
+            fetchUserName(Number(senderId));
+          }
+        });
       }
     } catch (error) {
       console.error('Error fetching messages:', error)
     }
   }
 
-  const handleSendMessage = async () => {
-    if (!newMessage.trim()) return
-
-    try {
-      console.log('Sending message to group:', groupId)
-      const response = await axios.post(`${BASE_URL}/api/chat/group/${groupId}/messages`, {
-        content: newMessage
-      }, {
-        withCredentials: true
-      })
-      console.log('Send message response:', response.data)
-
-      if (response.data.success) {
-        setNewMessage('')
-        fetchMessages() // Refresh messages immediately
-      }
-    } catch (error) {
-      console.error('Error sending message:', error)
+  const handleSendMessage = () => {
+    // Ultra-fast path: Only prevent empty messages, remove duplicate check for speed
+    const trimmedMessage = newMessage.trim()
+    if (!trimmedMessage) return
+    
+    // Generate client message ID once
+    const clientMessageId = uuidv4()
+    
+    // Fast path: Get user info from localStorage (no async operations)
+    // Safely access localStorage (only available in browser)
+    const userIdStr = typeof window !== 'undefined' ? localStorage.getItem('userId') : null
+    const userId = parseInt(userIdStr || '0')
+    const userName = (typeof window !== 'undefined' ? localStorage.getItem('userName') : null) || `User ${userId}`
+    
+    // Create optimistic message immediately for UI responsiveness
+    const optimisticMessage: Message = {
+      senderId: userId,
+      content: trimmedMessage,
+      timestamp: new Date().toISOString(),
+      senderName: userName,
+      clientMessageId,
+      status: 'sending'
     }
+    
+    // Immediately update UI with optimistic message
+    setMessages((prev: Message[]) => [...prev, optimisticMessage])
+    
+    // Clear input field immediately for better UX
+    setNewMessage('')
+    setShowEmojiPicker(false)
+    
+    // Prepare WebSocket message with minimal properties
+    const wsMessage = {
+      type: 'groupChat',
+      groupId,
+      senderName: userName,
+      senderId: userId,
+      content: {
+        content: trimmedMessage,
+        clientMessageId
+      }
+    }
+    
+    // Send message immediately
+    sendMessage(wsMessage)
+    
+    // No need to reset sending flag as we're not using it anymore
+    
+    // Skip background username fetch for maximum speed
   }
 
-  const onEmojiSelect = (emoji: any) => {
-    setNewMessage(prev => prev + emoji.native)
+  const onEmojiSelect = (emoji: { native: string }) => {
+    setNewMessage((prev: string) => {
+      // Only add emoji if it won't exceed the character limit
+      if (prev.length + emoji.native.length <= MESSAGE_CHAR_LIMIT) {
+        return prev + emoji.native;
+      }
+      return prev;
+    })
     setShowEmojiPicker(false)
   }
 
+  // This ensures the component returns a value
   return (
-    <div className="min-h-screen bg-[#f5f5f5]">
+    <div className="min-h-screen bg-background">
       {/* Header */}
-      <div className="bg-white border-b">
+      <div className="bg-card border-b">
         <div className="container mx-auto px-4 py-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
@@ -143,28 +384,11 @@ function GroupChatPage() {
               </button>
               <div>
                 <h1 className="text-lg font-semibold">{groupDetails?.title}</h1>
-                <p className="text-sm text-gray-500">{groupDetails?.members} members</p>
+                <p className="text-sm text-muted-foreground">{groupDetails?.members} members</p>
               </div>
             </div>
             <div className="flex items-center space-x-2">
-              <button
-                type="button"
-                className="h-9 w-9 p-0 inline-flex items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground"
-              >
-                <PhoneIcon className="w-5 h-5" />
-              </button>
-              <button
-                type="button"
-                className="h-9 w-9 p-0 inline-flex items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground"
-              >
-                <VideoCameraIcon className="w-5 h-5" />
-              </button>
-              <LogoutButton 
-                className="font-medium p-0 inline-flex items-center justify-center bg-transparent hover:bg-transparent shadow-none border-0"
-                showTooltip={false}
-              >
-                Logout
-              </LogoutButton>
+              {/* All buttons removed as they're already in the navbar */}
             </div>
           </div>
         </div>
@@ -172,33 +396,78 @@ function GroupChatPage() {
 
       {/* Chat Area */}
       <div className="container mx-auto p-4">
-        <div className="bg-white rounded-lg border shadow-sm">
+        <div className="bg-card rounded-lg border shadow-sm">
           {/* Messages */}
-          <div className="h-[calc(100vh-280px)] overflow-y-auto p-4">
+          <div className="h-[calc(100vh-280px)] overflow-y-auto p-4 w-full">
             <div className="flex flex-col space-y-4">
               {messages.length > 0 ? (
-                messages.map((message) => (
-                  <div key={message.id} className="flex items-start space-x-3">
-                    <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center">
-                      {message.senderAvatar ? (
-                        <img src={message.senderAvatar} alt={message.senderName} className="w-full h-full rounded-full" />
-                      ) : (
-                        <span className="text-sm">{message.senderName[0].toUpperCase()}</span>
-                      )}
-                    </div>
-                    <div>
-                      <div className="flex items-baseline space-x-2">
-                        <span className="font-medium">{message.senderName}</span>
-                        <span className="text-xs text-gray-500">
-                          {new Date(message.timestamp).toLocaleTimeString()}
-                        </span>
+                messages.map((message, index) => {
+                  const currentUserId = typeof window !== 'undefined' ? parseInt(localStorage.getItem('userId') || '0') : 0;
+                  const isMyMessage = message.senderId === currentUserId;
+                  
+                  // Get sender name
+                  const getSenderName = () => {
+                    // For current user's messages
+                    if (isMyMessage) {
+                      // For the current user, use the name from the message object first
+                      if (message.senderName && message.senderName !== 'Unknown' && !message.senderName.startsWith('User ')) {
+                        // Update localStorage with this name to ensure consistency
+                        if (typeof window !== 'undefined') {
+                          if (localStorage.getItem('userName') !== message.senderName) {
+                            localStorage.setItem('userName', message.senderName);
+                          }
+                        }
+                        return message.senderName;
+                      }
+                      
+                      // Fallback to localStorage if message doesn't have a proper name
+                      const myName = typeof window !== 'undefined' ? localStorage.getItem('userName') : null;
+                      if (myName && !myName.startsWith('User ')) {
+                        return myName;
+                      }
+                    }
+                    
+                    // For messages with User in the name, keep that display
+                    if (message.senderName && message.senderName.startsWith('User ')) {
+                      return message.senderName;
+                    }
+                    
+                    // For other users, try the cache first
+                    if (userCache[message.senderId]) {
+                      return userCache[message.senderId];
+                    }
+                    
+                    // If we have a sender name that's not 'Unknown', use it
+                    if (message.senderName && message.senderName !== 'Unknown') {
+                      return message.senderName;
+                    }
+                    
+                    // Last resort: show User ID
+                    return `User ${message.senderId}`;
+                  };
+                  
+                  return (
+                    <div key={message.clientMessageId || index} className={`flex w-full ${isMyMessage ? 'justify-end' : 'justify-start'}`}>
+                      <div className={`flex max-w-[75%] ${isMyMessage ? 'flex-row-reverse' : 'flex-row'}`}>
+                        <div className={`rounded-lg p-3 ${isMyMessage ? 'bg-primary text-primary-foreground rounded-tr-none' : 'bg-muted rounded-tl-none'}`}>
+                          {!isMyMessage && (
+                            <div className="font-medium text-sm mb-1">
+                              {getSenderName()}
+                            </div>
+                          )}
+                          <p className="whitespace-pre-wrap break-all overflow-hidden overflow-wrap-anywhere hyphens-auto text-wrap min-w-0 max-w-full">{message.content}</p>
+                          <div className={`flex ${isMyMessage ? 'justify-end' : 'justify-start'} items-center gap-1 mt-1 flex-shrink-0`}>
+                            <p className="text-xs opacity-70 flex-shrink-0">
+                              {new Date(message.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                            </p>
+                          </div>
+                        </div>
                       </div>
-                      <p className="text-gray-800 mt-1">{message.content}</p>
                     </div>
-                  </div>
-                ))
+                  );
+                })
               ) : (
-                <div className="text-center text-gray-500 py-4">
+                <div className="text-center text-muted-foreground py-4">
                   No messages yet. Start the conversation!
                 </div>
               )}
@@ -207,23 +476,37 @@ function GroupChatPage() {
           </div>
 
           {/* Input Area */}
-          <div className="border-t p-4">
-            <div className="flex items-center space-x-2">
-              <button
-                type="button"
-                className="h-9 w-9 p-0 inline-flex items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground"
-              >
-                <PaperClipIcon className="w-5 h-5" />
-              </button>
-              <div className="relative flex-1">
-                <div className="relative w-full">
+          <div className="border-t p-4 bg-card">
+            <div className="flex flex-col space-y-1">
+              {/* Character counter display */}
+              <div className="flex justify-end mb-1">
+                <span className={`text-xs ${newMessage.length >= MESSAGE_CHAR_LIMIT ? 'text-destructive' : 'text-muted-foreground'}`}>
+                  {newMessage.length}/{MESSAGE_CHAR_LIMIT} characters
+                </span>
+              </div>
+              
+              {/* Message input with buttons */}
+              <div className="flex items-center space-x-2">
+                <div className="relative flex-1">
                   <Input
                     placeholder="Type a message..."
                     value={newMessage}
-                    onChange={(e) => setNewMessage(e.target.value)}
-                    onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      if (value.length <= MESSAGE_CHAR_LIMIT) {
+                        setNewMessage(value);
+                      }
+                    }}
+                    onKeyPress={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleSendMessage();
+                      }
+                    }}
                     className="pr-20"
+                    maxLength={MESSAGE_CHAR_LIMIT}
                   />
+                  
                   <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center space-x-2">
                     <button
                       type="button"
@@ -236,21 +519,24 @@ function GroupChatPage() {
                       type="button"
                       className="h-8 w-8 p-0 inline-flex items-center justify-center rounded-md bg-primary text-primary-foreground"
                       onClick={handleSendMessage}
+                      disabled={!isConnected || isSendingRef.current}
                     >
                       <PaperAirplaneIcon className="w-4 h-4" />
                     </button>
                   </div>
                 </div>
-                {showEmojiPicker && (
-                  <div className="absolute bottom-full right-0 mb-2">
-                    <Picker
-                      data={data}
-                      onEmojiSelect={onEmojiSelect}
-                      theme="light"
-                    />
-                  </div>
-                )}
               </div>
+              
+              {/* Emoji picker */}
+              {showEmojiPicker && (
+                <div className="absolute bottom-24 right-6 z-10">
+                  <Picker
+                    data={data}
+                    onEmojiSelect={onEmojiSelect}
+                    theme="light"
+                  />
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -259,4 +545,4 @@ function GroupChatPage() {
   )
 }
 
-export default withAuth(GroupChatPage)
+export default withAuth(GroupChatPage as React.ComponentType)

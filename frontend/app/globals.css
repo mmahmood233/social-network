@@ -1,6 +1,20 @@
 @tailwind base;
+@tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Custom styles for navigation */
+body.has-navigation main {
+  margin-left: 0;
+  padding-bottom: 16px;
+}
+
+@media (min-width: 768px) {
+  body.has-navigation main {
+    margin-left: 4rem; /* md:ml-16 */
+    padding-bottom: 0;
+  }
+}
 
 
 
@@ -56,7 +70,20 @@
     --chart-5: 27 87% 67%;
 
     --radius: 0.5rem
+
+    /* Social Network Custom Variables */
+    --color-bg-primary: #ffffff;
+    --color-bg-secondary: #fafafa;
+    --color-bg-sidebar: #ffffff;
+    --color-text-primary: #262626;
+    --color-text-secondary: #737373;
+    --color-border: #dbdbdb;
+    --color-accent: #0095f6;
+    --color-hover: #f8f8f8;
+    --color-card-bg: #ffffff;
+    --color-shadow: rgba(0, 0, 0, 0.1);
   }
+
   .dark {
 
     --background: 0 0% 3.9%;
@@ -106,6 +133,18 @@
     --chart-4: 280 65% 60%;
 
     --chart-5: 340 75% 55%
+
+    /* Social Network Custom Variables */
+    --color-bg-primary: #121212;
+    --color-bg-secondary: #1e1e1e;
+    --color-bg-sidebar: #1a1a1a;
+    --color-text-primary: #e0e0e0;
+    --color-text-secondary: #a0a0a0;
+    --color-border: #333333;
+    --color-accent: #0095f6;
+    --color-hover: #2a2a2a;
+    --color-card-bg: #1e1e1e;
+    --color-shadow: rgba(0, 0, 0, 0.3);
   }
 }
 

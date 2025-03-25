@@ -8,7 +8,7 @@ import CreatePostModal from './components/CreatePostModal'
 import { toast } from 'react-hot-toast'
 import LogoutButton from '../components/LogoutButton'
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
 interface User {
   userId: number;
@@ -453,74 +453,6 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex">
-      {/* Left Sidebar */}
-      <div className="w-72 bg-white shadow-lg rounded-r-2xl transition-all duration-300 hover:shadow-xl">
-        <div className="p-6 sticky top-0">
-          <h1 className="text-2xl font-bold mb-10 bg-gradient-to-r from-orange-500 to-pink-500 bg-clip-text text-transparent">Social Network</h1>
-          <nav className="space-y-7">
-            <Link href="/" className="flex items-center space-x-4 text-gray-600 hover:text-orange-500 transition-colors duration-200 p-2 rounded-lg hover:bg-orange-50">
-              <span className="text-2xl">🏠</span>
-              <span className="font-medium">Home</span>
-            </Link>
-            <Link href="/search" className="flex items-center space-x-4 text-gray-600 hover:text-blue-500 transition-colors duration-200 p-2 rounded-lg hover:bg-blue-50">
-              <span className="text-2xl">🔍</span>
-              <span className="font-medium">Search</span>
-            </Link>
-            <Link href="/chat" className="flex items-center space-x-4 text-gray-600 hover:text-green-500 transition-colors duration-200 p-2 rounded-lg hover:bg-green-50">
-              <span className="text-2xl">💬</span>
-              <span className="font-medium">Messages</span>
-            </Link>
-            <Link href="/notifications" className="flex items-center space-x-4 text-gray-600 hover:text-red-500 transition-colors duration-200 p-2 rounded-lg hover:bg-red-50">
-              <span className="text-2xl">❤️</span>
-              <span className="font-medium">Notifications</span>
-            </Link>
-            <Link href="/group" className="flex items-center space-x-4 text-gray-600 hover:text-yellow-500 transition-colors duration-200 p-2 rounded-lg hover:bg-yellow-50">
-              <span className="text-2xl">👥</span>
-              <span className="font-medium">Groups</span>
-            </Link>
-            <button 
-              onClick={() => setIsCreateModalOpen(true)}
-              className="flex items-center space-x-4 text-gray-600 hover:text-purple-500 transition-colors duration-200 p-2 rounded-lg hover:bg-purple-50 w-full text-left"
-            >
-              <span className="text-2xl">➕</span>
-              <span className="font-medium">Create</span>
-            </button>
-            <Link href="/profile" className="flex items-center space-x-4 text-gray-600 hover:text-indigo-500 transition-colors duration-200 p-2 rounded-lg hover:bg-indigo-50">
-              <span className="text-2xl">👤</span>
-              <span className="font-medium">Profile</span>
-            </Link>
-            <div className="flex items-center space-x-4 text-gray-600 hover:text-rose-500 transition-colors duration-200 p-2 rounded-lg hover:bg-rose-50 w-full text-left">
-              <span className="text-2xl">📱</span>
-              <LogoutButton 
-                className="font-medium p-0 inline-flex items-center justify-center bg-transparent hover:bg-transparent shadow-none border-0"
-                showTooltip={false}
-                onBeforeLogout={() => {
-                  // Send offline status through WebSocket if connected
-                  const ws = wsRef.current;
-                  if (ws && ws.readyState === WebSocket.OPEN) {
-                    try {
-                      ws.send(JSON.stringify({
-                        type: 'status',
-                        content: {
-                          userID: currentUserId,
-                          status: 'offline'
-                        }
-                      }));
-                      
-                      // Close WebSocket connection
-                      ws.close();
-                    } catch (error) {
-                      console.error('Error during logout WebSocket operation:', error);
-                    }
-                  }
-                }}
-              >
-                Logout
-              </LogoutButton>
-            </div>
-          </nav>
-        </div>
-      </div>
 
       {/* Main Content */}
       <div className="flex-1 overflow-y-auto">
@@ -943,20 +875,42 @@ export default function Home() {
                       {users.map((user: User) => (
                         <Link 
                           key={user.userId}
-                          href={`/profile/${user.userId}`}
+                          href={`/${user.nickname || user.firstName || `user-${user.userId}`}`}
                           className="block group"
                         >
                           <div className="flex items-center space-x-3">
                             <div className="relative">
-                              <div className="w-12 h-12 rounded-full bg-gray-200 flex items-center justify-center text-gray-500">
+                              <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-gray-200 flex items-center justify-center">
                                 {user.avatar ? (
                                   <img
-                                    src={user.avatar}
+                                    src={user.avatar.startsWith('http') ? user.avatar : 
+                                        user.avatar.startsWith('/') ? `${BASE_URL}${user.avatar}` : 
+                                        `${BASE_URL}/uploads/avatars/${user.avatar}`}
                                     alt={user.nickname || user.firstName || 'User'}
-                                    className="w-full h-full rounded-full object-cover"
+                                    className="w-full h-full object-cover"
+                                    onError={(e) => {
+                                      // Log the error for debugging
+                                      console.error(`Failed to load avatar for user:`, user);
+                                      // Fallback to initial if image fails to load
+                                      e.currentTarget.style.display = 'none';
+                                      const parent = e.currentTarget.parentElement;
+                                      if (parent) {
+                                        parent.innerHTML = `
+                                          <div class="w-full h-full bg-gray-200 flex items-center justify-center">
+                                            <span class="text-gray-600 text-xl font-medium">
+                                              ${(user.nickname || user.firstName || user.username || 'U').charAt(0).toUpperCase()}
+                                            </span>
+                                          </div>
+                                        `;
+                                      }
+                                    }}
                                   />
                                 ) : (
-                                  <span className="text-xl">👤</span>
+                                  <div className="w-full h-full bg-gray-200 flex items-center justify-center">
+                                    <span className="text-gray-600 text-xl font-medium">
+                                      {(user.nickname || user.firstName || user.username || 'U').charAt(0).toUpperCase()}
+                                    </span>
+                                  </div>
                                 )}
                               </div>
                               {/* Online/Offline indicator */}

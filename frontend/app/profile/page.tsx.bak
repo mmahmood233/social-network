@@ -7,7 +7,11 @@ import Link from 'next/link';
 import styles from './profile.module.css';
 import followRequestStyles from './followRequests.module.css';
 import { BellIcon } from '@heroicons/react/24/solid';
+import { CalendarIcon, UserPlusIcon, ArrowRightStartOnRectangleIcon } from '@heroicons/react/24/outline';
 import toast from 'react-hot-toast';
+import axios from 'axios';
+
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
 interface User {
   id: number;
@@ -67,6 +71,40 @@ interface FollowRequest {
   created_at: string;
 }
 
+interface GroupNotification {
+  id: number;
+  group_id: number;
+  group_name: string;
+  group_avatar: string;
+  notification_type: string;
+  notification_text: string;
+  created_at: string;
+  read: boolean;
+}
+
+interface ChatNotification {
+  id: number;
+  userId: number;
+  senderId: number;
+  type: string;
+  message: string;
+  sender: string;
+  createdAt: string;
+  read: boolean;
+}
+
+interface Comment {
+  comment_id: number;
+  username: string;
+  created_at: string;
+  comment_content: string;
+  like_count?: number;
+  dislike_count?: number;
+  user_liked?: boolean;
+  user_disliked?: boolean;
+  user_id?: number;
+}
+
 const Modal = ({ isOpen, onClose, title, children }: { isOpen: boolean; onClose: () => void; title: string; children: React.ReactNode }) => {
   if (!isOpen) return null;
 
@@ -108,66 +146,157 @@ const getAvatarUrl = (avatarPath: string | null | undefined) => {
   return `http://localhost:8080/${cleanPath}`;
 };
 
-export default function ProfilePage() {
+// GroupNotificationModal component to display group invitations
+const GroupNotificationModal = ({ 
+  isOpen, 
+  onClose, 
+  notification, 
+  onAccept, 
+  onReject 
+}: { 
+  isOpen: boolean; 
+  onClose: () => void; 
+  notification: GroupNotification | null;
+  onAccept: (notification: GroupNotification) => void;
+  onReject: (notification: GroupNotification) => void;
+}) => {
+  if (!notification) return null;
+
+  const formattedDate = new Date(notification.created_at).toLocaleString();
+
+  return (
+    <div className={`fixed inset-0 flex items-center justify-center z-50 ${isOpen ? 'visible' : 'invisible'}`}>
+      <div className="fixed inset-0 bg-black bg-opacity-30" onClick={onClose}></div>
+      <div className="bg-white rounded-lg shadow-xl p-6 w-full max-w-md relative z-10">
+        <div className="border border-gray-200 rounded-lg p-4 shadow-sm">
+          <div className="flex flex-col space-y-3">
+            <div className="text-lg font-semibold">
+              {notification.notification_text}
+            </div>
+            <div className="text-sm text-gray-500">
+              {formattedDate}
+            </div>
+            <div className="flex space-x-3 mt-2">
+              <button
+                onClick={() => onAccept(notification)}
+                className="px-4 py-2 bg-green-100 text-green-800 rounded-md hover:bg-green-200 transition-colors"
+              >
+                Accept
+              </button>
+              <button
+                onClick={() => onReject(notification)}
+                className="px-4 py-2 bg-red-100 text-red-800 rounded-md hover:bg-red-200 transition-colors"
+              >
+                Reject
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// GroupInviteNotification component to display group invitations
+const GroupInviteNotification = ({ 
+  notifications, 
+  onAccept, 
+  onReject,
+  isLoading
+}: { 
+  notifications: GroupNotification[];
+  onAccept: (notification: GroupNotification) => Promise<void>;
+  onReject: (notification: GroupNotification) => Promise<void>;
+  isLoading: boolean;
+}) => {
+  
+  if (isLoading) {
+    return <div className="text-center py-4">Loading notifications...</div>;
+  }
+  
+  if (notifications.length === 0) {
+    return null;
+  }
+  
+  return (
+    <div className="mt-6">
+      <h3 className="text-lg font-semibold mb-3">Group Invitations</h3>
+      <div className="space-y-3">
+        {notifications.map((notification) => (
+          <div 
+            key={notification.id} 
+            className="border border-gray-200 rounded-lg p-4 shadow-sm"
+          >
+            <div className="flex flex-col space-y-3">
+              <div className="text-base font-medium">
+                {notification.notification_text}
+              </div>
+              <div className="text-sm text-gray-500">
+                {new Date(notification.created_at).toLocaleDateString(undefined, {
+                  year: 'numeric',
+                  month: 'short',
+                  day: 'numeric'
+                })}
+              </div>
+              <div className="flex space-x-3 mt-2">
+                <button
+                  onClick={() => onAccept(notification)}
+                  className="px-4 py-2 bg-green-100 text-green-800 rounded-md hover:bg-green-200 transition-colors"
+                >
+                  Accept
+                </button>
+                <button
+                  onClick={() => onReject(notification)}
+                  className="px-4 py-2 bg-red-100 text-red-800 rounded-md hover:bg-red-200 transition-colors"
+                >
+                  Reject
+                </button>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const ProfilePage = () => {
   const router = useRouter();
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [activeTab, setActiveTab] = useState<'posts' | 'liked' | 'followers' | 'following'>('posts');
   const [posts, setPosts] = useState<Post[]>([]);
   const [likedPosts, setLikedPosts] = useState<Post[]>([]);
   const [followers, setFollowers] = useState<User[]>([]);
   const [following, setFollowing] = useState<User[]>([]);
-  const [postsError, setPostsError] = useState('');
-  const [usersLoading, setUsersLoading] = useState(false);
-  const [usersError, setUsersError] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [activeTab, setActiveTab] = useState<'posts' | 'liked' | 'followers' | 'following'>('posts');
   const [showModal, setShowModal] = useState(false);
-  const [selectedPost, setSelectedPost] = useState<Post | null>(null);
+  const [followRequests, setFollowRequests] = useState<FollowRequest[]>([]);
+  const [acceptedRequests, setAcceptedRequests] = useState<FollowRequest[]>([]);
+  const [rejectedRequests, setRejectedRequests] = useState<FollowRequest[]>([]);
+  const [unreadRequestsCount, setUnreadRequestsCount] = useState(0);
   const [showPostModal, setShowPostModal] = useState(false);
-  const [postComments, setPostComments] = useState<any[]>([]);
+  const [selectedPost, setSelectedPost] = useState<Post | null>(null);
+  const [postComments, setPostComments] = useState<Comment[]>([]);
+  const [newComment, setNewComment] = useState('');
+  const [isSubmittingComment, setIsSubmittingComment] = useState(false);
+  const [isLoadingComments, setIsLoadingComments] = useState(false);
+  const [groupNotifications, setGroupNotifications] = useState<GroupNotification[]>([]);
+  const [chatNotifications, setChatNotifications] = useState<ChatNotification[]>([]);
+  const [showNotification, setShowNotification] = useState(false);
+  const [showModal, setShowModal] = useState(false);
+  const [unreadGroupNotificationsCount, setUnreadGroupNotificationsCount] = useState(0);
+  const [unreadChatNotificationsCount, setUnreadChatNotificationsCount] = useState(0);
+  const [totalUnreadCount, setTotalUnreadCount] = useState(0);
   const [currentUserId, setCurrentUserId] = useState<string>('');
   const [currentUserNickname, setCurrentUserNickname] = useState('');
-  const [showFollowRequests, setShowFollowRequests] = useState(false);
-  const [followRequests, setFollowRequests] = useState<Array<{
-    id: number;
-    follower_id: number;
-    nickname: string;
-    avatar: string;
-    username: string;
-    first_name: string;
-    last_name: string;
-    status: string;
-    created_at: string;
-  }>>([]);
-  const [acceptedRequests, setAcceptedRequests] = useState<Array<{
-    id: number;
-    follower_id: number;
-    nickname: string;
-    avatar: string;
-    username: string;
-    first_name: string;
-    last_name: string;
-    status: string;
-    created_at: string;
-  }>>([]);
-  const [rejectedRequests, setRejectedRequests] = useState<Array<{
-    id: number;
-    follower_id: number;
-    nickname: string;
-    avatar: string;
-    username: string;
-    first_name: string;
-    last_name: string;
-    status: string;
-    created_at: string;
-  }>>([]);
-  const [showNotification, setShowNotification] = useState(false);
-  const [followStatus, setFollowStatus] = useState<'pending' | 'accepted' | 'rejected'>('rejected');
+  const [isProcessingNotification, setIsProcessingNotification] = useState(false);
+  const [postsError, setPostsError] = useState('');
 
   // Fetch follow requests
   const fetchFollowRequests = async () => {
     try {
-      const response = await fetch('http://localhost:8080/api/follow-requests', {
+      const response = await fetch(`${BASE_URL}/api/follow-requests`, {
         credentials: 'include'
       });
 
@@ -192,48 +321,139 @@ export default function ProfilePage() {
         setFollowRequests(pending);
         setAcceptedRequests(accepted);
         setRejectedRequests(rejected);
+        setUnreadRequestsCount(pending.length);
       }
     } catch (error) {
       console.error('Error fetching follow requests:', error);
     }
   };
 
-  // Fetch follow requests when component mounts
-  useEffect(() => {
-    fetchFollowRequests();
-  }, []);
-
-  // Handle accept/reject follow request
-  const handleFollowRequest = async (requestId: number, action: 'accept' | 'reject') => {
+  // Fetch group notifications
+  const fetchGroupNotifications = async () => {
     try {
-      const response = await fetch(`http://localhost:8080/api/follow-request/${action}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+      console.log('Fetching group notifications in profile page');
+      
+      // First try the specific group notifications endpoint
+      let response = await fetch(`${BASE_URL}/api/groups/notifications`, {
         credentials: 'include',
-        body: JSON.stringify({
-          requestId
-        }),
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Failed to process follow request');
+        console.warn('Group notifications endpoint failed, trying general notifications endpoint');
+        // If that fails, try the general notifications endpoint
+        response = await fetch(`${BASE_URL}/api/notifications`, {
+          credentials: 'include',
+        });
+        
+        if (!response.ok) {
+          throw new Error('Failed to fetch notifications from both endpoints');
+        }
       }
 
       const data = await response.json();
       if (data.success) {
-        // Refresh the follow requests list
-        fetchFollowRequests();
-        // Show success message
-        toast.success(`Follow request ${action}ed successfully`);
+        // Filter for only group-related notifications
+        const groupRelatedNotifications = (data.notifications || []).filter(
+          (notification: any) => 
+            notification.notification_type?.includes('group') || 
+            notification.type?.includes('group')
+        );
+        
+        console.log('Group notifications received:', groupRelatedNotifications.length);
+        setGroupNotifications(groupRelatedNotifications);
       }
     } catch (error) {
-      console.error('Error handling follow request:', error);
-      toast.error(error instanceof Error ? error.message : 'Failed to process follow request');
+      console.error('Error fetching group notifications:', error);
     }
   };
+
+  // Clean notification messages by removing text inside brackets
+  const cleanNotificationMessage = (message: string): string => {
+    // Remove patterns like (variableName:value) or (variableName:value,anotherName:value)
+    if (!message) return '';
+    return message.replace(/\s*\([^)]*?\)/g, '');
+  };
+
+  // Function to mark group notification as read
+  const handleMarkAsRead = async (notificationId: number) => {
+    try {
+      const response = await axios.post(`${BASE_URL}/api/notifications/mark-as-read`, {
+        notificationId
+      }, {
+        withCredentials: true
+      });
+
+      if (response.data.success) {
+        // Update the notification in the list
+        setGroupNotifications(groupNotifications.map(notification => {
+          if (notification.id === notificationId) {
+            return { ...notification, read: true };
+          }
+          return notification;
+        }));
+        setUnreadGroupNotificationsCount(unreadGroupNotificationsCount - 1);
+        setTotalUnreadCount(totalUnreadCount - 1);
+      } else {
+        throw new Error(response.data.error || 'Failed to mark notification as read');
+      }
+    } catch (error) {
+      console.error('Error marking notification as read:', error);
+    }
+  };
+
+  // Fetch follow requests when component mounts
+  useEffect(() => {
+    fetchFollowRequests();
+    fetchGroupNotifications();
+    
+    // Set up WebSocket event listener for real-time notifications
+    const handleWebSocketNotification = (event: CustomEvent) => {
+      console.log('Received new notification event in profile page', event);
+      fetchGroupNotifications();
+    };
+    
+    // Handle group-specific events
+    const handleGroupInvitation = (event: CustomEvent) => {
+      console.log('Received group invitation event in profile page', event);
+      fetchGroupNotifications();
+    };
+    
+    const handleGroupJoinRequest = (event: CustomEvent) => {
+      console.log('Received group join request event in profile page', event);
+      fetchGroupNotifications();
+    };
+    
+    const handleGroupEvent = (event: CustomEvent) => {
+      console.log('Received group event notification in profile page', event);
+      fetchGroupNotifications();
+    };
+    
+    // Add event listeners for various notification types
+    window.addEventListener('newNotification', handleWebSocketNotification as EventListener);
+    window.addEventListener('groupInvitation', handleGroupInvitation as EventListener);
+    window.addEventListener('groupJoinRequest', handleGroupJoinRequest as EventListener);
+    window.addEventListener('groupEvent', handleGroupEvent as EventListener);
+    window.addEventListener('refreshInvitations', handleGroupInvitation as EventListener);
+    window.addEventListener('invitationAcceptedLocally', handleGroupInvitation as EventListener);
+    window.addEventListener('invitationRejectedLocally', handleGroupInvitation as EventListener);
+    
+    // Set up polling for notifications
+    const interval = setInterval(() => {
+      fetchFollowRequests();
+      fetchGroupNotifications();
+    }, 30000); // Poll every 30 seconds
+    
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('newNotification', handleWebSocketNotification as EventListener);
+      window.removeEventListener('groupInvitation', handleGroupInvitation as EventListener);
+      window.removeEventListener('groupJoinRequest', handleGroupJoinRequest as EventListener);
+      window.removeEventListener('groupEvent', handleGroupEvent as EventListener);
+      window.removeEventListener('refreshInvitations', handleGroupInvitation as EventListener);
+      window.removeEventListener('invitationAcceptedLocally', handleGroupInvitation as EventListener);
+      window.removeEventListener('invitationRejectedLocally', handleGroupInvitation as EventListener);
+    };
+  }, []);
 
   useEffect(() => {
     fetchFollowRequests();
@@ -247,111 +467,119 @@ export default function ProfilePage() {
     }
   }, [userProfile]);
 
-  useEffect(() => {
-    const fetchProfile = async () => {
-      try {
-        const sessionResponse = await fetch('http://localhost:8080/api/session', {
-          credentials: 'include',
-        });
+  // Fetch user profile
+  const fetchUserProfile = async () => {
+    try {
+      setIsLoading(true);
+      setError('');
+      
+      const sessionResponse = await fetch(`${BASE_URL}/api/session`, {
+        credentials: 'include',
+      });
 
-        if (!sessionResponse.ok) {
-          if (sessionResponse.status === 401) {
-            router.replace('/login');
-            return;
-          }
-          throw new Error('Session fetch failed');
-        }
-
-        const sessionData = await sessionResponse.json();
-        if (!sessionData.success || !sessionData.loggedIn) {
+      if (!sessionResponse.ok) {
+        if (sessionResponse.status === 401) {
           router.replace('/login');
           return;
         }
-
-        // Get user ID from the correct path in session data
-        const userId = sessionData.user?.id || sessionData.userId;
-        setCurrentUserId(userId);
-
-        // Fetch user profile to get nickname
-        const profileResponse = await fetch(`http://localhost:8080/api/user/profile?id=${userId}`, {
-          credentials: 'include',
-        });
-        
-        if (profileResponse.ok) {
-          const profileData = await profileResponse.json();
-          if (profileData.success && profileData.profile) {
-            setCurrentUserNickname(profileData.profile.username);
-          }
-        }
-
-        const response = await fetch(`http://localhost:8080/api/user/profile?id=${userId}`, {
-          credentials: 'include',
-        });
-
-        if (!response.ok) {
-          if (response.status === 401) {
-            router.replace('/login');
-            return;
-          }
-          throw new Error('Failed to fetch profile');
-        }
-
-        const data = await response.json();
-        if (data.success && data.profile) {
-          const profileData = {
-            userID: data.profile.userID || userId,
-            username: data.profile.username,
-            firstName: data.profile.firstName,
-            lastName: data.profile.lastName,
-            bio: data.profile.bio || '',
-            gender: data.profile.gender || '',
-            avatar: data.profile.avatar || '',
-            followersCount: data.profile.followersCount || 0,
-            followingCount: data.profile.followingCount || 0,
-            isCurrentUser: String(data.profile.userID) === String(userId),
-            profileVisibility: data.profile.profileVisibility || 'public'
-          };
-          setUserProfile(profileData);
-
-          // Fetch posts immediately after setting profile
-          const postsEndpoint = `http://localhost:8080/api/user/posts?userId=${profileData.userID}`;
-          const postsResponse = await fetch(postsEndpoint, {
-            credentials: 'include',
-          });
-
-          if (!postsResponse.ok) {
-            if (postsResponse.status === 401) {
-              router.replace('/login');
-              return;
-            }
-            if (postsResponse.status === 404) {
-              setPosts([]);
-              setPostsError("No posts made yet");
-              return;
-            }
-            throw new Error('Failed to fetch posts');
-          }
-
-          const postsData = await postsResponse.json();
-          if (postsData.success) {
-            setPosts(postsData.posts || []);
-            setPostsError('');
-          } else {
-            setPosts([]);
-            setPostsError(postsData.error || 'Failed to fetch posts');
-          }
-        } else {
-          throw new Error('Failed to load profile data');
-        }
-      } catch (error) {
-        console.error('Error fetching profile:', error);
-        setError('Failed to load profile');
-      } finally {
-        setIsLoading(false);
+        throw new Error('Session fetch failed');
       }
-    };
 
-    fetchProfile();
+      const sessionData = await sessionResponse.json();
+      if (!sessionData.success || !sessionData.loggedIn) {
+        router.replace('/login');
+        return;
+      }
+
+      // Get user ID from the correct path in session data
+      const userId = sessionData.user?.id || sessionData.userId;
+      setCurrentUserId(userId);
+
+      // Fetch user profile
+      const profileResponse = await fetch(`${BASE_URL}/api/user/profile?id=${userId}`, {
+        credentials: 'include',
+      });
+      
+      if (!profileResponse.ok) {
+        if (profileResponse.status === 401) {
+          router.replace('/login');
+          return;
+        }
+        throw new Error('Failed to fetch profile');
+      }
+
+      const profileData = await profileResponse.json();
+      if (profileData.success && profileData.profile) {
+        setCurrentUserNickname(profileData.profile.username || profileData.profile.nickname);
+        
+        const userProfileData = {
+          userID: profileData.profile.userID || userId,
+          username: profileData.profile.username,
+          firstName: profileData.profile.firstName,
+          lastName: profileData.profile.lastName,
+          bio: profileData.profile.bio || '',
+          gender: profileData.profile.gender || '',
+          avatar: profileData.profile.avatar || '',
+          followersCount: profileData.profile.followersCount || 0,
+          followingCount: profileData.profile.followingCount || 0,
+          isCurrentUser: String(profileData.profile.userID) === String(userId),
+          profileVisibility: profileData.profile.profileVisibility || 'public',
+          nickname: profileData.profile.username || profileData.profile.nickname
+        };
+        setUserProfile(userProfileData);
+        
+        // Fetch posts, followers, and following after setting profile
+        fetchPosts();
+      } else {
+        throw new Error(profileData.error || 'Failed to load profile data');
+      }
+    } catch (error) {
+      console.error('Error fetching profile:', error);
+      setError(error instanceof Error ? error.message : 'Failed to load profile');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Fetch user posts
+  const fetchPosts = async () => {
+    if (!userProfile) return;
+    
+    try {
+      const postsEndpoint = `${BASE_URL}/api/user/posts?userId=${userProfile.userID}`;
+      const postsResponse = await fetch(postsEndpoint, {
+        credentials: 'include',
+      });
+
+      if (!postsResponse.ok) {
+        if (postsResponse.status === 401) {
+          router.replace('/login');
+          return;
+        }
+        if (postsResponse.status === 404) {
+          setPosts([]);
+          setPostsError("No posts made yet");
+          return;
+        }
+        throw new Error('Failed to fetch posts');
+      }
+
+      const postsData = await postsResponse.json();
+      if (postsData.success) {
+        setPosts(postsData.posts || []);
+        setPostsError('');
+      } else {
+        setPosts([]);
+        setPostsError(postsData.error || 'Failed to fetch posts');
+      }
+    } catch (error) {
+      console.error('Error fetching posts:', error);
+      setPostsError(error instanceof Error ? error.message : 'Failed to fetch posts');
+    }
+  };
+
+  useEffect(() => {
+    fetchUserProfile();
   }, [router]);
 
   useEffect(() => {
@@ -360,8 +588,8 @@ export default function ProfilePage() {
 
       try {
         const endpoint = activeTab === 'posts' 
-          ? `http://localhost:8080/api/user/posts?userId=${userProfile.userID}`
-          : `http://localhost:8080/api/posts/liked/${userProfile.userID}`;
+          ? `${BASE_URL}/api/user/posts?userId=${userProfile.userID}`
+          : `${BASE_URL}/api/posts/liked/${userProfile.userID}`;
 
         console.log('Fetching posts from:', endpoint); // Add logging
 
@@ -413,12 +641,12 @@ export default function ProfilePage() {
         if (!userProfile?.userID) return;
 
         // Fetch followers count
-        const followersResponse = await fetch(`http://localhost:8080/api/followers?userId=${userProfile.userID}`, {
+        const followersResponse = await fetch(`${BASE_URL}/api/followers?userId=${userProfile.userID}`, {
           credentials: 'include'
         });
 
         // Fetch following count
-        const followingResponse = await fetch(`http://localhost:8080/api/following?userId=${userProfile.userID}`, {
+        const followingResponse = await fetch(`${BASE_URL}/api/following?userId=${userProfile.userID}`, {
           credentials: 'include'
         });
 
@@ -466,14 +694,14 @@ export default function ProfilePage() {
       if (!userProfile?.userID) return;
 
       try {
-        const response = await fetch(`http://localhost:8080/api/follow/status?followed_id=${userProfile.userID}`, {
+        const response = await fetch(`${BASE_URL}/api/follow/status?followed_id=${userProfile.userID}`, {
           credentials: 'include'
         });
 
         if (response.ok) {
           const data = await response.json();
           if (data.success) {
-            setFollowStatus(data.status);
+            setfollowStatus(data.status);
           }
         }
       } catch (error) {
@@ -484,15 +712,20 @@ export default function ProfilePage() {
     checkFollowStatus();
   }, [userProfile?.userID]);
 
+  // Function to handle post click and fetch comments
   const handlePostClick = async (post: Post) => {
     setSelectedPost(post);
     setShowPostModal(true);
     
     try {
-      const response = await fetch(`http://localhost:8080/api/comments?postId=${post.post_id}`, {
-        credentials: 'include'
+      console.log("Fetching comments for post:", post.post_id);
+      // Clear existing comments before fetching new ones
+      setPostComments([]);
+      
+      const response = await fetch(`${BASE_URL}/api/comments?postId=${post.post_id}`, {
+        credentials: 'include',
       });
-
+      
       if (!response.ok) {
         if (response.status === 401) {
           router.replace('/login');
@@ -500,34 +733,46 @@ export default function ProfilePage() {
         }
         throw new Error('Failed to fetch comments');
       }
-
+      
       const data = await response.json();
-      if (data.success && Array.isArray(data.comments)) {
-        setPostComments(data.comments);
+      console.log("Comments data:", data);
+      
+      if (data.success) {
+        // Map the comments to the expected format
+        const formattedComments = data.comments.map((comment: any) => ({
+          comment_id: comment.id,
+          username: comment.username,
+          created_at: comment.created_at,
+          comment_content: comment.content,
+          like_count: comment.like_count || 0,
+          dislike_count: comment.dislike_count || 0,
+          user_liked: comment.user_liked || false,
+          user_disliked: comment.user_disliked || false,
+          user_id: comment.user_id
+        }));
+        
+        setPostComments(formattedComments);
       } else {
-        setPostComments([]);
+        throw new Error(data.error || 'Failed to fetch comments');
       }
     } catch (error) {
       console.error('Error fetching comments:', error);
-      setPostComments([]);
+      toast.error('Failed to fetch comments');
     }
   };
-
-  const closePostModal = () => {
-    setShowPostModal(false);
-    setSelectedPost(null);
-    setPostComments([]);
-  };
-
-  const handleLikeDislike = async (postId: number, action: 'like' | 'dislike') => {
+  
+  // Function to handle comment like
+  const handleCommentLike = async (commentId: number) => {
     try {
-      const response = await fetch(`http://localhost:8080/api/posts/${action}`, {
+      const response = await fetch(`${BASE_URL}/api/comments/like`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         credentials: 'include',
-        body: JSON.stringify({ postId }),
+        body: JSON.stringify({
+          commentId: commentId
+        }),
       });
 
       if (!response.ok) {
@@ -535,54 +780,168 @@ export default function ProfilePage() {
           router.replace('/login');
           return;
         }
-        throw new Error('Failed to update like/dislike');
+        throw new Error('Failed to like comment');
       }
 
-      // Refresh posts after like/dislike
-      const fetchPosts = async () => {
-        if (!userProfile?.userID) return;
-
-        try {
-          const endpoint = activeTab === 'posts' 
-            ? `http://localhost:8080/api/posts/user/${userProfile.userID}`
-            : `http://localhost:8080/api/posts/liked/${userProfile.userID}`;
-
-          const response = await fetch(endpoint, {
-            credentials: 'include'
-          });
-
-          if (!response.ok) {
-            if (response.status === 401) {
-              router.replace('/login');
-              return;
-            }
-            throw new Error(`Failed to fetch ${activeTab}`);
-          }
-
-          const data = await response.json();
-          if (data.success && Array.isArray(data.posts)) {
-            if (activeTab === 'posts') {
-              setPosts(data.posts);
-            } else {
-              setLikedPosts(data.posts);
-            }
-          } else {
-            throw new Error(data.error || `Failed to fetch ${activeTab}`);
-          }
-        } catch (error) {
-          console.error(`Error fetching ${activeTab}:`, error);
-          setPostsError((error as Error).message);
-          if (activeTab === 'posts') {
-            setPosts([]);
-          } else {
-            setLikedPosts([]);
-          }
-        }
-      };
-
-      fetchPosts();
+      const data = await response.json();
+      if (data.success) {
+        // Update the comments state with the updated like status
+        setPostComments(prevComments => 
+          prevComments.map(comment => 
+            comment.comment_id === commentId
+              ? {
+                  ...comment,
+                  like_count: data.likeCount || comment.like_count,
+                  dislike_count: data.dislikeCount || comment.dislike_count,
+                  user_liked: data.userLiked,
+                  user_disliked: data.userDisliked
+                }
+              : comment
+          )
+        );
+      } else {
+        throw new Error(data.error || 'Failed to like comment');
+      }
     } catch (error) {
-      console.error('Error updating like/dislike:', error);
+      console.error('Error liking comment:', error);
+      toast.error('Failed to like comment');
+    }
+  };
+
+  // Function to handle comment dislike
+  const handleCommentDislike = async (commentId: number) => {
+    try {
+      const response = await fetch(`${BASE_URL}/api/comments/dislike`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          commentId: commentId
+        }),
+      });
+
+      if (!response.ok) {
+        if (response.status === 401) {
+          router.replace('/login');
+          return;
+        }
+        throw new Error('Failed to dislike comment');
+      }
+
+      const data = await response.json();
+      if (data.success) {
+        // Update the comments state with the updated dislike status
+        setPostComments(prevComments => 
+          prevComments.map(comment => 
+            comment.comment_id === commentId
+              ? {
+                  ...comment,
+                  like_count: data.likeCount || comment.like_count,
+                  dislike_count: data.dislikeCount || comment.dislike_count,
+                  user_liked: data.userLiked,
+                  user_disliked: data.userDisliked
+                }
+              : comment
+          )
+        );
+      } else {
+        throw new Error(data.error || 'Failed to dislike comment');
+      }
+    } catch (error) {
+      console.error('Error disliking comment:', error);
+      toast.error('Failed to dislike comment');
+    }
+  };
+
+  // Function to handle comment like/dislike
+  const handleCommentLikeDislike = async (commentId: number, action: 'like' | 'dislike') => {
+    try {
+      const response = await fetch(`${BASE_URL}/api/comments/${action}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          commentId
+        }),
+      });
+      
+      if (!response.ok) {
+        if (response.status === 401) {
+          router.replace('/login');
+          return;
+        }
+        throw new Error(`Failed to ${action} comment`);
+      }
+      
+      const data = await response.json();
+      
+      if (data.success) {
+        // Update the comment in the state
+        setPostComments(prevComments => 
+          prevComments.map(comment => {
+            if (comment.comment_id === commentId) {
+              // If the user already liked/disliked, toggle it off
+              if (action === 'like' && comment.user_liked) {
+                return {
+                  ...comment,
+                  user_liked: false,
+                  like_count: Math.max(0, (comment.like_count ?? 0) - 1)
+                };
+              } 
+              // If the user already disliked and is now liking, remove the dislike
+              else if (action === 'like' && comment.user_disliked) {
+                return {
+                  ...comment,
+                  user_liked: true,
+                  user_disliked: false,
+                  like_count: (comment.like_count ?? 0) + 1,
+                  dislike_count: Math.max(0, (comment.dislike_count ?? 0) - 1)
+                };
+              }
+              // If the user already disliked and is clicking dislike again, toggle it off
+              else if (action === 'dislike' && comment.user_disliked) {
+                return {
+                  ...comment,
+                  user_disliked: false,
+                  dislike_count: Math.max(0, (comment.dislike_count ?? 0) - 1)
+                };
+              }
+              // If the user already liked and is now disliking, remove the like
+              else if (action === 'dislike' && comment.user_liked) {
+                return {
+                  ...comment,
+                  user_liked: false,
+                  user_disliked: true,
+                  like_count: Math.max(0, (comment.like_count ?? 0) - 1),
+                  dislike_count: (comment.dislike_count ?? 0) + 1
+                };
+              }
+              // Normal case: user is liking/disliking for the first time
+              else {
+                return {
+                  ...comment,
+                  user_liked: action === 'like',
+                  user_disliked: action === 'dislike',
+                  like_count: action === 'like' ? (comment.like_count ?? 0) + 1 : (comment.like_count ?? 0),
+                  dislike_count: action === 'dislike' ? (comment.dislike_count ?? 0) + 1 : (comment.dislike_count ?? 0)
+                };
+              }
+            }
+            return comment;
+          })
+        );
+        
+        toast.success(`Comment ${action === 'like' ? 'liked' : 'disliked'} successfully`);
+      } else {
+        throw new Error(data.error || `Failed to ${action} comment`);
+      }
+    } catch (error) {
+      console.error(`Error ${action}ing comment:`, error);
+      toast.error(`Failed to ${action} comment`);
     }
   };
 
@@ -627,6 +986,638 @@ export default function ProfilePage() {
   const handleTabChange = (tab: 'posts' | 'liked') => {
     setActiveTab(tab);
     setShowModal(false);
+  };
+
+  const closePostModal = () => {
+    setShowPostModal(false);
+    setSelectedPost(null);
+    setPostComments([]);
+  };
+
+  // PostModal component for displaying post details and comments
+  const PostModal = () => {
+    if (!selectedPost) return null;
+
+    // Use the existing getAvatarUrl function from the profile page
+    const getCommentAvatarUrl = (username: string) => {
+      // Try to find the user in followers/following lists to get their avatar
+      const userInFollowers = followers.find(f => f.nickname === username);
+      const userInFollowing = following.find(f => f.nickname === username);
+      const user = userInFollowers || userInFollowing;
+      
+      if (user && user.avatar) {
+        return getAvatarUrl(user.avatar);
+      }
+      
+      return '/default-avatar.png';
+    };
+
+    // Toggle like for a post with optimistic UI update
+    const togglePostLike = async () => {
+      // Optimistic update
+      const wasLiked = selectedPost.user_liked;
+      const wasDisliked = selectedPost.user_disliked;
+      
+      // Create a copy of the selected post with updated state
+      const updatedPost = {
+        ...selectedPost,
+        user_liked: !wasLiked,
+        user_disliked: wasDisliked ? false : wasDisliked,
+        like_count: wasLiked 
+          ? Math.max(0, selectedPost.like_count - 1) 
+          : selectedPost.like_count + 1,
+        dislike_count: wasDisliked && !wasLiked
+          ? Math.max(0, selectedPost.dislike_count - 1)
+          : selectedPost.dislike_count
+      };
+      
+      // Update UI immediately
+      setSelectedPost(updatedPost);
+      
+      // Also update in the posts list
+      setPosts(prevPosts => 
+        prevPosts.map(post => 
+          post.post_id === selectedPost.post_id ? updatedPost : post
+        )
+      );
+      
+      // Make API call
+      try {
+        await handlePostLike(selectedPost);
+      } catch (error) {
+        // If API call fails, revert to original state
+        setSelectedPost(selectedPost);
+        setPosts(prevPosts => 
+          prevPosts.map(post => 
+            post.post_id === selectedPost.post_id ? selectedPost : post
+          )
+        );
+        console.error('Error toggling post like:', error);
+      }
+    };
+    
+    // Toggle dislike for a post with optimistic UI update
+    const togglePostDislike = async () => {
+      // Optimistic update
+      const wasLiked = selectedPost.user_liked;
+      const wasDisliked = selectedPost.user_disliked;
+      
+      // Create a copy of the selected post with updated state
+      const updatedPost = {
+        ...selectedPost,
+        user_disliked: !wasDisliked,
+        user_liked: wasLiked ? false : wasLiked,
+        dislike_count: wasDisliked 
+          ? Math.max(0, selectedPost.dislike_count - 1) 
+          : selectedPost.dislike_count + 1,
+        like_count: wasLiked && !wasDisliked
+          ? Math.max(0, selectedPost.like_count - 1)
+          : selectedPost.like_count
+      };
+      
+      // Update UI immediately
+      setSelectedPost(updatedPost);
+      
+      // Also update in the posts list
+      setPosts(prevPosts => 
+        prevPosts.map(post => 
+          post.post_id === selectedPost.post_id ? updatedPost : post
+        )
+      );
+      
+      // Make API call
+      try {
+        await handlePostDislike(selectedPost);
+      } catch (error) {
+        // If API call fails, revert to original state
+        setSelectedPost(selectedPost);
+        setPosts(prevPosts => 
+          prevPosts.map(post => 
+            post.post_id === selectedPost.post_id ? selectedPost : post
+          )
+        );
+        console.error('Error toggling post dislike:', error);
+      }
+    };
+    
+    // Toggle like for a comment with optimistic UI update
+    const toggleCommentLike = async (commentId: number) => {
+      // Find the comment
+      const comment = postComments.find(c => c.comment_id === commentId);
+      if (!comment) return;
+      
+      // Optimistic update
+      const wasLiked = comment.user_liked;
+      const wasDisliked = comment.user_disliked;
+      
+      // Update comments state immediately
+      setPostComments(prevComments => 
+        prevComments.map(c => {
+          if (c.comment_id === commentId) {
+            return {
+              ...c,
+              user_liked: !wasLiked,
+              user_disliked: wasDisliked ? false : wasDisliked,
+              like_count: wasLiked 
+                ? Math.max(0, (c.like_count ?? 0) - 1) 
+                : (c.like_count ?? 0) + 1,
+              dislike_count: wasDisliked && !wasLiked
+                ? Math.max(0, (c.dislike_count ?? 0) - 1)
+                : (c.dislike_count ?? 0)
+            };
+          }
+          return c;
+        })
+      );
+      
+      // Make API call
+      try {
+        await handleCommentLike(commentId);
+      } catch (error) {
+        // If API call fails, revert to original state
+        setPostComments(prevComments => 
+          prevComments.map(c => c.comment_id === commentId ? comment : c)
+        );
+        console.error('Error toggling comment like:', error);
+      }
+    };
+    
+    // Toggle dislike for a comment with optimistic UI update
+    const toggleCommentDislike = async (commentId: number) => {
+      // Find the comment
+      const comment = postComments.find(c => c.comment_id === commentId);
+      if (!comment) return;
+      
+      // Optimistic update
+      const wasLiked = comment.user_liked;
+      const wasDisliked = comment.user_disliked;
+      
+      // Update comments state immediately
+      setPostComments(prevComments => 
+        prevComments.map(c => {
+          if (c.comment_id === commentId) {
+            return {
+              ...c,
+              user_disliked: !wasDisliked,
+              user_liked: wasLiked ? false : wasLiked,
+              dislike_count: wasDisliked 
+                ? Math.max(0, (c.dislike_count ?? 0) - 1) 
+                : (c.dislike_count ?? 0) + 1,
+              like_count: wasLiked && !wasDisliked
+                ? Math.max(0, (c.like_count ?? 0) - 1)
+                : (c.like_count ?? 0)
+            };
+          }
+          return c;
+        })
+      );
+      
+      // Make API call
+      try {
+        await handleCommentDislike(commentId);
+      } catch (error) {
+        // If API call fails, revert to original state
+        setPostComments(prevComments => 
+          prevComments.map(c => c.comment_id === commentId ? comment : c)
+        );
+        console.error('Error toggling comment dislike:', error);
+      }
+    };
+
+    return (
+      <Modal isOpen={showPostModal} onClose={closePostModal} title="Post Details">
+        <div className="flex flex-col md:flex-row h-full max-w-6xl bg-white rounded-lg overflow-hidden shadow-xl">
+          {/* Left side - Post Image */}
+          <div className="w-full md:w-[55%] bg-gray-900 flex items-center justify-center">
+            {selectedPost.image_path ? (
+              <Image
+                src={`${BASE_URL}/${selectedPost.image_path}`}
+                alt="Post"
+                width={1080}
+                height={1080}
+                className="object-contain w-full h-full"
+              />
+            ) : (
+              <div className="w-full h-full flex items-center justify-center text-white p-8">
+                <p className="text-xl font-light">{selectedPost.post_content}</p>
+              </div>
+            )}
+          </div>
+
+          {/* Right side - Comments and Interactions */}
+          <div className="w-full md:w-[45%] flex flex-col max-h-[80vh]">
+            {/* Post Header */}
+            <div className="p-5 border-b flex items-center space-x-4 bg-white">
+              <div className="relative h-12 w-12">
+                <Image
+                  src={getAvatarUrl(selectedPost.avatar)}
+                  alt={selectedPost.nickname || 'User'}
+                  width={48}
+                  height={48}
+                  className="rounded-full border-2 border-gray-200 object-cover absolute inset-0 h-full w-full"
+                />
+              </div>
+              <div>
+                <span className="font-semibold text-base">
+                  {selectedPost.nickname || 'User'}
+                </span>
+                <div className="text-sm text-gray-500">
+                  {new Date(selectedPost.post_created_at).toLocaleDateString(undefined, {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric'
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* Comments Section */}
+            <div className="flex-1 overflow-y-auto p-5 space-y-5 bg-gray-50">
+              {/* Original Post */}
+              <div className="flex space-x-4 pb-5 border-b border-gray-200">
+                <div className="relative h-10 w-10 flex-shrink-0">
+                  <Image
+                    src={getAvatarUrl(selectedPost.avatar)}
+                    alt={selectedPost.nickname || 'User'}
+                    width={40}
+                    height={40}
+                    className="rounded-full border-2 border-gray-200 object-cover absolute inset-0 h-full w-full"
+                  />
+                </div>
+                <div className="flex-1">
+                  <span className="font-semibold">{selectedPost.nickname || 'User'}</span>
+                  <p className="mt-2 text-gray-800 leading-relaxed">{selectedPost.post_content}</p>
+                </div>
+              </div>
+              
+              {/* Comments */}
+              <h3 className="font-medium text-gray-700 px-1">Comments</h3>
+              {postComments.length > 0 ? (
+                <div className="space-y-5">
+                  {postComments.map((comment) => (
+                    <div key={comment.comment_id} className="flex space-x-3 pt-2 group">
+                      <div className="relative h-9 w-9 flex-shrink-0">
+                        <Image
+                          src={getCommentAvatarUrl(comment.username)}
+                          alt={comment.username}
+                          width={36}
+                          height={36}
+                          className="rounded-full border-2 border-gray-200 object-cover absolute inset-0 h-full w-full"
+                        />
+                      </div>
+                      <div className="flex-1 bg-white p-3 rounded-lg shadow-sm">
+                        <div className="flex items-start justify-between">
+                          <div>
+                            <span className="font-semibold text-sm">{comment.username}</span>
+                            <p className="mt-1 text-sm text-gray-800">{comment.comment_content}</p>
+                            <div className="text-xs text-gray-500 mt-2">
+                              {new Date(comment.created_at).toLocaleDateString(undefined, {
+                                year: 'numeric',
+                                month: 'short',
+                                day: 'numeric'
+                              })}
+                            </div>
+                          </div>
+                          <div className="flex space-x-2 opacity-80 group-hover:opacity-100">
+                            <button
+                              onClick={() => toggleCommentLike(comment.comment_id)}
+                              className={`p-1 hover:bg-gray-100 rounded-full ${comment.user_liked ? 'text-red-500' : 'text-gray-500'}`}
+                              aria-label={comment.user_liked ? "Unlike comment" : "Like comment"}
+                            >
+                              <svg className="w-4 h-4" fill={comment.user_liked ? "currentColor" : "none"} stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                              </svg>
+                              <span className="text-xs">{comment.like_count ?? 0}</span>
+                            </button>
+                            <button
+                              onClick={() => toggleCommentDislike(comment.comment_id)}
+                              className={`p-1 hover:bg-gray-100 rounded-full ${comment.user_disliked ? 'text-blue-500' : 'text-gray-500'}`}
+                              aria-label={comment.user_disliked ? "Remove dislike" : "Dislike comment"}
+                            >
+                              <svg className="w-4 h-4" fill={comment.user_disliked ? "currentColor" : "none"} stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 14H5.236a2 2 0 01-1.789-2.894l3.5-7A2 2 0 018.736 3h4.018a2 2 0 01.485.06l3.76.94m-7 10v5a2 2 0 002 2h.096c.5 0 .905-.405.905-.904 0-.715.211-1.413.608-2.008L17 13V4m-7 10h2m5-10h2a2 2 0 012 2v6a2 2 0 01-2 2h-2.5" />
+                              </svg>
+                              <span className="text-xs">{comment.dislike_count ?? 0}</span>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-10 text-gray-500 bg-white rounded-lg shadow-sm">
+                  <svg className="w-12 h-12 mx-auto text-gray-300 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                  </svg>
+                  <p>No comments yet</p>
+                  <p className="text-sm mt-1">Be the first to comment on this post</p>
+                </div>
+              )}
+            </div>
+
+            {/* Post Actions */}
+            <div className="p-4 border-t bg-white">
+              <div className="flex space-x-6">
+                <button
+                  onClick={togglePostLike}
+                  className={`flex items-center space-x-1 hover:text-red-500 ${selectedPost.user_liked ? 'text-red-500' : 'text-gray-700'}`}
+                  aria-label={selectedPost.user_liked ? "Unlike post" : "Like post"}
+                >
+                  <svg className="w-6 h-6" fill={selectedPost.user_liked ? "currentColor" : "none"} stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                  </svg>
+                  <span>{selectedPost.like_count}</span>
+                </button>
+                <button
+                  onClick={togglePostDislike}
+                  className={`flex items-center space-x-1 hover:text-blue-500 ${selectedPost.user_disliked ? 'text-blue-500' : 'text-gray-700'}`}
+                  aria-label={selectedPost.user_disliked ? "Remove dislike" : "Dislike post"}
+                >
+                  <svg className="w-6 h-6" fill={selectedPost.user_disliked ? "currentColor" : "none"} stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 14H5.236a2 2 0 01-1.789-2.894l3.5-7A2 2 0 018.736 3h4.018a2 2 0 01.485.06l3.76.94m-7 10v5a2 2 0 002 2h.096c.5 0 .905-.405.905-.904 0-.715.211-1.413.608-2.008L17 13V4m-7 10h2m5-10h2a2 2 0 012 2v6a2 2 0 01-2 2h-2.5" />
+                  </svg>
+                  <span>{selectedPost.dislike_count}</span>
+                </button>
+              </div>
+              <div className="mt-2 text-sm text-gray-600">
+                <span className="font-medium">{selectedPost.like_count} likes</span>
+                <span className="mx-2">·</span>
+                <span className="font-medium">{selectedPost.dislike_count} dislikes</span>
+              </div>
+            </div>
+
+            {/* Comment Input */}
+            <form onSubmit={handleCommentSubmit} className="p-4 border-t">
+              <div className="flex items-center space-x-3">
+                <div className="relative h-8 w-8 flex-shrink-0">
+                  <Image
+                    src={userProfile?.avatar ? getAvatarUrl(userProfile.avatar) : '/default-avatar.png'}
+                    alt="Your avatar"
+                    width={32}
+                    height={32}
+                    className="rounded-full border-2 border-gray-200 object-cover absolute inset-0 h-full w-full"
+                  />
+                </div>
+                <input
+                  type="text"
+                  value={newComment}
+                  onChange={(e) => setNewComment(e.target.value)}
+                  placeholder="Add a comment..."
+                  className="flex-1 border rounded-full px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-base"
+                  style={{ minHeight: '40px' }}
+                />
+                <button
+                  type="submit"
+                  disabled={!newComment.trim() || isSubmittingComment}
+                  className="bg-blue-500 text-white px-4 py-2 rounded-full disabled:opacity-50 disabled:cursor-not-allowed hover:bg-blue-600 transition-colors"
+                >
+                  {isSubmittingComment ? 'Posting...' : 'Post'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </Modal>
+    );
+  };
+
+  const handleLikeDislike = async (postId: number, action: 'like' | 'dislike') => {
+    try {
+      const response = await fetch(`${BASE_URL}/api/posts/${action}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({ postId }),
+      });
+
+      if (!response.ok) {
+        if (response.status === 401) {
+          router.replace('/login');
+          return;
+        }
+        throw new Error('Failed to update like/dislike');
+      }
+
+      // Refresh posts after like/dislike
+      const fetchPosts = async () => {
+        if (!userProfile?.userID) return;
+
+        try {
+          const endpoint = activeTab === 'posts' 
+            ? `${BASE_URL}/api/user/posts?userId=${userProfile.userID}`
+            : `${BASE_URL}/api/posts/liked/${userProfile.userID}`;
+
+          console.log('Fetching posts from:', endpoint); // Add logging
+
+          const response = await fetch(endpoint, {
+            credentials: 'include'
+          });
+
+          if (!response.ok) {
+            if (response.status === 401) {
+              router.replace('/login');
+              return;
+            }
+            throw new Error(`Failed to fetch ${activeTab}`);
+          }
+
+          const data = await response.json();
+          console.log('Posts response:', data); // Add logging
+
+          if (data.success) {
+            const posts = data.posts || [];
+            if (activeTab === 'posts') {
+              setPosts(posts);
+              setPostsError(posts.length === 0 ? "No posts made yet" : '');
+            } else {
+              setLikedPosts(posts);
+            }
+          } else {
+            throw new Error(data.error || `Failed to fetch ${activeTab}`);
+          }
+        } catch (error) {
+          console.error(`Error fetching ${activeTab}:`, error);
+          setPostsError((error as Error).message);
+          if (activeTab === 'posts') {
+            setPosts([]);
+          } else {
+            setLikedPosts([]);
+          }
+        }
+      };
+
+      fetchPosts();
+    } catch (error) {
+      console.error('Error updating like/dislike:', error);
+    }
+  };
+
+  // Function to handle comment submission
+  const handleCommentSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedPost || !newComment.trim() || isSubmittingComment) return;
+
+    setIsSubmittingComment(true);
+    try {
+      const response = await fetch(`${BASE_URL}/api/comments/create`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          postId: selectedPost.post_id,
+          content: newComment.trim()
+        }),
+      });
+
+      if (!response.ok) {
+        if (response.status === 401) {
+          router.replace('/login');
+          return;
+        }
+        throw new Error('Failed to create comment');
+      }
+
+      const data = await response.json();
+      if (data.success) {
+        // Add the new comment to the list
+        const newCommentObj: Comment = {
+          comment_id: data.comment.id,
+          username: currentUserNickname || 'You',
+          created_at: new Date().toISOString(),
+          comment_content: newComment.trim(),
+          like_count: 0,
+          dislike_count: 0,
+          user_liked: false,
+          user_disliked: false,
+          user_id: parseInt(currentUserId)
+        };
+        
+        setPostComments(prevComments => [newCommentObj, ...prevComments]);
+        setNewComment('');
+        
+        // Update the comment count on the post
+        if (selectedPost) {
+          const updatedPost = { 
+            ...selectedPost, 
+            comment_count: (selectedPost.comment_count || 0) + 1 
+          };
+          setSelectedPost(updatedPost);
+          
+          // Also update the post in the posts list
+          setPosts(prevPosts => 
+            prevPosts.map(post => 
+              post.post_id === selectedPost.post_id ? updatedPost : post
+            )
+          );
+        }
+        
+        toast.success('Comment added successfully');
+      } else {
+        throw new Error(data.error || 'Failed to create comment');
+      }
+    } catch (error) {
+      console.error('Error creating comment:', error);
+      toast.error('Failed to create comment');
+    } finally {
+      setIsSubmittingComment(false);
+    }
+  };
+
+  const [showNotificationModal, setShowNotificationModal] = useState(false);
+  const [selectedNotification, setSelectedNotification] = useState<GroupNotification | null>(null);
+
+  // Define the handleAccept and handleReject functions
+  const handleAccept = async (notification: GroupNotification) => {
+    if (!notification) return;
+    
+    try {
+      setIsProcessingNotification(true);
+      // Extract invitation ID if needed
+      const invitationIdMatch = notification.notification_text.match(/invitationId:(\d+)/);
+      const invitationId = invitationIdMatch ? parseInt(invitationIdMatch[1]) : notification.id;
+      
+      const response = await fetch(`${BASE_URL}/api/groups/invitations/respond`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          invitationId,
+          response: 'accept',
+          groupId: notification.group_id
+        }),
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to accept invitation');
+      }
+      
+      const data = await response.json();
+      if (data.success) {
+        toast.success('Group invitation accepted');
+        // Update notifications and close modal
+        setGroupNotifications(prev => prev.filter(n => n.id !== notification.id));
+        setShowNotificationModal(false);
+        setSelectedNotification(null);
+      } else {
+        throw new Error(data.error || 'Failed to accept invitation');
+      }
+    } catch (error) {
+      console.error('Error accepting invitation:', error);
+      toast.error('Failed to accept invitation');
+    } finally {
+      setIsProcessingNotification(false);
+    }
+  };
+  
+  const handleReject = async (notification: GroupNotification) => {
+    if (!notification) return;
+    
+    try {
+      setIsProcessingNotification(true);
+      // Extract invitation ID if needed
+      const invitationIdMatch = notification.notification_text.match(/invitationId:(\d+)/);
+      const invitationId = invitationIdMatch ? parseInt(invitationIdMatch[1]) : notification.id;
+      
+      const response = await fetch(`${BASE_URL}/api/groups/invitations/respond`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          invitationId,
+          response: 'reject',
+          groupId: notification.group_id
+        }),
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to reject invitation');
+      }
+      
+      const data = await response.json();
+      if (data.success) {
+        toast.success('Group invitation rejected');
+        // Update notifications and close modal
+        setGroupNotifications(prev => prev.filter(n => n.id !== notification.id));
+        setShowNotificationModal(false);
+        setSelectedNotification(null);
+      } else {
+        throw new Error(data.error || 'Failed to reject invitation');
+      }
+    } catch (error) {
+      console.error('Error rejecting invitation:', error);
+      toast.error('Failed to reject invitation');
+    } finally {
+      setIsProcessingNotification(false);
+    }
   };
 
   const renderContent = () => {
@@ -814,10 +1805,10 @@ export default function ProfilePage() {
           className="fixed top-4 right-4 bg-white rounded-full p-3 shadow-lg hover:bg-gray-100 z-50 transition-all duration-200"
         >
           <BellIcon className="h-6 w-6 text-gray-600" />
-          {/* Notification badge */}
-          {(followRequests.length + acceptedRequests.length + rejectedRequests.length) > 0 && (
+          {/* Notification badge - show total count of follow requests and group notifications */}
+          {(followRequests.length + acceptedRequests.length + rejectedRequests.length + groupNotifications.filter(n => !n.read).length + chatNotifications.filter(n => !n.read).length) > 0 && (
             <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center">
-              {followRequests.length + acceptedRequests.length + rejectedRequests.length}
+              {followRequests.length + acceptedRequests.length + rejectedRequests.length + groupNotifications.filter(n => !n.read).length + chatNotifications.filter(n => !n.read).length}
             </span>
           )}
         </button>
@@ -904,8 +1895,10 @@ export default function ProfilePage() {
                           <p className="text-sm text-gray-500 truncate">
                             {request.first_name} {request.last_name}
                           </p>
-                          <p className="text-xs text-green-500">Accepted</p>
                         </Link>
+                      </div>
+                      <div className="flex space-x-2">
+                        <p className="text-xs text-green-500">Accepted</p>
                       </div>
                     </div>
                   ))}
@@ -932,8 +1925,181 @@ export default function ProfilePage() {
                           <p className="text-sm text-gray-500 truncate">
                             {request.first_name} {request.last_name}
                           </p>
-                          <p className="text-xs text-red-500">Rejected</p>
                         </Link>
+                      </div>
+                      <div className="flex space-x-2">
+                        <p className="text-xs text-red-500">Rejected</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Group Notifications */}
+              {groupNotifications.length > 0 && (
+                <div className="mb-4">
+                  <h4 className="text-sm font-semibold text-gray-700 mb-2">Group Notifications</h4>
+                  {groupNotifications.map((notification) => (
+                    <div 
+                      key={notification.id} 
+                      className="flex items-center space-x-4 p-2 hover:bg-gray-50 rounded-lg transition-colors"
+                    >
+                      <div className="relative w-12 h-12 flex-shrink-0">
+                        <Image
+                          src={getAvatarUrl(notification.group_avatar)}
+                          alt={`${notification.group_name}'s avatar`}
+                          fill
+                          className="rounded-full object-cover"
+                        />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <Link href={`/groups/${notification.group_id}`} className="hover:underline">
+                          <p className="font-semibold text-gray-900 truncate">{notification.group_name}</p>
+                          <div className="text-sm text-gray-600">
+                            {notification.notification_type === 'group_event' && (
+                              <div className="flex items-center">
+                                <CalendarIcon className="h-4 w-4 text-blue-500 mr-1" />
+                                <span>New event: {cleanNotificationMessage(notification.notification_text)}</span>
+                              </div>
+                            )}
+                            {notification.notification_type === 'group_invitation' && (
+                              <div className="flex items-center">
+                                <UserPlusIcon className="h-4 w-4 text-green-500 mr-1" />
+                                <span>Invitation: {cleanNotificationMessage(notification.notification_text)}</span>
+                              </div>
+                            )}
+                            {notification.notification_type === 'group_join_request' && (
+                              <div className="flex items-center">
+                                <ArrowRightStartOnRectangleIcon className="h-4 w-4 text-purple-500 mr-1" />
+                                <span>Join request: {cleanNotificationMessage(notification.notification_text)}</span>
+                              </div>
+                            )}
+                            {!['group_event', 'group_invitation', 'group_join_request'].includes(notification.notification_type) && (
+                              <p>{cleanNotificationMessage(notification.notification_text)}</p>
+                            )}
+                          </div>
+                        </Link>
+                        <div className="flex mt-2 space-x-2">
+                          {notification.notification_type === 'group_invitation' && (
+                            <>
+                              <button 
+                                onClick={() => {
+                                  setSelectedNotification(notification);
+                                  setShowNotificationModal(true);
+                                }}
+                                className="text-xs bg-green-500 text-white px-2 py-1 rounded hover:bg-green-600"
+                              >
+                                Accept
+                              </button>
+                              <button 
+                                onClick={() => {
+                                  setSelectedNotification(notification);
+                                  setShowNotificationModal(true);
+                                }}
+                                className="text-xs bg-red-500 text-white px-2 py-1 rounded hover:bg-red-600"
+                              >
+                                Reject
+                              </button>
+                            </>
+                          )}
+                          
+                          {notification.notification_type === 'group_join_request' && (
+                            <>
+                              <button 
+                                onClick={() => {
+                                  setSelectedNotification(notification);
+                                  setShowNotificationModal(true);
+                                }}
+                                className="text-xs bg-green-500 text-white px-2 py-1 rounded hover:bg-green-600"
+                              >
+                                Accept
+                              </button>
+                              <button 
+                                onClick={() => {
+                                  setSelectedNotification(notification);
+                                  setShowNotificationModal(true);
+                                }}
+                                className="text-xs bg-red-500 text-white px-2 py-1 rounded hover:bg-red-600"
+                              >
+                                Reject
+                              </button>
+                            </>
+                          )}
+                          
+                          {notification.notification_type === 'group_event' && (
+                            <button 
+                              onClick={async () => {
+                                try {
+                                  // Extract group ID from notification
+                                  const groupIdMatch = notification.notification_text.match(/groupId:(\d+)/);
+                                  
+                                  if (groupIdMatch) {
+                                    const groupId = parseInt(groupIdMatch[1]);
+                                    await handleMarkAsRead(notification.id);
+                                    
+                                    // Navigate to the group events page
+                                    router.push(`/group/${groupId}/events`);
+                                    toast.success('Navigating to group events');
+                                  } else {
+                                    router.push('/group');
+                                    toast.success('Navigating to groups');
+                                  }
+                                } catch (error) {
+                                  console.error('Error navigating to event:', error);
+                                  toast.error('Failed to navigate to event');
+                                }
+                              }}
+                              className="text-xs bg-blue-500 text-white px-2 py-1 rounded hover:bg-blue-600"
+                            >
+                              View Event
+                            </button>
+                          )}
+                          
+                          {!['group_event', 'group_invitation', 'group_join_request'].includes(notification.notification_type) && (
+                            <button 
+                              onClick={() => handleMarkAsRead(notification.id)}
+                              className="text-xs text-blue-500 hover:text-blue-700"
+                            >
+                              Mark as read
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Chat Notifications */}
+              {chatNotifications.length > 0 && (
+                <div className="mb-4">
+                  <h4 className="text-sm font-semibold text-gray-700 mb-2">Chat Notifications</h4>
+                  {chatNotifications.map((notification) => (
+                    <div 
+                      key={notification.id} 
+                      className="flex items-center space-x-4 p-2 hover:bg-gray-50 rounded-lg transition-colors"
+                    >
+                      <div className="relative w-12 h-12 flex-shrink-0">
+                        <Image
+                          src={getAvatarUrl(notification.sender)}
+                          alt={`${notification.sender}'s avatar`}
+                          fill
+                          className="rounded-full object-cover"
+                        />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <Link href={`/chat/${notification.userId}`} className="hover:underline">
+                          <p className="font-semibold text-gray-900 truncate">{notification.sender}</p>
+                          <p className="text-sm text-gray-600 truncate">{notification.message}</p>
+                        </Link>
+                        <div className="flex mt-2 space-x-2">
+                          <button 
+                            onClick={() => handleMarkAsRead(notification.id)}
+                            className="text-xs text-blue-500 hover:text-blue-700"
+                          >
+                            Mark as read
+                          </button>
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -941,7 +2107,7 @@ export default function ProfilePage() {
               )}
 
               {/* No notifications message */}
-              {followRequests.length === 0 && acceptedRequests.length === 0 && rejectedRequests.length === 0 && (
+              {followRequests.length === 0 && acceptedRequests.length === 0 && rejectedRequests.length === 0 && groupNotifications.length === 0 && chatNotifications.length === 0 && (
                 <p className="text-gray-500 text-center py-4">No notifications</p>
               )}
             </div>
@@ -955,66 +2121,16 @@ export default function ProfilePage() {
         )}
       </div>
 
-      {/* Notifications Modal */}
-      <Modal
-        isOpen={showFollowRequests}
-        onClose={() => setShowFollowRequests(false)}
-        title="Notifications"
-      >
-        <div className={followRequestStyles.requestsContainer}>
-          {followRequests.length === 0 ? (
-            <p>No pending follow requests</p>
-          ) : (
-            followRequests.map((request) => (
-              <div key={request.id} className={followRequestStyles.requestItem}>
-                <div className={followRequestStyles.userInfo}>
-                  <Link href={`/${request.nickname}`} className={followRequestStyles.userLink}>
-                    <div className={followRequestStyles.userImageContainer}>
-                      <Image
-                        src={getAvatarUrl(request.avatar)}
-                        alt={`${request.nickname}'s avatar`}
-                        width={40}
-                        height={40}
-                        className={followRequestStyles.avatar}
-                      />
-                    </div>
-                    <div className={followRequestStyles.userTextInfo}>
-                      <span className={followRequestStyles.username}>{request.nickname}</span>
-                      <span className={followRequestStyles.fullName}>
-                        {request.first_name} {request.last_name}
-                      </span>
-                    </div>
-                  </Link>
-                </div>
-                <div className={followRequestStyles.actions}>
-                  <button
-                    onClick={() => handleFollowRequest(request.id, 'reject')}
-                    className={followRequestStyles.rejectButton}
-                  >
-                    Reject
-                  </button>
-                  <button
-                    onClick={() => handleFollowRequest(request.id, 'accept')}
-                    className={followRequestStyles.acceptButton}
-                  >
-                    Accept
-                  </button>
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-      </Modal>
       <aside className={styles.sidebar}>
         <div className={styles.sidebarTitle}>Social Network</div>
         <nav className={styles.nav}>
-          <Link href="/home" key="home" className={styles.navItem}><span className={styles.icon}>🏠</span> Home</Link>
-          <Link href="/search" key="search" className={styles.navItem}><span className={styles.icon}>🔍</span> Search</Link>
-          <Link href="/chat" key="chat" className={styles.navItem}><span className={styles.icon}>💬</span> Messages</Link>
-          <Link href="/notifications" key="notifications" className={styles.navItem}><span className={styles.icon}>❤️</span> Notifications</Link>
-          <Link href="/create" key="create" className={styles.navItem}><span className={styles.icon}>➕</span> Create</Link>
-          <Link href="/profile" key="profile" className={styles.navItem}><span className={styles.icon}>👤</span> Profile</Link>
-          <Link href="/login" key="logout" className={styles.navItem}><span className={styles.icon}>🚪</span> Logout</Link>
+          <Link href="/home" className={styles.navItem}><span className={styles.icon}>🏠</span> Home</Link>
+          <Link href="/search" className={styles.navItem}><span className={styles.icon}>🔍</span> Search</Link>
+          <Link href="/chat" className={styles.navItem}><span className={styles.icon}>💬</span> Messages</Link>
+          <Link href="/notifications" className={styles.navItem}><span className={styles.icon}>❤️</span> Notifications</Link>
+          <Link href="/create" className={styles.navItem}><span className={styles.icon}>➕</span> Create</Link>
+          <Link href="/profile" className={styles.navItem}><span className={styles.icon}>👤</span> Profile</Link>
+          <Link href="/login" className={styles.navItem}><span className={styles.icon}>🚪</span> Logout</Link>
         </nav>
       </aside>
 
@@ -1124,163 +2240,59 @@ export default function ProfilePage() {
           </div>
         ) : null}
       </main>
-
-      {showPostModal && selectedPost && (
-        <div className={styles.modalOverlay} onClick={closePostModal}>
-          <div className={styles.modalContent} onClick={e => e.stopPropagation()}>
-            <div className={styles.modalPost}>
-              <div className={styles.modalHeader}>
-                <div className={styles.modalUser}>
-                  <Image
-                    src={getAvatarUrl(selectedPost.avatar)}
-                    alt={`${selectedPost.nickname}'s avatar`}
-                    width={40}
-                    height={40}
-                    className={styles.modalAvatar}
-                    onError={(e) => {
-                      const target = e.target as HTMLImageElement;
-                      target.src = DEFAULT_AVATAR;
-                    }}
-                  />
-                  <span className={styles.modalUsername}>{selectedPost.nickname}</span>
-                </div>
-                <button className={styles.closeButton} onClick={closePostModal}>×</button>
-              </div>
-              
-              <div className={styles.modalBody}>
-                <div className={styles.modalImageContainer}>
-                  {selectedPost.image_path && (
-                    <Image
-                      src={`http://localhost:8080/${selectedPost.image_path}`}
-                      alt="Post image"
-                      width={500}
-                      height={500}
-                      className={styles.modalImage}
-                      onError={(e) => {
-                        const target = e.target as HTMLImageElement;
-                        target.src = "http://localhost:8080/uploads/posts/default-post.png";
-                      }}
-                    />
-                  )}
-                </div>
-                
-                <div className={styles.modalInfo}>
-                  <p className={styles.modalText}>{selectedPost.post_content}</p>
-                  <div className={styles.modalStats}>
-                    <div className={styles.modalActions}>
-                      <button 
-                        onClick={() => handleLikeDislike(selectedPost.post_id, 'like')}
-                        className={`${styles.actionButton} ${selectedPost.user_liked ? styles.liked : ''}`}
-                      >
-                        <svg className="w-6 h-6" fill={selectedPost.user_liked ? "currentColor" : "none"} stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-                        </svg>
-                        <span>{selectedPost.like_count}</span>
-                      </button>
-                      <button 
-                        onClick={() => handleLikeDislike(selectedPost.post_id, 'dislike')}
-                        className={`${styles.actionButton} ${selectedPost.user_disliked ? styles.disliked : ''}`}
-                      >
-                        <svg className="w-6 h-6" fill={selectedPost.user_disliked ? "currentColor" : "none"} stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 14H5.236a2 2 0 01-1.789-2.894l3.5-7A2 2 0 018.736 3h4.018a2 2 0 01.485.06l3.76.94m-7 10v5a2 2 0 002 2h.096c.5 0 .905-.405.905-.904 0-.715.211-1.413.608-2.008L17 13V4m-7 10h2m5-10h2a2 2 0 012 2v6a2 2 0 01-2 2h-2.5" />
-                        </svg>
-                        <span>{selectedPost.dislike_count}</span>
-                      </button>
-                    </div>
-                    <span className={styles.modalDate}>
-                      {new Date(selectedPost.post_created_at).toLocaleDateString()}
-                    </span>
-                  </div>
-                  
-                  <div className={styles.modalComments}>
-                    <h3>Comments</h3>
-                    {postComments.length > 0 ? (
-                      <div className={styles.commentsList}>
-                        {postComments.map((comment) => (
-                          <div key={comment.comment_id} className={styles.comment}>
-                            <div className={styles.commentHeader}>
-                              <span className={styles.commentUsername}>{comment.username}</span>
-                              <span className={styles.commentDate}>
-                                {new Date(comment.created_at).toLocaleDateString()}
-                              </span>
-                            </div>
-                            <p className={styles.commentText}>{comment.comment_content}</p>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className={styles.noComments}>No comments yet</p>
-                    )}
-                    
-                    {/* Add comment input */}
-                    <form 
-                      className={styles.commentForm}
-                      onSubmit={async (e) => {
-                        e.preventDefault();
-                        const commentInput = e.currentTarget.elements.namedItem('comment') as HTMLInputElement;
-                        const comment = commentInput.value.trim();
-                        
-                        if (!comment) return;
-                        
-                        try {
-                          const response = await fetch('http://localhost:8080/api/comments/create', {
-                            method: 'POST',
-                            headers: {
-                              'Content-Type': 'application/json',
-                            },
-                            credentials: 'include',
-                            body: JSON.stringify({
-                              postId: selectedPost.post_id,
-                              content: comment
-                            }),
-                          });
-                          
-                          if (!response.ok) {
-                            throw new Error('Failed to add comment');
-                          }
-                          
-                          const data = await response.json();
-                          
-                          if (data.success) {
-                            // Add the new comment to the list
-                            setPostComments([data.comment, ...postComments]);
-                            
-                            // Update the comment count in the selected post
-                            setSelectedPost({
-                              ...selectedPost,
-                              comment_count: (selectedPost.comment_count || 0) + 1
-                            });
-                            
-                            // Clear the input
-                            commentInput.value = '';
-                            
-                            toast.success('Comment added successfully');
-                          } else {
-                            throw new Error(data.error || 'Failed to add comment');
-                          }
-                        } catch (error) {
-                          console.error('Error adding comment:', error);
-                          toast.error('Failed to add comment');
-                        }
-                      }}
-                    >
-                      <input
-                        type="text"
-                        name="comment"
-                        placeholder="Add a comment..."
-                        className={styles.commentInput}
-                      />
-                      <button type="submit" className={styles.commentButton}>
-                        Post
-                      </button>
-                    </form>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
+      
+      {/* Post Modal */}
+      <PostModal />
+      
+      {/* Group Notification Modal */}
+      <GroupNotificationModal
+        isOpen={showNotificationModal}
+        onClose={() => setShowNotificationModal(false)}
+        notification={selectedNotification}
+        onAccept={(notification) => handleAccept(notification)}
+        onReject={(notification) => handleReject(notification)}
+      />
+      
+      {/* Group Invite Notification */}
+      <GroupInviteNotification 
+        notifications={groupNotifications} 
+        onAccept={handleAccept} 
+        onReject={handleReject} 
+        isLoading={isLoading} 
+      />
     </div>
   );
-}
+  
+  // Handle accept/reject follow request
+  const handleFollowRequest = async (requestId: number, action: 'accept' | 'reject') => {
+    try {
+      const response = await fetch(`${BASE_URL}/api/follow-request/${action}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          requestId
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to process follow request');
+      }
+
+      const data = await response.json();
+      if (data.success) {
+        // Refresh the follow requests list
+        fetchFollowRequests();
+        // Show success message
+        toast.success(`Follow request ${action}ed successfully`);
+      }
+    } catch (error) {
+      console.error('Error handling follow request:', error);
+      toast.error(error instanceof Error ? error.message : 'Failed to process follow request');
+    }
+  };
+
+export default ProfilePage;
