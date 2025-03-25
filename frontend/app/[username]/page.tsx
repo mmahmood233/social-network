@@ -2302,12 +2302,14 @@ export default function UserProfilePage() {
 
     return (
       <Modal isOpen={showPostModal} onClose={closePostModal} title="Post Details">
-        <div className="flex flex-col md:flex-row h-full max-w-7xl w-full bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-gray-900 dark:to-gray-800 rounded-xl overflow-hidden shadow-xl border border-gray-100 dark:border-gray-700">
-          {/* Left side - Post Image */}
-          <div className="w-full md:w-3/5 bg-gray-900 flex items-center justify-center relative overflow-hidden">            {/* Background pattern/decoration */}
-            <div className="absolute inset-0 bg-grid-pattern opacity-10 dark:opacity-30"></div>
-            
-            {selectedPost?.image_path ? (
+        <div className={`flex flex-col h-full max-w-7xl w-full bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-gray-900 dark:to-gray-800 rounded-xl overflow-hidden shadow-xl border border-gray-100 dark:border-gray-700 ${selectedPost?.image_path ? 'md:flex-row' : ''}`}>
+          {/* Post content - Image or Text */}
+          {selectedPost?.image_path ? (
+            // If there's an image, show it in the left column (3/5 width)
+            <div className="w-full md:w-3/5 bg-gray-900 flex items-center justify-center relative overflow-hidden">
+              {/* Background pattern/decoration */}
+              <div className="absolute inset-0 bg-grid-pattern opacity-10 dark:opacity-30"></div>
+              
               <Image
                 src={`${BASE_URL}/${selectedPost.image_path}`}
                 alt="Post"
@@ -2315,55 +2317,112 @@ export default function UserProfilePage() {
                 height={1080}
                 className="object-contain w-full h-full z-10"
               />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center text-white p-8 z-10 bg-gradient-to-r from-blue-600 to-indigo-700 dark:from-blue-800 dark:to-indigo-900">
-                <p className="text-xl font-light">{selectedPost?.post_content}</p>
-              </div>
-            )}
-          </div>
-
-          {/* Right side - Comments and Interactions */}
-          <div className="w-full md:w-2/5 flex flex-col max-h-[80vh]">            {/* Post Header */}
-            <div className="p-5 border-b border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800">
-              <div className="flex items-center space-x-3">
-                <div className="relative h-8 w-8 flex-shrink-0">
+            </div>
+          ) : (
+            // If it's a text-only post, show a Twitter-like header with user info and post content
+            <div className="w-full bg-white dark:bg-gray-800 p-6 border-b border-gray-100 dark:border-gray-700">
+              <div className="flex items-start space-x-3 mb-4">
+                <div className="relative h-12 w-12 flex-shrink-0">
                   <Image
                     src={getAvatarUrl(selectedPost?.avatar || '')}
                     alt={selectedPost?.nickname || 'User'}
-                    width={32}
-                    height={32}
+                    width={48}
+                    height={48}
                     className="rounded-full border-2 border-white dark:border-gray-800 shadow-sm"
                   />
                 </div>
                 <div className="flex flex-col">
-                  <span className="font-medium text-gray-900 dark:text-white">
-                    {selectedPost?.nickname || 'User'}
-                  </span>
-                  <span className="text-xs text-gray-500 dark:text-gray-300">
+                  <div className="flex items-center">
+                    <span className="font-bold text-gray-900 dark:text-white">
+                      {selectedPost?.nickname || 'User'}
+                    </span>
+                    <span className="mx-1 text-gray-500 dark:text-gray-400">·</span>
+                    <span className="text-sm text-gray-500 dark:text-gray-400">
+                      {formatDate(selectedPost?.post_created_at)}
+                    </span>
+                  </div>
+                  <span className="text-xs text-gray-500 dark:text-gray-400 mb-3">
                     @{selectedPost?.username}
                   </span>
+                  <p className="text-lg text-gray-800 dark:text-gray-200 leading-relaxed whitespace-pre-wrap break-words">
+                    {selectedPost?.post_content}
+                  </p>
+                </div>
+              </div>
+              
+              {/* Post stats */}
+              <div className="flex items-center justify-between text-sm text-gray-500 dark:text-gray-400 pt-3 border-t border-gray-100 dark:border-gray-700 mt-4">
+                <div className="flex space-x-6">
+                  <div className="flex items-center space-x-1">
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                    </svg>
+                    <span>{selectedPost.comment_count}</span>
+                  </div>
+                  <div className="flex items-center space-x-1">
+                    <svg className="w-5 h-5" fill={selectedPost.user_liked ? "currentColor" : "none"} stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                    </svg>
+                    <span>{selectedPost.like_count}</span>
+                  </div>
+                  <div className="flex items-center space-x-1">
+                    <svg className="w-5 h-5" fill={selectedPost.user_disliked ? "currentColor" : "none"} stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 14H5.236a2 2 0 01-1.789-2.894l3.5-7A2 2 0 018.736 3h4.018a2 2 0 01.485.06l3.76.94m-7 10v5a2 2 0 002 2h.096c.5 0 .905-.405.905-.904 0-.715.211-1.413.608-2.008L17 13V4m-7 10h2" />
+                    </svg>
+                    <span>{selectedPost.dislike_count}</span>
+                  </div>
                 </div>
               </div>
             </div>
+          )}
+
+          {/* Right side - Comments and Interactions */}
+          <div className={`w-full ${selectedPost?.image_path ? 'md:w-2/5' : ''} flex flex-col max-h-[80vh]`}>
+            {/* Post Header - Only show for image posts since text posts already have the header */}
+            {selectedPost?.image_path && (
+              <div className="p-5 border-b border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800">
+                <div className="flex items-center space-x-3">
+                  <div className="relative h-8 w-8 flex-shrink-0">
+                    <Image
+                      src={getAvatarUrl(selectedPost?.avatar || '')}
+                      alt={selectedPost?.nickname || 'User'}
+                      width={32}
+                      height={32}
+                      className="rounded-full border-2 border-white dark:border-gray-800 shadow-sm"
+                    />
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="font-medium text-gray-900 dark:text-white">
+                      {selectedPost?.nickname || 'User'}
+                    </span>
+                    <span className="text-xs text-gray-500 dark:text-gray-300">
+                      @{selectedPost?.username}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
             
             {/* Comments Section */}
             <div className="flex-1 overflow-y-auto p-5 space-y-5 bg-gray-50 dark:bg-gray-800">
-              {/* Original Post */}
-              <div className="flex space-x-4 pb-5 border-b border-gray-200 dark:border-gray-700">
-                <div className="relative w-10 h-10 flex-shrink-0">
-                  <Image
-                    src={getAvatarUrl(selectedPost?.avatar || '')}
-                    alt={selectedPost?.nickname || 'User'}
-                    width={40}
-                    height={40}
-                    className="rounded-full border-2 border-white dark:border-gray-800 shadow-sm"
-                  />
+              {/* Original Post - Only show for image posts since text posts already show the content */}
+              {selectedPost?.image_path && (
+                <div className="flex space-x-4 pb-5 border-b border-gray-200 dark:border-gray-700">
+                  <div className="relative w-10 h-10 flex-shrink-0">
+                    <Image
+                      src={getAvatarUrl(selectedPost?.avatar || '')}
+                      alt={selectedPost?.nickname || 'User'}
+                      width={40}
+                      height={40}
+                      className="rounded-full border-2 border-white dark:border-gray-800 shadow-sm"
+                    />
+                  </div>
+                  <div className="flex-1">
+                    <span className="font-semibold text-gray-900 dark:text-white">{selectedPost?.nickname || 'User'}</span>
+                    <p className="mt-2 text-gray-800 dark:text-gray-200 leading-relaxed">{selectedPost?.post_content}</p>
+                  </div>
                 </div>
-                <div className="flex-1">
-                  <span className="font-semibold text-gray-900 dark:text-white">{selectedPost?.nickname || 'User'}</span>
-                  <p className="mt-2 text-gray-800 dark:text-gray-200 leading-relaxed">{selectedPost?.post_content}</p>
-                </div>
-              </div>
+              )}
               
               {/* Comments */}
               <h3 className="font-medium text-gray-700 dark:text-gray-300 px-1">Comments</h3>
