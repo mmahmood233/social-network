@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import axios from 'axios'
 import toast, { Toaster } from 'react-hot-toast'
 
@@ -13,13 +13,14 @@ interface CreatePostModalProps {
   users?: any[]
 }
 
-export default function CreatePostModal({ isOpen, onClose, onPostCreated, users = [] }: CreatePostModalProps) {
+export default function CreatePostModal({ isOpen, onClose, onPostCreated }: CreatePostModalProps) {
   const [content, setContent] = useState('')
   const [image, setImage] = useState<File | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
   const [privacy, setPrivacy] = useState<'public' | 'almost-private' | 'private'>('public')
   const [selectedFollowers, setSelectedFollowers] = useState<number[]>([])
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [users, setUsers] = useState<any[]>([])
   const wordLimit = 150;
 
   const getWordCount = (text: string) => {
@@ -55,6 +56,35 @@ export default function CreatePostModal({ isOpen, onClose, onPostCreated, users 
     setIsSubmitting(false)
   }
 
+  const fetchUsers = async () => {
+    try {
+      console.log('Fetching users...');
+      const response = await axios.get(`${BASE_URL}/api/userlist`, {
+        withCredentials: true
+      });
+      console.log('Raw API response:', response.data);
+      if (response.data && response.data.users) {
+        console.log('Received users data:', response.data.users);
+        // Keep existing status if available, otherwise default to offline
+        const mappedUsers = response.data.users.map((user: any) => ({
+          ...user,
+          status: user.status || 'offline'
+        }));
+        console.log('Mapped users:', mappedUsers);
+        setUsers(mappedUsers);
+      }
+    } catch (err) {
+      console.error('Error fetching users:', err);
+      toast.error('Failed to fetch users');
+    }
+  };
+
+  useEffect(() => {
+    if (isOpen && privacy === 'private') {
+      fetchUsers();
+    }
+  }, [isOpen, privacy]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!content.trim()) {
@@ -76,11 +106,10 @@ export default function CreatePostModal({ isOpen, onClose, onPostCreated, users 
     setIsSubmitting(true)
 
     try {
-      // First, create the post
       const postData = {
         postCont: content,
         privacyLevel: privacy,
-        catCont: [], // Add empty categories array
+        catCont: [],
         selectedFollowers: privacy === 'private' ? selectedFollowers : undefined
       }
 
@@ -93,7 +122,6 @@ export default function CreatePostModal({ isOpen, onClose, onPostCreated, users 
       )
 
       if (response.data.success && response.data.postId) {
-        // If we have an image, upload it
         if (image) {
           const formData = new FormData()
           formData.append('image', image)
@@ -185,24 +213,32 @@ export default function CreatePostModal({ isOpen, onClose, onPostCreated, users 
 
               {privacy === 'private' && users.length > 0 && (
                 <div className="mt-3 border border-gray-200 rounded-xl p-3 max-h-40 overflow-y-auto custom-scrollbar">
-                  {users.map((user) => (
-                    <label key={user.userId} className="flex items-center space-x-3 p-2 hover:bg-gray-50 rounded-lg cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={selectedFollowers.includes(user.userId)}
-                        onChange={(e) => {
-                          if (e.target.checked) {
-                            setSelectedFollowers([...selectedFollowers, user.userId])
-                          } else {
-                            setSelectedFollowers(selectedFollowers.filter(id => id !== user.userId))
-                          }
-                        }}
-                        disabled={isSubmitting}
-                        className="w-4 h-4 text-orange-500 border-gray-300 rounded focus:ring-orange-500"
-                      />
-                      <span className="text-gray-700">{user.nickname || user.username}</span>
-                    </label>
-                  ))}
+                  {users.map((user) => {
+                    console.log('Rendering user:', user);
+                    return (
+                      <label key={user.userId} className="flex items-center space-x-3 p-2 hover:bg-gray-50 rounded-lg cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={selectedFollowers.includes(user.userId)}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setSelectedFollowers([...selectedFollowers, user.userId])
+                            } else {
+                              setSelectedFollowers(selectedFollowers.filter(id => id !== user.userId))
+                            }
+                          }}
+                          disabled={isSubmitting}
+                          className="w-4 h-4 text-orange-500 border-gray-300 rounded focus:ring-orange-500"
+                        />
+                        <div className="flex flex-col">
+                          <span className="text-black font-medium">
+                            {user.firstName || user.nickname || user.username || 'Unknown User'}
+                          </span>
+                          {user.username && <span className="text-gray-500 text-sm">@{user.username}</span>}
+                        </div>
+                      </label>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -246,32 +282,22 @@ export default function CreatePostModal({ isOpen, onClose, onPostCreated, users 
                 </div>
               )}
             </div>
-            
-            <div className="flex justify-end gap-3 pt-4">
+
+            <div className="flex justify-end space-x-3">
               <button
                 type="button"
                 onClick={onClose}
+                className="px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500"
                 disabled={isSubmitting}
-                className="px-5 py-2.5 text-sm font-medium text-gray-700 bg-gray-100 rounded-xl hover:bg-gray-200 disabled:opacity-50 transition-colors"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                disabled={isSubmitting || !content.trim() || getWordCount(content) > wordLimit}
-                className="px-5 py-2.5 text-sm font-medium text-white bg-gradient-to-r from-orange-500 to-pink-500 rounded-xl hover:opacity-90 disabled:opacity-50 transition-all flex items-center space-x-2"
+                className="px-4 py-2 text-sm font-medium text-white bg-gradient-to-r from-orange-500 to-pink-500 rounded-full hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 disabled:opacity-50"
+                disabled={isSubmitting}
               >
-                {isSubmitting ? (
-                  <>
-                    <svg className="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
-                    <span>Posting...</span>
-                  </>
-                ) : (
-                  <span>Post</span>
-                )}
+                Post
               </button>
             </div>
           </form>
