@@ -875,7 +875,7 @@ export default function Home() {
                       {users.map((user: User) => (
                         <Link 
                           key={user.userId}
-                          href={`/profile/${user.userId}`}
+                          href={`/${user.nickname || user.firstName || `user-${user.userId}`}`}
                           className="block group"
                         >
                           <div className="flex items-center space-x-3">
