@@ -446,13 +446,37 @@ export default function GroupPosts({ posts, currentUserId, onPostsChange, groupI
                 <div key={`post-${post.id}`} className="bg-white rounded-lg p-4 shadow">
                     {/* Post header */}
                     <div className="flex items-center gap-2 mb-2">
-                        <div className="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center">
+                        <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-gray-200 flex items-center justify-center">
                             {post.avatar ? (
-                                <img src={post.avatar} alt={post.nickname} className="w-8 h-8 rounded-full" />
+                                <img 
+                                    src={post.avatar.startsWith('http') ? post.avatar : 
+                                        post.avatar.startsWith('/') ? `${BASE_URL}${post.avatar}` : 
+                                        `${BASE_URL}/uploads/avatars/${post.avatar}`} 
+                                    alt={`${post.nickname}'s avatar`} 
+                                    className="w-full h-full object-cover"
+                                    onError={(e) => {
+                                        // Log the error for debugging
+                                        console.error(`Failed to load avatar for ${post.nickname}:`, post.avatar);
+                                        // Fallback to initial if image fails to load
+                                        e.currentTarget.style.display = 'none';
+                                        const parent = e.currentTarget.parentElement;
+                                        if (parent) {
+                                            parent.innerHTML = `
+                                                <div class="w-full h-full bg-gray-200 flex items-center justify-center">
+                                                    <span class="text-gray-600 text-base font-medium">
+                                                        ${(post.nickname || 'A').charAt(0).toUpperCase()}
+                                                    </span>
+                                                </div>
+                                            `;
+                                        }
+                                    }}
+                                />
                             ) : (
-                                <span className="text-gray-600 font-medium">
-                                    {(post.nickname || 'A').charAt(0).toUpperCase()}
-                                </span>
+                                <div className="w-full h-full bg-gray-200 flex items-center justify-center">
+                                    <span className="text-gray-600 text-base font-medium">
+                                        {(post.nickname || 'A').charAt(0).toUpperCase()}
+                                    </span>
+                                </div>
                             )}
                         </div>
                         <div>
@@ -513,13 +537,35 @@ export default function GroupPosts({ posts, currentUserId, onPostsChange, groupI
                             <div className="space-y-3 max-w-full">
                                 {(post.comments || []).map((comment: Comment) => (
                                     <div key={comment.id} className="flex items-start gap-2 w-full">
-                                        <div className="w-8 h-8 rounded-full bg-gray-300 flex items-center justify-center text-sm font-medium text-gray-600 flex-shrink-0">
+                                        <div className="w-8 h-8 rounded-full overflow-hidden border-2 border-gray-200 flex items-center justify-center flex-shrink-0">
                                             {comment.avatar ? (
-                                                <img src={comment.avatar} alt={comment.nickname} className="w-8 h-8 rounded-full" />
+                                                <img 
+                                                    src={comment.avatar.startsWith('http') ? comment.avatar : 
+                                                        comment.avatar.startsWith('/') ? `${BASE_URL}${comment.avatar}` : 
+                                                        `${BASE_URL}/uploads/avatars/${comment.avatar}`} 
+                                                    alt={`${comment.nickname}'s avatar`} 
+                                                    className="w-full h-full object-cover"
+                                                    onError={(e) => {
+                                                        // Fallback to initial if image fails to load
+                                                        e.currentTarget.style.display = 'none';
+                                                        const parent = e.currentTarget.parentElement;
+                                                        if (parent) {
+                                                            parent.innerHTML = `
+                                                                <div class="w-full h-full bg-gray-200 flex items-center justify-center">
+                                                                    <span class="text-gray-600 text-sm font-medium">
+                                                                        ${(comment.nickname || 'A').charAt(0).toUpperCase()}
+                                                                    </span>
+                                                                </div>
+                                                            `;
+                                                        }
+                                                    }}
+                                                />
                                             ) : (
-                                                <span>
-                                                    {(comment.nickname || 'A').charAt(0).toUpperCase()}
-                                                </span>
+                                                <div className="w-full h-full bg-gray-200 flex items-center justify-center">
+                                                    <span className="text-gray-600 text-sm font-medium">
+                                                        {(comment.nickname || 'A').charAt(0).toUpperCase()}
+                                                    </span>
+                                                </div>
                                             )}
                                         </div>
                                         <div className="flex-1">
