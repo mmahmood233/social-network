@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { LockClosedIcon, LockOpenIcon } from '@heroicons/react/24/solid';
+import { SunIcon, MoonIcon } from '@heroicons/react/24/outline';
 import styles from './edit.module.css';
 
 interface UserProfile {
@@ -47,6 +48,7 @@ export default function EditProfilePage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string>('');
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
 
   const [formData, setFormData] = useState({
     firstName: '',
@@ -211,6 +213,71 @@ export default function EditProfilePage() {
     }));
   };
 
+  // Theme toggle function
+  const toggleTheme = () => {
+    const newTheme = theme === 'dark' ? 'light' : 'dark';
+    setTheme(newTheme);
+    if (newTheme === 'dark') {
+      document.documentElement.classList.add('dark');
+      document.documentElement.style.setProperty('--color-bg-dark', '#1a1a1a');
+      document.documentElement.style.setProperty('--color-text-light', '#ffffff');
+      document.documentElement.style.setProperty('--color-primary', '#3b82f6');
+      document.documentElement.style.setProperty('--color-border', '#333333');
+      document.documentElement.style.setProperty('--color-bg-secondary', '#121212');
+      document.documentElement.style.setProperty('--color-text-primary', '#ffffff');
+    } else {
+      document.documentElement.classList.remove('dark');
+      document.documentElement.style.setProperty('--color-bg-dark', '#ffffff');
+      document.documentElement.style.setProperty('--color-text-light', '#262626');
+      document.documentElement.style.setProperty('--color-primary', '#0095f6');
+      document.documentElement.style.setProperty('--color-border', '#dbdbdb');
+      document.documentElement.style.setProperty('--color-bg-secondary', '#fafafa');
+      document.documentElement.style.setProperty('--color-text-primary', '#262626');
+    }
+    localStorage.setItem('theme', newTheme);
+  };
+
+  // Initialize theme from localStorage
+  useEffect(() => {
+    const savedTheme = localStorage.getItem('theme') as 'light' | 'dark' | null;
+    if (savedTheme) {
+      setTheme(savedTheme);
+      if (savedTheme === 'dark') {
+        document.documentElement.classList.add('dark');
+        document.documentElement.style.setProperty('--color-bg-dark', '#1a1a1a');
+        document.documentElement.style.setProperty('--color-text-light', '#ffffff');
+        document.documentElement.style.setProperty('--color-primary', '#3b82f6');
+        document.documentElement.style.setProperty('--color-border', '#333333');
+        document.documentElement.style.setProperty('--color-bg-secondary', '#121212');
+        document.documentElement.style.setProperty('--color-text-primary', '#ffffff');
+      } else {
+        document.documentElement.classList.remove('dark');
+        document.documentElement.style.setProperty('--color-bg-dark', '#ffffff');
+        document.documentElement.style.setProperty('--color-text-light', '#262626');
+        document.documentElement.style.setProperty('--color-primary', '#0095f6');
+        document.documentElement.style.setProperty('--color-border', '#dbdbdb');
+        document.documentElement.style.setProperty('--color-bg-secondary', '#fafafa');
+        document.documentElement.style.setProperty('--color-text-primary', '#262626');
+      }
+    } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      setTheme('dark');
+      document.documentElement.classList.add('dark');
+      document.documentElement.style.setProperty('--color-bg-dark', '#1a1a1a');
+      document.documentElement.style.setProperty('--color-text-light', '#ffffff');
+      document.documentElement.style.setProperty('--color-primary', '#3b82f6');
+      document.documentElement.style.setProperty('--color-border', '#333333');
+      document.documentElement.style.setProperty('--color-bg-secondary', '#121212');
+      document.documentElement.style.setProperty('--color-text-primary', '#ffffff');
+    } else {
+      document.documentElement.style.setProperty('--color-bg-dark', '#ffffff');
+      document.documentElement.style.setProperty('--color-text-light', '#262626');
+      document.documentElement.style.setProperty('--color-primary', '#0095f6');
+      document.documentElement.style.setProperty('--color-border', '#dbdbdb');
+      document.documentElement.style.setProperty('--color-bg-secondary', '#fafafa');
+      document.documentElement.style.setProperty('--color-text-primary', '#262626');
+    }
+  }, []);
+
   useEffect(() => {
     const fetchProfile = async () => {
       try {
@@ -292,15 +359,79 @@ export default function EditProfilePage() {
 
   return (
     <div className={styles.container}>
-      <header className={styles.header}>
-        <button onClick={() => router.back()} className={styles.cancelButton}>
+      <header style={{ 
+        display: 'flex', 
+        justifyContent: 'space-between', 
+        alignItems: 'center',
+        padding: '0 20px',
+        backgroundColor: theme === 'dark' ? '#1a1a1a' : '#ffffff',
+        color: theme === 'dark' ? '#ffffff' : '#262626',
+        height: '60px',
+        width: '100%',
+        borderBottom: `1px solid ${theme === 'dark' ? '#333333' : '#dbdbdb'}`,
+        position: 'sticky',
+        top: 0,
+        zIndex: 10,
+        transition: 'background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease'
+      }}>
+        <button 
+          style={{
+            padding: '8px 12px',
+            background: 'transparent',
+            color: theme === 'dark' ? '#3b82f6' : '#0095f6',
+            border: 'none',
+            borderRadius: '4px',
+            cursor: 'pointer',
+            fontWeight: 500,
+            transition: 'color 0.3s ease'
+          }}
+          onClick={() => router.back()}
+        >
           Cancel
         </button>
-        <h1 className={styles.title}>Edit profile</h1>
-        <button onClick={handleSubmit} className={styles.doneButton}>
-          Done
-        </button>
+        
+        <h1 style={{
+          fontSize: '1.2rem',
+          fontWeight: 600,
+          color: theme === 'dark' ? '#ffffff' : '#262626',
+          transition: 'color 0.3s ease'
+        }}>
+          Edit profile
+        </h1>
+        
+        <div style={{ display: 'flex', marginRight: '80px' }}>
+          <button 
+            style={{
+              padding: '8px 12px',
+              background: 'transparent',
+              color: theme === 'dark' ? '#3b82f6' : '#0095f6',
+              border: 'none',
+              borderRadius: '4px',
+              cursor: 'pointer',
+              fontWeight: 500,
+              opacity: isUpdating ? 0.5 : 1,
+              transition: 'color 0.3s ease'
+            }}
+            onClick={handleSubmit}
+            disabled={isUpdating}
+          >
+            Done
+          </button>
+        </div>
       </header>
+
+      {/* Theme toggle button */}
+      <button 
+        onClick={toggleTheme}
+        className="fixed top-4 right-4 bg-white dark:bg-gray-800 rounded-full p-3 shadow-lg hover:bg-gray-100 dark:hover:bg-gray-700 z-50 transition-all duration-200"
+        aria-label="Toggle theme"
+      >
+        {theme === 'dark' ? (
+          <SunIcon className="h-6 w-6 text-yellow-500" />
+        ) : (
+          <MoonIcon className="h-6 w-6 text-gray-600" />
+        )}
+      </button>
 
       <main className={styles.main}>
         <div className={styles.avatarSection}>

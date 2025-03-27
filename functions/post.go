@@ -357,8 +357,8 @@ func GetUserPosts(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			LikeCount    int            `db:"like_count"`
 			DislikeCount int            `db:"dislike_count"`
 			CommentCount int            `db:"comment_count"`
-			IsLiked      bool          `db:"is_liked"`
-			IsDisliked   bool          `db:"is_disliked"`
+			IsLiked      bool           `db:"is_liked"`
+			IsDisliked   bool           `db:"is_disliked"`
 		}
 
 		err := rows.Scan(
@@ -376,26 +376,25 @@ func GetUserPosts(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			&post.IsLiked,
 			&post.IsDisliked,
 		)
-
 		if err != nil {
 			log.Printf("Error scanning post: %v", err)
 			continue
 		}
 
 		postMap := map[string]interface{}{
-			"post_id":          post.ID,
-			"user_id":          post.UserID,
-			"post_content":     post.Content,
-			"image_path":       post.ImageURL.String,
-			"post_created_at":  post.CreatedAt.Format(time.RFC3339),
-			"privacy_level":    post.PrivacyLevel,
-			"nickname":         post.Username,
+			"post_id":         post.ID,
+			"user_id":         post.UserID,
+			"post_content":    post.Content,
+			"image_path":      post.ImageURL.String,
+			"post_created_at": post.CreatedAt.Format(time.RFC3339),
+			"privacy_level":   post.PrivacyLevel,
+			"nickname":        post.Username,
 			"avatar":          post.AvatarURL.String,
-			"like_count":       post.LikeCount,
-			"dislike_count":    post.DislikeCount,
-			"comment_count":    post.CommentCount,
-			"user_liked":       post.IsLiked,
-			"user_disliked":    post.IsDisliked,
+			"like_count":      post.LikeCount,
+			"dislike_count":   post.DislikeCount,
+			"comment_count":   post.CommentCount,
+			"user_liked":      post.IsLiked,
+			"user_disliked":   post.IsDisliked,
 		}
 
 		// Get post categories
@@ -413,6 +412,7 @@ func GetUserPosts(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		"posts":   posts,
 	})
 }
+
 
 func HandlePostImageUpload(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	w.Header().Set("Content-Type", "application/json")

@@ -1,0 +1,214 @@
+'use client';
+
+import React, { useState, useEffect, useRef } from 'react';
+import { useRouter, useParams, redirect } from 'next/navigation';
+import Image from 'next/image';
+import styles from '../profile/profile.module.css';
+import modalStyles from '../profile/modal.module.css';
+import followRequestStyles from '../profile/followRequests.module.css';
+import Link from 'next/link';
+import { showInfo, showSuccess, showError } from '../../utils/toast';
+import axios from 'axios';
+import { BellIcon } from '@heroicons/react/24/solid';
+import { CalendarIcon, UserPlusIcon, ArrowRightOnRectangleIcon, HomeIcon, MagnifyingGlassIcon, ChatBubbleLeftRightIcon, HeartIcon, PlusIcon, UserIcon, SunIcon, MoonIcon, LockClosedIcon } from '@heroicons/react/24/outline';
+import { ThumbsUp, ThumbsDown, MessageCircle, MessageCircleOff, Send } from 'lucide-react';
+import toast from 'react-hot-toast';
+import * as Separator from '@radix-ui/react-separator';
+import * as Avatar from '@radix-ui/react-avatar';
+import * as Tabs from '@radix-ui/react-tabs';
+
+// Add CSS for background patterns
+const globalStyles = {
+  '.bg-pattern': {
+    backgroundImage: `url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M11 18c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm48 25c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm-43-7c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm63 31c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM34 90c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm56-76c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM12 86c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm28-65c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm23-11c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-6 60c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm29 22c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zM32 63c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm57-13c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-9-21c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM60 91c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM35 41c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM12 60c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2z' fill='%239C92AC' fill-opacity='0.1' fill-rule='evenodd'/%3E%3C/svg%3E")`
+  },
+  '.bg-grid-pattern': {
+    backgroundImage: `url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff' fill-opacity='0.1' fill-rule='evenodd'%3E%3Cpath d='M0 40L40 0H20L0 20M40 40V20L20 40'/%3E%3C/g%3E%3C/svg%3E")`
+  }
+};
+
+// Types and Interfaces
+interface User {
+  id: number;
+  username: string;
+  nickname: string;
+  firstName?: string;
+  lastName?: string;
+  avatar: string;
+  bio?: string;
+  gender?: string;
+  isCurrentUser: boolean;
+  isFollowing?: boolean;
+  followersCount?: number;
+  followingCount?: number;
+  postsCount?: number;
+  profileVisibility?: 'public' | 'private' | 'almost-private';
+  verified?: boolean;
+}
+
+interface Post {
+  post_id: number;
+  user_id: number;
+  post_content: string;
+  post_created_at: string;
+  privacy_level: string;
+  nickname: string;
+  username: string;
+  avatar: string;
+  like_count: number;
+  dislike_count: number;
+  user_liked: boolean;
+  user_disliked: boolean;
+  comment_count: number;
+  comments?: {
+    id: number;
+    content: string;
+    user_id: number;
+    username: string;
+    created_at: string;
+    like_count: number;
+    dislike_count: number;
+    user_liked: boolean;
+    user_disliked: boolean;
+  }[];
+  showComments?: boolean;
+  image_path: string | null;
+}
+
+interface ApiResponse {
+  success: boolean;
+  followers?: User[];
+  following?: User[];
+  error?: string;
+  following_status?: { [key: string]: string };
+}
+
+interface UserProfile {
+  userID: string;
+  username: string;
+  nickname: string;
+  firstName: string;
+  lastName: string;
+  bio: string;
+  gender: string;
+  avatar: string;
+  followersCount: number;
+  followingCount: number;
+  postsCount: number;
+  isCurrentUser: boolean;
+  profileVisibility: 'public' | 'private' | 'almost-private';
+  verified?: boolean;
+  isFollowing?: boolean;
+  followStatus?: 'none' | 'pending' | 'accepted';
+}
+
+interface FollowRequest {
+  id: number;
+  follower_id: number;
+  nickname: string;
+  avatar?: string;
+  username: string;
+  first_name: string;
+  last_name: string;
+  status: string;
+  created_at: string;
+}
+
+interface ApiUserResponse {
+  id: number;
+  username: string;
+  firstName?: string;
+  lastName?: string;
+  nickname?: string;
+  avatar?: string;
+  isFollowing?: boolean;
+}
+
+interface ApiFollowersResponse {
+  success: boolean;
+  users: ApiUserResponse[];
+}
+
+const Modal = ({ isOpen, onClose, title, children }: { isOpen: boolean; onClose: () => void; title: string; children: React.ReactNode }) => {
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-50 dark:bg-opacity-70 backdrop-blur-sm">
+      <div className="relative w-full max-w-6xl max-h-[90vh] bg-white dark:bg-gray-800 rounded-xl shadow-2xl overflow-hidden transform transition-all duration-300 border border-gray-100 dark:border-gray-700">
+        <div className="absolute inset-0 bg-pattern opacity-5 dark:opacity-10"></div>
+        <div className="relative">
+          <div className="flex items-center justify-between p-5 border-b border-gray-200 dark:border-gray-700 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-gray-900">
+            <h2 className="text-xl font-bold text-gray-900 dark:text-white">{title}</h2>
+            <button
+              onClick={onClose}
+              className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 transition-colors rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 p-2"
+              aria-label="Close"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+          <div className="p-1 overflow-y-auto max-h-[70vh]">
+            {children}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const DEFAULT_AVATAR = "http://localhost:8080/uploads/avatars/avatar.png";
+  
+const getAvatarUrl = (avatarPath: string | null | undefined) => {
+  if (!avatarPath) return DEFAULT_AVATAR;
+  
+  // If it's already a full URL, return it
+  if (avatarPath.startsWith('http://')) {
+    return avatarPath;
+  }
+  
+  // Remove any leading slashes and ensure proper path structure
+  const cleanPath = avatarPath.replace(/^\/+/, '');
+  if (!cleanPath.includes('uploads/avatars/')) {
+    if (cleanPath.startsWith('avatars/')) {
+      return `http://localhost:8080/uploads/${cleanPath}`;
+    } else {
+      return `http://localhost:8080/uploads/avatars/${cleanPath}`;
+    }
+  }
+  
+  return `http://localhost:8080/${cleanPath}`;
+};
+
+export default function UserProfilePage() {
+  const router = useRouter();
+  const params = useParams<{ username: string }>();
+  const username = params.username;
+  
+  // Add styles to the document
+  useEffect(() => {
+    // Create a style element
+    const styleElement = document.createElement('style');
+    
+    // Add the pattern styles
+    styleElement.textContent = `
+      .bg-pattern {
+        background-image: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M11 18c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm48 25c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm-43-7c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm63 31c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM34 90c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm56-76c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM12 86c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm28-65c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm23-11c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-6 60c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm29 22c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zM32 63c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm57-13c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-9-21c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM60 91c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM35 41c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM12 60c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2z' fill='%239C92AC' fill-opacity='0.1' fill-rule='evenodd'/%3E%3C/svg%3E");
+      }
+      .bg-grid-pattern {
+        background-image: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff' fill-opacity='0.1' fill-rule='evenodd'%3E%3Cpath d='M0 40L40 0H20L0 20M40 40V20L20 40'/%3E%3C/g%3E%3C/svg%3E");
+      }
+    `;
+    
+    // Append the style element to the document head
+    document.head.appendChild(styleElement);
+    
+    // Clean up function to remove the style element when the component unmounts
+    return () => {
+      document.head.removeChild(styleElement);
+    };
+  }, []);
+
+  // Rest of your component code...
+}
