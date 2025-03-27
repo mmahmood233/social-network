@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -34,9 +35,10 @@ func CreatePost(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	}
 
 	var postData struct {
-		Content      string   `json:"postCont"`
-		Categories   []string `json:"catCont"`
-		PrivacyLevel string   `json:"privacyLevel"`
+		Content          string   `json:"content"`
+		Categories       []string `json:"catCont"`
+		PrivacyLevel     string   `json:"privacyLevel"`
+		SelectedFollowers []int    `json:"selectedFollowers"`
 	}
 
 	if err := json.NewDecoder(r.Body).Decode(&postData); err != nil {
@@ -52,6 +54,15 @@ func CreatePost(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
 			"error":   "No post content",
+		})
+		return
+	}
+
+	// Validate privacy level
+	if postData.PrivacyLevel == "private" && len(postData.SelectedFollowers) == 0 {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Private posts must have selected viewers",
 		})
 		return
 	}
@@ -75,6 +86,20 @@ func CreatePost(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			"error":   "Error creating post",
 		})
 		return
+	}
+
+	// Handle private post viewers
+	if postData.PrivacyLevel == "private" {
+		for _, viewerID := range postData.SelectedFollowers {
+			_, err := db.Exec(
+				"INSERT INTO private_post_viewers (post_id, viewer_id) VALUES (?, ?)",
+				lastInsertID,
+				viewerID,
+			)
+			if err != nil {
+				log.Printf("Error adding viewer %d to post %d: %v", viewerID, lastInsertID, err)
+			}
+		}
 	}
 
 	// Handle categories as before
@@ -146,37 +171,50 @@ func GetPosts(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
 	// Simplified query to just get public posts and user's own posts for now
 	query := `
-        SELECT 
-            p.post_id, 
-            p.user_id, 
-            p.post_content, 
-            p.post_created_at, 
-            p.privacy_level,
-            u.nickname,
-            u.avatar,
-            COALESCE(pl.like_count, 0) as like_count,
-            COALESCE(pd.dislike_count, 0) as dislike_count,
-            pi.image_path
-        FROM posts p
-        JOIN users u ON p.user_id = u.user_id
-        LEFT JOIN (
-            SELECT post_id, COUNT(*) as like_count
-            FROM post_likes
-            GROUP BY post_id
-        ) pl ON p.post_id = pl.post_id
-        LEFT JOIN (
-            SELECT post_id, COUNT(*) as dislike_count
-            FROM post_dislikes
-            GROUP BY post_id
-        ) pd ON p.post_id = pd.post_id
-        LEFT JOIN post_images pi ON p.post_id = pi.post_id
-        WHERE 
-            p.privacy_level = 'public'
-            OR p.user_id = ?
-        ORDER BY p.post_created_at DESC
-    `
+		SELECT 
+			p.post_id,
+			p.user_id,
+			p.post_content,
+			COALESCE(pi.image_path, '') as image_path,
+			p.post_created_at,
+			p.privacy_level,
+			u.nickname,
+			COALESCE(u.avatar, '') as avatar,
+			(SELECT COUNT(*) FROM post_likes WHERE post_id = p.post_id) as like_count,
+			(SELECT COUNT(*) FROM post_dislikes WHERE post_id = p.post_id) as dislike_count,
+			(SELECT COUNT(*) FROM comments WHERE post_id = p.post_id) as comment_count,
+			CASE WHEN pl.post_id IS NOT NULL THEN 1 ELSE 0 END as is_liked,
+			CASE WHEN pd.post_id IS NOT NULL THEN 1 ELSE 0 END as is_disliked
+		FROM posts p
+		INNER JOIN users u ON p.user_id = u.user_id
+		LEFT JOIN post_images pi ON p.post_id = pi.post_id
+		LEFT JOIN post_likes pl ON p.post_id = pl.post_id AND pl.user_id = ?
+		LEFT JOIN post_dislikes pd ON p.post_id = pd.post_id AND pd.user_id = ?
+		WHERE (
+			p.privacy_level = 'public'
+			OR p.user_id = ?  -- Viewing own profile, show all posts
+			OR (
+				p.privacy_level = 'almost-private'
+				AND EXISTS (
+					SELECT 1 FROM followers 
+					WHERE follower_id = ? 
+					AND followed_id = p.user_id 
+					AND status = 'accepted'
+				)
+			)
+			OR (
+				p.privacy_level = 'private'
+				AND EXISTS (
+					SELECT 1 FROM private_post_viewers 
+					WHERE post_id = p.post_id 
+					AND viewer_id = ?
+				)
+			)
+		)
+		ORDER BY p.post_created_at DESC
+	`
 
-	rows, err := db.Query(query, requesterID)
+	rows, err := db.Query(query, requesterID, requesterID, requesterID, requesterID, requesterID)
 	if err != nil {
 		log.Printf("Error executing query: %v", err)
 		json.NewEncoder(w).Encode(map[string]interface{}{
@@ -192,37 +230,108 @@ func GetPosts(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	for rows.Next() {
 		var p Post
 		var u User
-		var imagePath sql.NullString
+		var imagePath, avatar sql.NullString
+		var likeCount, dislikeCount, commentCount int
+		var isLiked, isDisliked bool
+
 		if err := rows.Scan(
 			&p.PostID,
 			&p.UserID,
 			&p.PostContent,
+			&imagePath,
 			&p.CreatedAt,
 			&p.PrivacyLevel,
 			&u.NickName,
-			&u.Avatar,
-			&p.LikeCount,
-			&p.DislikeCount,
-			&imagePath,
+			&avatar,
+			&likeCount,
+			&dislikeCount,
+			&commentCount,
+			&isLiked,
+			&isDisliked,
 		); err != nil {
 			log.Printf("Error scanning post: %v", err)
 			continue
 		}
 
 		post := map[string]interface{}{
-			"postId":       p.PostID,
+			"postId":       fmt.Sprintf("%d", p.PostID), // Convert to string as required by frontend
 			"userId":       p.UserID,
 			"content":      p.PostContent,
 			"createdAt":    p.CreatedAt,
 			"username":     u.NickName,
-			"avatar":       u.Avatar,
-			"likeCount":    p.LikeCount,
-			"dislikeCount": p.DislikeCount,
+			"likeCount":    likeCount,
+			"dislikeCount": dislikeCount,
+			"commentCount": commentCount,
+			"isLiked":     isLiked,
+			"isDisliked":  isDisliked,
 			"privacyLevel": p.PrivacyLevel,
+			"comments":     []map[string]interface{}{}, // Initialize empty comments array
+		}
+
+		// Get comments for this post
+		commentRows, err := db.Query(`
+			SELECT 
+				c.comment_id,
+				c.content,
+				c.created_at,
+				u.nickname,
+				(SELECT COUNT(*) FROM comment_likes WHERE comment_id = c.comment_id) as like_count,
+				(SELECT COUNT(*) FROM comment_dislikes WHERE comment_id = c.comment_id) as dislike_count,
+				CASE WHEN cl.comment_id IS NOT NULL THEN 1 ELSE 0 END as is_liked,
+				CASE WHEN cd.comment_id IS NOT NULL THEN 1 ELSE 0 END as is_disliked
+			FROM comments c
+			INNER JOIN users u ON c.user_id = u.user_id
+			LEFT JOIN comment_likes cl ON c.comment_id = cl.comment_id AND cl.user_id = ?
+			LEFT JOIN comment_dislikes cd ON c.comment_id = cd.comment_id AND cd.user_id = ?
+			WHERE c.post_id = ?
+			ORDER BY c.created_at ASC
+		`, requesterID, requesterID, p.PostID)
+
+		if err != nil {
+			log.Printf("Error fetching comments for post %d: %v", p.PostID, err)
+		} else {
+			defer commentRows.Close()
+			var comments []map[string]interface{}
+
+			for commentRows.Next() {
+				var (
+					commentID                                  int64
+					content, username                         string
+					createdAt                                time.Time
+					likeCount, dislikeCount                  int
+					isLiked, isDisliked                      bool
+				)
+
+				if err := commentRows.Scan(&commentID, &content, &createdAt, &username, &likeCount, &dislikeCount, &isLiked, &isDisliked); err != nil {
+					log.Printf("Error scanning comment: %v", err)
+					continue
+				}
+
+				comments = append(comments, map[string]interface{}{
+					"commentId":    strconv.FormatInt(commentID, 10),
+					"content":      content,
+					"username":     username,
+					"createdAt":    createdAt.Format(time.RFC3339),
+					"likeCount":    likeCount,
+					"dislikeCount": dislikeCount,
+					"isLiked":      isLiked,
+					"isDisliked":   isDisliked,
+				})
+			}
+
+			post["comments"] = comments
 		}
 
 		if imagePath.Valid {
 			post["imagePath"] = imagePath.String
+		} else {
+			post["imagePath"] = nil
+		}
+
+		if avatar.Valid {
+			post["avatar"] = avatar.String
+		} else {
+			post["avatar"] = nil
 		}
 
 		posts = append(posts, post)
@@ -301,11 +410,11 @@ func GetUserPosts(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			p.post_id,
 			p.user_id,
 			p.post_content,
-			pi.image_path,
+			COALESCE(pi.image_path, '') as image_path,
 			p.post_created_at,
 			p.privacy_level,
 			u.nickname,
-			u.avatar,
+			COALESCE(u.avatar, '') as avatar,
 			(SELECT COUNT(*) FROM post_likes WHERE post_id = p.post_id) as like_count,
 			(SELECT COUNT(*) FROM post_dislikes WHERE post_id = p.post_id) as dislike_count,
 			(SELECT COUNT(*) FROM comments WHERE post_id = p.post_id) as comment_count,
@@ -319,7 +428,7 @@ func GetUserPosts(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		WHERE p.user_id = ?
 		AND (
 			p.privacy_level = 'public'
-			OR p.user_id = ?  -- Show all posts if viewing own profile
+			OR p.user_id = ?  -- Viewing own profile, show all posts
 			OR (
 				p.privacy_level = 'almost-private'
 				AND EXISTS (
@@ -329,8 +438,17 @@ func GetUserPosts(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 					AND status = 'accepted'
 				)
 			)
+			OR (
+				p.privacy_level = 'private'
+				AND EXISTS (
+					SELECT 1 FROM private_post_viewers 
+					WHERE post_id = p.post_id 
+					AND viewer_id = ?
+				)
+			)
 		)
-		ORDER BY p.post_created_at DESC`
+		ORDER BY p.post_created_at DESC
+	`
 
 	rows, err := db.Query(query, session.UserID, session.UserID, userID, session.UserID, session.UserID)
 	if err != nil {
@@ -357,8 +475,8 @@ func GetUserPosts(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			LikeCount    int            `db:"like_count"`
 			DislikeCount int            `db:"dislike_count"`
 			CommentCount int            `db:"comment_count"`
-			IsLiked      bool          `db:"is_liked"`
-			IsDisliked   bool          `db:"is_disliked"`
+			IsLiked      bool           `db:"is_liked"`
+			IsDisliked   bool           `db:"is_disliked"`
 		}
 
 		err := rows.Scan(
@@ -376,26 +494,25 @@ func GetUserPosts(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			&post.IsLiked,
 			&post.IsDisliked,
 		)
-
 		if err != nil {
 			log.Printf("Error scanning post: %v", err)
 			continue
 		}
 
 		postMap := map[string]interface{}{
-			"post_id":          post.ID,
-			"user_id":          post.UserID,
-			"post_content":     post.Content,
-			"image_path":       post.ImageURL.String,
-			"post_created_at":  post.CreatedAt.Format(time.RFC3339),
-			"privacy_level":    post.PrivacyLevel,
-			"nickname":         post.Username,
+			"post_id":         post.ID,
+			"user_id":         post.UserID,
+			"post_content":    post.Content,
+			"image_path":      post.ImageURL.String,
+			"post_created_at": post.CreatedAt.Format(time.RFC3339),
+			"privacy_level":   post.PrivacyLevel,
+			"nickname":        post.Username,
 			"avatar":          post.AvatarURL.String,
-			"like_count":       post.LikeCount,
-			"dislike_count":    post.DislikeCount,
-			"comment_count":    post.CommentCount,
-			"user_liked":       post.IsLiked,
-			"user_disliked":    post.IsDisliked,
+			"like_count":      post.LikeCount,
+			"dislike_count":   post.DislikeCount,
+			"comment_count":   post.CommentCount,
+			"user_liked":      post.IsLiked,
+			"user_disliked":   post.IsDisliked,
 		}
 
 		// Get post categories
@@ -579,7 +696,62 @@ func HandleAddComment(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	if err := json.NewDecoder(r.Body).Decode(&data); err != nil {
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
-			"error":   "Invalid request body",
+			"error":   "Invalid request format",
+		})
+		return
+	}
+
+	// Convert postId to int
+	postID, err := strconv.Atoi(data.PostID)
+	if err != nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Invalid post ID format",
+		})
+		return
+	}
+
+	// Check if post exists and is accessible to the user
+	var postExists bool
+	err = db.QueryRow(`
+		SELECT EXISTS (
+			SELECT 1 FROM posts p
+			WHERE p.post_id = ? AND (
+				p.privacy_level = 'public'
+				OR p.user_id = ?
+				OR (
+					p.privacy_level = 'almost-private'
+					AND EXISTS (
+						SELECT 1 FROM followers 
+						WHERE follower_id = ? 
+						AND followed_id = p.user_id 
+						AND status = 'accepted'
+					)
+				)
+				OR (
+					p.privacy_level = 'private'
+					AND EXISTS (
+						SELECT 1 FROM private_post_viewers
+						WHERE post_id = p.post_id
+						AND viewer_id = ?
+					)
+				)
+			)
+		)
+	`, postID, session.UserID, session.UserID, session.UserID).Scan(&postExists)
+
+	if err != nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Failed to check post access",
+		})
+		return
+	}
+
+	if !postExists {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Post not found or not accessible",
 		})
 		return
 	}
@@ -594,54 +766,60 @@ func HandleAddComment(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	}
 
 	// Insert comment
-	result, err := db.Exec(`
-        INSERT INTO comments (post_id, user_id, content)
-        VALUES (?, ?, ?)
-    `, data.PostID, session.UserID, data.Content)
+	stmt, err := db.Prepare(`
+		INSERT INTO comments (post_id, user_id, content, created_at)
+		VALUES (?, ?, ?, CURRENT_TIMESTAMP)
+	`)
 	if err != nil {
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
-			"error":   "Failed to add comment",
+			"error":   "Failed to prepare comment insertion",
+		})
+		return
+	}
+	defer stmt.Close()
+
+	result, err := stmt.Exec(postID, session.UserID, data.Content)
+	if err != nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Failed to insert comment",
 		})
 		return
 	}
 
-	commentID, _ := result.LastInsertId()
-
-	// Get comment details with user info
-	var comment struct {
-		CommentID int       `json:"commentId"`
-		UserID    int       `json:"userId"`
-		Content   string    `json:"content"`
-		CreatedAt time.Time `json:"createdAt"`
-		Username  string    `json:"username"`
-		Avatar    string    `json:"avatar"`
-	}
-
-	err = db.QueryRow(`
-        SELECT c.comment_id, c.user_id, c.content, c.created_at,
-               u.nickname, u.avatar
-        FROM comments c
-        JOIN users u ON c.user_id = u.user_id
-        WHERE c.comment_id = ?
-    `, commentID).Scan(
-		&comment.CommentID,
-		&comment.UserID,
-		&comment.Content,
-		&comment.CreatedAt,
-		&comment.Username,
-		&comment.Avatar,
-	)
+	commentID, err := result.LastInsertId()
 	if err != nil {
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
-			"error":   "Failed to get comment details",
+			"error":   "Failed to get comment ID",
 		})
 		return
 	}
 
+	// Get user info for response
+	var username string
+	err = db.QueryRow("SELECT nickname FROM users WHERE user_id = ?", session.UserID).Scan(&username)
+	if err != nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Failed to get user info",
+		})
+		return
+	}
+
+	// Return success with comment data
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
-		"comment": comment,
+		"comment": map[string]interface{}{
+			"commentId":    strconv.FormatInt(commentID, 10),
+			"content":      data.Content,
+			"username":     username,
+			"createdAt":    time.Now().Format(time.RFC3339),
+			"likeCount":    0,
+			"dislikeCount": 0,
+			"isLiked":      false,
+			"isDisliked":   false,
+		},
 	})
 }

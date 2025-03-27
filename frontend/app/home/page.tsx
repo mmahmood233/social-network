@@ -122,9 +122,6 @@ export default function Home() {
           commentCount: 0
         }));
         
-        // Set initial posts
-        setPosts(postsWithInitialData);
-        
         // Fetch comments for all posts
         const updatedPosts = await Promise.all(
           postsWithInitialData.map(async (post: Post) => {
@@ -149,6 +146,7 @@ export default function Home() {
           })
         );
         
+        // Set initial posts
         setPosts(updatedPosts);
       } else {
         console.error('Failed to fetch posts or invalid data');
@@ -217,8 +215,21 @@ export default function Home() {
   useEffect(() => {
     if (currentUserId) {
       console.log('Current user ID changed, fetching data...');
-      fetchUsers();
-      fetchPosts();
+      
+      // Handle both async operations with proper error handling
+      const fetchData = async () => {
+        try {
+          await Promise.all([
+            fetchUsers(),
+            fetchPosts()
+          ]);
+        } catch (error) {
+          console.error('Error fetching data:', error);
+          toast.error('Failed to fetch data');
+        }
+      };
+      
+      fetchData();
     } 
   }, [currentUserId]);
 
@@ -945,9 +956,9 @@ export default function Home() {
       <CreatePostModal
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}
-        onPostCreated={() => {
-          fetchPosts()
-          setIsCreateModalOpen(false)
+        onPostCreated={async () => {
+          await fetchPosts();
+          setIsCreateModalOpen(false);
         }}
         users={users}
       />
