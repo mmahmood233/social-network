@@ -32,7 +32,7 @@ func CreateComment(w http.ResponseWriter, r *http.Request, db *sql.DB) error {
     }
 
     var data struct {
-        PostID  int    `json:"postId"`
+        PostID  string `json:"postId"`  
         Content string `json:"content"`
     }
 
@@ -53,6 +53,16 @@ func CreateComment(w http.ResponseWriter, r *http.Request, db *sql.DB) error {
         return fmt.Errorf("Comment content cannot be empty")
     }
 
+    // Convert postId to int
+    postID, err := strconv.Atoi(data.PostID)
+    if err != nil {
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Invalid post ID format",
+        })
+        return fmt.Errorf("Invalid post ID format: %v", err)
+    }
+
     // Get user info
     _, err = GetUserByID(db, session.UserID)
     if err != nil {
@@ -67,7 +77,7 @@ func CreateComment(w http.ResponseWriter, r *http.Request, db *sql.DB) error {
     result, err := db.Exec(`
         INSERT INTO comments (post_id, user_id, content, created_at)
         VALUES (?, ?, ?, CURRENT_TIMESTAMP)
-    `, data.PostID, session.UserID, content)
+    `, postID, session.UserID, content)
 
     if err != nil {
         json.NewEncoder(w).Encode(map[string]interface{}{
@@ -106,7 +116,18 @@ func CreateComment(w http.ResponseWriter, r *http.Request, db *sql.DB) error {
 
     json.NewEncoder(w).Encode(map[string]interface{}{
         "success": true,
-        "comment": comment,
+        "comment": map[string]interface{}{
+            "commentId":    strconv.Itoa(comment.CommentID),  
+            "content":      comment.Content,
+            "username":     comment.Username,
+            "createdAt":    comment.CreatedAt,
+            "userId":       comment.UserID,
+            "avatar":       comment.Avatar,
+            "likeCount":    0,
+            "dislikeCount": 0,
+            "isLiked":      false,
+            "isDisliked":   false,
+        },
     })
     return nil
 }
