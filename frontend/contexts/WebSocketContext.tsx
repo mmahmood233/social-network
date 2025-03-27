@@ -174,6 +174,135 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
             updateMessageStatus(data.content.clientMessageId, 'sent');
           }
           
+          // Handle follow events to update chat user list in real-time
+          if (data.type === 'follow') {
+            console.log('Follow event received in WebSocketContext:', data);
+            
+            // Extract data from the message based on different possible formats
+            let followerUserId, targetUserId, status, followerUsername, targetUsername;
+            
+            if (data.content) {
+              // Format from webprof.go: BroadcastFollowEvent
+              followerUserId = data.content.followerUserId;
+              targetUserId = data.content.targetUserId;
+              status = data.content.status;
+              followerUsername = data.content.followerUsername;
+              targetUsername = data.content.targetUsername;
+            } else {
+              // Alternative format
+              followerUserId = data.followerUserId;
+              targetUserId = data.targetUserId;
+              status = data.status;
+              followerUsername = data.followerUsername || data.fromUser;
+              targetUsername = data.targetUsername || data.toUser;
+            }
+            
+            // Ensure numeric IDs
+            if (typeof followerUserId === 'string') followerUserId = parseInt(followerUserId);
+            if (typeof targetUserId === 'string') targetUserId = parseInt(targetUserId);
+            
+            // Normalize the data structure to ensure consistent format
+            const normalizedData = {
+              type: 'follow',
+              content: {
+                followerUserId: followerUserId,
+                targetUserId: targetUserId,
+                followerUsername: followerUsername,
+                targetUsername: targetUsername,
+                status: status || 'accepted',
+                timestamp: Date.now()
+              }
+            };
+            
+            console.log('Normalized follow event data:', normalizedData);
+            
+            // Get current user ID to check if this follow event involves the current user
+            const currentUserId = parseInt(localStorage.getItem('userId') || '0');
+            const isCurrentUserInvolved = currentUserId === followerUserId || currentUserId === targetUserId;
+            
+            console.log(`Follow event: currentUser=${currentUserId}, follower=${followerUserId}, target=${targetUserId}, involved=${isCurrentUserInvolved}`);
+            
+            // IMMEDIATE DISPATCH - Always do this first for fastest response
+            const immediateEvent = new CustomEvent('followStatusUpdate', { 
+              detail: normalizedData
+            });
+            window.dispatchEvent(immediateEvent);
+            console.log('Immediately dispatched follow event');
+            
+            // Also immediately dispatch a general notification
+            const notificationEvent = new CustomEvent('notification', {
+              detail: {
+                type: 'follow',
+                data: normalizedData
+              }
+            });
+            window.dispatchEvent(notificationEvent);
+            
+            // For events involving the current user, use a more aggressive approach
+            if (isCurrentUserInvolved) {
+              console.log('Follow event involves current user, using high-priority approach');
+              
+              // Store in sessionStorage for immediate access
+              try {
+                // Get existing follow events or initialize new array
+                const storedEvents = JSON.parse(sessionStorage.getItem('recentFollowEvents') || '[]');
+                
+                // Add this event to the array (with timestamp)
+                storedEvents.push({
+                  ...normalizedData,
+                  timestamp: Date.now()
+                });
+                
+                // Keep only the last 10 events
+                const recentEvents = storedEvents.slice(-10);
+                
+                // Save back to sessionStorage
+                sessionStorage.setItem('recentFollowEvents', JSON.stringify(recentEvents));
+                console.log('Saved follow event to sessionStorage for immediate access');
+              } catch (err) {
+                console.error('Error saving to sessionStorage:', err);
+              }
+              
+              // Dispatch a special immediate refresh event
+              const immediateRefreshEvent = new CustomEvent('immediateUserListRefresh', { 
+                detail: normalizedData
+              });
+              window.dispatchEvent(immediateRefreshEvent);
+              
+              // Dispatch additional follow events with minimal delays
+              setTimeout(() => {
+                const followEvent2 = new CustomEvent('followStatusUpdate', { 
+                  detail: normalizedData
+                });
+                window.dispatchEvent(followEvent2);
+              }, 50);
+              
+              setTimeout(() => {
+                const followEvent3 = new CustomEvent('followStatusUpdate', { 
+                  detail: normalizedData
+                });
+                window.dispatchEvent(followEvent3);
+              }, 150);
+            }
+            
+            // Force a refresh notification after a short delay
+            setTimeout(() => {
+              const refreshEvent = new CustomEvent('notification', {
+                detail: {
+                  type: 'notification_refresh',
+                  data: {
+                    source: 'follow_event',
+                    timestamp: Date.now(),
+                    highPriority: isCurrentUserInvolved
+                  }
+                }
+              });
+              window.dispatchEvent(refreshEvent);
+            }, 300);
+            
+            // No need to return here, continue processing other event types
+          }
+          
           // Handle chat messages for unread count tracking
           if (data.type === 'chat' && data.senderId) {
             const currentUserId = parseInt(localStorage.getItem('userId') || '0');
