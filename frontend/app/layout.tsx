@@ -18,6 +18,12 @@ const ConditionalNavigation = dynamic(
   { ssr: false }
 )
 
+// Import the WebSocketStatus component with no SSR
+const WebSocketStatus = dynamic(
+  () => import('./components/WebSocketStatus'),
+  { ssr: false }
+)
+
 export default function RootLayout({
   children,
 }: {
@@ -31,6 +37,7 @@ export default function RootLayout({
           <main>
             {children}
           </main>
+          <WebSocketStatus />
           <Toaster />
         </Providers>
       </body>

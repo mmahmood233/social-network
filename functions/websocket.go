@@ -754,32 +754,19 @@ func handleGroupEvent(db *sql.DB, client *Client, msg *Message) {
 	log.Printf("Group event received: %s for group %d from user %d", eventType, groupID, client.UserID)
 
 	switch eventType {
-	case "newGroup":
-		// Broadcast new group creation to all users
-		broadcastGroupCreation(db, client, msg)
-	case "groupUpdated":
-		// Broadcast group update to all members
-		broadcastGroupUpdate(db, client, msg)
-	case "memberJoined":
-		// Broadcast member joined event to all group members
-		broadcastMemberEvent(db, client, msg, "joined")
-	case "memberLeft":
-		// Broadcast member left event to all group members
-		broadcastMemberEvent(db, client, msg, "left")
+	// Keep only the essential notification-related events
 	case "invitation":
 		// Send invitation notification to specific user
 		sendGroupInvitation(db, client, msg)
 	case "joinRequest":
 		// Send join request notification to group admin
 		sendGroupJoinRequest(db, client, msg)
-	case "newEvent":
-		// Broadcast new event creation to all group members
-		broadcastNewGroupEvent(db, client, msg)
 	case "eventResponse":
 		// Broadcast event response update to all group members
 		broadcastEventResponse(db, client, msg)
+	// Remove all other event types
 	default:
-		log.Printf("Unknown group event type: %s", eventType)
+		log.Printf("Unknown or disabled group event type: %s", eventType)
 	}
 }
 
@@ -1015,14 +1002,10 @@ func sendGroupJoinRequest(db *sql.DB, client *Client, msg *Message) {
 }
 
 func handleGroupPostEvent(db *sql.DB, client *Client, msg *Message) {
-	if msg.Content == nil {
-		sendErrorMessage(client, "Invalid group post event format")
-		return
-	}
-
+	// Extract content and event type
 	content, ok := msg.Content.(map[string]interface{})
 	if !ok {
-		sendErrorMessage(client, "Invalid group post event content format")
+		sendErrorMessage(client, "Invalid message format")
 		return
 	}
 
@@ -1050,16 +1033,124 @@ func handleGroupPostEvent(db *sql.DB, client *Client, msg *Message) {
 		return
 	}
 
-	switch eventType {
-	case "newPost":
-		handleNewGroupPost(db, client, msg, content, int(groupID))
-	case "newComment":
-		handleNewGroupComment(db, client, msg, content, int(groupID))
-	case "reaction":
-		handleGroupReaction(db, client, msg, content, int(groupID))
-	default:
-		sendErrorMessage(client, "Unknown group post event type")
+	// Real-time group post events have been disabled
+	log.Printf("Group post event received but disabled: %s from user %d for group %d", eventType, client.UserID, int(groupID))
+	sendErrorMessage(client, "Real-time group post events have been disabled")
+	return
+}
+
+func broadcastNewGroupEvent(db *sql.DB, client *Client, msg *Message) {
+	var groupID int
+	var eventData map[string]interface{}
+
+	if content, ok := msg.Content.(map[string]interface{}); ok {
+		if gid, ok := content["groupId"].(float64); ok {
+			groupID = int(gid)
+		}
+		if event, ok := content["event"].(map[string]interface{}); ok {
+			eventData = event
+		}
 	}
+
+	if groupID == 0 || eventData == nil {
+		log.Printf("Invalid group event data")
+		return
+	}
+
+	// Broadcast to all group members
+	broadcastToGroupMembers(db, groupID, *msg)
+}
+
+// NotifySessionsTerminated notifies clients with the given session IDs that their session has been terminated
+func NotifySessionsTerminated(sessionIDs []string) {
+	if len(sessionIDs) == 0 {
+		return
+	}
+
+	clientsMu.Lock()
+	defer clientsMu.Unlock()
+
+	for client := range clients {
+		client.mu.Lock()
+		// Check if this client's connection is associated with one of the terminated sessions
+		for _, sessionID := range sessionIDs {
+			if client.SessionID == sessionID {
+				// Send session terminated message
+				msg := map[string]interface{}{
+					"type": "session_terminated",
+					"content": "Your session has been terminated because you logged in from another device",
+				}
+				messageJSON, _ := json.Marshal(msg)
+				client.Connection.WriteMessage(websocket.TextMessage, messageJSON)
+				
+				// We'll close the connection after a short delay to ensure the message is sent
+				go func(c *Client) {
+					time.Sleep(500 * time.Millisecond)
+					c.Connection.Close()
+				}(client)
+				break
+			}
+		}
+		client.mu.Unlock()
+	}
+}
+
+func subscribeToUserGroups(db *sql.DB, client *Client) {
+	// Fetch all groups the user is a member of
+	rows, err := db.Query(`
+		SELECT group_id FROM group_memberships 
+		WHERE user_id = ? AND status = 'accepted'`, client.UserID)
+	if err != nil {
+		log.Printf("Error fetching user's groups: %v", err)
+		return
+	}
+	defer rows.Close()
+
+	// Subscribe to each group
+	for rows.Next() {
+		var groupID int
+		if err := rows.Scan(&groupID); err != nil {
+			log.Printf("Error scanning group ID: %v", err)
+			continue
+		}
+
+		// Add group to client's subscribed groups
+		client.mu.Lock()
+		client.Groups[groupID] = true
+		client.mu.Unlock()
+
+		log.Printf("User %d automatically subscribed to group %d", client.UserID, groupID)
+	}
+}
+
+func broadcastEventResponse(db *sql.DB, client *Client, msg *Message) {
+	var groupID int
+	var eventID int
+
+	if content, ok := msg.Content.(map[string]interface{}); ok {
+		if gid, ok := content["groupId"].(float64); ok {
+			groupID = int(gid)
+		}
+		if eid, ok := content["eventId"].(float64); ok {
+			eventID = int(eid)
+		}
+	}
+
+	if groupID == 0 || eventID == 0 {
+		log.Printf("Invalid event response data")
+		return
+	}
+
+	// Add debug logging
+	log.Printf("Broadcasting event response for event %d in group %d from user %d", 
+		eventID, groupID, client.UserID)
+	
+	// Log the full message content for debugging
+	contentBytes, _ := json.Marshal(msg.Content)
+	log.Printf("Event response content: %s", string(contentBytes))
+
+	// Broadcast to all group members
+	broadcastToGroupMembers(db, groupID, *msg)
 }
 
 func handleNewGroupPost(db *sql.DB, client *Client, msg *Message, content map[string]interface{}, groupID int) {
@@ -1108,7 +1199,7 @@ func handleNewGroupPost(db *sql.DB, client *Client, msg *Message, content map[st
 				"userReaction": nil,
 			},
 		},
-		SenderID:   client.UserID,
+		SenderID:  client.UserID,
 		SenderName: nickname,
 		CreatedAt:  time.Now().Format(time.RFC3339),
 	}
@@ -1170,7 +1261,7 @@ func handleNewGroupComment(db *sql.DB, client *Client, msg *Message, content map
 				"userReaction": nil,
 			},
 		},
-		SenderID:   client.UserID,
+		SenderID:  client.UserID,
 		SenderName: nickname,
 		CreatedAt:  time.Now().Format(time.RFC3339),
 	}
@@ -1347,110 +1438,4 @@ func broadcastToGroupMembers(db *sql.DB, groupID int, msg Message) {
 		}
 	}
 	clientsMu.Unlock()
-}
-
-func broadcastNewGroupEvent(db *sql.DB, client *Client, msg *Message) {
-	var groupID int
-	var eventData map[string]interface{}
-
-	if content, ok := msg.Content.(map[string]interface{}); ok {
-		if gid, ok := content["groupId"].(float64); ok {
-			groupID = int(gid)
-		}
-		if event, ok := content["event"].(map[string]interface{}); ok {
-			eventData = event
-		}
-	}
-
-	if groupID == 0 || eventData == nil {
-		log.Printf("Invalid group event data")
-		return
-	}
-
-	// Broadcast to all group members
-	broadcastToGroupMembers(db, groupID, *msg)
-}
-
-// NotifySessionsTerminated notifies clients with the given session IDs that their session has been terminated
-func NotifySessionsTerminated(sessionIDs []string) {
-	if len(sessionIDs) == 0 {
-		return
-	}
-
-	clientsMu.Lock()
-	defer clientsMu.Unlock()
-
-	for client := range clients {
-		client.mu.Lock()
-		// Check if this client's connection is associated with one of the terminated sessions
-		for _, sessionID := range sessionIDs {
-			if client.SessionID == sessionID {
-				// Send session terminated message
-				msg := map[string]interface{}{
-					"type": "session_terminated",
-					"content": "Your session has been terminated because you logged in from another device",
-				}
-				messageJSON, _ := json.Marshal(msg)
-				client.Connection.WriteMessage(websocket.TextMessage, messageJSON)
-				
-				// We'll close the connection after a short delay to ensure the message is sent
-				go func(c *Client) {
-					time.Sleep(500 * time.Millisecond)
-					c.Connection.Close()
-				}(client)
-				break
-			}
-		}
-		client.mu.Unlock()
-	}
-}
-
-func subscribeToUserGroups(db *sql.DB, client *Client) {
-	// Fetch all groups the user is a member of
-	rows, err := db.Query(`
-		SELECT group_id FROM group_memberships 
-		WHERE user_id = ? AND status = 'accepted'`, client.UserID)
-	if err != nil {
-		log.Printf("Error fetching user's groups: %v", err)
-		return
-	}
-	defer rows.Close()
-
-	// Subscribe to each group
-	for rows.Next() {
-		var groupID int
-		if err := rows.Scan(&groupID); err != nil {
-			log.Printf("Error scanning group ID: %v", err)
-			continue
-		}
-
-		// Add group to client's subscribed groups
-		client.mu.Lock()
-		client.Groups[groupID] = true
-		client.mu.Unlock()
-
-		log.Printf("User %d automatically subscribed to group %d", client.UserID, groupID)
-	}
-}
-
-func broadcastEventResponse(db *sql.DB, client *Client, msg *Message) {
-	var groupID int
-	var eventID int
-
-	if content, ok := msg.Content.(map[string]interface{}); ok {
-		if gid, ok := content["groupId"].(float64); ok {
-			groupID = int(gid)
-		}
-		if eid, ok := content["eventId"].(float64); ok {
-			eventID = int(eid)
-		}
-	}
-
-	if groupID == 0 || eventID == 0 {
-		log.Printf("Invalid event response data")
-		return
-	}
-
-	// Broadcast to all group members
-	broadcastToGroupMembers(db, groupID, *msg)
 }

@@ -21,11 +21,13 @@ interface JoinRequest {
 }
 
 interface GroupJoinRequestsProps {
-  groupId: number
+  groupId?: number
   onRequestHandled?: () => void
+  socket?: WebSocket | null
+  onRequestAccepted?: () => void
 }
 
-export default function GroupJoinRequests({ groupId, onRequestHandled }: GroupJoinRequestsProps) {
+export default function GroupJoinRequests({ groupId, onRequestHandled, socket, onRequestAccepted }: GroupJoinRequestsProps) {
   const [requests, setRequests] = useState<JoinRequest[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [processingRequestIds, setProcessingRequestIds] = useState<number[]>([])

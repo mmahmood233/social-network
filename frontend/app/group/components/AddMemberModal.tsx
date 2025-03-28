@@ -37,13 +37,15 @@ interface GroupMember {
 }
 
 interface AddMemberModalProps {
-  isOpen: boolean
-  onClose: () => void
-  groupId: number
-  onMemberAdded: () => void
+  isOpen: boolean;
+  onClose: () => void;
+  groupId: number;
+  groupTitle: string;
+  onMemberAdded: () => void;
+  socket?: WebSocket | null;
 }
 
-export default function AddMemberModal({ isOpen, onClose, groupId, onMemberAdded }: AddMemberModalProps) {
+export default function AddMemberModal({ isOpen, onClose, groupId, groupTitle, onMemberAdded, socket }: AddMemberModalProps) {
   const [searchQuery, setSearchQuery] = useState('')
   const [users, setUsers] = useState<User[]>([])
   const [groupMembers, setGroupMembers] = useState<GroupMember[]>([])
@@ -157,7 +159,7 @@ export default function AddMemberModal({ isOpen, onClose, groupId, onMemberAdded
     >
       <ModalContent>
         <ModalHeader className="flex flex-col gap-1">
-          Add Members
+          Add Members to {groupTitle}
         </ModalHeader>
         <ModalBody>
           <div className="flex gap-2">

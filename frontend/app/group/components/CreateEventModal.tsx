@@ -11,9 +11,10 @@ interface CreateEventModalProps {
     onClose: () => void;
     groupId: number;
     onEventCreated: () => void;
+    socket?: WebSocket | null;
 }
 
-export default function CreateEventModal({ isOpen, onClose, groupId, onEventCreated }: CreateEventModalProps) {
+export default function CreateEventModal({ isOpen, onClose, groupId, onEventCreated, socket }: CreateEventModalProps) {
     const [title, setTitle] = useState('');
     const [description, setDescription] = useState('');
     const [dateTime, setDateTime] = useState('');

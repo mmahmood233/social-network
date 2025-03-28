@@ -173,7 +173,7 @@ export default function GroupPage() {
     fetchUser();
     
     // Check if we need to refresh based on URL parameter
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && groups) {
       const urlParams = new URLSearchParams(window.location.search);
       const shouldRefresh = urlParams.get('refresh');
       
@@ -302,9 +302,6 @@ export default function GroupPage() {
     }
   }, [groups]);
 
-  // No longer subscribing to group events via WebSocket
-  // We'll rely on regular API calls for updates
-
   useEffect(() => {
     // Handle WebSocket messages
     if (socket) {
@@ -317,9 +314,90 @@ export default function GroupPage() {
           return;
         }
         
-        // Only handle notifications - removed group event handling
+        // Only handle notifications and join/invite requests
         if (data.type === 'notification') {
           handleNotification(data);
+        } else if (data.type === 'joinRequestAccepted') {
+          // Handle join request accepted notification
+          const { groupId, groupTitle, userId, memberCount } = data.content;
+          
+          // If this is the current user, update their UI
+          if (userId === currentUserId) {
+            // Update groups list to show the user is now a member
+            setGroups(prevGroups => {
+              if (!prevGroups) return prevGroups;
+              
+              return prevGroups.map(g => 
+                g.id === groupId ? { ...g, isMember: true, members: memberCount || g.members } : g
+              );
+            });
+            
+            // If this is the currently selected group, update it too
+            if (selectedGroup && selectedGroup.id === groupId) {
+              setSelectedGroup(prev => {
+                if (prev) {
+                  return { ...prev, isMember: true, members: memberCount || prev.members };
+                }
+                return prev;
+              });
+              
+              // Show a toast notification
+              showSuccess(`Your request to join the group has been accepted`);
+              
+              // Refresh groups to get the latest data
+              fetchGroups();
+            }
+          }
+        } else if (data.type === 'memberJoined') {
+          // Handle member joined notification for existing members
+          const { groupId, memberCount } = data.content;
+          
+          // Update the member count in the groups list
+          setGroups(prevGroups => {
+            if (!prevGroups) return prevGroups;
+            
+            return prevGroups.map(g => 
+              g.id === groupId ? { ...g, members: memberCount || g.members } : g
+            );
+          });
+          
+          // If this is the currently selected group, update it too
+          if (selectedGroup && selectedGroup.id === groupId) {
+            setSelectedGroup(prev => {
+              if (prev) {
+                return { ...prev, members: memberCount || prev.members };
+              }
+              return prev;
+            });
+            
+            // Also refresh the members list
+            fetchMembers();
+          }
+        } else if (data.type === 'invitationAccepted') {
+          // Handle invitation accepted notification
+          const { groupId, groupTitle, userId, memberCount } = data.content;
+          
+          // Update the member count in the groups list
+          setGroups(prevGroups => {
+            if (!prevGroups) return prevGroups;
+            
+            return prevGroups.map(g => 
+              g.id === groupId ? { ...g, members: memberCount || g.members } : g
+            );
+          });
+          
+          // If this is the currently selected group, update it too
+          if (selectedGroup && selectedGroup.id === groupId) {
+            setSelectedGroup(prev => {
+              if (prev) {
+                return { ...prev, members: memberCount || prev.members };
+              }
+              return prev;
+            });
+            
+            // Also refresh the members list
+            fetchMembers();
+          }
         }
       };
 
@@ -328,7 +406,7 @@ export default function GroupPage() {
         setIsConnected(false);
       };
     }
-  }, [socket]);
+  }, [socket, currentUserId, selectedGroup]);
 
   useEffect(() => {
     // Listen for local join request accepted events (from other browser tabs/windows)
@@ -360,8 +438,8 @@ export default function GroupPage() {
           // Show a toast notification
           showSuccess(`Your request to join the group has been accepted`);
           
-          // Refresh groups to get the latest data with force refresh
-          fetchGroups(0, true);
+          // Refresh groups to get the latest data
+          fetchGroups();
           
           // The WebSocket will handle notifying other users
         } else {
@@ -401,6 +479,20 @@ export default function GroupPage() {
       window.removeEventListener('memberCountUpdated', handleMemberCountUpdated as EventListener);
     };
   }, [currentUserId, groups, selectedGroup]);
+
+  useEffect(() => {
+    // Listen for forceGroupUIUpdate events to trigger a re-render
+    const handleForceGroupUIUpdate = () => {
+      console.log('Force group UI update event received');
+      setRenderKey(prev => prev + 1);
+    };
+
+    window.addEventListener('forceGroupUIUpdate', handleForceGroupUIUpdate as EventListener);
+
+    return () => {
+      window.removeEventListener('forceGroupUIUpdate', handleForceGroupUIUpdate as EventListener);
+    };
+  }, []);
 
   useEffect(() => {
     // Listen for user kicked from group events from other pages
@@ -465,11 +557,11 @@ export default function GroupPage() {
           });
           
           if (response.data.success) {
-            // Update cache
+            // Cache the fresh data
             sessionStorage.setItem('cachedGroups', JSON.stringify(response.data.groups));
             sessionStorage.setItem('cachedGroupsTimestamp', Date.now().toString());
             
-            // Update state without showing loading indicator
+            // Update state with fresh data
             setGroups(response.data.groups);
           }
           
@@ -478,7 +570,7 @@ export default function GroupPage() {
             fetchMembers();
             fetchPosts();
           }
-        } catch (err) {
+        } catch (err: any) {
           console.error('Background refresh error:', err);
         }
         
@@ -492,20 +584,6 @@ export default function GroupPage() {
     
     return () => clearTimeout(refreshTimeout);
   }, [selectedGroup]);
-
-  useEffect(() => {
-    // Listen for forceGroupUIUpdate events to trigger a re-render
-    const handleForceGroupUIUpdate = () => {
-      console.log('Force group UI update event received');
-      setRenderKey(prev => prev + 1);
-    };
-
-    window.addEventListener('forceGroupUIUpdate', handleForceGroupUIUpdate as EventListener);
-
-    return () => {
-      window.removeEventListener('forceGroupUIUpdate', handleForceGroupUIUpdate as EventListener);
-    };
-  }, []);
 
   useEffect(() => {
     // Fetch groups on initial load
@@ -558,12 +636,37 @@ export default function GroupPage() {
       return
     }
 
+    if (!newGroup.description.trim()) {
+      setError('Group description is required')
+      return
+    }
+
     try {
-      const response = await axios.post(`${BASE_URL}/api/groups/create`, newGroup)
+      console.log('Creating group with data:', newGroup);
+      const response = await axios.post(`${BASE_URL}/api/groups`, newGroup, {
+        withCredentials: true,
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      })
+      
+      console.log('Group creation response:', response.data);
       
       if (response.data.success) {
         // Add the new group to the list
         const createdGroup = response.data.group;
+        console.log('Created group:', createdGroup);
+        
+        // Ensure the isMember property is set to true for the creator
+        if (createdGroup) {
+          createdGroup.isMember = true;
+          console.log('Ensured isMember is true for creator');
+        }
+        
+        // Close the modal and reset form first
+        setIsOpen(false);
+        setNewGroup({ title: '', description: '' });
+        setError('');
         
         // Update groups in state
         setGroups(prevGroups => {
@@ -577,22 +680,22 @@ export default function GroupPage() {
           return updatedGroups;
         });
         
-        // Close the modal and reset form
-        setIsOpen(false)
-        setNewGroup({ title: '', description: '' })
-        setError('')
-        
         // No longer using WebSockets for group events
         // The server will handle notifications through the regular notification system
         
-        // Select the newly created group
-        handleGroupSelection(createdGroup);
+        // Select the newly created group after a short delay
+        console.log('Will select newly created group after delay');
+        setTimeout(() => {
+          console.log('Now selecting newly created group:', createdGroup);
+          handleGroupSelection(createdGroup);
+        }, 300); // Small delay to ensure state updates have completed
       } else {
-        setError(response.data.error || 'Failed to create group')
+        console.error('Failed to create group:', response.data.error);
+        setError(response.data.error || 'Failed to create group');
       }
     } catch (err) {
-      console.error('Error creating group:', err)
-      setError('Error creating group')
+      console.error('Error creating group:', err);
+      setError('Error creating group');
     }
   }
 
@@ -620,298 +723,62 @@ export default function GroupPage() {
     }
   }
 
-  const requestToJoin = async (groupId: number) => {
+  const handleJoinRequest = async (specificGroupId?: number) => {
+    const targetGroupId = specificGroupId || (selectedGroup ? selectedGroup.id : null);
+    
+    if (!targetGroupId) {
+      console.error('No group ID available for join request');
+      return;
+    }
+
     try {
-      const response = await axios.post(`${BASE_URL}/api/groups/request`, {
-        groupId
+      // Use the correct API endpoint for join requests
+      const response = await axios.post(`${BASE_URL}/api/groups/join`, {
+        groupId: targetGroupId
       }, {
         withCredentials: true
-      })
-      
-      if (response.data.success) {
-        fetchGroups()
-        setRequestedGroups(prevGroups => [...prevGroups, groupId])
-      }
-    } catch (err: any) {
-      console.error('Error sending join request:', err)
-      if (err.response?.data?.message) {
-        // Handle specific error messages
-        console.log(err.response.data.message)
-      }
-    }
-  }
-
-  // Optimized fetchGroups function with caching and faster loading
-  const fetchGroups = async (retryCount = 0, forceRefresh = false) => {
-    // Only show loading state on initial load, not on background refreshes
-    if (retryCount === 0 && !groups) {
-      setIsLoading(true);
-    }
-    
-    // Use cached data first if available to improve perceived performance
-    // Skip cache if forceRefresh is true (for after group creation/updates)
-    const cachedGroups = forceRefresh ? null : sessionStorage.getItem('cachedGroups');
-    const cachedTimestamp = forceRefresh ? null : sessionStorage.getItem('cachedGroupsTimestamp');
-    const now = Date.now();
-    const cacheAge = cachedTimestamp ? now - parseInt(cachedTimestamp) : Infinity;
-    
-    // If we have cached data less than 30 seconds old, use it immediately
-    if (cachedGroups && cacheAge < 30000 && !groups && !forceRefresh) {
-      try {
-        const parsedGroups = JSON.parse(cachedGroups);
-        console.log('Using cached groups data for immediate display');
-        setGroups(parsedGroups);
-        setIsLoading(false);
-        
-        // Process URL parameters with cached data
-        handleGroupFromUrl(parsedGroups);
-      } catch (e) {
-        console.error('Error parsing cached groups:', e);
-        // Continue with fresh fetch if cache parsing fails
-      }
-    }
-    
-    // Always fetch fresh data, even if we used the cache
-    try {
-      // Add cache busting parameter to prevent browser caching
-      const response = await axios.get(`${BASE_URL}/api/groups?_t=${Date.now()}`, {
-        withCredentials: true,
-        // Add timeout to prevent hanging requests
-        timeout: 8000
       });
-      
-      if (response.data.success) {
-        // Cache the fresh data
-        sessionStorage.setItem('cachedGroups', JSON.stringify(response.data.groups));
-        sessionStorage.setItem('cachedGroupsTimestamp', now.toString());
-        
-        // Update state with fresh data
-        setGroups(response.data.groups);
-        
-        // Process URL parameters with fresh data
-        handleGroupFromUrl(response.data.groups);
-      } else {
-        console.error('Error in groups response:', response.data.error);
-        if (retryCount < 2) { // Reduced retry count for faster experience
-          console.log(`Retrying groups fetch (${retryCount + 1}/2)...`);
-          setTimeout(() => fetchGroups(retryCount + 1), 800); // Reduced timeout
-          return;
-        }
-      }
-    } catch (err: any) {
-      console.error('Error fetching groups:', err);
-      
-      // Check if it's an authentication error
-      if (err.response && (err.response.status === 401 || err.response.status === 403)) {
-        if (retryCount < 2) {
-          console.log(`Authentication error, retrying groups fetch (${retryCount + 1}/2)...`);
-          setTimeout(() => fetchGroups(retryCount + 1), 1000); // Reduced timeout
-          return;
-        }
-        // After retries, show a helpful message
-        showError('Session expired. Please refresh the page.');
-      } else if (retryCount < 2) {
-        // For other errors, also retry
-        console.log(`Error fetching groups, retrying (${retryCount + 1}/2)...`);
-        setTimeout(() => fetchGroups(retryCount + 1), 1000); // Reduced timeout
-        return;
-      }
-    } finally {
-      // Always ensure loading state is cleared
-      setIsLoading(false);
-    }
-  }
-  
-  // Helper function to handle group selection from URL
-  const handleGroupFromUrl = (groupsData: Group[]) => {
-    if (typeof window !== 'undefined' && !selectedGroup && groupsData) {
-      const urlParams = new URLSearchParams(window.location.search);
-      const groupId = urlParams.get('id');
-      
-      if (groupId) {
-        const id = parseInt(groupId);
-        if (!isNaN(id)) {
-          const group = groupsData.find((g: Group) => g.id === id);
-          if (group) {
-            if (group.isMember) {
-              console.log('Auto-selecting group from URL:', group.title);
-              setSelectedGroup(group);
-            } else {
-              console.log('User is not a member of the group in URL, not showing access denied modal');
-              // Don't show error toast anymore
-              // showError('Group not found or you do not have access to it');
-            }
-          } else {
-            console.log('Group not found in fetched groups');
-            // Don't show error toast anymore
-            // showError('Group not found or you do not have access to it');
-          }
-        }
-      }
-    }
-  }
 
-  const fetchMembers = async () => {
-    if (!selectedGroup) return
-    
-    try {
-      console.log('Fetching members for group:', selectedGroup.id);
-      const response = await axios.get(`${BASE_URL}/api/groups/${selectedGroup.id}/members`, {
-        withCredentials: true
-      })
-      
       if (response.data.success) {
-        console.log('Members fetched successfully:', response.data.members);
+        // Add the group ID to the requested groups list
+        setRequestedGroups(prev => [...prev, targetGroupId]);
+        showSuccess('Join request sent successfully');
         
-        setMembers(response.data.members);
-        
-        // Debug: Check if current user is in the members list
-        if (currentUserId) {
-          const isCurrentUserInMembers = response.data.members.some(
-            (member: Member) => member.id === Number(currentUserId)
-          );
-          console.log('Is current user in members list?', isCurrentUserInMembers);
+        // Send WebSocket notification to group admin
+        if (socket && socket.readyState === WebSocket.OPEN) {
+          // Get the group details to include in the notification
+          const groupResponse = await axios.get(`${BASE_URL}/api/groups/${targetGroupId}`, {
+            withCredentials: true
+          });
           
-          // If the user created this group but is not in the members list, add them
-          if (!isCurrentUserInMembers && selectedGroup.creatorId === Number(currentUserId)) {
-            console.log('Current user created this group but is not in members list. Adding them.');
-            // Fetch current user details to add to members list
-            try {
-              const userResponse = await axios.get(`${BASE_URL}/api/users/${currentUserId}`);
-              if (userResponse.data.success) {
-                const currentUser = {
-                  id: Number(currentUserId),
-                  nickname: userResponse.data.user.nickname || 'User',
-                  avatar: userResponse.data.user.avatar || undefined,
-                  role: 'creator'
-                };
-                setMembers(prevMembers => [currentUser, ...prevMembers]);
-                console.log('Added current user to members list:', currentUser);
+          if (groupResponse.data.success) {
+            const group = groupResponse.data.group;
+            
+            // Send WebSocket message
+            socket.send(JSON.stringify({
+              type: 'groupEvent',
+              content: {
+                eventType: 'joinRequest',
+                groupId: targetGroupId,
+                groupTitle: group.title,
+                userId: currentUserId,
+                timestamp: new Date().toISOString()
               }
-            } catch (err) {
-              console.error('Error fetching current user details:', err);
-            }
+            }));
+            
+            console.log('Sent join request notification via WebSocket');
           }
+        } else {
+          console.warn('WebSocket not connected, could not send join request notification');
         }
       } else {
-        console.error('Failed to fetch members:', response.data.error);
+        showError(response.data.error || 'Failed to send join request');
       }
-    } catch (err) {
-      console.error('Error fetching members:', err);
-      
-      // If there's an error fetching members but the user is the creator, show them as a member
-      if (currentUserId && selectedGroup && selectedGroup.creatorId === Number(currentUserId)) {
-        try {
-          const userResponse = await axios.get(`${BASE_URL}/api/users/${currentUserId}`);
-          if (userResponse.data.success) {
-            const currentUser = {
-              id: Number(currentUserId),
-              nickname: userResponse.data.user.nickname || 'User',
-              avatar: userResponse.data.user.avatar || undefined,
-              role: 'creator'
-            };
-            setMembers([currentUser]);
-            console.log('Error fetching members, but added current user as creator:', currentUser);
-          }
-        } catch (userErr) {
-          console.error('Error fetching current user details after member fetch error:', userErr);
-          // Last resort: add a minimal user object
-          setMembers([{
-            id: Number(currentUserId),
-            nickname: 'You (Creator)',
-            role: 'creator'
-          }]);
-        }
-      } else {
-        // If all else fails, set empty members array
-        setMembers([]);
-      }
-    }
-  }
-
-  const fetchPosts = async () => {
-    if (!selectedGroup) return
-    
-    try {
-      const response = await axios.get(`${BASE_URL}/api/groups/posts`, {
-        params: { groupId: selectedGroup.id },
-        withCredentials: true,
-        headers: {
-          'Content-Type': 'application/json'
-        }
-      })
-      
-      if (response.data.success) {
-        console.log('Fetched posts:', response.data.posts);
-        const transformedPosts = response.data.posts.map((post: any) => ({
-          id: post.id,
-          userId: post.userId,
-          content: post.content,
-          createdAt: post.createdAt,
-          nickname: post.nickname || 'Anonymous',
-          avatar: post.avatar || undefined,
-          likes: post.likes,
-          dislikes: post.dislikes,
-          userReaction: post.userReaction || null,
-          groupId: selectedGroup.id
-        }));
-        console.log('Transformed posts:', transformedPosts);
-        setPosts(transformedPosts);
-      }
-    } catch (err) {
-      console.error('Error fetching posts:', err)
-      setPosts([])
+    } catch (error) {
+      console.error('Error sending join request:', error);
+      showError('Error sending join request');
     }
   };
-
-  const handleCreateGroup = async (e: React.FormEvent) => {
-    e.preventDefault()
-    
-    // Validate both title and description are provided
-    if (!newGroup.title.trim()) {
-      setError('Group title is required')
-      return
-    }
-    
-    if (!newGroup.description.trim()) {
-      setError('Group description is required')
-      return
-    }
-    
-    try {
-      const response = await axios.post(`${BASE_URL}/api/groups`, newGroup)
-      if (response.data.success) {
-        onClose()
-        fetchGroups()
-      } else {
-        setError(response.data.error || 'Failed to create group')
-      }
-    } catch (err) {
-      console.error('Error creating group:', err)
-      setError('Failed to create group')
-    }
-  }
-
-  const handleJoinRequest = async (groupId: number) => {
-    try {
-      const response = await axios.post(`${BASE_URL}/api/groups/join`, {
-        groupId: groupId
-      }, {
-        withCredentials: true
-      })
-      
-      if (response.data.success) {
-        fetchGroups()
-        setRequestedGroups(prevGroups => [...prevGroups, groupId])
-      }
-    } catch (err: any) {
-      console.error('Error sending join request:', err)
-      if (err.response?.data?.message) {
-        // Handle specific error messages
-        console.log(err.response.data.message)
-      }
-    }
-  }
 
   const handleOpenChat = (groupId: number) => {
     if (!groupId) return
@@ -1194,244 +1061,6 @@ export default function GroupPage() {
 
   const handleCloseAccessDeniedModal = () => {
     setShowAccessDeniedModal(false);
-    router.push('/group');
-  };
-
-  // Handle group events from WebSocket
-  const handleGroupEvent = (data: any) => {
-    const { eventType } = data.content;
-    
-    console.log('Group event received:', eventType, data.content);
-    
-    switch (eventType) {
-      case 'newGroup':
-        // Add the new group to the list if it's not already there
-        const newGroup = data.content.group;
-        
-        // Set isMember to false if the group was created by someone else
-        if (newGroup.creatorId !== currentUserId) {
-          newGroup.isMember = false;
-        }
-        
-        setGroups(prevGroups => {
-          if (!prevGroups) return [newGroup];
-          
-          // Check if group already exists
-          const exists = prevGroups.some(g => g.id === newGroup.id);
-          if (exists) return prevGroups;
-          
-          return [...prevGroups, newGroup];
-        });
-        break;
-        
-      case 'groupUpdated':
-        // Update the group in the list
-        const updatedGroup = data.content.group;
-        setGroups(prevGroups => {
-          if (!prevGroups) return prevGroups;
-          
-          return prevGroups.map(g => 
-            g.id === updatedGroup.id ? { ...g, ...updatedGroup } : g
-          );
-        });
-        
-        // If this is the currently selected group, update it
-        if (selectedGroup && selectedGroup.id === updatedGroup.id) {
-          setSelectedGroup(prev => ({ ...prev!, ...updatedGroup }));
-        }
-        break;
-        
-      case 'memberLeft':
-        const leftGroupId = parseInt(data.content.groupId);
-        const leftUserId = parseInt(data.content.userId);
-        const userNickname = data.content.userNickname;
-        const memberCountAfterLeave = data.content.memberCount || null;
-        
-        const isCurrentUser = currentUserId !== null && Number(currentUserId) === leftUserId;
-        
-        // If the current user is the one who left
-        if (isCurrentUser) {
-          // Use toast instead of alert to avoid blocking UI
-          showSuccess(`You have left the group "${data.content.groupTitle}"`);
-          
-          // Remove the group from the list
-          setGroups(prevGroups => {
-            if (!prevGroups) return prevGroups;
-            return prevGroups.filter(g => g.id !== leftGroupId);
-          });
-          
-          // If this is the currently selected group, clear the selection
-          if (selectedGroup && selectedGroup.id === leftGroupId) {
-            setSelectedGroup(null);
-            
-            // Immediately redirect to groups page
-            router.push('/group');
-          }
-          
-          // Fetch groups to ensure the list is up-to-date
-          setTimeout(() => {
-            fetchGroups();
-          }, 100);
-          
-          // The WebSocket will handle notifying other users
-        } 
-        // If another user left the group
-        else {
-          // If this affects the currently selected group, refresh members
-          if (selectedGroup && selectedGroup.id === leftGroupId) {
-            // Show a toast notification
-            showSuccess(`${userNickname} has left the group`);
-            
-            // Refresh members list
-            fetchMembers();
-            
-            // Update the group member count in the UI
-            setSelectedGroup(prev => {
-              if (prev && prev.id === leftGroupId) {
-                return { ...prev, members: memberCountAfterLeave !== null ? memberCountAfterLeave : prev.members - 1 };
-              }
-              return prev;
-            });
-          }
-          
-          // Also update the groups list to reflect the member count change
-          setGroups(prevGroups => {
-            if (!prevGroups) return prevGroups;
-            
-            return prevGroups.map(g => 
-              g.id === leftGroupId ? { 
-                ...g, 
-                members: memberCountAfterLeave !== null ? memberCountAfterLeave : g.members - 1 
-              } : g
-            );
-          });
-          
-          // Dispatch a custom event for member count update (for cross-tab synchronization)
-          if (memberCountAfterLeave !== null) {
-            const memberCountUpdateEvent = new CustomEvent('memberCountUpdated', {
-              detail: {
-                groupId: leftGroupId,
-                memberCount: memberCountAfterLeave,
-                action: 'left'
-              }
-            });
-            window.dispatchEvent(memberCountUpdateEvent);
-          }
-        }
-        break;
-        
-      case 'groupDeleted':
-        // Check if the deleted group matches the current URL parameter
-        const urlParams = new URLSearchParams(window.location.search);
-        const urlGroupId = urlParams.get('id');
-        const isCurrentUrlGroup = urlGroupId !== null && parseInt(urlGroupId) === data.content.groupId;
-        
-        // If the deleted group is the currently selected group or matches the URL parameter, clear the selection and redirect
-        if ((selectedGroup && selectedGroup.id === data.content.groupId) || isCurrentUrlGroup) {
-          setSelectedGroup(null);
-          
-          // Use toast instead of alert to avoid blocking UI
-          showError(`The group "${data.content.groupTitle}" has been deleted by ${data.content.creatorNickname}`);
-          
-          // Immediately redirect to the groups page
-          router.push('/group');
-          
-          // Force a reload if needed to ensure clean state
-          setTimeout(() => {
-            if (window.location.pathname === '/group' && window.location.search.includes('id=')) {
-              window.location.href = '/group';
-            }
-          }, 100);
-        } else {
-          // Show a toast notification for other groups being deleted
-          showInfo(`Group "${data.content.groupTitle}" has been deleted`);
-        }
-        
-        // Remove the group from the groups list
-        setGroups(prevGroups => {
-          if (!prevGroups) return prevGroups;
-          
-          return prevGroups.filter(g => g.id !== data.content.groupId);
-        });
-        break;
-        
-      case 'memberKicked':
-        const kickedGroupId = parseInt(data.content.groupId);
-        const kickedUserId = parseInt(data.content.userId);
-        const kickedUserNickname = data.content.userNickname;
-        const isCurrentUserKicked = currentUserId !== null && Number(currentUserId) === kickedUserId;
-        
-        // Check if the kicked group matches the current URL parameter
-        const kickUrlParams = new URLSearchParams(window.location.search);
-        const kickUrlGroupId = kickUrlParams.get('id');
-        const isCurrentKickUrlGroup = kickUrlGroupId !== null && parseInt(kickUrlGroupId) === kickedGroupId;
-        
-        // If the current user is the one who was kicked
-        if (isCurrentUserKicked) {
-          // Use toast instead of alert to avoid blocking UI
-          showError(`You have been kicked from the group "${data.content.groupTitle}"`);
-          
-          // Remove the group from the groups list
-          setGroups(prevGroups => {
-            if (!prevGroups) return prevGroups;
-            return prevGroups.filter(g => g.id !== kickedGroupId);
-          });
-          
-          // Clear the selected group if it's the one the user was kicked from
-          if (selectedGroup && selectedGroup.id === kickedGroupId) {
-            setSelectedGroup(null);
-          }
-          
-          // Immediately redirect to the groups page
-          router.push('/group');
-          
-          // Force a reload if needed to ensure clean state
-          setTimeout(() => {
-            if (window.location.pathname === '/group' && window.location.search.includes('id=') && isCurrentKickUrlGroup) {
-              window.location.href = '/group';
-            }
-          }, 100);
-          
-          // Fetch all groups to ensure the list is up-to-date after redirection
-          setTimeout(() => {
-            fetchGroups();
-          }, 100);
-          
-          // The WebSocket will handle notifying other users
-        } 
-        // If another user was kicked
-        else {
-          // If this affects the currently selected group, refresh members
-          if (selectedGroup && selectedGroup.id === kickedGroupId) {
-            // Show a toast notification
-            showInfo(`${kickedUserNickname} has been kicked from the group`);
-            
-            // Refresh members list
-            fetchMembers();
-            
-            // Update the group member count in the UI
-            setSelectedGroup(prev => {
-              if (prev && prev.id === kickedGroupId) {
-                return { ...prev, members: prev.members - 1 };
-              }
-              return prev;
-            });
-          }
-          
-          // Also update the groups list to reflect the member count change
-          setGroups(prevGroups => {
-            if (!prevGroups) return prevGroups;
-            
-            return prevGroups.map(g => 
-              g.id === kickedGroupId ? { ...g, members: g.members - 1 } : g
-            );
-          });
-        }
-        break;
-        
-      default:
-        console.log('Unknown group event type:', eventType);
-    }
   };
 
   // Handle notification events from WebSocket
@@ -1469,16 +1098,40 @@ export default function GroupPage() {
             }
             return prev;
           });
-        }
-        
-        // Also update the groups list to reflect the member count change
-        setGroups(prevGroups => {
-          if (!prevGroups) return prevGroups;
           
-          return prevGroups.map(g => 
-            g.id === invitationAcceptedGroupId ? { ...g, members: memberCountAfterAccept } : g
-          );
-        });
+          // Show a toast notification
+          showSuccess(`Your request to join the group has been accepted`);
+          
+          // Refresh groups to get the latest data with force refresh
+          fetchGroups(0, true);
+          
+          // The WebSocket will handle notifying other users
+        } else {
+          // This is for other users in the group - update the member count
+          if (memberCountAfterAccept) {
+            // Update groups list with the new member count
+            setGroups(prevGroups => {
+              if (!prevGroups) return prevGroups;
+              
+              return prevGroups.map(g => 
+                g.id === invitationAcceptedGroupId ? { ...g, members: memberCountAfterAccept } : g
+              );
+            });
+            
+            // If this is the currently selected group, update it too
+            if (selectedGroup && selectedGroup.id === invitationAcceptedGroupId) {
+              setSelectedGroup(prev => {
+                if (prev) {
+                  return { ...prev, members: memberCountAfterAccept };
+                }
+                return prev;
+              });
+              
+              // Also refresh the members list
+              fetchMembers();
+            }
+          }
+        }
         break;
         
       case "invitationRejected":
@@ -1535,83 +1188,6 @@ export default function GroupPage() {
             return prev;
           });
         }
-        break;
-        
-      case "joinRequestAccepted":
-        // User's request to join a group has been accepted
-        showSuccess(cleanNotificationMessage(data.content.message));
-        
-        // Add the group to the user's groups list if not already there
-        const acceptedGroupId = data.content.groupId;
-        const memberCount = data.content.memberCount || 0;
-        
-        // Immediately update the UI to show the user is a member
-        setGroups(prevGroups => {
-          if (!prevGroups) return prevGroups;
-          
-          return prevGroups.map(g => 
-            g.id === acceptedGroupId ? { ...g, isMember: true, members: memberCount } : g
-          );
-        });
-        
-        // If this is the currently selected group, update it too
-        if (selectedGroup && selectedGroup.id === acceptedGroupId) {
-          setSelectedGroup(prev => {
-            if (prev) {
-              return { ...prev, isMember: true, members: memberCount };
-            }
-            return prev;
-          });
-          
-          // Force a re-render of the group UI
-          const forceUpdateEvent = new Event('forceGroupUIUpdate');
-          window.dispatchEvent(forceUpdateEvent);
-        }
-        
-        // Fetch the group details to ensure we have the latest data
-        fetch(`${BASE_URL}/api/groups/${acceptedGroupId}`, {
-          credentials: 'include',
-          headers: {
-            'Cache-Control': 'no-cache, no-store, must-revalidate',
-            'Pragma': 'no-cache'
-          }
-        })
-        .then(res => res.json())
-        .then(groupData => {
-          if (groupData.success) {
-            // Update the groups list with complete data
-            setGroups(prevGroups => {
-              if (!prevGroups) return [groupData.group];
-              
-              // Check if group already exists
-              const exists = prevGroups.some(g => g.id === groupData.group.id);
-              if (exists) {
-                // Update the existing group to show the user is now a member
-                return prevGroups.map(g => 
-                  g.id === groupData.group.id ? { ...g, isMember: true, ...groupData.group } : g
-                );
-              }
-              
-              return [...prevGroups, groupData.group];
-            });
-            
-            // If this is the currently selected group, update it with complete data
-            if (selectedGroup && selectedGroup.id === acceptedGroupId) {
-              setSelectedGroup(prev => {
-                if (prev) {
-                  return { ...prev, isMember: true, ...groupData.group };
-                }
-                return prev;
-              });
-              
-              // Force a re-render of the group UI again after data is fetched
-              const forceUpdateEvent = new Event('forceGroupUIUpdate');
-              window.dispatchEvent(forceUpdateEvent);
-            }
-          }
-        })
-        .catch(err => console.error('Error fetching group details:', err));
-        
         break;
         
       case "memberJoined":
@@ -1675,25 +1251,16 @@ export default function GroupPage() {
     }
   };
 
-  // Handle group post events from WebSocket
-  const handleGroupPostEvent = (data: any) => {
-    // If we receive a post event for the current group, refresh posts
-    if (selectedGroup && data.content.groupId === selectedGroup.id) {
-      // No need to fetch posts here as the GroupPosts component will handle the updates
-      // Just update the post count for UI indicators if needed
-      if (data.content.eventType === 'newPost') {
-        setPostCount(prev => prev + 1);
-      }
-    }
-  };
-
   // Handler for member count updates (kicks, leaves, etc.)
-  const handleMemberCountUpdated = (event: CustomEvent) => {
-    const { groupId, memberCount, action } = event.detail;
+  const handleMemberCountUpdated = (event: Event) => {
+    const customEvent = event as CustomEvent;
+    const { groupId, memberCount, action } = customEvent.detail;
     
-    console.log('Member count updated event:', event.detail);
+    if (!groupId || typeof memberCount !== 'number') {
+      return;
+    }
     
-    // Update groups list with the new member count
+    // Update the groups list with the new member count
     setGroups(prevGroups => {
       if (!prevGroups) return prevGroups;
       
@@ -1713,506 +1280,695 @@ export default function GroupPage() {
     }
   };
 
+  const fetchGroups = async (retryCount = 0, forceRefresh = false) => {
+    // Only show loading state on initial load, not on background refreshes
+    if (retryCount === 0 && !groups) {
+      setIsLoading(true);
+    }
+    
+    // Use cached data first if available to improve perceived performance
+    // Skip cache if forceRefresh is true (for after group creation/updates)
+    const cachedGroups = forceRefresh ? null : sessionStorage.getItem('cachedGroups');
+    const cachedTimestamp = forceRefresh ? null : sessionStorage.getItem('cachedGroupsTimestamp');
+    const now = Date.now();
+    const cacheAge = cachedTimestamp ? now - parseInt(cachedTimestamp) : Infinity;
+    
+    // If we have cached data less than 30 seconds old, use it immediately
+    if (cachedGroups && cacheAge < 30000 && !groups && !forceRefresh) {
+      try {
+        const parsedGroups = JSON.parse(cachedGroups);
+        console.log('Using cached groups data for immediate display');
+        setGroups(parsedGroups);
+        setIsLoading(false);
+        
+        // Process URL parameters with cached data
+        handleGroupFromUrl(parsedGroups);
+      } catch (e) {
+        console.error('Error parsing cached groups:', e);
+        // Continue with fresh fetch if cache parsing fails
+      }
+    }
+    
+    // Always fetch fresh data, even if we used the cache
+    try {
+      // Add cache busting parameter to prevent browser caching
+      const response = await axios.get(`${BASE_URL}/api/groups?_t=${Date.now()}`, {
+        withCredentials: true,
+        // Add timeout to prevent hanging requests
+        timeout: 8000
+      });
+      
+      if (response.data.success) {
+        // Cache the fresh data
+        sessionStorage.setItem('cachedGroups', JSON.stringify(response.data.groups));
+        sessionStorage.setItem('cachedGroupsTimestamp', now.toString());
+        
+        // Update state with fresh data
+        setGroups(response.data.groups);
+        
+        // Process URL parameters with fresh data
+        handleGroupFromUrl(response.data.groups);
+      } else {
+        console.error('Error in groups response:', response.data.error);
+        if (retryCount < 2) { // Reduced retry count for faster experience
+          console.log(`Retrying groups fetch (${retryCount + 1}/2)...`);
+          setTimeout(() => fetchGroups(retryCount + 1), 800); // Reduced timeout
+          return;
+        }
+      }
+    } catch (err: any) {
+      console.error('Error fetching groups:', err);
+      
+      // Check if it's an authentication error
+      if (err.response && (err.response.status === 401 || err.response.status === 403)) {
+        if (retryCount < 2) {
+          console.log(`Authentication error, retrying groups fetch (${retryCount + 1}/2)...`);
+          setTimeout(() => fetchGroups(retryCount + 1), 1000); // Reduced timeout
+          return;
+        }
+        // After retries, show a helpful message
+        showError('Session expired. Please refresh the page.');
+      } else if (retryCount < 2) {
+        // For other errors, also retry
+        console.log(`Error fetching groups, retrying (${retryCount + 1}/2)...`);
+        setTimeout(() => fetchGroups(retryCount + 1), 1000); // Reduced timeout
+        return;
+      }
+    } finally {
+      // Always ensure loading state is cleared
+      setIsLoading(false);
+    }
+  }
+
+  const handleGroupFromUrl = (groupsData: Group[]) => {
+    if (typeof window !== 'undefined' && !selectedGroup && groupsData) {
+      const urlParams = new URLSearchParams(window.location.search);
+      const groupId = urlParams.get('id');
+      
+      if (groupId) {
+        const id = parseInt(groupId);
+        if (!isNaN(id)) {
+          const group = groupsData.find((g: Group) => g.id === id);
+          if (group) {
+            if (group.isMember) {
+              console.log('Auto-selecting group from URL:', group.title);
+              setSelectedGroup(group);
+            } else {
+              console.log('User is not a member of the group in URL, not showing access denied modal');
+              // Don't show error toast anymore
+              // showError('Group not found or you do not have access to it');
+            }
+          } else {
+            console.log('Group not found in fetched groups');
+            // Don't show error toast anymore
+            // showError('Group not found or you do not have access to it');
+          }
+        }
+      }
+    }
+  }
+
+  const fetchMembers = async () => {
+    if (!selectedGroup) return
+    
+    try {
+      console.log('Fetching members for group:', selectedGroup.id);
+      const response = await axios.get(`${BASE_URL}/api/groups/${selectedGroup.id}/members`, {
+        withCredentials: true
+      })
+      
+      if (response.data.success) {
+        console.log('Members fetched successfully:', response.data.members);
+        
+        setMembers(response.data.members);
+        
+        // Debug: Check if current user is in the members list
+        if (currentUserId) {
+          const isCurrentUserInMembers = response.data.members.some(
+            (member: Member) => member.id === Number(currentUserId)
+          );
+          console.log('Is current user in members list?', isCurrentUserInMembers);
+          
+          // If the user created this group but is not in the members list, add them
+          if (!isCurrentUserInMembers && selectedGroup.creatorId === Number(currentUserId)) {
+            console.log('Current user created this group but is not in members list. Adding them.');
+            // Fetch current user details to add to members list
+            try {
+              const userResponse = await axios.get(`${BASE_URL}/api/users/${currentUserId}`);
+              if (userResponse.data.success) {
+                const currentUser = {
+                  id: Number(currentUserId),
+                  nickname: userResponse.data.user.nickname || 'User',
+                  avatar: userResponse.data.user.avatar || undefined,
+                  role: 'creator'
+                };
+                setMembers(prevMembers => [currentUser, ...prevMembers]);
+                console.log('Added current user to members list:', currentUser);
+              }
+            } catch (err) {
+              console.error('Error fetching current user details:', err);
+            }
+          }
+        }
+      } else {
+        console.error('Failed to fetch members:', response.data.error);
+      }
+    } catch (err) {
+      console.error('Error fetching members:', err);
+      
+      // If there's an error fetching members but the user is the creator, show them as a member
+      if (currentUserId && selectedGroup && selectedGroup.creatorId === Number(currentUserId)) {
+        try {
+          const userResponse = await axios.get(`${BASE_URL}/api/users/${currentUserId}`);
+          if (userResponse.data.success) {
+            const currentUser = {
+              id: Number(currentUserId),
+              nickname: userResponse.data.user.nickname || 'User',
+              avatar: userResponse.data.user.avatar || undefined,
+              role: 'creator'
+            };
+            setMembers([currentUser]);
+            console.log('Error fetching members, but added current user as creator:', currentUser);
+          }
+        } catch (userErr) {
+          console.error('Error fetching current user details after member fetch error:', userErr);
+          // Last resort: add a minimal user object
+          setMembers([{
+            id: Number(currentUserId),
+            nickname: 'You (Creator)',
+            role: 'creator'
+          }]);
+        }
+      } else {
+        // If all else fails, set empty members array
+        setMembers([]);
+      }
+    }
+  }
+
+  const fetchPosts = async () => {
+    if (!selectedGroup) return
+    
+    try {
+      const response = await axios.get(`${BASE_URL}/api/groups/posts`, {
+        params: { groupId: selectedGroup.id },
+        withCredentials: true,
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      })
+      
+      if (response.data.success) {
+        console.log('Fetched posts:', response.data.posts);
+        const transformedPosts = response.data.posts.map((post: any) => ({
+          id: post.id,
+          userId: post.userId,
+          content: post.content,
+          createdAt: post.createdAt,
+          nickname: post.nickname || 'Anonymous',
+          avatar: post.avatar || undefined,
+          likes: post.likes,
+          dislikes: post.dislikes,
+          userReaction: post.userReaction || null,
+          groupId: selectedGroup.id
+        }));
+        console.log('Transformed posts:', transformedPosts);
+        setPosts(transformedPosts);
+      }
+    } catch (err) {
+      console.error('Error fetching posts:', err)
+      setPosts([])
+    }
+  };
+
   return (
-    <div key={renderKey} className="container mx-auto px-4 py-8">
-      {/* Access Denied Modal */}
-      <Modal 
-        isOpen={showAccessDeniedModal} 
-        onClose={handleCloseAccessDeniedModal}
-      >
-        <ModalContent>
-          <ModalHeader className="flex gap-1">
-            <ExclamationCircleIcon className="w-6 h-6 text-danger" />
-            {accessDeniedReason === 'not_member' ? 'You Are Not a Member of This Group' : 
-             accessDeniedReason === 'left' ? 'You Have Left This Group' : 
-             'You Have Been Removed From This Group'}
-          </ModalHeader>
-        <ModalBody>
-          {accessDeniedReason === 'not_member' ? (
-            <>
-              <p>You must be a member of the group to view this page.</p>
-              <p>Please request to join the group first.</p>
-            </>
-          ) : accessDeniedReason === 'left' ? (
-            <>
-              <p>You have left this group and no longer have access to its content.</p>
-              <p>You can request to join again if you wish to rejoin.</p>
-            </>
-          ) : (
-            <>
-              <p>You have been removed from this group by the admin.</p>
-              <p>You no longer have access to the group content.</p>
-            </>
-          )}
-        </ModalBody>
-        <ModalFooter>
+    <div key={renderKey} className="container mx-auto p-4 max-w-6xl bg-white min-h-screen">
+      <div className="flex justify-between items-center mb-6 border-b pb-4">
+        <h1 className="text-2xl font-bold">Groups</h1>
+        <div className="flex gap-2">
           <Button 
             color="primary" 
-            onPress={handleCloseAccessDeniedModal}
+            onPress={() => setIsOpen(true)}
+            startContent={<PlusIcon className="w-5 h-5" />}
+            className="bg-black text-white"
           >
-            Back to Groups
+            Create Group
           </Button>
-        </ModalFooter>
-      </ModalContent>
-    </Modal>
+          <LogoutButton />
+        </div>
+      </div>
 
-      {/* Leave Group Confirmation Modal */}
-      <Modal 
-        isOpen={isLeaveModalOpen} 
-        onClose={() => setIsLeaveModalOpen(false)}
-      >
+      {/* Create Group Modal */}
+      <Modal isOpen={isOpen} onClose={() => setIsOpen(false)}>
         <ModalContent>
-          <ModalHeader className="flex gap-1">
-            <ArrowRightStartOnRectangleIcon className="w-6 h-6 text-warning" />
-            Leave Group
-          </ModalHeader>
+          <ModalHeader>Create New Group</ModalHeader>
           <ModalBody>
-            <p>Are you sure you want to leave this group?</p>
-            {leaveError && (
-              <div className="text-danger mt-2">{leaveError}</div>
-            )}
+            <div className="space-y-4">
+              <Input
+                label="Title"
+                value={newGroup.title}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewGroup({ ...newGroup, title: e.target.value })}
+                required
+              />
+              <Input
+                label="Description"
+                value={newGroup.description}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewGroup({ ...newGroup, description: e.target.value })}
+              />
+              {error && <p className="text-danger">{error}</p>}
+            </div>
           </ModalBody>
           <ModalFooter>
-            <Button 
-              color="default" 
-              variant="light"
-              onPress={() => setIsLeaveModalOpen(false)}
-            >
+            <Button color="danger" variant="light" onPress={() => setIsOpen(false)}>
               Cancel
             </Button>
-            <Button 
-              color="danger" 
-              onPress={handleLeaveGroup}
-              isLoading={isLeavingGroup}
-            >
-              Leave Group
+            <Button color="primary" onPress={createGroup}>
+              Create
             </Button>
           </ModalFooter>
         </ModalContent>
       </Modal>
 
-      {/* Delete Group Confirmation Modal */}
-      <Modal 
-        isOpen={isDeleteModalOpen} 
-        onClose={() => setIsDeleteModalOpen(false)}
-      >
-        <ModalContent>
-          <ModalHeader className="flex gap-1">
-            <ExclamationCircleIcon className="w-6 h-6 text-danger" />
-            Delete Group
-          </ModalHeader>
-          <ModalBody>
-            <p>Are you sure you want to delete this group?</p>
-            {deleteError && (
-              <div className="text-danger mt-2">{deleteError}</div>
-            )}
-          </ModalBody>
-          <ModalFooter>
-            <Button 
-              color="default" 
-              variant="light"
-              onPress={() => setIsDeleteModalOpen(false)}
-            >
-              Cancel
-            </Button>
-            <Button 
-              color="danger" 
-              onPress={handleDeleteGroup}
-              isLoading={isDeletingGroup}
-            >
-              Delete Group
-            </Button>
-          </ModalFooter>
-        </ModalContent>
-      </Modal>
-
-      {selectedGroup ? (
-        <div className="space-y-6">
-          {/* Group Header */}
-          <div className="flex flex-col gap-2">
-            <div className="flex justify-between items-center">
-              <div className="flex items-center gap-2">
-                <button 
-                  onClick={() => {
-                    setSelectedGroup(null);
-                    router.push('/group');
-                  }}
-                  className="text-primary hover:text-primary-dark flex items-center gap-1"
-                >
-                  ← Back to Groups
-                </button>
-                <h1 className="text-2xl font-bold">{selectedGroup.title}</h1>
-              </div>
-              <div className="flex gap-2">
-                <LogoutButton 
-                  className="font-medium p-0 inline-flex items-center justify-center bg-transparent hover:bg-transparent shadow-none border-0"
-                  showTooltip={false}
-                  onBeforeLogout={() => {
-                    // Close WebSocket connection if it exists
-                    if (socket && socket.readyState === WebSocket.OPEN) {
-                      socket.close();
-                    }
-                  }}
-                >
-                  Logout
-                </LogoutButton>
-                {currentUserId && selectedGroup && currentUserId === selectedGroup.creatorId ? (
-                  <Button
-                    color="danger"
-                    variant="light"
-                    startContent={<ExclamationCircleIcon className="h-5 w-5" />}
-                    onPress={() => setIsDeleteModalOpen(true)}
-                  >
-                    Delete Group
-                  </Button>
-                ) : (
-                  <Button
-                    color="danger"
-                    variant="light"
-                    startContent={<ArrowRightStartOnRectangleIcon className="h-5 w-5" />}
-                    onPress={() => setIsLeaveModalOpen(true)}
-                  >
-                    Leave Group
-                  </Button>
-                )}
-              </div>
-            </div>
-            <p className="text-gray-500">{selectedGroup.description}</p>
-            <div className="flex items-center gap-2 text-sm text-gray-500">
-              <span className="flex items-center gap-1">
-                <UserGroupIcon className="w-4 h-4" />
-                {selectedGroup.members} members
-              </span>
-              <span>•</span>
-              <span>Created on {new Date(selectedGroup.createdAt).toLocaleDateString()}</span>
-            </div>
-          </div>
-
-          {/* Action Buttons */}
-          <div className="flex gap-2">
-            <Button
-              color="primary"
-              startContent={<PlusIcon className="w-4 h-4" />}
-              onPress={() => setIsPostModalOpen(true)}
-            >
-              Create Post
-            </Button>
-            <Button
-              color="primary"
-              variant="bordered"
-              startContent={<UserGroupIcon className="w-4 h-4" />}
-              onPress={() => setIsEventModalOpen(true)}
-            >
-              Create Event
-            </Button>
-            <Button
-              color="primary"
-              variant="bordered"
-              startContent={<ChatBubbleLeftIcon className="w-4 h-4" />}
-              onPress={() => handleOpenChat(selectedGroup.id)}
-            >
-              Open Chat
-            </Button>
-            {selectedGroup && !selectedGroup.isMember && (
-              <Button
-                color={requestedGroups.includes(selectedGroup.id) ? "success" : "primary"}
-                variant="flat"
-                size="sm"
-                onPress={(e) => {
-                  if (!requestedGroups.includes(selectedGroup.id)) {
-                    handleJoinRequest(selectedGroup.id);
-                  }
-                }}
-              >
-                {requestedGroups.includes(selectedGroup.id) ? "Requested" : "Request to Join"}
-              </Button>
-            )}
-          </div>
-
-          {/* Join Requests - Only visible to group creator */}
-          {selectedGroup && selectedGroup.creatorId === currentUserId && (
-            <GroupJoinRequests 
-              groupId={selectedGroup.id} 
-              onRequestHandled={() => {
-                fetchGroups()
-                fetchMembers()
-              }}
-            />
-          )}
-
-          {/* Members Section */}
-          <Card>
-            <CardBody>
-              <div className="flex justify-between items-center mb-4">
-                <h2 className="text-lg font-bold">Members</h2>
-                {selectedGroup.isMember && (
-                  <Button
-                    color="primary"
-                    variant="light"
-                    startContent={<UserPlusIcon className="w-4 h-4" />}
-                    onPress={() => setShowAddMember(true)}
-                  >
-                    Invite Members
-                  </Button>
-                )}
-              </div>
-              {members.length === 0 ? (
-                <div className="text-gray-500">No members yet</div>
-              ) : (
-                <div className="space-y-3">
-                  {members.map(member => (
-                    <div key={member.id} className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        {member.avatar ? (
-                          <div 
-                            className="w-10 h-10 rounded-full overflow-hidden border-2 border-gray-200 cursor-pointer"
-                            onClick={() => router.push(`/profile/${member.id}`)}
-                          >
+      {/* Main content */}
+      <div className="flex flex-col md:flex-row gap-6">
+        {/* Left column - Groups list */}
+        <div className="w-full md:w-1/3">
+          <Card className="mb-4 shadow-sm border border-gray-200">
+            <CardHeader className="bg-gray-50 border-b">
+              <h2 className="text-xl font-semibold">My Groups</h2>
+            </CardHeader>
+            <CardBody className="p-0">
+              {isLoading ? (
+                <p className="p-4">Loading groups...</p>
+              ) : groups && groups.length > 0 ? (
+                <div>
+                  {groups.map((group) => (
+                    <div
+                      key={group.id}
+                      className={`p-3 cursor-pointer transition-colors border-b last:border-b-0 ${
+                        selectedGroup?.id === group.id
+                          ? 'bg-blue-50'
+                          : 'hover:bg-gray-50'
+                      }`}
+                      onClick={() => handleGroupSelection(group)}
+                    >
+                      <div className="flex items-center gap-2">
+                        <div className="w-10 h-10 rounded-full overflow-hidden bg-gray-200 flex items-center justify-center">
+                          {group.avatar ? (
                             <img 
-                              src={member.avatar.startsWith('http') ? member.avatar : 
-                                  member.avatar.startsWith('/') ? `${BASE_URL}${member.avatar}` : 
-                                  `${BASE_URL}/uploads/avatars/${member.avatar}`} 
-                              alt={`${member.nickname}'s avatar`} 
+                              src={group.avatar.startsWith('http') ? group.avatar : `${BASE_URL}/uploads/group-avatars/${group.avatar}`} 
+                              alt={`${group.title} avatar`} 
                               className="w-full h-full object-cover"
                               onError={(e) => {
-                                // Log the error for debugging
-                                console.error(`Failed to load avatar for ${member.nickname}:`, member.avatar);
                                 // Fallback to initial if image fails to load
                                 e.currentTarget.style.display = 'none';
                                 const parent = e.currentTarget.parentElement;
                                 if (parent) {
                                   parent.innerHTML = `
                                     <div class="w-full h-full bg-gray-200 flex items-center justify-center">
-                                      <span class="text-gray-600 text-sm font-medium">
-                                        ${member.nickname.charAt(0).toUpperCase()}
+                                      <span class="text-gray-600 text-base font-medium">
+                                        ${group.title.charAt(0).toUpperCase()}
                                       </span>
                                     </div>
                                   `;
                                 }
                               }}
                             />
-                          </div>
-                        ) : (
-                          <div 
-                            className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center border-2 border-gray-200 cursor-pointer"
-                            onClick={() => router.push(`/profile/${member.id}`)}
-                          >
-                            <span className="text-gray-600 text-base font-medium">
-                              {member.nickname.charAt(0).toUpperCase()}
-                            </span>
-                          </div>
-                        )}
-                        <div 
-                          className="cursor-pointer hover:text-primary transition-colors"
-                          onClick={() => router.push(`/profile/${member.id}`)}
-                        >
-                          <p className="font-medium">{member.nickname}</p>
-                          <p className="text-xs text-gray-400 mt-1">{member.role}</p>
+                          ) : (
+                            <div className="w-full h-full bg-gray-200 flex items-center justify-center">
+                              <span className="text-gray-600 text-base font-medium">
+                                {group.title.charAt(0).toUpperCase()}
+                              </span>
+                            </div>
+                          )}
                         </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-semibold truncate">{group.title}</p>
+                          <p className="text-sm text-gray-500">
+                            {group.members} {group.members === 1 ? 'member' : 'members'}
+                          </p>
+                        </div>
+                        {!group.isMember && (
+                          <>
+                            {requestedGroups.includes(group.id) ? (
+                              <span className="text-xs bg-gray-200 text-gray-700 px-2 py-1 rounded-full">
+                                Requested
+                              </span>
+                            ) : (
+                              <Button 
+                                size="sm" 
+                                color="primary" 
+                                variant="flat" 
+                                className="ml-2"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleJoinRequest(group.id);
+                                }}
+                              >
+                                Request to Join
+                              </Button>
+                            )}
+                          </>
+                        )}
                       </div>
-                      {/* Show kick button only if current user is the creator and member is not the creator */}
-                      {selectedGroup && 
-                       currentUserId === selectedGroup.creatorId && 
-                       member.role !== 'creator' && (
-                        <Button 
-                          color="danger" 
-                          size="sm" 
-                          variant="flat"
-                          isLoading={isKickingMember}
-                          onPress={() => handleKickMember(member.id)}
-                        >
-                          Kick
-                        </Button>
-                      )}
                     </div>
                   ))}
-                  {kickError && (
-                    <div className="text-red-500 text-sm mt-2">{kickError}</div>
-                  )}
                 </div>
+              ) : (
+                <p className="p-4">No groups found. Create a new group to get started!</p>
               )}
             </CardBody>
           </Card>
-
-          {/* Events Section */}
-          <div className="mt-4">
-            <div className="flex justify-between items-center mb-2">
-              <h2 className="text-xl font-bold flex items-center">
-                <CalendarIcon className="h-5 w-5 mr-2" />
-                Events
-              </h2>
-            </div>
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-4">
-              <GroupEvents groupId={selectedGroup.id} refreshTrigger={refreshEvents} socket={socket} />
-            </div>
-          </div>
-
-          {/* Posts Section */}
-          <Card className="mt-4">
-            <CardBody>
-              {selectedGroup && (
-                <div className="space-y-4">
-                  <GroupPosts 
-                    posts={posts} 
-                    currentUserId={currentUserId} 
-                    onPostsChange={fetchPosts}
-                    groupId={selectedGroup.id}
-                    socket={socket}
-                  />
-                  <CreatePostModal
-                    isOpen={isPostModalOpen}
-                    onClose={handlePostModalClose}
-                    groupId={selectedGroup.id}
-                    onPostCreated={fetchPosts}
-                    socket={socket}
-                  />
-                </div>
-              )}
-            </CardBody>
-          </Card>
+          
+          {/* Join requests component - keep socket */}
+          <GroupJoinRequests 
+            socket={socket} 
+            onRequestAccepted={() => {
+              fetchGroups();
+            }} 
+          />
         </div>
-      ) : (
-        <>
-          <div className="flex justify-between items-center mb-6">
-            <h1 className="text-2xl font-bold">Groups</h1>
-            <div className="flex items-center gap-4">
-              <LogoutButton 
-                className="font-medium p-0 inline-flex items-center justify-center bg-transparent hover:bg-transparent shadow-none border-0"
-                showTooltip={false}
-                onBeforeLogout={() => {
-                  // Close WebSocket connection if it exists
-                  if (socket && socket.readyState === WebSocket.OPEN) {
-                    socket.close();
-                  }
-                }}
-              >
-                Logout
-              </LogoutButton>
-              <Button 
-                color="primary" 
-                onPress={() => setIsOpen(true)}
-                startContent={<PlusIcon className="w-5 h-5" />}
-              >
-                Create Group
-              </Button>
-            </div>
-          </div>
 
-          {/* Group Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
-            {isLoading ? (
-              <div className="col-span-full text-center py-8">Loading groups...</div>
-            ) : groups === null ? (
-              <div className="col-span-full text-center py-8">No groups yet</div>
-            ) : groups.length === 0 ? (
-              <div className="col-span-full text-center py-8">No groups found. Create one to get started!</div>
-            ) : (
-              groups.map((group) => (
-                <Card 
-                  key={group.id} 
-                  className="w-full cursor-pointer hover:shadow-lg transition-shadow"
-                  isPressable
-                  onClick={() => handleGroupSelection(group)}
-                >
-                  <CardBody>
-                    <div className="flex justify-between items-start mb-4">
-                      <div>
-                        <h3 className="text-lg font-semibold">{group.title}</h3>
-                        <p className="text-sm text-gray-500">{group.description}</p>
-                        <p className="text-xs text-gray-400 mt-1">{group.members} members</p>
-                      </div>
+        {/* Right column - Selected group details */}
+        <div className="w-full md:w-2/3">
+          {selectedGroup ? (
+            <>
+              <Card className="mb-4 shadow-sm border border-gray-200">
+                <CardHeader className="flex justify-between items-center bg-gray-50 border-b">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-full overflow-hidden bg-gray-200 flex items-center justify-center">
+                      {selectedGroup.avatar ? (
+                        <img 
+                          src={selectedGroup.avatar.startsWith('http') ? selectedGroup.avatar : `${BASE_URL}/uploads/group-avatars/${selectedGroup.avatar}`} 
+                          alt={`${selectedGroup.title} avatar`} 
+                          className="w-full h-full object-cover"
+                          onError={(e) => {
+                            // Fallback to initial if image fails to load
+                            e.currentTarget.style.display = 'none';
+                            const parent = e.currentTarget.parentElement;
+                            if (parent) {
+                              parent.innerHTML = `
+                                <div class="w-full h-full bg-gray-200 flex items-center justify-center">
+                                  <span class="text-gray-600 text-lg font-medium">
+                                    ${selectedGroup.title.charAt(0).toUpperCase()}
+                                  </span>
+                                </div>
+                              `;
+                            }
+                          }}
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-gray-200 flex items-center justify-center">
+                          <span className="text-gray-600 text-lg font-medium">
+                            {selectedGroup.title.charAt(0).toUpperCase()}
+                          </span>
+                        </div>
+                      )}
                     </div>
-                    {!group.isMember && (
+                    <div>
+                      <h2 className="text-xl font-bold">{selectedGroup.title}</h2>
+                      <p className="text-sm text-gray-500">
+                        {selectedGroup.members} {selectedGroup.members === 1 ? 'member' : 'members'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    {currentUserId === selectedGroup.creatorId ? (
+                      <>
+                        <Button
+                          color="primary"
+                          variant="light"
+                          onPress={() => setShowAddMember(true)}
+                          startContent={<UserPlusIcon className="w-5 h-5" />}
+                        >
+                          Add Member
+                        </Button>
+                        <Button
+                          color="danger"
+                          variant="light"
+                          onPress={() => setIsDeleteModalOpen(true)}
+                          startContent={<ExclamationCircleIcon className="w-5 h-5" />}
+                        >
+                          Delete
+                        </Button>
+                      </>
+                    ) : (
                       <Button
-                        color={requestedGroups.includes(group.id) ? "success" : "primary"}
-                        variant="flat"
-                        size="sm"
-                        onPress={(e) => {
-                          if (!requestedGroups.includes(group.id)) {
-                            handleJoinRequest(group.id);
-                          }
-                        }}
+                        color="danger"
+                        variant="light"
+                        onPress={() => setIsLeaveModalOpen(true)}
+                        startContent={<ArrowRightStartOnRectangleIcon className="w-5 h-5" />}
                       >
-                        {requestedGroups.includes(group.id) ? "Requested" : "Request to Join"}
+                        Leave
                       </Button>
                     )}
-                  </CardBody>
-                </Card>
-              ))
-            )}
-          </div>
-        </>
-      )}
-
-      {/* Create Group Modal */}
-      <Modal isOpen={isOpen} onClose={onClose}>
+                  </div>
+                </CardHeader>
+                <CardBody>
+                  <p className="text-gray-700 mb-4">{selectedGroup.description || 'No description provided.'}</p>
+                  
+                  <div className="flex flex-wrap gap-2 mb-4">
+                    <Button
+                      color="primary"
+                      variant="flat"
+                      onPress={() => setIsPostModalOpen(true)}
+                      startContent={<PlusIcon className="w-5 h-5" />}
+                    >
+                      Create Post
+                    </Button>
+                    <Button
+                      color="secondary"
+                      variant="flat"
+                      onPress={() => setIsEventModalOpen(true)}
+                      startContent={<CalendarIcon className="w-5 h-5" />}
+                    >
+                      Create Event
+                    </Button>
+                    <Button
+                      color="default"
+                      variant="flat"
+                      onPress={() => handleOpenChat(selectedGroup.id)}
+                      startContent={<ChatBubbleLeftIcon className="w-5 h-5" />}
+                    >
+                      Group Chat
+                    </Button>
+                  </div>
+                  
+                  <Separator className="h-px bg-gray-200 my-4" />
+                  
+                  {/* Members List - Adding back */}
+                  <div className="mb-4">
+                    <h3 className="text-lg font-semibold mb-2">Members</h3>
+                    <div className="flex flex-wrap gap-2">
+                      {members.map((member) => (
+                        <div 
+                          key={member.id} 
+                          className="flex items-center gap-2 bg-gray-100 rounded-full px-3 py-1 cursor-pointer hover:bg-gray-200 transition-colors"
+                          onClick={() => router.push(`/profile/${member.id}`)}
+                        >
+                          <div className="w-6 h-6 rounded-full overflow-hidden bg-gray-200 flex items-center justify-center">
+                            {member.avatar ? (
+                              <img 
+                                src={member.avatar.startsWith('http') ? member.avatar : 
+                                  member.avatar.startsWith('/') ? `${BASE_URL}${member.avatar}` : 
+                                  `${BASE_URL}/uploads/avatars/${member.avatar}`} 
+                                alt={`${member.nickname}'s avatar`} 
+                                className="w-full h-full object-cover"
+                                onError={(e) => {
+                                  // Fallback to initial if image fails to load
+                                  e.currentTarget.style.display = 'none';
+                                  const parent = e.currentTarget.parentElement;
+                                  if (parent) {
+                                    parent.innerHTML = `
+                                      <div class="w-full h-full bg-gray-200 flex items-center justify-center">
+                                        <span class="text-gray-600 text-xs font-medium">
+                                          ${(member.nickname || 'A').charAt(0).toUpperCase()}
+                                        </span>
+                                      </div>
+                                    `;
+                                  }
+                                }}
+                              />
+                            ) : (
+                              <div className="w-full h-full bg-gray-200 flex items-center justify-center">
+                                <span className="text-gray-600 text-xs font-medium">
+                                  {(member.nickname || 'A').charAt(0).toUpperCase()}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                          <span className="text-sm">{member.nickname}</span>
+                          {member.role === 'creator' && (
+                            <span className="text-xs bg-blue-100 text-blue-700 px-1 rounded">Creator</span>
+                          )}
+                          {currentUserId === selectedGroup.creatorId && member.id !== currentUserId && (
+                            <button
+                              className="text-danger hover:text-danger-600 text-xs ml-1"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleKickMember(member.id);
+                              }}
+                            >
+                              Kick
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  
+                  <Separator className="h-px bg-gray-200 my-4" />
+                  
+                  {/* Group Events - keep socket */}
+                  <GroupEvents 
+                    groupId={selectedGroup.id} 
+                    refreshTrigger={refreshEvents}
+                    currentUserId={currentUserId || 0}
+                    socket={socket}
+                  />
+                </CardBody>
+              </Card>
+              
+              {/* Group Posts - remove socket */}
+              <GroupPosts 
+                posts={posts} 
+                currentUserId={currentUserId} 
+                onPostsChange={fetchPosts} 
+                groupId={selectedGroup.id} 
+              />
+              
+              {/* Create Post Modal - remove socket */}
+              <CreatePostModal 
+                isOpen={isPostModalOpen} 
+                onClose={handlePostModalClose} 
+                groupId={selectedGroup.id} 
+                onPostCreated={fetchPosts} 
+              />
+              
+              {/* Create Event Modal - keep socket for notifications */}
+              <CreateEventModal 
+                isOpen={isEventModalOpen} 
+                onClose={() => setIsEventModalOpen(false)} 
+                groupId={selectedGroup.id} 
+                onEventCreated={() => {
+                  setRefreshEvents(prev => prev + 1);
+                }} 
+                socket={socket}
+              />
+              
+              {/* Add Member Modal - keep socket for invitations */}
+              <AddMemberModal 
+                isOpen={showAddMember} 
+                onClose={() => setShowAddMember(false)} 
+                groupId={selectedGroup.id} 
+                groupTitle={selectedGroup.title} 
+                onMemberAdded={fetchMembers} 
+                socket={socket}
+              />
+              
+              {/* Leave Group Modal */}
+              <Modal isOpen={isLeaveModalOpen} onClose={() => setIsLeaveModalOpen(false)}>
+                <ModalContent>
+                  <ModalHeader>Leave Group</ModalHeader>
+                  <ModalBody>
+                    <p>Are you sure you want to leave this group? You'll need to be invited back to rejoin.</p>
+                    {leaveError && <p className="text-danger mt-2">{leaveError}</p>}
+                  </ModalBody>
+                  <ModalFooter>
+                    <Button color="default" variant="light" onPress={() => setIsLeaveModalOpen(false)}>
+                      Cancel
+                    </Button>
+                    <Button 
+                      color="danger" 
+                      onPress={handleLeaveGroup}
+                      isLoading={isLeavingGroup}
+                    >
+                      Leave Group
+                    </Button>
+                  </ModalFooter>
+                </ModalContent>
+              </Modal>
+              
+              {/* Delete Group Modal */}
+              <Modal isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)}>
+                <ModalContent>
+                  <ModalHeader>Delete Group</ModalHeader>
+                  <ModalBody>
+                    <p>Are you sure you want to delete this group? This action cannot be undone.</p>
+                    {deleteError && <p className="text-danger mt-2">{deleteError}</p>}
+                  </ModalBody>
+                  <ModalFooter>
+                    <Button color="default" variant="light" onPress={() => setIsDeleteModalOpen(false)}>
+                      Cancel
+                    </Button>
+                    <Button 
+                      color="danger" 
+                      onPress={handleDeleteGroup}
+                      isLoading={isDeletingGroup}
+                    >
+                      Delete Group
+                    </Button>
+                  </ModalFooter>
+                </ModalContent>
+              </Modal>
+            </>
+          ) : (
+            <Card className="shadow-sm border border-gray-200">
+              <CardBody className="text-center py-8">
+                <UserGroupIcon className="w-16 h-16 mx-auto text-gray-400 mb-4" />
+                <h3 className="text-xl font-semibold mb-2">No Group Selected</h3>
+                <p className="text-gray-600 mb-4">Select a group from the list or create a new one to get started.</p>
+                <Button 
+                  color="primary" 
+                  onPress={() => setIsOpen(true)}
+                  startContent={<PlusIcon className="w-5 h-5" />}
+                  className="bg-black text-white"
+                >
+                  Create Group
+                </Button>
+              </CardBody>
+            </Card>
+          )}
+        </div>
+      </div>
+      
+      {/* Access Denied Modal */}
+      <Modal isOpen={showAccessDeniedModal} onClose={handleCloseAccessDeniedModal}>
         <ModalContent>
-          <form onSubmit={handleCreateGroup}>
-            <ModalHeader>Create Group</ModalHeader>
-            <ModalBody>
-              {error && (
-                <div className="text-red-500 mb-4">{error}</div>
-              )}
-              <div className="space-y-4">
-                <Input
-                  label="Title"
-                  value={newGroup.title}
-                  onChange={(e) => setNewGroup({ ...newGroup, title: e.target.value })}
-                  required
-                />
-                <Input
-                  label="Description"
-                  value={newGroup.description}
-                  onChange={(e) => setNewGroup({ ...newGroup, description: e.target.value })}
-                />
+          <ModalHeader>Access Denied</ModalHeader>
+          <ModalBody>
+            {accessDeniedReason === 'not_member' && (
+              <div>
+                <p>You are not a member of this group.</p>
+                <p className="mt-2">Would you like to request to join?</p>
               </div>
-            </ModalBody>
-            <ModalFooter>
-              <Button color="danger" variant="light" onPress={onClose}>
-                Cancel
+            )}
+            {accessDeniedReason === 'left' && (
+              <p>You have left this group. You'll need to be invited back to rejoin.</p>
+            )}
+            {accessDeniedReason === 'kicked' && (
+              <p>You have been kicked from this group. You cannot rejoin at this time.</p>
+            )}
+          </ModalBody>
+          <ModalFooter>
+            <Button color="default" variant="light" onPress={handleCloseAccessDeniedModal}>
+              Cancel
+            </Button>
+            {accessDeniedReason === 'not_member' && selectedGroup && (
+              <Button 
+                color="primary" 
+                onPress={() => {
+                  handleJoinRequest(selectedGroup.id);
+                  handleCloseAccessDeniedModal();
+                }}
+                isDisabled={selectedGroup ? requestedGroups.includes(selectedGroup.id) : false}
+              >
+                {selectedGroup && requestedGroups.includes(selectedGroup.id) ? 'Request Pending' : 'Request to Join'}
               </Button>
-              <Button color="primary" type="submit">
-                Create
-              </Button>
-            </ModalFooter>
-          </form>
+            )}
+          </ModalFooter>
         </ModalContent>
       </Modal>
-
-      {/* Create Event Modal */}
-      {selectedGroup && (
-        <CreateEventModal
-          isOpen={isEventModalOpen}
-          onClose={() => setIsEventModalOpen(false)}
-          groupId={selectedGroup.id}
-          onEventCreated={() => setRefreshEvents(prev => prev + 1)}
-        />
-      )}
-
-      {/* Create Post Modal */}
-      {selectedGroup && (
-        <CreatePostModal
-          isOpen={isPostModalOpen}
-          onClose={handlePostModalClose}
-          groupId={selectedGroup.id}
-          onPostCreated={fetchPosts}
-          socket={socket}
-        />
-      )}
-
-      {/* Add Member Modal */}
-      {selectedGroup && (
-        <AddMemberModal
-          isOpen={showAddMember}
-          onClose={() => setShowAddMember(false)}
-          groupId={selectedGroup.id}
-          onMemberAdded={() => {
-            fetchMembers();
-            fetchGroups();
-            setShowAddMember(false);
-          }}
-        />
-      )}
     </div>
   )
 }

@@ -107,11 +107,29 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
   useEffect(() => {
     // Initialize WebSocket connection
     const connectWebSocket = () => {
+      console.log('Initializing WebSocket connection...');
+      
+      // Pre-connection setup - prepare connection state
+      setIsConnected(false);
+      
       const ws = new WebSocket(wsUrl);
-
+      
+      // Set a connection timeout to detect stalled connection attempts
+      const connectionTimeout = setTimeout(() => {
+        console.log('WebSocket connection attempt timed out, retrying...');
+        if (ws.readyState !== WebSocket.OPEN) {
+          ws.close();
+          // Retry immediately
+          connectWebSocket();
+        }
+      }, 2000); // 2 second timeout for connection
+      
       ws.onopen = () => {
         console.log('WebSocket Connected');
         setIsConnected(true);
+        // Clear connection timeout
+        clearTimeout(connectionTimeout);
+        
         // Clear any reconnect timeout
         if (reconnectTimeoutRef.current) {
           clearTimeout(reconnectTimeoutRef.current);
@@ -302,11 +320,18 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
           console.error('Error handling WebSocket close:', error);
         }
 
-        // Attempt to reconnect after 3 seconds
+        // Attempt to reconnect immediately for page refreshes
+        // Use a progressive backoff strategy: immediate first try, then longer delays
+        const isPageRefresh = document.visibilityState === 'visible' && 
+                             performance.navigation.type === 1;
+        
+        const reconnectDelay = isPageRefresh ? 100 : 1000; // 100ms for refresh, 1s otherwise
+        
+        console.log(`Attempting to reconnect WebSocket in ${reconnectDelay}ms...`);
         reconnectTimeoutRef.current = setTimeout(() => {
-          console.log('Attempting to reconnect WebSocket...');
+          console.log('Reconnecting WebSocket...');
           connectWebSocket();
-        }, 3000);
+        }, reconnectDelay);
       };
 
       setSocket(ws);
@@ -345,6 +370,92 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
       }
     };
   }, []);
+
+  // Add a connection status check that runs periodically
+  useEffect(() => {
+    // Function to check connection and reconnect if needed
+    const checkConnection = () => {
+      if (!socket || socket.readyState === WebSocket.CLOSED || socket.readyState === WebSocket.CLOSING) {
+        console.log('Connection check: WebSocket is disconnected, reconnecting...');
+        // Clear any existing reconnect timeout
+        if (reconnectTimeoutRef.current) {
+          clearTimeout(reconnectTimeoutRef.current);
+        }
+        
+        // Create new WebSocket connection
+        const ws = new WebSocket(wsUrl);
+        setSocket(ws);
+        // The rest of the connection logic will be handled by the main useEffect
+      }
+    };
+    
+    // Run an immediate check when this effect runs
+    checkConnection();
+    
+    // Set up more frequent connection checks (every 1 second)
+    const connectionCheckInterval = setInterval(checkConnection, 1000);
+    
+    return () => clearInterval(connectionCheckInterval);
+  }, [socket, wsUrl]);
+
+  // Add connection persistence through page refreshes using localStorage
+  useEffect(() => {
+    // Function to store last connection time
+    const updateConnectionTimestamp = () => {
+      localStorage.setItem('wsLastConnectAttempt', Date.now().toString());
+    };
+
+    // Check if we've recently tried to connect (within last 2 seconds)
+    const lastConnectAttempt = parseInt(localStorage.getItem('wsLastConnectAttempt') || '0');
+    const timeSinceLastConnect = Date.now() - lastConnectAttempt;
+    
+    if (timeSinceLastConnect < 2000) {
+      // We've recently tried to connect, prioritize immediate connection
+      console.log('Recent page refresh detected, prioritizing immediate WebSocket connection');
+      
+      // Create new WebSocket connection immediately
+      const ws = new WebSocket(wsUrl);
+      setSocket(ws);
+      updateConnectionTimestamp();
+    } else {
+      // Normal connection flow, update timestamp
+      updateConnectionTimestamp();
+    }
+
+    // Set up event listener for beforeunload to mark connection time
+    window.addEventListener('beforeunload', updateConnectionTimestamp);
+    
+    return () => {
+      window.removeEventListener('beforeunload', updateConnectionTimestamp);
+    };
+  }, [wsUrl]);
+
+  // Track page visibility to help with reconnection strategy
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        console.log('Page became visible, checking WebSocket connection...');
+        // If socket is closed or closing when page becomes visible, reconnect immediately
+        if (socket && (socket.readyState === WebSocket.CLOSED || socket.readyState === WebSocket.CLOSING)) {
+          console.log('WebSocket disconnected while page was hidden, reconnecting immediately...');
+          // Clear any existing reconnect timeout
+          if (reconnectTimeoutRef.current) {
+            clearTimeout(reconnectTimeoutRef.current);
+          }
+          // Reconnect with minimal delay
+          reconnectTimeoutRef.current = setTimeout(() => {
+            const ws = new WebSocket(wsUrl);
+            setSocket(ws);
+            // The rest of the connection logic will be handled by the main useEffect
+          }, 50);
+        }
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, [socket, wsUrl]);
 
   // Message queue to store messages when connection is lost
   const messageQueueRef = useRef<any[]>([]);
