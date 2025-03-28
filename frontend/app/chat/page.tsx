@@ -178,6 +178,321 @@ export default function ChatPage() {
 
   // Online status is now handled by the OnlineStatusManager component
 
+  // Listen for follow status updates from WebSocketContext
+  useEffect(() => {
+    const handleFollowStatusUpdate = async (event: CustomEvent) => {
+      console.log('Follow status update received in chat page:', event.detail);
+      const data = event.detail;
+      
+      if (!currentUserId) {
+        console.log('Current user ID not set, ignoring follow event');
+        return;
+      }
+      
+      // Extract follow event details - ensure we handle both possible data structures
+      const followerUserId = typeof data.content?.followerUserId !== 'undefined' ? 
+        Number(data.content.followerUserId) : 
+        typeof data.followerUserId !== 'undefined' ? Number(data.followerUserId) : 0;
+        
+      const targetUserId = typeof data.content?.targetUserId !== 'undefined' ? 
+        Number(data.content.targetUserId) : 
+        typeof data.targetUserId !== 'undefined' ? Number(data.targetUserId) : 0;
+        
+      const status = data.content?.status || data.status || 'accepted';
+      const followerUsername = data.content?.followerUsername || data.followerUsername || '';
+      const targetUsername = data.content?.targetUsername || data.targetUsername || '';
+      
+      console.log(`Follow event details: follower=${followerUserId}, target=${targetUserId}, status=${status}`);
+      console.log(`Current user ID: ${currentUserId}`);
+      
+      // SUPER FAST PATH: Store this event in sessionStorage for immediate access by other components
+      try {
+        const storedEvents = JSON.parse(sessionStorage.getItem('recentFollowEvents') || '[]');
+        storedEvents.push({
+          ...data,
+          timestamp: Date.now()
+        });
+        const recentEvents = storedEvents.slice(-10); // Keep only the last 10 events
+        sessionStorage.setItem('recentFollowEvents', JSON.stringify(recentEvents));
+      } catch (err) {
+        console.error('Error saving to sessionStorage:', err);
+      }
+      
+      // If current user is involved in the follow relationship (either as follower or target)
+      if (currentUserId === followerUserId || currentUserId === targetUserId) {
+        // Determine which user to add/update in the chat list
+        const otherUserId = currentUserId === followerUserId ? targetUserId : followerUserId;
+        
+        if (status === 'accepted' || status === 'pending') {
+          console.log(`Follow event accepted/pending: Adding/updating user ${otherUserId} in chat list`);
+          
+          // OPTIMISTIC UPDATE: Add the user to the list immediately if we have basic info
+          // Handle both cases: when current user follows someone else AND when someone else follows current user
+          const username = currentUserId === followerUserId ? targetUsername : followerUsername;
+          const userId = otherUserId;
+          
+          // Check if this user is already in our list
+          const existingUser = users.find(u => u.userId === userId);
+          if (!existingUser && username) {
+            console.log(`IMMEDIATE: Adding user ${userId} (${username}) to chat list`);
+            const optimisticUser: User = {
+              userId: userId,
+              nickName: username,
+              firstName: '',
+              lastName: '',
+              email: '',
+              dateOfBirth: '',
+              gender: '',
+              avatar: '',  // Will be updated when we fetch full details
+              status: 'unknown',
+              profileVisibility: 'public',
+              lastMessageTimestamp: null
+            };
+            
+            // Add to the user list immediately - with high priority
+            setUsers(prevUsers => [
+              ...prevUsers.filter(u => u.userId !== userId),
+              optimisticUser
+            ]);
+          }
+          
+          // Immediately try to fetch user details without waiting
+          // Use a microtask to ensure this runs as soon as possible
+          Promise.resolve().then(async () => {
+            try {
+              console.log(`HIGH PRIORITY: Fetching details for user ${otherUserId}...`);
+              await fetchUserDetails(otherUserId);
+              console.log(`User ${otherUserId} details fetched and added to chat list`);
+              requestUserStatus([otherUserId]);
+            } catch (error) {
+              console.error(`Error fetching user details: ${error}`);
+            }
+          });
+          
+          // Also refresh the full user list after a short delay to ensure backend consistency
+          // Use a shorter delay for faster updates
+          setTimeout(() => {
+            console.log('Refreshing full user list after follow event');
+            fetchUsers();
+          }, 300);
+        } 
+        else if (status === 'none' || status === 'declined' || status === 'removed') {
+          console.log(`Follow event none/declined/removed: Handling unfollow for user ${otherUserId}`);
+          
+          // If current user is the one who unfollowed the other user
+          if (currentUserId === followerUserId) {
+            console.log(`Current user unfollowed ${otherUserId}, removing from chat list`);
+            // Remove the user from the list immediately
+            setUsers(prevUsers => prevUsers.filter(user => user.userId !== otherUserId));
+            
+            // If the unfollowed user was the selected user, clear the selection
+            if (selectedUser && selectedUser.userId === otherUserId) {
+              setSelectedUser(null);
+              setMessages([]);
+            }
+            
+            // Also refresh the full user list after a short delay
+            setTimeout(() => {
+              fetchUsers();
+            }, 300);
+          }
+        }
+      } else {
+        // Even if current user is not directly involved, refresh the list
+        // as this could be a follow event that affects the current user indirectly
+        console.log('Follow event not directly involving current user, refreshing list anyway');
+        fetchUsers();
+      }
+    };
+    
+    // Create a stable event handler function that won't change between renders
+    // Use a high-priority approach to ensure immediate processing
+    const eventHandler = (event: Event) => {
+      // Use queueMicrotask for highest priority execution
+      queueMicrotask(() => {
+        handleFollowStatusUpdate(event as CustomEvent);
+      });
+    };
+    
+    // Add event listener for follow status updates
+    window.addEventListener('followStatusUpdate', eventHandler);
+    
+    // Clean up event listener on unmount
+    return () => {
+      window.removeEventListener('followStatusUpdate', eventHandler);
+    };
+  }, [currentUserId, selectedUser, users]);
+  
+  // Add a separate effect to handle general notifications that might affect the user list
+  useEffect(() => {
+    const handleGeneralNotification = (event: CustomEvent) => {
+      const data = event.detail;
+      
+      // If this is a follow notification, handle it specially
+      if (data && data.type === 'follow') {
+        console.log('Follow notification received:', data);
+        
+        // Extract the follow data
+        const followData = data.data || data;
+        if (!followData || !currentUserId) {
+          console.log('Invalid follow data or no current user ID');
+          fetchUsers(); // Fallback to refresh
+          return;
+        }
+        
+        // Extract user IDs from the notification
+        const followerUserId = typeof followData.content?.followerUserId !== 'undefined' ? 
+          Number(followData.content.followerUserId) : 
+          typeof followData.followerUserId !== 'undefined' ? Number(followData.followerUserId) : 0;
+          
+        const targetUserId = typeof followData.content?.targetUserId !== 'undefined' ? 
+          Number(followData.content.targetUserId) : 
+          typeof followData.targetUserId !== 'undefined' ? Number(followData.targetUserId) : 0;
+          
+        console.log(`Follow notification details: follower=${followerUserId}, target=${targetUserId}`);
+        
+        // If this notification involves the current user, fetch the other user's details
+        if (currentUserId === followerUserId || currentUserId === targetUserId) {
+          const otherUserId = currentUserId === followerUserId ? targetUserId : followerUserId;
+          console.log(`Follow notification involves current user, fetching details for user ${otherUserId}`);
+          
+          // Immediately fetch the user details
+          fetchUserDetails(otherUserId).then(() => {
+            console.log(`User ${otherUserId} details fetched from notification handler`);
+          });
+        }
+      }
+      // For any notification that might affect the user list, refresh it
+      else if (data && data.type === 'notification_refresh') {
+        console.log('Received notification_refresh, refreshing user list...');
+        fetchUsers();
+      }
+    };
+    
+    // Create a stable event handler
+    const eventHandler = (event: Event) => {
+      handleGeneralNotification(event as CustomEvent);
+    };
+    
+    window.addEventListener('notification', eventHandler);
+    
+    return () => {
+      window.removeEventListener('notification', eventHandler);
+    };
+  }, [currentUserId]);
+  
+  // Add a listener for immediate user list refresh events
+  useEffect(() => {
+    const handleImmediateRefresh = async (event: Event) => {
+      const customEvent = event as CustomEvent;
+      console.log('Immediate user list refresh event received:', customEvent.detail);
+      
+      if (!currentUserId) return;
+      
+      // Extract the follow data
+      const data = customEvent.detail;
+      
+      // Extract user IDs from the event
+      const followerUserId = typeof data.content?.followerUserId !== 'undefined' ? 
+        Number(data.content.followerUserId) : 
+        typeof data.followerUserId !== 'undefined' ? Number(data.followerUserId) : 0;
+        
+      const targetUserId = typeof data.content?.targetUserId !== 'undefined' ? 
+        Number(data.content.targetUserId) : 
+        typeof data.targetUserId !== 'undefined' ? Number(data.targetUserId) : 0;
+      
+      // Determine which user to add to the list
+      const otherUserId = currentUserId === followerUserId ? targetUserId : followerUserId;
+      
+      // Check if we already have this user in the list
+      const existingUser = users.find(u => u.userId === otherUserId);
+      if (existingUser) {
+        console.log(`User ${otherUserId} already in list, no need to add`);
+        return;
+      }
+      
+      // Try to get user info from sessionStorage first for immediate display
+      try {
+        const storedEvents = JSON.parse(sessionStorage.getItem('recentFollowEvents') || '[]');
+        const relevantEvent = storedEvents.find((e: any) => {
+          const eFollowerId = Number(e.content?.followerUserId);
+          const eTargetId = Number(e.content?.targetUserId);
+          return (eFollowerId === followerUserId && eTargetId === targetUserId) ||
+                 (eFollowerId === targetUserId && eTargetId === followerUserId);
+        });
+        
+        if (relevantEvent) {
+          console.log('Found relevant follow event in sessionStorage:', relevantEvent);
+          
+          // Extract username based on which user we need to add
+          const username = currentUserId === followerUserId ? 
+            relevantEvent.content.targetUsername : 
+            relevantEvent.content.followerUsername;
+          
+          if (username) {
+            console.log(`Adding user ${otherUserId} (${username}) immediately from stored event`);
+            
+            // Create a temporary user object for immediate display
+            const tempUser: User = {
+              userId: otherUserId,
+              nickName: username,
+              firstName: '',
+              lastName: '',
+              email: '',
+              dateOfBirth: '',
+              gender: '',
+              avatar: '',
+              status: 'unknown',
+              profileVisibility: 'public',
+              lastMessageTimestamp: null
+            };
+            
+            // Add to the user list immediately
+            setUsers(prevUsers => [
+              ...prevUsers.filter(u => u.userId !== otherUserId),
+              tempUser
+            ]);
+            
+            // Fetch full details in the background
+            fetchUserDetails(otherUserId);
+            return;
+          }
+        }
+      } catch (err) {
+        console.error('Error accessing sessionStorage:', err);
+      }
+      
+      // If we couldn't get data from sessionStorage, fetch directly
+      console.log(`Fetching user ${otherUserId} details immediately`);
+      await fetchUserDetails(otherUserId);
+    };
+    
+    // Create a stable event handler
+    const eventHandler = (event: Event) => {
+      handleImmediateRefresh(event);
+    };
+    
+    window.addEventListener('immediateUserListRefresh', eventHandler);
+    
+    return () => {
+      window.removeEventListener('immediateUserListRefresh', eventHandler);
+    };
+  }, [currentUserId, users]);
+  
+  // Add a dedicated effect to periodically refresh the user list to catch any missed updates
+  useEffect(() => {
+    // Initial fetch
+    fetchUsers();
+    
+    // Set up a refresh interval (every 30 seconds)
+    const refreshInterval = setInterval(() => {
+      console.log('Periodic user list refresh');
+      fetchUsers();
+    }, 30000);
+    
+    return () => clearInterval(refreshInterval);
+  }, []);
+
   useEffect(() => {
     const checkAuth = async () => {
       try {
@@ -516,24 +831,125 @@ export default function ChatPage() {
 
   const fetchUsers = async () => {
     try {
+      console.log('Fetching users list with timestamp:', Date.now());
+      // Add a cache-busting parameter to ensure we get fresh data
       const response = await axios.get(`${BASE_URL}/api/userlist`, {
-        params: { followOnly: true },
+        params: { 
+          followOnly: true,
+          includeAll: true, // Try to include all follow relationships
+          _t: Date.now() // Cache-busting parameter to prevent caching
+        },
         withCredentials: true
       });
+      
       if (response.data && response.data.users) {
         console.log('Received users data:', response.data.users);
-        // Keep existing status if available, otherwise default to offline
-        const usersWithoutTimestamps = response.data.users.map((user: User) => ({
-          ...user,
-          status: user.status || 'offline'
-        }));
+        
+        // Create a map of existing users by ID for quick lookup
+        const existingUsersMap = new Map<number, User>();
+        users.forEach((user: User) => {
+          existingUsersMap.set(user.userId, user);
+        });
+        
+        // Process the new users list, preserving existing status where available
+        const processedUsers = response.data.users.map((user: User) => {
+          const existingUser = existingUsersMap.get(user.userId);
+          return {
+            ...user,
+            // Keep existing status if available, otherwise use the new status or default to offline
+            status: existingUser ? existingUser.status : (user.status || 'offline'),
+            // Keep existing timestamp if available
+            lastMessageTimestamp: existingUser ? existingUser.lastMessageTimestamp : null
+          };
+        });
+        
+        console.log('Processed users with preserved status:', processedUsers);
+        
+        // Update the users state with the processed users
+        setUsers(processedUsers);
         
         // Fetch last message timestamps for each user
-        await fetchLastMessageTimestamps(usersWithoutTimestamps);
+        await fetchLastMessageTimestamps(processedUsers);
+        
+        // Request status updates for all users
+        const userIds = processedUsers.map((user: User) => user.userId);
+        if (userIds.length > 0) {
+          requestUserStatus(userIds);
+        }
       }
     } catch (err) {
       console.error('Error fetching users:', err);
       toast.error('Failed to fetch users');
+      
+      // If the main fetch fails, try a direct approach to get follow relationships
+      try {
+        console.log('Attempting to fetch follow relationships directly');
+        const followResponse = await axios.get(`${BASE_URL}/api/follow/list`, {
+          withCredentials: true
+        });
+        
+        if (followResponse.data && (followResponse.data.followers || followResponse.data.following)) {
+          console.log('Received follow relationships:', followResponse.data);
+          
+          // Process followers and following
+          const newUsers: User[] = [];
+          const existingUserIds = new Set(users.map(u => u.userId));
+          
+          // Add followers
+          if (followResponse.data.followers) {
+            for (const follower of followResponse.data.followers) {
+              if (!existingUserIds.has(follower.userId)) {
+                newUsers.push({
+                  userId: follower.userId,
+                  nickName: follower.username || `User ${follower.userId}`,
+                  firstName: follower.firstName || '',
+                  lastName: follower.lastName || '',
+                  email: '',
+                  dateOfBirth: '',
+                  gender: '',
+                  avatar: follower.avatar || '',
+                  status: 'unknown',
+                  profileVisibility: 'public',
+                  lastMessageTimestamp: null
+                });
+                existingUserIds.add(follower.userId);
+              }
+            }
+          }
+          
+          // Add following
+          if (followResponse.data.following) {
+            for (const following of followResponse.data.following) {
+              if (!existingUserIds.has(following.userId)) {
+                newUsers.push({
+                  userId: following.userId,
+                  nickName: following.username || `User ${following.userId}`,
+                  firstName: following.firstName || '',
+                  lastName: following.lastName || '',
+                  email: '',
+                  dateOfBirth: '',
+                  gender: '',
+                  avatar: following.avatar || '',
+                  status: 'unknown',
+                  profileVisibility: 'public',
+                  lastMessageTimestamp: null
+                });
+              }
+            }
+          }
+          
+          if (newUsers.length > 0) {
+            console.log(`Adding ${newUsers.length} users from follow relationships`);
+            setUsers(prevUsers => [...prevUsers, ...newUsers]);
+            
+            // Request status for new users
+            const newUserIds = newUsers.map(u => u.userId);
+            requestUserStatus(newUserIds);
+          }
+        }
+      } catch (followErr) {
+        console.error('Error fetching follow relationships:', followErr);
+      }
     }
   };
 
@@ -582,76 +998,207 @@ export default function ChatPage() {
           resolve();
           return;
         }
-
-        // Use the existing userlist API to get all users and filter for the specific one
-        const response = await axios.get(`${BASE_URL}/api/userlist`, {
-          withCredentials: true
-        });
         
-        if (response.data && response.data.users) {
-          // Find the specific user in the list
-          const user = response.data.users.find((u: User) => u.userId === userId);
-
-          console.log(`Found user in API response:`, user);
+        // OPTIMIZATION: Check sessionStorage for recent follow events first
+        // This provides immediate UI feedback while API calls are in progress
+        try {
+          const storedEvents = JSON.parse(sessionStorage.getItem('recentFollowEvents') || '[]');
+          const relevantEvent = storedEvents.find((e: any) => {
+            const eFollowerId = Number(e.content?.followerUserId);
+            const eTargetId = Number(e.content?.targetUserId);
+            return eFollowerId === userId || eTargetId === userId;
+          });
           
-          if (user) {
-            console.log(`Found user in API response:`, user);
+          if (relevantEvent) {
+            console.log('Found user in stored follow events:', relevantEvent);
             
-            // Check if the user already has a status in the API response
-            // If not, default to 'unknown' so we know we need to update it
-            const initialStatus = user.status || 'unknown';
-            console.log(`Initial status for user ${userId}: ${initialStatus}`);
+            // Extract username based on user ID
+            let username, avatar;
+            if (Number(relevantEvent.content.followerUserId) === userId) {
+              username = relevantEvent.content.followerUsername;
+            } else {
+              username = relevantEvent.content.targetUsername;
+            }
             
-            const newUser = {
-              ...user,
-              status: initialStatus, // Use status from API if available
-              lastMessageTimestamp: null // Default to no messages
-            };
+            if (username) {
+              console.log(`IMMEDIATE: Adding temporary user ${userId} (${username}) from stored event`);
+              
+              // Create a temporary user object for immediate display
+              const tempUser: User = {
+                userId: userId,
+                nickName: username,
+                firstName: '',
+                lastName: '',
+                email: '',
+                dateOfBirth: '',
+                gender: '',
+                avatar: avatar || '',
+                status: 'unknown',
+                profileVisibility: 'public',
+                lastMessageTimestamp: null
+              };
+              
+              // Add to the user list immediately for fast UI feedback
+              setUsers(prevUsers => {
+                if (prevUsers.some(u => u.userId === tempUser.userId)) {
+                  return prevUsers;
+                }
+                return [...prevUsers, tempUser];
+              });
+            }
+          }
+        } catch (storageErr) {
+          console.error('Error checking sessionStorage:', storageErr);
+        }
+
+        // PARALLEL REQUESTS: Make all API calls in parallel for speed
+        const [directPromise, followPromise] = [
+          // Direct user API
+          axios.get(`${BASE_URL}/api/user/${userId}`, {
+            withCredentials: true
+          }).catch(err => {
+            console.log(`Direct user fetch failed: ${err}`);
+            return { data: null };
+          }),
+          
+          // Follow status API
+          axios.get(`${BASE_URL}/api/follow/status`, {
+            params: { targetUserId: userId },
+            withCredentials: true
+          }).catch(err => {
+            console.log(`Follow API fetch failed: ${err}`);
+            return { data: null };
+          })
+        ];
+        
+        // Wait for the fastest response
+        const [directResponse, followResponse] = await Promise.all([directPromise, followPromise]);
+        
+        // Process direct API response (highest quality data)
+        if (directResponse.data && directResponse.data.user) {
+          const user = directResponse.data.user;
+          console.log(`Found user via direct API:`, user);
+          
+          // Process the user and add to list
+          const initialStatus = user.status || 'unknown';
+          const newUser = {
+            ...user,
+            status: initialStatus,
+            lastMessageTimestamp: null
+          };
+          
+          // Add the new user to the list
+          setUsers(prevUsers => {
+            // Make sure we don't add duplicates
+            const existingIndex = prevUsers.findIndex(u => u.userId === newUser.userId);
+            if (existingIndex >= 0) {
+              // Update existing user with better data
+              const updatedUsers = [...prevUsers];
+              updatedUsers[existingIndex] = {
+                ...updatedUsers[existingIndex],
+                ...newUser
+              };
+              return updatedUsers;
+            }
+            console.log(`Adding new user to list via direct API:`, newUser);
+            return [...prevUsers, newUser];
+          });
+          
+          // Request status update
+          requestUserStatus([userId]);
+          
+          // Fetch last message timestamp
+          fetchLastMessageForUser(userId);
+          
+          resolve();
+          return;
+        }
+        
+        // Process follow API response (if direct API failed)
+        if (followResponse.data && followResponse.data.targetUser) {
+          const followUser = followResponse.data.targetUser;
+          console.log(`Found user via follow API:`, followUser);
+          
+          // Create a user object from the follow data
+          const newUser = {
+            userId: userId,
+            nickName: followUser.username || 'User ' + userId,
+            firstName: followUser.firstName || '',
+            lastName: followUser.lastName || '',
+            email: '',
+            dateOfBirth: '',
+            gender: '',
+            avatar: followUser.avatar || '',
+            status: 'unknown',
+            profileVisibility: 'public',
+            lastMessageTimestamp: null
+          };
+          
+          // Add the new user to the list
+          setUsers(prevUsers => {
+            const existingIndex = prevUsers.findIndex(u => u.userId === newUser.userId);
+            if (existingIndex >= 0) {
+              // Update existing user with better data
+              const updatedUsers = [...prevUsers];
+              updatedUsers[existingIndex] = {
+                ...updatedUsers[existingIndex],
+                ...newUser
+              };
+              return updatedUsers;
+            }
+            console.log(`Adding new user to list via follow API:`, newUser);
+            return [...prevUsers, newUser];
+          });
+          
+          // Request status update
+          requestUserStatus([userId]);
+          resolve();
+          return;
+        }
+        
+        // Last resort: Fallback to userlist API
+        try {
+          const response = await axios.get(`${BASE_URL}/api/userlist`, {
+            params: { includeUser: userId, _t: Date.now() }, // Cache busting
+            withCredentials: true
+          });
+          
+          if (response.data && response.data.users) {
+            // Find the specific user in the list
+            const user = response.data.users.find((u: User) => u.userId === userId);
             
-            // Add the new user to the list
-            setUsers(prevUsers => {
-              // Make sure we don't add duplicates
-              if (prevUsers.some(u => u.userId === newUser.userId)) {
-                return prevUsers;
-              }
-              console.log(`Adding new user to list:`, newUser);
-              return [...prevUsers, newUser];
-            });
-            
-            // Fetch last message timestamp for this user
-            try {
-              const msgResponse = await axios.get<{messages: Message[]}>(`${BASE_URL}/api/messages`, {
-                params: {
-                  userId: userId,
-                  limit: 1 // We only need the most recent message
-                },
-                withCredentials: true
+            if (user) {
+              console.log(`Found user in userlist API response:`, user);
+              
+              // Add the new user to the list
+              setUsers(prevUsers => {
+                const existingIndex = prevUsers.findIndex(u => u.userId === user.userId);
+                if (existingIndex >= 0) {
+                  // Update existing user with better data
+                  const updatedUsers = [...prevUsers];
+                  updatedUsers[existingIndex] = {
+                    ...updatedUsers[existingIndex],
+                    ...user,
+                    status: user.status || updatedUsers[existingIndex].status || 'unknown'
+                  };
+                  return updatedUsers;
+                }
+                console.log(`Adding new user to list from userlist:`, user);
+                return [...prevUsers, {
+                  ...user,
+                  status: user.status || 'unknown',
+                  lastMessageTimestamp: null
+                }];
               });
               
-              if (msgResponse.data.messages && msgResponse.data.messages.length > 0) {
-                const timestamp = msgResponse.data.messages[0].createdAt;
-                console.log(`Found last message timestamp for user ${userId}: ${timestamp}`);
-                
-                // Update the user with the timestamp
-                setUsers(prevUsers => {
-                  return prevUsers.map(user => {
-                    if (user.userId === userId) {
-                      return {
-                        ...user,
-                        lastMessageTimestamp: timestamp
-                      };
-                    }
-                    return user;
-                  });
-                });
-              }
-            } catch (error) {
-              console.error(`Error fetching last message for user ${userId}:`, error);
+              // Fetch last message timestamp for this user
+              fetchLastMessageForUser(userId);
             }
-          } else {
-            console.log(`User ${userId} not found in API response`);
           }
+        } catch (listError) {
+          console.error(`Failed to get user via userlist API: ${listError}`);
         }
+        
         // Always resolve the promise, even if user not found
         resolve();
       } catch (error) {
@@ -660,6 +1207,39 @@ export default function ChatPage() {
         resolve();
       }
     });
+  };
+  
+  // Helper function to fetch last message for a user
+  const fetchLastMessageForUser = async (userId: number) => {
+    try {
+      const msgResponse = await axios.get<{messages: Message[]}>(`${BASE_URL}/api/messages`, {
+        params: {
+          userId: userId,
+          limit: 1 // We only need the most recent message
+        },
+        withCredentials: true
+      });
+      
+      if (msgResponse.data.messages && msgResponse.data.messages.length > 0) {
+        const timestamp = msgResponse.data.messages[0].createdAt;
+        console.log(`Found last message timestamp for user ${userId}: ${timestamp}`);
+        
+        // Update the user with the timestamp
+        setUsers(prevUsers => {
+          return prevUsers.map(user => {
+            if (user.userId === userId) {
+              return {
+                ...user,
+                lastMessageTimestamp: timestamp
+              };
+            }
+            return user;
+          });
+        });
+      }
+    } catch (error) {
+      console.error(`Error fetching last message for user ${userId}:`, error);
+    }
   };
   
   // Fetch last message timestamp for each user
