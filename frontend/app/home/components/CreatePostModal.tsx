@@ -170,8 +170,8 @@ export default function CreatePostModal({ isOpen, onClose, onPostCreated }: Crea
 
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-2xl max-w-lg w-full shadow-xl transform transition-all">
-        <div className="p-6">
+      <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col shadow-xl">
+        <div className="p-6 flex flex-col flex-1 overflow-hidden">
           <div className="flex justify-between items-center mb-6">
             <h2 className="text-2xl font-semibold bg-gradient-to-r from-orange-500 to-pink-500 bg-clip-text text-transparent">Create Post</h2>
             <button 
@@ -185,7 +185,7 @@ export default function CreatePostModal({ isOpen, onClose, onPostCreated }: Crea
             </button>
           </div>
           
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit} className="space-y-6 flex-1 overflow-y-auto custom-scrollbar">
             <div className="relative">
               <textarea
                 className="w-full p-4 border border-gray-200 rounded-xl mb-4 min-h-[120px] focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-gray-700 placeholder-gray-400 resize-none"
@@ -268,7 +268,7 @@ export default function CreatePostModal({ isOpen, onClose, onPostCreated }: Crea
               </div>
               {preview && (
                 <div className="mt-3 relative rounded-xl overflow-hidden">
-                  <img src={preview} alt="Preview" className="w-full max-h-48 object-cover rounded-xl" />
+                  <img src={preview} alt="Preview" className="w-full h-40 object-contain bg-gray-50 rounded-xl" />
                   <button
                     type="button"
                     onClick={() => {
@@ -286,7 +286,7 @@ export default function CreatePostModal({ isOpen, onClose, onPostCreated }: Crea
               )}
             </div>
 
-            <div className="flex justify-end space-x-3">
+            <div className="flex justify-end space-x-3 sticky bottom-0 pt-4 bg-white border-t mt-6">
               <button
                 type="button"
                 onClick={onClose}
@@ -300,7 +300,7 @@ export default function CreatePostModal({ isOpen, onClose, onPostCreated }: Crea
                 className="px-4 py-2 text-sm font-medium text-white bg-gradient-to-r from-orange-500 to-pink-500 rounded-full hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 disabled:opacity-50"
                 disabled={isSubmitting}
               >
-                Post
+                {isSubmitting ? 'Posting...' : 'Post'}
               </button>
             </div>
           </form>
