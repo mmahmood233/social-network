@@ -9,7 +9,7 @@ const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'
 interface CreatePostModalProps {
   isOpen: boolean
   onClose: () => void
-  onPostCreated?: () => void
+  onPostCreated?: () => Promise<void>
   users?: any[]
 }
 
@@ -107,7 +107,7 @@ export default function CreatePostModal({ isOpen, onClose, onPostCreated }: Crea
 
     try {
       const postData = {
-        postCont: content,
+        content: content,
         privacyLevel: privacy,
         catCont: [],
         selectedFollowers: privacy === 'private' ? selectedFollowers : undefined
@@ -149,15 +149,18 @@ export default function CreatePostModal({ isOpen, onClose, onPostCreated }: Crea
         }
         
         toast.success('Post created successfully!')
-        resetForm()
+        // Call onPostCreated after both post and image upload are complete
+        if (onPostCreated) {
+          await onPostCreated()
+        }
         onClose()
-        onPostCreated?.()
+        resetForm()
       } else {
         toast.error(response.data.error || 'Failed to create post')
       }
-    } catch (error: any) {
-      console.error('Error creating post:', error)
-      toast.error('Failed to create post: ' + (error.response?.data?.error || error.message))
+    } catch (err: any) {
+      console.error('Error creating post:', err)
+      toast.error('Failed to create post: ' + (err.response?.data?.error || err.message))
     } finally {
       setIsSubmitting(false)
     }
