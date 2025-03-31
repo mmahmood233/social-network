@@ -410,11 +410,11 @@ func GetUserPosts(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			p.post_id,
 			p.user_id,
 			p.post_content,
-			COALESCE(pi.image_path, '') as image_path,
+			pi.image_path,
 			p.post_created_at,
 			p.privacy_level,
 			u.nickname,
-			COALESCE(u.avatar, '') as avatar,
+			u.avatar,
 			(SELECT COUNT(*) FROM post_likes WHERE post_id = p.post_id) as like_count,
 			(SELECT COUNT(*) FROM post_dislikes WHERE post_id = p.post_id) as dislike_count,
 			(SELECT COUNT(*) FROM comments WHERE post_id = p.post_id) as comment_count,
@@ -428,7 +428,7 @@ func GetUserPosts(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		WHERE p.user_id = ?
 		AND (
 			p.privacy_level = 'public'
-			OR p.user_id = ?  -- Viewing own profile, show all posts
+			OR p.user_id = ?  -- Show all posts if viewing own profile
 			OR (
 				p.privacy_level = 'almost-private'
 				AND EXISTS (
@@ -438,17 +438,8 @@ func GetUserPosts(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 					AND status = 'accepted'
 				)
 			)
-			OR (
-				p.privacy_level = 'private'
-				AND EXISTS (
-					SELECT 1 FROM private_post_viewers 
-					WHERE post_id = p.post_id 
-					AND viewer_id = ?
-				)
-			)
 		)
-		ORDER BY p.post_created_at DESC
-	`
+		ORDER BY p.post_created_at DESC`
 
 	rows, err := db.Query(query, session.UserID, session.UserID, userID, session.UserID, session.UserID)
 	if err != nil {
