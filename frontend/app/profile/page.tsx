@@ -580,92 +580,115 @@ export default function ProfilePage() {
     return true;
   };
 
-  // Separate useEffect for fetching posts when activeTab or userProfile changes
-  useEffect(() => {
-    const fetchPosts = async () => {
-      try {
-        // Check if user has permission to view posts
-        if (!canViewContent()) {
-          console.log('User does not have permission to view posts');
-          setPosts([]);
-          return;
-        }
-
-        if (!userProfile || !userProfile.userID) {
-          console.log('User profile or user ID not available');
-          return;
-        }
-
-        console.log(`Fetching posts for user ID:`, userProfile.userID);
-        
-        const response = await fetch(`${BASE_URL}/api/user/posts?userId=${userProfile.userID}`, {
-          credentials: 'include'
-        });
-
-        if (!response.ok) {
-          throw new Error(`Failed to fetch posts`);
-        }
-
-        const data = await response.json();
-        console.log(`Posts data:`, data);
-        
-        if (data.success) {
-          setPosts(data.posts || []);
-        } else {
-          setPostsError(data.error || `Failed to fetch posts`);
-        }
-      } catch (error) {
-        console.error(`Error fetching posts:`, error);
-        setPostsError(`Failed to fetch posts`);
+  // Function to fetch posts
+  const fetchPosts = async () => {
+    try {
+      // Check if user has permission to view posts
+      if (!canViewContent()) {
+        console.log('User does not have permission to view posts');
+        setPosts([]);
+        return;
       }
-    };
-    
-    const fetchLikedPosts = async () => {
-      try {
-        // Check if user has permission to view posts
-        if (!canViewContent()) {
-          console.log('User does not have permission to view liked posts');
-          setLikedPosts([]);
-          return;
-        }
-
-        if (!userProfile || !userProfile.userID) {
-          console.log('User profile or user ID not available');
-          return;
-        }
-
-        console.log(`Fetching liked posts for user ID:`, userProfile.userID);
-        
-        const response = await fetch(`${BASE_URL}/api/posts/liked/${userProfile.userID}`, {
-          credentials: 'include'
-        });
-
-        if (!response.ok) {
-          throw new Error(`Failed to fetch liked posts`);
-        }
-
-        const data = await response.json();
-        console.log(`Liked posts data:`, data);
-        
-        if (data.success) {
-          setLikedPosts(data.posts || []);
-        } else {
-          setPostsError(data.error || `Failed to fetch liked posts`);
-        }
-      } catch (error) {
-        console.error(`Error fetching liked posts:`, error);
-        setPostsError(`Failed to fetch liked posts`);
+      
+      if (!userProfile || !userProfile.userID) {
+        console.log('User profile or user ID not available');
+        return;
       }
-    };
-  
-    if (userProfile?.userID) {
-      if (activeTab === 'posts') {
-        fetchPosts();
-      } else if (activeTab === 'liked') {
-        fetchLikedPosts();
+      
+      console.log(`Fetching posts for user ID:`, userProfile.userID);
+      
+      const response = await fetch(`${BASE_URL}/api/user/posts?userId=${userProfile.userID}`, {
+        credentials: 'include'
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch posts`);
       }
+
+      const data = await response.json();
+      console.log(`Posts data:`, data);
+      
+      if (data.success) {
+        setPosts(data.posts || []);
+      } else {
+        setPostsError(data.error || `Failed to fetch posts`);
+      }
+    } catch (error) {
+      console.error(`Error fetching posts:`, error);
+      setPostsError(`Failed to fetch posts`);
     }
-  }, [activeTab, userProfile?.userID]);
+  };
+
+  // Function to fetch liked posts
+  const fetchLikedPosts = async () => {
+    try {
+      // Check if user has permission to view posts
+      if (!canViewContent()) {
+        console.log('User does not have permission to view liked posts');
+        setLikedPosts([]);
+        return;
+      }
+
+      if (!userProfile || !userProfile.userID) {
+        console.log('User profile or user ID not available');
+        return;
+      }
+
+      console.log(`Fetching liked posts for user ID:`, userProfile.userID);
+      
+      // First, get all posts
+      const response = await fetch(`${BASE_URL}/api/user/posts?userId=${userProfile.userID}`, {
+        credentials: 'include'
+      });
+
+      if (!response.ok) {
+        console.error(`Failed to fetch posts, status: ${response.status}`);
+        throw new Error(`Failed to fetch posts`);
+      }
+
+      const data = await response.json();
+      console.log(`All posts data:`, data);
+      
+      if (data.success && Array.isArray(data.posts)) {
+        // Filter only the liked posts
+        const likedPosts = data.posts.filter(post => post.user_liked === true);
+        console.log(`Filtered ${likedPosts.length} liked posts from ${data.posts.length} total posts`);
+        setLikedPosts(likedPosts);
+      } else {
+        console.error(`Failed to fetch posts: ${data.error || 'Unknown error'}`);
+        setPostsError(data.error || `Failed to fetch posts`);
+        setLikedPosts([]);
+      }
+    } catch (error) {
+      console.error(`Error fetching liked posts:`, error);
+      setPostsError(`Failed to fetch liked posts`);
+      setLikedPosts([]);
+    }
+  };
+
+  useEffect(() => {
+    if (selectedPost) {
+      console.log('Selected post changed, fetching comments for post ID:', selectedPost.post_id);
+      fetchPostComments(selectedPost.post_id);
+    }
+  }, [selectedPost?.post_id]);
+
+  useEffect(() => {
+    if (posts.length > 0) {
+      // Fetch comments for each post
+      posts.forEach(post => {
+        if (post.post_id && (!post.comments || post.comments.length === 0)) {
+          fetchPostComments(post.post_id);
+        }
+      });
+    }
+  }, [posts.length]);
+
+  useEffect(() => {
+    if (showPostModal && commentInputRef.current) {
+      commentInputRef.current.focus();
+    }
+  }, [showPostModal, commentInputs]);
 
   // Get comment ID helper function
   const getCommentId = (comment: any) => {
@@ -954,17 +977,14 @@ export default function ProfilePage() {
   };
 
   useEffect(() => {
-    if (selectedPost) {
-      console.log('Selected post changed, fetching comments for post ID:', selectedPost.post_id);
-      fetchPostComments(selectedPost.post_id);
+    if (userProfile?.userID) {
+      if (activeTab === 'posts') {
+        fetchPosts();
+      } else if (activeTab === 'liked') {
+        fetchLikedPosts();
+      }
     }
-  }, [selectedPost?.post_id]);
-
-  useEffect(() => {
-    if (showPostModal && commentInputRef.current) {
-      commentInputRef.current.focus();
-    }
-  }, [showPostModal, commentInputs]);
+  }, [activeTab, userProfile?.userID]);
 
   const PostModal = () => {
     if (!selectedPost) return null;

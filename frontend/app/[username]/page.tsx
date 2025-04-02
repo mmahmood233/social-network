@@ -880,6 +880,12 @@ export default function UserProfilePage() {
     }
   }, [userProfile?.userID, activeTab]);
 
+  useEffect(() => {
+    if (activeTab === 'liked' && userProfile?.userID) {
+      fetchLikedPosts();
+    }
+  }, [activeTab, userProfile?.userID]);
+
   // Remove the old isOwnProfile redirect since we now handle it earlier
   // useEffect(() => {
   //   if (isOwnProfile) {
@@ -1147,7 +1153,16 @@ export default function UserProfilePage() {
     }
   };
 
-  
+  useEffect(() => {
+    if (posts.length > 0) {
+      // Fetch comments for each post
+      posts.forEach(post => {
+        if (post.post_id && (!post.comments || post.comments.length === 0)) {
+          fetchPostComments(post.post_id);
+        }
+      });
+    }
+  }, [posts.length]);
 
   const fetchPosts = async () => {
     try {
@@ -1203,25 +1218,33 @@ export default function UserProfilePage() {
 
       console.log(`Fetching liked posts for user ID:`, userProfile.userID);
       
-      const response = await fetch(`${BASE_URL}/api/posts/liked/${userProfile.userID}`, {
+      // First, get all posts
+      const response = await fetch(`${BASE_URL}/api/user/posts?userId=${userProfile.userID}`, {
         credentials: 'include'
       });
 
       if (!response.ok) {
-        throw new Error(`Failed to fetch liked posts`);
+        console.error(`Failed to fetch posts, status: ${response.status}`);
+        throw new Error(`Failed to fetch posts`);
       }
 
       const data = await response.json();
-      console.log(`Liked posts data:`, data);
+      console.log(`All posts data:`, data);
       
-      if (data.success) {
-        setLikedPosts(data.posts || []);
+      if (data.success && Array.isArray(data.posts)) {
+        // Filter only the liked posts
+        const likedPosts = data.posts.filter(post => post.user_liked === true);
+        console.log(`Filtered ${likedPosts.length} liked posts from ${data.posts.length} total posts`);
+        setLikedPosts(likedPosts);
       } else {
-        setPostsError(data.error || `Failed to fetch liked posts`);
+        console.error(`Failed to fetch posts: ${data.error || 'Unknown error'}`);
+        setPostsError(data.error || `Failed to fetch posts`);
+        setLikedPosts([]);
       }
     } catch (error) {
       console.error(`Error fetching liked posts:`, error);
       setPostsError(`Failed to fetch liked posts`);
+      setLikedPosts([]);
     }
   };
 
@@ -1349,6 +1372,13 @@ export default function UserProfilePage() {
   const handleTabClick = (tab: 'posts' | 'liked') => {
     if (!canViewContent()) return;
     setActiveTab(tab);
+    
+    // Fetch the appropriate posts when tab changes
+    if (tab === 'posts') {
+      fetchPosts();
+    } else if (tab === 'liked') {
+      fetchLikedPosts();
+    }
   };
 
   const handlePostClick = async (post: Post) => {
@@ -1386,14 +1416,14 @@ export default function UserProfilePage() {
     setPostComments([]);
   };
 
-  const handleLike = async (postId: number, isLiked: boolean) => {
+  const handleLike = async (post: Post) => {
     try {
       // Store original state
-      const wasLiked = isLiked;
+      const wasLiked = post.user_liked;
       
       // Optimistically update UI
       const updatedPosts = posts.map(p => {
-        if (p.post_id === postId) {
+        if (p.post_id === post.post_id) {
           return {
             ...p,
             user_liked: !p.user_liked,
@@ -1414,7 +1444,7 @@ export default function UserProfilePage() {
           'Content-Type': 'application/json',
         },
         credentials: 'include',
-        body: JSON.stringify({ postID: postId }),
+        body: JSON.stringify({ postId: post.post_id }),
       });
 
       if (!response.ok) {
@@ -2201,7 +2231,7 @@ export default function UserProfilePage() {
           'Content-Type': 'application/json',
         },
         credentials: 'include',
-        body: JSON.stringify({ postID: post.post_id }),
+        body: JSON.stringify({ postId: post.post_id }),
       });
 
       if (!response.ok) {
@@ -2251,7 +2281,7 @@ export default function UserProfilePage() {
           'Content-Type': 'application/json',
         },
         credentials: 'include',
-        body: JSON.stringify({ postID: post.post_id }),
+        body: JSON.stringify({ postId: post.post_id }),
       });
 
       if (!response.ok) {
@@ -2405,15 +2435,15 @@ export default function UserProfilePage() {
       
       // Optimistically update UI
       setFollowStatus('none');
-      setUserProfile(prev => {
-        if (prev) {
+      setUserProfile(prevProfile => {
+        if (prevProfile) {
           return {
-            ...prev,
-            followersCount: Math.max(0, prev.followersCount - 1),
+            ...prevProfile,
+            followersCount: Math.max(0, prevProfile.followersCount - 1),
             isFollowing: false
           };
         }
-        return prev;
+        return prevProfile;
       });
       
       const response = await fetch(`${BASE_URL}/api/unfollow`, {
@@ -2463,15 +2493,15 @@ export default function UserProfilePage() {
       
       // Revert UI changes on error
       setFollowStatus('accepted');
-      setUserProfile(prev => {
-        if (prev) {
+      setUserProfile(prevProfile => {
+        if (prevProfile) {
           return {
-            ...prev,
-            followersCount: prev.followersCount + 1,
+            ...prevProfile,
+            followersCount: prevProfile.followersCount + 1,
             isFollowing: true
           };
         }
-        return prev;
+        return prevProfile;
       });
     } finally {
       setFollowLoading(false);
@@ -2593,13 +2623,19 @@ export default function UserProfilePage() {
 
     const getCommentAvatarUrl = (avatar: string | null) => {
       if (!avatar) return DEFAULT_AVATAR;
-      return `${BASE_URL}/${avatar}`;
-    };
-
-    const getCommentAvatarUrlForDisplay = (username: string) => {
-      // For now, return the default avatar
-      // In a more complete implementation, this would use a state variable with cached avatars
-      return DEFAULT_AVATAR;
+      if (avatar.startsWith('http')) return avatar;
+      
+      // Clean up any double slashes in the path
+      const cleanPath = avatar.replace(/\/+/g, '/').replace(/^\//g, '');
+      
+      // Make sure we have the correct path structure
+      if (cleanPath.includes('uploads/avatars/')) {
+        return `${BASE_URL}/${cleanPath}`;
+      } else if (cleanPath.startsWith('avatars/')) {
+        return `${BASE_URL}/uploads/${cleanPath}`;
+      } else {
+        return `${BASE_URL}/uploads/avatars/${cleanPath}`;
+      }
     };
    
     const commentInputRef = useRef<HTMLInputElement>(null);
@@ -2759,7 +2795,7 @@ export default function UserProfilePage() {
           <div className="p-4 border-t border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800">
             <div className="flex space-x-6">
               <button
-                onClick={() => handlePostLike(selectedPost.post_id)}
+                onClick={() => handlePostLike(selectedPost)}
                 className={`flex items-center space-x-1 hover:text-red-500 dark:hover:text-red-500 transition-colors interactive-element ${selectedPost.user_liked ? 'text-red-500 dark:text-red-400' : 'text-gray-600 dark:text-gray-300'}`}
               >
                 <span className="text-xl">{selectedPost.user_liked ? '❤️' : '🤍'}</span>
@@ -2767,7 +2803,7 @@ export default function UserProfilePage() {
               </button>
 
               <button
-                onClick={() => handlePostDislike(selectedPost.post_id)}
+                onClick={() => handlePostDislike(selectedPost)}
                 className={`flex items-center space-x-1 hover:text-gray-700 dark:hover:text-gray-400 transition-colors interactive-element ${selectedPost.user_disliked ? 'text-gray-700 dark:text-gray-400' : 'text-gray-600 dark:text-gray-300'}`}
               >
                 <span className="text-xl">{selectedPost.user_disliked ? '👎' : '👎🏻'}</span>
@@ -2821,7 +2857,7 @@ export default function UserProfilePage() {
                   <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                 ) : (
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
                   </svg>
                 )}
               </button>
@@ -2859,8 +2895,8 @@ export default function UserProfilePage() {
         },
         credentials: 'include',
         body: JSON.stringify({ 
-          comment_id: commentId,
-          post_id: selectedPost.post_id,
+          commentId: commentId,
+          postId: selectedPost.post_id,
           remove: isRemovingLike
         }),
       });
@@ -2929,8 +2965,8 @@ export default function UserProfilePage() {
         },
         credentials: 'include',
         body: JSON.stringify({ 
-          comment_id: commentId,
-          post_id: selectedPost.post_id,
+          commentId: commentId,
+          postId: selectedPost.post_id,
           remove: isRemovingDislike
         }),
       });
