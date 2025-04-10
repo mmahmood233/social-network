@@ -308,13 +308,13 @@ func CreateJoinRequest(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 func AcceptJoinRequest(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	w.Header().Set("Content-Type", "application/json")
 
-	// Parse request body
 	var requestData struct {
 		RequestID int `json:"requestId"`
 		GroupID   int `json:"groupId"`
 	}
 
 	if err := json.NewDecoder(r.Body).Decode(&requestData); err != nil {
+		log.Printf("Error decoding request data: %v", err)
 		http.Error(w, "Invalid request format", http.StatusBadRequest)
 		return
 	}
@@ -322,67 +322,96 @@ func AcceptJoinRequest(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	// Get user session
 	session, err := GetSession(r, db)
 	if err != nil {
+		log.Printf("Session validation error: %v", err)
 		http.Error(w, "Unauthorized", http.StatusUnauthorized)
 		return
 	}
 
-	// Check if user is group creator
-	var creatorID int
-	err = db.QueryRow("SELECT creator_id FROM groups WHERE group_id = ?", requestData.GroupID).Scan(&creatorID)
+	// Check if the user is the creator of the group
+	var isCreator bool
+	err = db.QueryRow(`
+		SELECT EXISTS(
+			SELECT 1 FROM groups 
+			WHERE group_id = ? AND creator_id = ?
+		)
+	`, requestData.GroupID, session.UserID).Scan(&isCreator)
 	if err != nil {
-		log.Printf("Error checking group creator: %v", err)
-		http.Error(w, "Error checking group permissions", http.StatusInternalServerError)
+		log.Printf("Error checking if user is creator: %v", err)
+		http.Error(w, "Error processing request", http.StatusInternalServerError)
 		return
 	}
 
-	if creatorID != session.UserID {
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+	if !isCreator {
+		http.Error(w, "Only the group creator can accept join requests", http.StatusForbidden)
 		return
 	}
 
-	// Start transaction
+	// Get the user ID from the request
+	var userID int
+	err = db.QueryRow(`
+		SELECT user_id FROM group_join_requests 
+		WHERE id = ? AND group_id = ? AND status = 'pending'
+	`, requestData.RequestID, requestData.GroupID).Scan(&userID)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			http.Error(w, "Join request not found or already processed", http.StatusNotFound)
+		} else {
+			log.Printf("Error getting user ID from request: %v", err)
+			http.Error(w, "Error processing request", http.StatusInternalServerError)
+		}
+		return
+	}
+
+	// Start a transaction
 	tx, err := db.Begin()
 	if err != nil {
 		log.Printf("Error starting transaction: %v", err)
-		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		http.Error(w, "Error processing request", http.StatusInternalServerError)
 		return
 	}
 	defer tx.Rollback()
 
-	// Get user ID from request
-	var userID int
-	err = tx.QueryRow("SELECT user_id FROM group_join_requests WHERE id = ?", requestData.RequestID).Scan(&userID)
-	if err != nil {
-		log.Printf("Error getting user ID: %v", err)
-		http.Error(w, "Error processing request", http.StatusInternalServerError)
-		return
-	}
-
 	// Update request status
 	_, err = tx.Exec("UPDATE group_join_requests SET status = 'accepted' WHERE id = ?", requestData.RequestID)
 	if err != nil {
-		log.Printf("Error updating request: %v", err)
+		log.Printf("Error updating request status: %v", err)
 		http.Error(w, "Error processing request", http.StatusInternalServerError)
 		return
 	}
 
-	// Add user to group members
-	_, err = tx.Exec(`
-        INSERT INTO group_memberships (group_id, user_id, status)
-        VALUES (?, ?, 'accepted')
-    `, requestData.GroupID, userID)
+	// Check if the user is already a member
+	var isMember bool
+	err = tx.QueryRow(`
+		SELECT EXISTS(
+			SELECT 1 FROM group_memberships 
+			WHERE group_id = ? AND user_id = ? AND status = 'accepted'
+		)
+	`, requestData.GroupID, userID).Scan(&isMember)
 	if err != nil {
-		log.Printf("Error adding member: %v", err)
+		log.Printf("Error checking membership: %v", err)
 		http.Error(w, "Error processing request", http.StatusInternalServerError)
 		return
 	}
 
-	// Update group members count
-	_, err = tx.Exec("UPDATE groups SET members = members + 1 WHERE group_id = ?", requestData.GroupID)
-	if err != nil {
-		log.Printf("Error updating members count: %v", err)
-		http.Error(w, "Error processing request", http.StatusInternalServerError)
-		return
+	if !isMember {
+		// Add the user to the group
+		_, err = tx.Exec(`
+			INSERT INTO group_memberships (group_id, user_id, status)
+			VALUES (?, ?, 'accepted')
+		`, requestData.GroupID, userID)
+		if err != nil {
+			log.Printf("Error adding user to group: %v", err)
+			http.Error(w, "Error processing request", http.StatusInternalServerError)
+			return
+		}
+
+		// Update the member count
+		_, err = tx.Exec("UPDATE groups SET members = members + 1 WHERE group_id = ?", requestData.GroupID)
+		if err != nil {
+			log.Printf("Error updating member count: %v", err)
+			http.Error(w, "Error processing request", http.StatusInternalServerError)
+			return
+		}
 	}
 
 	// Commit transaction
@@ -393,30 +422,39 @@ func AcceptJoinRequest(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	}
 
 	// Get group and user information for notifications
-	var groupTitle string
-	var username string
-	var memberCount int
-	
-	err = db.QueryRow("SELECT title, members FROM groups WHERE group_id = ?", requestData.GroupID).Scan(&groupTitle, &memberCount)
-	if err != nil {
-		log.Printf("Error getting group title and member count: %v", err)
+	var groupData struct {
+		Title      string
+		MemberCount int
 	}
 	
-	err = db.QueryRow("SELECT nickname FROM users WHERE user_id = ?", userID).Scan(&username)
-	if err != nil {
-		log.Printf("Error getting username: %v", err)
+	var userData struct {
+		Nickname string
+		Avatar   string
 	}
+	
+	err = db.QueryRow("SELECT title, members FROM groups WHERE group_id = ?", requestData.GroupID).Scan(&groupData.Title, &groupData.MemberCount)
+	if err != nil {
+		log.Printf("Error getting group information: %v", err)
+	}
+	
+	err = db.QueryRow("SELECT nickname, avatar FROM users WHERE user_id = ?", userID).Scan(&userData.Nickname, &userData.Avatar)
+	if err != nil {
+		log.Printf("Error getting user information: %v", err)
+	}
+
+	// Create notification for the user who requested to join
+	createNotification(db, userID, "Your request to join "+groupData.Title+" has been accepted", "group_join_accepted", requestData.GroupID)
 
 	// Send WebSocket notification to the user who requested to join
 	joinRequestAcceptedMsg := Message{
-		Type: "notification",
+		Type: "joinRequestAccepted",
 		Content: map[string]interface{}{
-			"type": "joinRequestAccepted",
-			"userId": userID,
-			"groupId": requestData.GroupID,
-			"groupTitle": groupTitle,
-			"memberCount": memberCount,
-			"message": "Your request to join " + groupTitle + " has been accepted",
+			"userId":      userID,
+			"groupId":     requestData.GroupID,
+			"groupTitle":  groupData.Title,
+			"memberCount": groupData.MemberCount,
+			"message":     "Your request to join " + groupData.Title + " has been accepted",
+			"timestamp":   time.Now().Format(time.RFC3339),
 		},
 	}
 	
@@ -424,6 +462,9 @@ func AcceptJoinRequest(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	clientsMu.Lock()
 	for client := range clients {
 		if client.UserID == userID {
+			// Add the group to the user's subscribed groups
+			client.Groups[requestData.GroupID] = true
+			
 			err := client.Connection.WriteJSON(joinRequestAcceptedMsg)
 			if err != nil {
 				log.Printf("Error sending join request accepted notification: %v", err)
@@ -435,27 +476,40 @@ func AcceptJoinRequest(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	
 	// Send WebSocket notification to all group members about the new member
 	memberJoinedMsg := Message{
-		Type: "notification",
+		Type: "memberJoined",
 		Content: map[string]interface{}{
-			"type": "memberJoined",
-			"userId": userID,
-			"username": username,
-			"groupId": requestData.GroupID,
-			"groupTitle": groupTitle,
-			"memberCount": memberCount,
-			"message": username + " has joined the group " + groupTitle,
+			"userId":      userID,
+			"userNickname": userData.Nickname,
+			"userAvatar":  userData.Avatar,
+			"groupId":     requestData.GroupID,
+			"groupTitle":  groupData.Title,
+			"memberCount": groupData.MemberCount,
+			"message":     userData.Nickname + " has joined the group " + groupData.Title,
+			"timestamp":   time.Now().Format(time.RFC3339),
 		},
 	}
 	
-	// Broadcast to all group members
-	broadcastToGroupMembers(db, requestData.GroupID, memberJoinedMsg)
+	// Broadcast to all group members using the new helper function
+	BroadcastToGroup(int64(requestData.GroupID), memberJoinedMsg)
 
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
-		"message": "Join request accepted",
+		"message": "Join request accepted successfully",
 	})
 }
 
+// Helper function to create a notification in the database
+func createNotification(db *sql.DB, userID int, message string, notificationType string, relatedID int) {
+	_, err := db.Exec(`
+		INSERT INTO notifications (user_id, content, type, related_id, created_at, is_read)
+		VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, 0)
+	`, userID, message, notificationType, relatedID)
+	if err != nil {
+		log.Printf("Error creating notification: %v", err)
+	}
+}
+
+// RejectJoinRequest handles rejecting a join request
 func RejectJoinRequest(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	w.Header().Set("Content-Type", "application/json")
 

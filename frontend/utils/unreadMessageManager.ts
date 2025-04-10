@@ -22,8 +22,12 @@ export interface UnreadMessagesState {
  */
 export const getUnreadMessages = (): UnreadMessagesState => {
   try {
-    const stored = localStorage.getItem(UNREAD_MESSAGES_KEY);
-    return stored ? JSON.parse(stored) : {};
+    // Check if we're in a browser environment
+    if (typeof window !== 'undefined') {
+      const stored = localStorage.getItem(UNREAD_MESSAGES_KEY);
+      return stored ? JSON.parse(stored) : {};
+    }
+    return {};
   } catch (e) {
     console.error('Error getting unread messages:', e);
     return {};
@@ -35,7 +39,10 @@ export const getUnreadMessages = (): UnreadMessagesState => {
  */
 export const saveUnreadMessages = (messages: UnreadMessagesState): void => {
   try {
-    localStorage.setItem(UNREAD_MESSAGES_KEY, JSON.stringify(messages));
+    // Check if we're in a browser environment
+    if (typeof window !== 'undefined') {
+      localStorage.setItem(UNREAD_MESSAGES_KEY, JSON.stringify(messages));
+    }
   } catch (e) {
     console.error('Error saving unread messages:', e);
   }
@@ -95,13 +102,16 @@ export const clearAllUnreadMessages = (): void => {
  */
 export const setActiveChat = (userId: number | null): void => {
   try {
-    if (userId === null) {
-      sessionStorage.removeItem(ACTIVE_CHAT_KEY);
-    } else {
-      sessionStorage.setItem(ACTIVE_CHAT_KEY, userId.toString());
-      
-      // Clear unread messages for this user
-      clearUnreadMessages(userId);
+    // Check if we're in a browser environment
+    if (typeof window !== 'undefined') {
+      if (userId === null) {
+        sessionStorage.removeItem(ACTIVE_CHAT_KEY);
+      } else {
+        sessionStorage.setItem(ACTIVE_CHAT_KEY, userId.toString());
+        
+        // Clear unread messages for this user
+        clearUnreadMessages(userId);
+      }
     }
   } catch (e) {
     console.error('Error setting active chat:', e);
@@ -113,8 +123,12 @@ export const setActiveChat = (userId: number | null): void => {
  */
 export const getActiveChat = (): number | null => {
   try {
-    const userId = sessionStorage.getItem(ACTIVE_CHAT_KEY);
-    return userId ? parseInt(userId) : null;
+    // Check if we're in a browser environment
+    if (typeof window !== 'undefined') {
+      const userId = sessionStorage.getItem(ACTIVE_CHAT_KEY);
+      return userId ? parseInt(userId) : null;
+    }
+    return null;
   } catch (e) {
     console.error('Error getting active chat:', e);
     return null;

@@ -4,6 +4,7 @@ import React, { createContext, useContext, useEffect, useState, useRef } from 'r
 import { useRouter } from 'next/navigation';
 import { addUnreadMessage } from '@/utils/unreadMessageManager';
 import { useActiveChat } from '@/contexts/ActiveChatContext';
+import { showSuccess, showError } from '@/utils/toast';
 
 interface WebSocketContextType {
   socket: WebSocket | null;
@@ -382,6 +383,50 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
                   data.senderName = userName || `User ${currentUserId}`;
                 }
               }
+            }
+          }
+          
+          // Process the message based on its type
+          if (data.type === 'notification') {
+            console.log('Notification received:', data);
+            
+            // Extract notification content
+            const content = data.content || {};
+            const notificationType = content.type || '';
+            
+            // Handle different notification types
+            if (notificationType === 'groupInvitation') {
+              console.log('Group invitation notification:', content);
+              
+              // Dispatch a custom event for group invitation
+              const groupInvitationEvent = new CustomEvent('group:invitation', {
+                detail: {
+                  type: 'groupInvitation',
+                  content: content,
+                  timestamp: data.createdAt || new Date().toISOString()
+                }
+              });
+              window.dispatchEvent(groupInvitationEvent);
+              
+              // Show a toast notification
+              if (typeof window !== 'undefined') {
+                // Check if the toast function is available
+                if (typeof showSuccess === 'function') {
+                  showSuccess(content.message || 'You have been invited to join a group');
+                }
+              }
+            } else if (notificationType === 'follow') {
+              console.log('Follow notification:', content);
+              
+              // Dispatch a custom event for follow notification
+              const followEvent = new CustomEvent('follow:notification', {
+                detail: {
+                  type: 'follow',
+                  content: content,
+                  timestamp: data.createdAt || new Date().toISOString()
+                }
+              });
+              window.dispatchEvent(followEvent);
             }
           }
           

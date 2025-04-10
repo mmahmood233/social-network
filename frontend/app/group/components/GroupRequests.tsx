@@ -1,181 +1,179 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Card, CardBody, Button } from "@nextui-org/react"
-import toast from 'react-hot-toast'
+import axios from 'axios'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Badge } from '@/components/ui/badge'
+import { showSuccess, showError } from '@/utils/toast'
+import { UserGroupIcon } from '@heroicons/react/24/outline'
+import { useWebSocket } from '@/contexts/WebSocketContext'
 
-interface GroupRequest {
-  id: string
-  userId: string
-  username: string
-  groupId: string
-  status: 'pending' | 'accepted' | 'rejected'
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'
+
+interface JoinRequest {
+  id: number
+  groupId: number
+  groupTitle: string
+  status: string
+  createdAt: string
 }
 
-interface GroupRequestsProps {
-  groupId: string
-}
-
-export default function GroupRequests({ groupId }: GroupRequestsProps) {
-  const [requests, setRequests] = useState<GroupRequest[]>([])
+export default function GroupRequests() {
+  const [joinRequests, setJoinRequests] = useState<JoinRequest[]>([])
   const [isLoading, setIsLoading] = useState(false)
-  const [processingRequestIds, setProcessingRequestIds] = useState<string[]>([])
+  const { isConnected } = useWebSocket()
 
-  useEffect(() => {
-    fetchRequests()
-    
-    // Listen for refresh events
-    const handleRefreshRequests = (event: CustomEvent) => {
-      if (event.detail && event.detail.groupId === groupId) {
-        fetchRequests()
-      }
-    }
-
-    // Listen for WebSocket notification events that might affect requests
-    const handleWebSocketNotification = (event: CustomEvent) => {
-      const data = event.detail;
-      
-      // If this is a memberJoined notification for our group, refresh the requests
-      if (data.type === 'memberJoined' && data.groupId.toString() === groupId) {
-        fetchRequests();
-      }
-      
-      // If this is a joinRequestAccepted notification for our group, refresh the requests
-      if (data.type === 'joinRequestAccepted' && data.groupId.toString() === groupId) {
-        fetchRequests();
-      }
-    };
-
-    window.addEventListener('refreshJoinRequests', handleRefreshRequests as EventListener)
-    window.addEventListener('newNotification', handleWebSocketNotification as EventListener)
-
-    return () => {
-      window.removeEventListener('refreshJoinRequests', handleRefreshRequests as EventListener)
-      window.removeEventListener('newNotification', handleWebSocketNotification as EventListener)
-    }
-  }, [groupId])
-
-  const fetchRequests = async () => {
+  // Fetch join requests
+  const fetchJoinRequests = async () => {
     try {
       setIsLoading(true)
-      const response = await fetch(`http://localhost:8080/api/groups/${groupId}/request`, {
-        credentials: 'include'
+      const response = await axios.get(`${BASE_URL}/api/groups/join/requests`, {
+        withCredentials: true
       })
-      if (response.ok) {
-        const data = await response.json()
-        setRequests(data)
+      
+      if (response.data.success) {
+        setJoinRequests(response.data.requests || [])
       }
-    } catch (err) {
-      console.error('Error fetching group requests:', err)
+    } catch (error) {
+      console.error('Error fetching join requests:', error)
+      showError("Failed to load join requests")
     } finally {
       setIsLoading(false)
     }
   }
 
-  const handleRequest = async (requestId: string, action: 'accept' | 'reject') => {
-    // Add the request ID to the processing list
-    setProcessingRequestIds(prev => [...prev, requestId])
-    
+  // Cancel a join request
+  const cancelJoinRequest = async (requestId: number) => {
     try {
-      const response = await fetch(`http://localhost:8080/api/groups/${groupId}/request/${requestId}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify({ action }),
-      })
-
-      if (response.ok) {
-        // Remove the request from the list immediately for better UX
-        setRequests(prev => prev.filter(req => req.id !== requestId))
-        
-        // Show success message
-        const actionText = action === 'accept' ? 'accepted' : 'rejected';
-        const request = requests.find(req => req.id === requestId);
-        const username = request ? request.username : 'User';
-        
-        if (action === 'accept') {
-          toast.success(`${username}'s request accepted. They are now a member of the group.`);
-          
-          // Dispatch a custom event for local UI updates
-          const joinRequestAcceptedEvent = new CustomEvent('joinRequestAcceptedLocally', {
-            detail: {
-              groupId,
-              userId: request?.userId,
-              memberCount: null // We don't know the exact count, but UI will update
-            }
-          });
-          window.dispatchEvent(joinRequestAcceptedEvent);
-          
-          // Also dispatch a force UI update event to ensure immediate UI refresh
-          const forceUpdateEvent = new Event('forceGroupUIUpdate');
-          window.dispatchEvent(forceUpdateEvent);
-        } else {
-          toast.success(`${username}'s request rejected.`);
-        }
-        
-        // Fetch requests to ensure the list is up-to-date
-        // This is important to handle any race conditions with real-time updates
-        setTimeout(() => {
-          fetchRequests();
-        }, 1000); // Small delay to allow WebSocket events to propagate
-      } else {
-        toast.error(`Failed to ${action} request`)
-        
-        // Fetch requests to ensure the list is up-to-date
-        fetchRequests();
-      }
-    } catch (err) {
-      console.error(`Error ${action}ing request:`, err)
-      toast.error(`Error ${action}ing request`)
+      setIsLoading(true)
+      const response = await axios.post(
+        `${BASE_URL}/api/groups/join/cancel`,
+        { requestId },
+        { withCredentials: true }
+      )
       
-      // Fetch requests to ensure the list is up-to-date
-      fetchRequests();
+      if (response.data.success) {
+        showSuccess("Join request cancelled")
+        
+        // Remove the request from the list
+        setJoinRequests(prev => prev.filter(req => req.id !== requestId))
+        
+        // Dispatch custom event for local UI updates
+        window.dispatchEvent(new CustomEvent('joinRequestCancelledLocally', {
+          detail: { requestId }
+        }))
+      }
+    } catch (error) {
+      console.error('Error cancelling join request:', error)
+      showError("Failed to cancel join request")
     } finally {
-      // Remove the request ID from the processing list
-      setProcessingRequestIds(prev => prev.filter(id => id !== requestId))
+      setIsLoading(false)
     }
   }
 
-  if (isLoading && requests.length === 0) {
-    return <p className="text-gray-500">Loading requests...</p>
-  }
+  // Handle WebSocket events for real-time updates
+  useEffect(() => {
+    // Handler for join request accepted event
+    const handleJoinRequestAccepted = (event: CustomEvent) => {
+      const data = event.detail
+      console.log('Join request accepted event received:', data)
+      
+      if (data.content) {
+        // Remove the request from the list
+        setJoinRequests(prev => 
+          prev.filter(req => req.groupId !== data.content.groupId)
+        )
+        
+        // Show toast notification
+        showSuccess(`You have been accepted to join ${data.content.groupTitle || 'the group'}`)
+        
+        // Dispatch custom event to refresh groups
+        window.dispatchEvent(new CustomEvent('refreshGroups'))
+      }
+    }
+    
+    // Handler for join request rejected event
+    const handleJoinRequestRejected = (event: CustomEvent) => {
+      const data = event.detail
+      console.log('Join request rejected event received:', data)
+      
+      if (data.content) {
+        // Remove the request from the list
+        setJoinRequests(prev => 
+          prev.filter(req => req.id !== data.content.requestId)
+        )
+        
+        // Show toast notification
+        showError(`Your request to join ${data.content.groupTitle || 'the group'} was rejected`)
+      }
+    }
+    
+    // Add event listeners
+    window.addEventListener('group:joinRequestAccepted', handleJoinRequestAccepted as EventListener)
+    window.addEventListener('group:joinRequestRejected', handleJoinRequestRejected as EventListener)
+    
+    // Listen for local events too
+    window.addEventListener('refreshJoinRequests', fetchJoinRequests)
+    
+    // Clean up event listeners on unmount
+    return () => {
+      window.removeEventListener('group:joinRequestAccepted', handleJoinRequestAccepted as EventListener)
+      window.removeEventListener('group:joinRequestRejected', handleJoinRequestRejected as EventListener)
+      window.removeEventListener('refreshJoinRequests', fetchJoinRequests)
+    }
+  }, [])
 
-  if (requests.length === 0) {
-    return <p className="text-gray-500">No pending requests</p>
-  }
+  // Initial data fetch
+  useEffect(() => {
+    fetchJoinRequests()
+  }, [])
+
+  // Display WebSocket connection status
+  useEffect(() => {
+    console.log('WebSocket connection status:', isConnected ? 'Connected' : 'Disconnected')
+  }, [isConnected])
 
   return (
-    <div className="space-y-4">
-      <h3 className="text-lg font-semibold mb-2">Pending Join Requests</h3>
-      {requests.map((request) => (
-        <Card key={request.id} className="border border-gray-200">
-          <CardBody className="flex flex-row justify-between items-center p-4">
-            <span className="font-medium">{request.username}</span>
-            <div className="space-x-2">
-              <Button
-                color="success"
-                size="sm"
-                isLoading={processingRequestIds.includes(request.id)}
-                isDisabled={processingRequestIds.includes(request.id)}
-                onPress={() => handleRequest(request.id, 'accept')}
-              >
-                Accept
-              </Button>
-              <Button
-                color="danger"
-                size="sm"
-                isLoading={processingRequestIds.includes(request.id)}
-                isDisabled={processingRequestIds.includes(request.id)}
-                onPress={() => handleRequest(request.id, 'reject')}
-              >
-                Reject
-              </Button>
-            </div>
-          </CardBody>
-        </Card>
-      ))}
+    <div className="space-y-6">
+      <h2 className="text-2xl font-bold">My Join Requests</h2>
+      
+      {joinRequests.length === 0 ? (
+        <div className="text-center py-10">
+          <UserGroupIcon className="h-12 w-12 mx-auto text-gray-400" />
+          <h3 className="mt-4 text-lg font-medium">No pending requests</h3>
+          <p className="mt-1 text-sm text-gray-500">
+            You don't have any pending requests to join groups.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {joinRequests.map((request) => (
+            <Card key={request.id}>
+              <CardHeader>
+                <div className="flex justify-between items-start">
+                  <CardTitle>{request.groupTitle}</CardTitle>
+                  <Badge variant="outline">Pending</Badge>
+                </div>
+                <CardDescription>
+                  Requested to join on {new Date(request.createdAt).toLocaleDateString()}
+                </CardDescription>
+              </CardHeader>
+              <CardFooter>
+                <Button
+                  variant="outline"
+                  onClick={() => cancelJoinRequest(request.id)}
+                  disabled={isLoading}
+                  className="w-full"
+                >
+                  Cancel Request
+                </Button>
+              </CardFooter>
+            </Card>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

@@ -3,7 +3,7 @@ import { Inter } from 'next/font/google'
 import './globals.css'
 import { Providers } from "./providers";
 import { Toaster } from 'react-hot-toast'
-import dynamic from 'next/dynamic'
+import ClientNavigation from './components/ClientNavigation'
 
 const inter = Inter({ subsets: ['latin'] })
 
@@ -11,12 +11,6 @@ export const metadata: Metadata = {
   title: 'Social Network',
   description: 'Connect with friends and share your moments',
 }
-
-// Import the ConditionalNavigation component with no SSR
-const ConditionalNavigation = dynamic(
-  () => import('./components/ConditionalNavigation'),
-  { ssr: false }
-)
 
 export default function RootLayout({
   children,
@@ -27,11 +21,11 @@ export default function RootLayout({
     <html lang="en" className="light">
       <body className={`${inter.className} min-h-screen bg-background`}>
         <Providers>
-          <ConditionalNavigation />
+          <ClientNavigation />
           <main>
             {children}
           </main>
-          <Toaster />
+          <Toaster position="bottom-right" />
         </Providers>
       </body>
     </html>

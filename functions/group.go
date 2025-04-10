@@ -8,6 +8,9 @@ import (
 	"strings"
 	"time"
 	"fmt"
+	"io"
+	"bytes"
+	"strconv"
 )
 
 func GetUserIDFromSession(r *http.Request, db *sql.DB) int {
@@ -134,12 +137,15 @@ func CreateGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
-	// Get user's nickname for the group creator
-	var creatorNickname string
-	err = db.QueryRow("SELECT nickname FROM users WHERE user_id = ?", session.UserID).Scan(&creatorNickname)
+	// Get user's information for the group creator
+	var userData struct {
+		Nickname string
+		Avatar   string
+	}
+	err = db.QueryRow("SELECT nickname, avatar FROM users WHERE user_id = ?", session.UserID).Scan(&userData.Nickname, &userData.Avatar)
 	if err != nil {
-		log.Printf("Error getting creator nickname: %v", err)
-		creatorNickname = "Unknown User"
+		log.Printf("Error getting creator information: %v", err)
+		userData.Nickname = "Unknown User"
 	}
 
 	// Create group object for response and WebSocket broadcast
@@ -148,40 +154,31 @@ func CreateGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		"title":       group.Title,
 		"description": group.Description,
 		"creatorId":   session.UserID,
-		"creatorName": creatorNickname,
+		"creatorName": userData.Nickname,
+		"creatorAvatar": userData.Avatar,
 		"members":     1,
 		"isMember":    true,
 		"createdAt":   time.Now().Format(time.RFC3339),
 	}
 
 	// Broadcast to all connected clients
-	clientsMu.Lock()
-	for client := range clients {
-		// Don't send back to the creator
-		if client.UserID != session.UserID {
-			// Create a copy of the group data with isMember set to false for other users
-			groupCopy := make(map[string]interface{})
-			for k, v := range newGroup {
-				groupCopy[k] = v
-			}
-			groupCopy["isMember"] = false
-			
-			clientMsg := &Message{
-				Type: "groupEvent",
-				Content: map[string]interface{}{
-					"eventType": "newGroup",
-					"group":     groupCopy,
-				},
-				SenderID:  session.UserID,
-				CreatedAt: time.Now().Format(time.RFC3339),
-			}
-			
-			if err := client.Connection.WriteJSON(clientMsg); err != nil {
-				log.Printf("Error sending group creation event: %v", err)
-			}
-		}
-	}
-	clientsMu.Unlock()
+	BroadcastToGroup(int64(groupID), Message{
+		Type: "newGroup",
+		Content: map[string]interface{}{
+			"group": map[string]interface{}{
+				"id":          groupID,
+				"title":       group.Title,
+				"description": group.Description,
+				"creatorId":   session.UserID,
+				"creatorName": userData.Nickname,
+				"creatorAvatar": userData.Avatar,
+				"members":     1,
+				"isMember":    true,
+				"createdAt":   time.Now().Format(time.RFC3339),
+			},
+			"message": fmt.Sprintf("%s created a new group: %s", userData.Nickname, group.Title),
+		},
+	})
 
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
@@ -620,9 +617,12 @@ func RespondToInvitation(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
-	// Get user nickname for notifications
-	var userNickname string
-	err = tx.QueryRow("SELECT nickname FROM users WHERE user_id = ?", userID).Scan(&userNickname)
+	// Get user information for notifications
+	var userData struct {
+		Nickname string
+		Avatar   string
+	}
+	err = tx.QueryRow("SELECT nickname, avatar FROM users WHERE user_id = ?", userID).Scan(&userData.Nickname, &userData.Avatar)
 	if err != nil {
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
@@ -695,19 +695,28 @@ func RespondToInvitation(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
+	// Create database notification for the inviter
+	if req.Response == "accept" {
+		notificationContent := fmt.Sprintf("%s accepted your invitation to join %s", userData.Nickname, invitationData.GroupTitle)
+		createNotification(db, invitationData.InviterID, notificationContent, "invitation_accepted", invitationData.GroupID)
+	} else {
+		notificationContent := fmt.Sprintf("%s rejected your invitation to join %s", userData.Nickname, invitationData.GroupTitle)
+		createNotification(db, invitationData.InviterID, notificationContent, "invitation_rejected", invitationData.GroupID)
+	}
+
 	// Send WebSocket notification to the inviter
 	if req.Response == "accept" {
 		// Notification to the inviter that their invitation was accepted
 		inviterMsg := Message{
-			Type: "notification",
+			Type: "invitationAccepted",
 			Content: map[string]interface{}{
-				"type":         "invitationAccepted",
 				"groupId":      invitationData.GroupID,
 				"groupTitle":   invitationData.GroupTitle,
 				"userId":       userID,
-				"userNickname": userNickname,
+				"userNickname": userData.Nickname,
+				"avatar":       userData.Avatar,
 				"memberCount":  memberCount,
-				"message":      fmt.Sprintf("%s accepted your invitation to join %s", userNickname, invitationData.GroupTitle),
+				"message":      fmt.Sprintf("%s accepted your invitation to join %s", userData.Nickname, invitationData.GroupTitle),
 			},
 		}
 
@@ -725,13 +734,13 @@ func RespondToInvitation(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
 		// Notification to the user who accepted the invitation
 		userMsg := Message{
-			Type: "notification",
+			Type: "joinedGroup",
 			Content: map[string]interface{}{
-				"type":         "joinedGroup",
 				"groupId":      invitationData.GroupID,
 				"groupTitle":   invitationData.GroupTitle,
 				"userId":       userID,
-				"userNickname": userNickname,
+				"userNickname": userData.Nickname,
+				"avatar":       userData.Avatar,
 				"memberCount":  memberCount,
 				"message":      fmt.Sprintf("You have joined the group %s", invitationData.GroupTitle),
 			},
@@ -750,29 +759,29 @@ func RespondToInvitation(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		clientsMu.Unlock()
 
 		// Broadcast to all group members that a new member has joined
-		broadcastToGroupMembers(db, invitationData.GroupID, Message{
-			Type: "notification",
+		BroadcastToGroup(int64(invitationData.GroupID), Message{
+			Type: "memberJoined",
 			Content: map[string]interface{}{
-				"type":         "memberJoined",
 				"groupId":      invitationData.GroupID,
 				"groupTitle":   invitationData.GroupTitle,
 				"userId":       userID,
-				"userNickname": userNickname,
+				"userNickname": userData.Nickname,
+				"avatar":       userData.Avatar,
 				"memberCount":  memberCount,
-				"message":      fmt.Sprintf("%s has joined the group %s", userNickname, invitationData.GroupTitle),
+				"message":      fmt.Sprintf("%s has joined the group %s", userData.Nickname, invitationData.GroupTitle),
 			},
 		})
 	} else if req.Response == "reject" {
 		// Notification to the inviter that their invitation was rejected
 		inviterMsg := Message{
-			Type: "notification",
+			Type: "invitationRejected",
 			Content: map[string]interface{}{
-				"type":         "invitationRejected",
 				"groupId":      invitationData.GroupID,
 				"groupTitle":   invitationData.GroupTitle,
 				"userId":       userID,
-				"userNickname": userNickname,
-				"message":      fmt.Sprintf("%s rejected your invitation to join %s", userNickname, invitationData.GroupTitle),
+				"userNickname": userData.Nickname,
+				"avatar":       userData.Avatar,
+				"message":      fmt.Sprintf("%s rejected your invitation to join %s", userData.Nickname, invitationData.GroupTitle),
 			},
 		}
 
@@ -801,15 +810,21 @@ func RespondToInvitation(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 func RequestToJoinGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	w.Header().Set("Content-Type", "application/json")
 
-	var requestData struct {
-		GroupID int `json:"groupId"`
-	}
+	// Log the raw request body for debugging
+	bodyBytes, _ := io.ReadAll(r.Body)
+	r.Body = io.NopCloser(bytes.NewBuffer(bodyBytes)) // Reset the body
+	log.Printf("Raw request body: %s", string(bodyBytes))
 
+	var requestData struct {
+		GroupId int `json:"groupId"`
+	}
 	if err := json.NewDecoder(r.Body).Decode(&requestData); err != nil {
 		log.Printf("Error decoding join request data: %v", err)
 		http.Error(w, "Invalid request format", http.StatusBadRequest)
 		return
 	}
+
+	log.Printf("Decoded GroupID: %d", requestData.GroupId)
 
 	// Retrieve user ID from session
 	session, err := GetSession(r, db)
@@ -829,7 +844,7 @@ func RequestToJoinGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			SELECT 1 FROM group_memberships 
 			WHERE group_id = ? AND user_id = ? AND status = 'accepted'
 		)
-	`, requestData.GroupID, session.UserID).Scan(&isMember)
+	`, requestData.GroupId, session.UserID).Scan(&isMember)
 	if err != nil {
 		log.Printf("Error checking membership: %v", err)
 		http.Error(w, "Error checking membership", http.StatusInternalServerError)
@@ -851,7 +866,7 @@ func RequestToJoinGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			SELECT 1 FROM group_join_requests 
 			WHERE group_id = ? AND user_id = ? AND status = 'pending'
 		)
-	`, requestData.GroupID, session.UserID).Scan(&hasPendingRequest)
+	`, requestData.GroupId, session.UserID).Scan(&hasPendingRequest)
 	if err != nil {
 		log.Printf("Error checking pending requests: %v", err)
 		http.Error(w, "Error checking pending requests", http.StatusInternalServerError)
@@ -883,7 +898,7 @@ func RequestToJoinGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			SELECT 1 FROM group_join_requests 
 			WHERE group_id = ? AND user_id = ? AND status = 'rejected'
 		)
-	`, requestData.GroupID, session.UserID).Scan(&hasRejectedRequest)
+	`, requestData.GroupId, session.UserID).Scan(&hasRejectedRequest)
 	if err != nil {
 		log.Printf("Error checking rejected requests: %v", err)
 		http.Error(w, "Error checking rejected requests", http.StatusInternalServerError)
@@ -897,7 +912,7 @@ func RequestToJoinGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			SELECT id FROM group_join_requests 
 			WHERE group_id = ? AND user_id = ? AND status = 'rejected'
 			ORDER BY created_at DESC LIMIT 1
-		`, requestData.GroupID, session.UserID).Scan(&rejectedRequestID)
+		`, requestData.GroupId, session.UserID).Scan(&rejectedRequestID)
 		if err != nil {
 			log.Printf("Error getting rejected request ID: %v", err)
 			http.Error(w, "Error processing request", http.StatusInternalServerError)
@@ -921,7 +936,7 @@ func RequestToJoinGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		result, err := tx.Exec(`
 			INSERT INTO group_join_requests (group_id, user_id, status, created_at)
 			VALUES (?, ?, 'pending', CURRENT_TIMESTAMP)
-		`, requestData.GroupID, session.UserID)
+		`, requestData.GroupId, session.UserID)
 		if err != nil {
 			log.Printf("Error creating join request: %v", err)
 			http.Error(w, "Error creating join request", http.StatusInternalServerError)
@@ -942,31 +957,34 @@ func RequestToJoinGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	var creatorID int
 	err = tx.QueryRow(`
 		SELECT title, creator_id FROM groups WHERE group_id = ?
-	`, requestData.GroupID).Scan(&groupTitle, &creatorID)
+	`, requestData.GroupId).Scan(&groupTitle, &creatorID)
 	if err != nil {
 		log.Printf("Error fetching group info: %v", err)
 		http.Error(w, "Error processing request", http.StatusInternalServerError)
 		return
 	}
 
-	// Get user's nickname for the notification message
-	var userNickname string
+	// Get user's information for the notification message
+	var userData struct {
+		Nickname string
+		Avatar   string
+	}
 	err = tx.QueryRow(`
-		SELECT nickname FROM users WHERE user_id = ?
-	`, session.UserID).Scan(&userNickname)
+		SELECT nickname, avatar FROM users WHERE user_id = ?
+	`, session.UserID).Scan(&userData.Nickname, &userData.Avatar)
 	if err != nil {
-		log.Printf("Error fetching user nickname: %v", err)
+		log.Printf("Error fetching user data: %v", err)
 		http.Error(w, "Error processing request", http.StatusInternalServerError)
 		return
 	}
 
 	// Create notification for group creator with request ID and group ID embedded
-	notificationMessage := fmt.Sprintf("%s has requested to join your group '%s' (requestId:%d,groupId:%d)", 
-		userNickname, groupTitle, requestID, requestData.GroupID)
+	notificationMessage := fmt.Sprintf("%s has requested to join your group '%s'", 
+		userData.Nickname, groupTitle)
 	_, err = tx.Exec(`
-		INSERT INTO notifications (user_id, sender_id, type, message, created_at)
-		VALUES (?, ?, 'group_join_request', ?, CURRENT_TIMESTAMP)
-	`, creatorID, session.UserID, notificationMessage)
+		INSERT INTO notifications (user_id, content, type, related_id, created_at, is_read)
+		VALUES (?, ?, 'group_join_request', ?, CURRENT_TIMESTAMP, 0)
+	`, creatorID, notificationMessage, requestData.GroupId)
 	if err != nil {
 		log.Printf("Error creating notification: %v", err)
 		http.Error(w, "Error processing request", http.StatusInternalServerError)
@@ -981,26 +999,25 @@ func RequestToJoinGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	}
 
 	// Send WebSocket notification to the group creator
-	broadcastMsg := &Message{
-		Type: "notification",
+	joinRequestMsg := Message{
+		Type: "joinRequest",
 		Content: map[string]interface{}{
-			"type":          "groupJoinRequest",
-			"groupId":       requestData.GroupID,
+			"requestId":     requestID,
+			"groupId":       requestData.GroupId,
 			"groupTitle":    groupTitle,
-			"requesterId":   session.UserID,
-			"requesterName": userNickname,
-			"message":       fmt.Sprintf("%s requested to join your group '%s'", userNickname, groupTitle),
+			"userId":        session.UserID,
+			"userNickname":  userData.Nickname,
+			"avatar":        userData.Avatar,
+			"message":       fmt.Sprintf("%s requested to join your group '%s'", userData.Nickname, groupTitle),
+			"timestamp":     time.Now().Format(time.RFC3339),
 		},
-		SenderID:   session.UserID,
-		ReceiverID: creatorID,
-		CreatedAt:  time.Now().Format(time.RFC3339),
 	}
 
 	// Send to the group creator if they're online
 	clientsMu.Lock()
 	for client := range clients {
 		if client.UserID == creatorID {
-			if err := client.Connection.WriteJSON(broadcastMsg); err != nil {
+			if err := client.Connection.WriteJSON(joinRequestMsg); err != nil {
 				log.Printf("Error sending join request notification via WebSocket: %v", err)
 			}
 			break
@@ -1205,16 +1222,71 @@ func GetGroups(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
 func GetGroupDetails(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	w.Header().Set("Content-Type", "application/json")
+	SetupCORS(w) // Make sure CORS headers are set
+	log.Printf("GetGroupDetails called with URL: %s", r.URL.Path)
 
 	// Extract group ID from URL
 	path := strings.TrimPrefix(r.URL.Path, "/api/groups/")
 	parts := strings.Split(path, "/")
 	if len(parts) < 1 || parts[0] == "" {
+		log.Printf("Invalid URL path: %s", r.URL.Path)
 		http.Error(w, "Invalid URL", http.StatusBadRequest)
 		return
 	}
-	groupID := parts[0]
+	groupIDStr := parts[0]
+	log.Printf("Extracted group ID string: %s", groupIDStr)
+	
+	// Ensure groupID is a valid integer
+	groupID, err := strconv.Atoi(groupIDStr)
+	if err != nil {
+		log.Printf("Invalid group ID (not a number): %s", groupIDStr)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Invalid group ID",
+		})
+		return
+	}
+	log.Printf("Parsed group ID as integer: %d", groupID)
 
+	// Get user ID from session
+	userID := GetUserIDFromSession(r, db)
+	
+	// Debug: Log all cookies
+	for _, cookie := range r.Cookies() {
+		log.Printf("Cookie found: %s = %s", cookie.Name, cookie.Value)
+	}
+	
+	// Check if user is authenticated, but don't require authentication for public groups
+	var isPublicGroup bool = false // Default to false if column doesn't exist
+	err = db.QueryRow("SELECT EXISTS(SELECT 1 FROM pragma_table_info('groups') WHERE name='public')").Scan(&isPublicGroup)
+	if err != nil {
+		log.Printf("Error checking if public column exists: %v", err)
+		isPublicGroup = false // Default to false if error
+	} else if isPublicGroup {
+		// Only check if public if the column exists
+		err = db.QueryRow("SELECT public FROM groups WHERE group_id = ?", groupID).Scan(&isPublicGroup)
+		if err != nil {
+			log.Printf("Error checking if group is public: %v", err)
+			isPublicGroup = false // Default to false if error
+		}
+	}
+	
+	// Only require authentication for non-public groups
+	if userID == 0 && !isPublicGroup {
+		log.Printf("No valid session found and group is not public")
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Authentication required for this group",
+		})
+		return
+	}
+	
+	if userID > 0 {
+		log.Printf("User ID from session: %d", userID)
+	} else {
+		log.Printf("No user ID from session, but group is public")
+	}
+	
 	// Get group details
 	var group struct {
 		ID          int       `json:"id"`
@@ -1222,24 +1294,40 @@ func GetGroupDetails(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		Description string    `json:"description"`
 		Avatar      string    `json:"avatar"`
 		CreatorID   int       `json:"creatorId"`
+		Members     int       `json:"members"`
 		CreatedAt   time.Time `json:"createdAt"`
+		IsMember    bool      `json:"isMember"`
+		IsCreator   bool      `json:"isCreator"`
 	}
 
-	err := db.QueryRow(`
-		SELECT id, title, description, avatar, creator_id, created_at
+	// Debug: Check if the group exists
+	var groupExists bool
+	err = db.QueryRow("SELECT EXISTS(SELECT 1 FROM groups WHERE group_id = ?)", groupID).Scan(&groupExists)
+	if err != nil {
+		log.Printf("Error checking if group exists: %v", err)
+	} else {
+		log.Printf("Group exists check: %v", groupExists)
+	}
+
+	// Try to get the group details
+	log.Printf("Executing query: SELECT group_id, title, description, avatar, creator_id, members, created_at FROM groups WHERE group_id = %d", groupID)
+	err = db.QueryRow(`
+		SELECT group_id, title, description, avatar, creator_id, members, created_at
 		FROM groups
-		WHERE id = ?`, groupID).Scan(
+		WHERE group_id = ?`, groupID).Scan(
 		&group.ID, &group.Title, &group.Description,
-		&group.Avatar, &group.CreatorID, &group.CreatedAt,
+		&group.Avatar, &group.CreatorID, &group.Members, &group.CreatedAt,
 	)
 
 	if err != nil {
 		if err == sql.ErrNoRows {
+			log.Printf("Group not found with ID: %d", groupID)
 			json.NewEncoder(w).Encode(map[string]interface{}{
 				"success": false,
 				"error":   "Group not found",
 			})
 		} else {
+			log.Printf("Error fetching group details: %v", err)
 			json.NewEncoder(w).Encode(map[string]interface{}{
 				"success": false,
 				"error":   "Failed to fetch group details",
@@ -1248,9 +1336,47 @@ func GetGroupDetails(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
+	log.Printf("Group details retrieved successfully: %+v", group)
+
+	// Check if user is a member
+	var isMember bool
+	err = db.QueryRow(`
+		SELECT EXISTS(
+			SELECT 1 FROM group_memberships 
+			WHERE group_id = ? AND user_id = ? AND status = 'accepted'
+		)
+	`, groupID, userID).Scan(&isMember)
+	
+	if err != nil {
+		log.Printf("Error checking membership: %v", err)
+	} else {
+		log.Printf("User %d is member of group %d: %v", userID, groupID, isMember)
+	}
+	
+	group.IsMember = isMember
+	group.IsCreator = (group.CreatorID == userID)
+	log.Printf("User %d is creator of group %d: %v", userID, groupID, group.IsCreator)
+
+	// Get creator name
+	var creatorName, creatorAvatar string
+	err = db.QueryRow(`
+		SELECT nickname, avatar FROM users WHERE user_id = ?
+	`, group.CreatorID).Scan(&creatorName, &creatorAvatar)
+	
+	if err != nil {
+		log.Printf("Error fetching creator details: %v", err)
+	} else {
+		log.Printf("Creator details retrieved: name=%s, avatar=%s", creatorName, creatorAvatar)
+	}
+
+	log.Printf("Sending successful response with group details")
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
 		"group":   group,
+		"creator": map[string]interface{}{
+			"name":   creatorName,
+			"avatar": creatorAvatar,
+		},
 	})
 }
 
@@ -1268,14 +1394,26 @@ func GetGroupMembers(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
-	groupID := parts[0]
-	if groupID == "" {
+	groupIDStr := parts[0]
+	if groupIDStr == "" {
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
 			"error":   "Group ID is required",
 		})
 		return
 	}
+	
+	// Convert group ID to integer
+	groupID, err := strconv.Atoi(groupIDStr)
+	if err != nil {
+		log.Printf("Invalid group ID (not a number): %s", groupIDStr)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Invalid group ID format",
+		})
+		return
+	}
+	log.Printf("Parsed group ID as integer: %d", groupID)
 
 	// Get user session
 	session, err := GetSession(r, db)
@@ -1419,7 +1557,6 @@ func RemoveGroupMember(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	})
 }
 
-// LeaveGroup allows a user to leave a group they are a member of
 func LeaveGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	w.Header().Set("Content-Type", "application/json")
 	if r.Method == "OPTIONS" {
@@ -1501,12 +1638,15 @@ func LeaveGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
-	// Get user's nickname for the WebSocket notification
-	var userNickname string
-	err = db.QueryRow("SELECT nickname FROM users WHERE user_id = ?", session.UserID).Scan(&userNickname)
+	// Get user's information for the WebSocket notification
+	var userData struct {
+		Nickname string
+		Avatar   string
+	}
+	err = db.QueryRow("SELECT nickname, avatar FROM users WHERE user_id = ?", session.UserID).Scan(&userData.Nickname, &userData.Avatar)
 	if err != nil {
-		log.Printf("Error getting user nickname: %v", err)
-		userNickname = "Unknown User"
+		log.Printf("Error getting user information: %v", err)
+		userData.Nickname = "Unknown User"
 	}
 
 	// Start transaction
@@ -1578,45 +1718,46 @@ func LeaveGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		// Continue even if we can't get the count
 	}
 
-	// Send WebSocket notification to all group members and the user who left
+	// Prepare the WebSocket notification
+	memberLeftMsg := Message{
+		Type: "memberLeft",
+		Content: map[string]interface{}{
+			"groupId":      request.GroupID,
+			"groupTitle":   groupTitle,
+			"userId":       session.UserID,
+			"userNickname": userData.Nickname,
+			"userAvatar":   userData.Avatar,
+			"message":      fmt.Sprintf("%s has left the group %s", userData.Nickname, groupTitle),
+			"memberCount":  memberCount,
+			"timestamp":    time.Now().Format(time.RFC3339),
+		},
+	}
+
+	// Send WebSocket notification to all group members
+	BroadcastToGroup(int64(request.GroupID), memberLeftMsg)
+
+	// Also send a specific notification to the user who left
 	clientsMu.Lock()
-	log.Printf("LeaveGroup: Sending WebSocket notifications for user %d leaving group %d", session.UserID, request.GroupID)
-	
 	for client := range clients {
-		// Create a message for the WebSocket notification
-		clientMsg := &Message{
-			Type: "groupEvent",
-			Content: map[string]interface{}{
-				"eventType":    "memberLeft",
-				"groupId":      request.GroupID,
-				"groupTitle":   groupTitle,
-				"userId":       session.UserID,
-				"userNickname": userNickname,
-				"message":      fmt.Sprintf("%s has left the group %s", userNickname, groupTitle),
-				"memberCount":  memberCount,
-			},
-			SenderID:  session.UserID,
-			CreatedAt: time.Now().Format(time.RFC3339),
-		}
-		
-		// Send to all members still in the group
-		if client.Groups[request.GroupID] {
-			log.Printf("LeaveGroup: Sending notification to group member with ID %d", client.UserID)
-			if err := client.Connection.WriteJSON(clientMsg); err != nil {
-				log.Printf("Error sending member left event to group member: %v", err)
-			}
-		}
-		
-		// Also send to the user who left the group
 		if client.UserID == session.UserID {
-			log.Printf("LeaveGroup: Sending notification to leaving user with ID %d", client.UserID)
-			if err := client.Connection.WriteJSON(clientMsg); err != nil {
-				log.Printf("Error sending member left event to leaving user: %v", err)
+			// Create a personalized message for the user who left
+			leftGroupMsg := Message{
+				Type: "leftGroup",
+				Content: map[string]interface{}{
+					"groupId":     request.GroupID,
+					"groupTitle":  groupTitle,
+					"message":     fmt.Sprintf("You have left the group %s", groupTitle),
+					"timestamp":   time.Now().Format(time.RFC3339),
+				},
+			}
+			
+			if err := client.Connection.WriteJSON(leftGroupMsg); err != nil {
+				log.Printf("Error sending left group notification to user: %v", err)
 			}
 			
 			// Remove the user from the group's subscription list
-			log.Printf("LeaveGroup: Removing group %d from user %d's subscriptions", request.GroupID, session.UserID)
 			delete(client.Groups, request.GroupID)
+			break
 		}
 	}
 	clientsMu.Unlock()
@@ -1627,7 +1768,6 @@ func LeaveGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	})
 }
 
-// DeleteGroup allows a group creator to delete their group
 func DeleteGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	w.Header().Set("Content-Type", "application/json")
 	log.Printf("DeleteGroup endpoint called with method: %s", r.Method)
@@ -1956,7 +2096,6 @@ func DeleteGroup(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	})
 }
 
-// KickGroupMember allows a group creator to remove a member from their group
 func KickGroupMember(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	w.Header().Set("Content-Type", "application/json")
 	log.Printf("KickGroupMember endpoint called with method: %s", r.Method)
@@ -2154,7 +2293,6 @@ func KickGroupMember(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	})
 }
 
-// Helper function to check if an int slice contains a value
 func contains(slice []int, val int) bool {
 	for _, item := range slice {
 		if item == val {
@@ -2162,4 +2300,20 @@ func contains(slice []int, val int) bool {
 		}
 	}
 	return false
+}
+
+// BroadcastToGroup sends a WebSocket message to all members of a group
+func BroadcastToGroup(groupID int64, message Message) {
+	log.Printf("Broadcasting message to group %d", groupID)
+	
+	clientsMu.Lock()
+	defer clientsMu.Unlock()
+	
+	for client := range clients {
+		if client.Groups[int(groupID)] {
+			if err := client.Connection.WriteJSON(message); err != nil {
+				log.Printf("Error broadcasting to group member: %v", err)
+			}
+		}
+	}
 }

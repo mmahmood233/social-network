@@ -732,6 +732,8 @@ func handleMessage(db *sql.DB, client *Client, msg *Message) {
 		handleGroupEvent(db, client, msg)
 	case "groupPostEvent":
 		handleGroupPostEvent(db, client, msg)
+	case "invitation":
+		sendGroupInvitation(db, client, msg)
 	default:
 		log.Printf("Unknown message type: %s", msg.Type)
 	}
@@ -919,6 +921,15 @@ func sendGroupInvitation(db *sql.DB, client *Client, msg *Message) {
 		}
 	}
 
+	// If group title is not provided, fetch it from the database
+	if groupTitle == "" && groupID > 0 {
+		err := db.QueryRow("SELECT title FROM groups WHERE group_id = ?", groupID).Scan(&groupTitle)
+		if err != nil {
+			log.Printf("Error fetching group title: %v", err)
+			groupTitle = "a group" // Fallback title
+		}
+	}
+
 	// Get sender nickname
 	var senderNickname string
 	err := db.QueryRow("SELECT nickname FROM users WHERE user_id = ?", client.UserID).Scan(&senderNickname)
@@ -967,6 +978,11 @@ func sendGroupJoinRequest(db *sql.DB, client *Client, msg *Message) {
 		if gt, ok := content["groupTitle"].(string); ok {
 			groupTitle = gt
 		}
+	}
+
+	if groupID == 0 || groupTitle == "" {
+		log.Printf("Invalid group event data")
+		return
 	}
 
 	// Get group creator ID
@@ -1108,7 +1124,7 @@ func handleNewGroupPost(db *sql.DB, client *Client, msg *Message, content map[st
 				"userReaction": nil,
 			},
 		},
-		SenderID:   client.UserID,
+		SenderID:  client.UserID,
 		SenderName: nickname,
 		CreatedAt:  time.Now().Format(time.RFC3339),
 	}
@@ -1170,7 +1186,7 @@ func handleNewGroupComment(db *sql.DB, client *Client, msg *Message, content map
 				"userReaction": nil,
 			},
 		},
-		SenderID:   client.UserID,
+		SenderID:  client.UserID,
 		SenderName: nickname,
 		CreatedAt:  time.Now().Format(time.RFC3339),
 	}

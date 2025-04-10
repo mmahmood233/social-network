@@ -1,209 +1,424 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Card, CardBody, Button, Spinner } from "@nextui-org/react"
 import axios from 'axios'
-import { toast } from 'react-hot-toast'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Badge } from '@/components/ui/badge'
+import { showSuccess, showError } from '@/utils/toast'
+import { UserPlusIcon, UserGroupIcon } from '@heroicons/react/24/outline'
+import { useWebSocket } from '@/contexts/WebSocketContext'
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'
 
-interface GroupInvitation {
+interface Invitation {
   id: number
   groupId: number
   groupTitle: string
   inviterId: number
-  inviterNickname: string
+  inviterName: string
+  status: string
   createdAt: string
 }
 
-interface Props {
-  onInvitationAccepted?: () => void
+interface User {
+  id: number
+  name: string
+  avatar?: string
 }
 
-export default function GroupInvitations({ onInvitationAccepted }: Props) {
-  const [invitations, setInvitations] = useState<GroupInvitation[]>([])
-  const [loading, setLoading] = useState(true)
-  const [responding, setResponding] = useState<Record<number, boolean>>({})
-  const [error, setError] = useState('')
+interface GroupInvitationsProps {
+  groupId?: number // Optional - if provided, only show invitations for this group
+}
 
-  useEffect(() => {
-    fetchInvitations()
-    
-    // Add event listener for new notifications
-    const handleNewNotification = (event: CustomEvent) => {
-      const data = event.detail;
-      if (data.type === 'groupInvitation') {
-        fetchInvitations();
-      }
-    };
-    
-    // Add event listener for refreshInvitations
-    const handleRefreshInvitations = () => {
-      console.log('Refreshing invitations due to event');
-      fetchInvitations();
-    };
-    
-    window.addEventListener('newNotification', handleNewNotification as EventListener);
-    window.addEventListener('refreshInvitations', handleRefreshInvitations);
-    
-    return () => {
-      window.removeEventListener('newNotification', handleNewNotification as EventListener);
-      window.removeEventListener('refreshInvitations', handleRefreshInvitations);
-    };
-  }, [])
+export default function GroupInvitations({ groupId }: GroupInvitationsProps) {
+  const [invitations, setInvitations] = useState<Invitation[]>([])
+  const [isInviteDialogOpen, setIsInviteDialogOpen] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [searchResults, setSearchResults] = useState<User[]>([])
+  const [isLoading, setIsLoading] = useState(false)
+  const [selectedGroupId, setSelectedGroupId] = useState<number | null>(null)
+  const [myGroups, setMyGroups] = useState<{ id: number, title: string }[]>([])
+  const { isConnected } = useWebSocket()
 
+  // Fetch invitations
   const fetchInvitations = async () => {
     try {
-      setLoading(true)
-      setError('')
+      setIsLoading(true)
       const response = await axios.get(`${BASE_URL}/api/groups/invitations`, {
         withCredentials: true
       })
       
       if (response.data.success) {
-        setInvitations(response.data.invitations || [])
-      } else {
-        setError(response.data.error || 'Failed to fetch invitations')
+        // If groupId is provided, filter invitations for that group
+        let filteredInvitations = response.data.invitations || []
+        if (groupId) {
+          filteredInvitations = filteredInvitations.filter(
+            (inv: Invitation) => inv.groupId === groupId
+          )
+        }
+        
+        setInvitations(filteredInvitations)
       }
-    } catch (err) {
-      console.error('Error fetching invitations:', err)
-      setError('Failed to fetch invitations')
+    } catch (error) {
+      console.error('Error fetching invitations:', error)
+      showError("Failed to load invitations")
     } finally {
-      setLoading(false)
+      setIsLoading(false)
     }
   }
 
-  const handleInvitation = async (invitationId: number, response: 'accept' | 'reject') => {
+  // Fetch my groups (for invite dialog)
+  const fetchMyGroups = async () => {
     try {
-      setResponding(prev => ({ ...prev, [invitationId]: true }))
+      const response = await axios.get(`${BASE_URL}/api/groups/my`, {
+        withCredentials: true
+      })
       
-      const res = await axios.post(
-        `${BASE_URL}/api/groups/invitations/respond`,
+      if (response.data.success) {
+        setMyGroups(response.data.groups || [])
+        
+        // If groupId is provided, preselect it
+        if (groupId) {
+          setSelectedGroupId(groupId)
+        } else if (response.data.groups && response.data.groups.length > 0) {
+          // Otherwise select the first group
+          setSelectedGroupId(response.data.groups[0].id)
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching my groups:', error)
+    }
+  }
+
+  // Search for users to invite
+  const searchUsers = async () => {
+    if (!searchQuery.trim()) {
+      setSearchResults([])
+      return
+    }
+    
+    try {
+      setIsLoading(true)
+      const response = await axios.get(`${BASE_URL}/api/users/search?q=${searchQuery}`, {
+        withCredentials: true
+      })
+      
+      if (response.data.success) {
+        setSearchResults(response.data.users || [])
+      }
+    } catch (error) {
+      console.error('Error searching users:', error)
+      showError("Failed to search users")
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  // Send an invitation
+  const sendInvitation = async (userId: number) => {
+    if (!selectedGroupId) {
+      showError("Please select a group")
+      return
+    }
+    
+    try {
+      setIsLoading(true)
+      const response = await axios.post(
+        `${BASE_URL}/api/groups/invite`,
+        {
+          groupId: selectedGroupId,
+          inviteeId: userId
+        },
+        { withCredentials: true }
+      )
+      
+      if (response.data.success) {
+        showSuccess("Invitation sent successfully")
+        
+        // Update search results to show invited status
+        setSearchResults(prev => 
+          prev.map(user => 
+            user.id === userId 
+              ? { ...user, invited: true } 
+              : user
+          )
+        )
+      }
+    } catch (error: any) {
+      console.error('Error sending invitation:', error)
+      
+      // Handle specific error messages from the server
+      const errorMessage = error.response?.data?.error || "Failed to send invitation"
+      showError(errorMessage)
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  // Respond to an invitation (accept or reject)
+  const respondToInvitation = async (invitationId: number, response: 'accept' | 'reject') => {
+    try {
+      setIsLoading(true)
+      const apiResponse = await axios.post(
+        `${BASE_URL}/api/groups/invitation/respond`,
         {
           invitationId,
           response
         },
         { withCredentials: true }
       )
-
-      if (res.data.success) {
-        toast.success(`Successfully ${response}ed invitation`)
+      
+      if (apiResponse.data.success) {
+        // Optimistically update the UI
+        const invitation = invitations.find(inv => inv.id === invitationId)
         
-        // Get the invitation details from our local state
-        const invitation = invitations.find(inv => inv.id === invitationId);
+        if (response === 'accept') {
+          showSuccess(`You have joined ${invitation?.groupTitle || 'the group'}`)
+        } else {
+          showSuccess(`You have rejected the invitation to ${invitation?.groupTitle || 'the group'}`)
+        }
         
-        if (invitation) {
-          // Dispatch a custom event for local UI updates
-          if (response === 'accept') {
-            // Create and dispatch a custom event for the accepted invitation
-            const acceptEvent = new CustomEvent('invitationAcceptedLocally', {
-              detail: {
-                invitationId,
-                groupId: invitation.groupId,
-                groupTitle: invitation.groupTitle,
-                memberCount: res.data.memberCount || 0
-              }
-            });
-            window.dispatchEvent(acceptEvent);
-          } else {
-            // Create and dispatch a custom event for the rejected invitation
-            const rejectEvent = new CustomEvent('invitationRejectedLocally', {
-              detail: {
-                invitationId,
-                groupId: invitation.groupId,
-                groupTitle: invitation.groupTitle
-              }
-            });
-            window.dispatchEvent(rejectEvent);
+        // Remove the invitation from the list
+        setInvitations(prev => prev.filter(inv => inv.id !== invitationId))
+        
+        // Dispatch custom event for local UI updates
+        const eventName = response === 'accept' 
+          ? 'invitationAcceptedLocally' 
+          : 'invitationRejectedLocally'
+        
+        window.dispatchEvent(new CustomEvent(eventName, {
+          detail: {
+            invitationId,
+            groupId: invitation?.groupId,
+            groupTitle: invitation?.groupTitle
           }
-        }
-        
-        // Remove the invitation from the list immediately for better UX
-        setInvitations(prev => prev.filter(inv => inv.id !== invitationId));
-        
-        if (response === 'accept' && onInvitationAccepted) {
-          onInvitationAccepted()
-        }
-      } else {
-        toast.error(res.data.error || `Failed to ${response} invitation`)
+        }))
       }
-    } catch (err) {
-      console.error('Error responding to invitation:', err)
-      toast.error(`Failed to ${response} invitation`)
+    } catch (error) {
+      console.error(`Error ${response}ing invitation:`, error)
+      showError(`Failed to ${response} invitation`)
     } finally {
-      setResponding(prev => ({ ...prev, [invitationId]: false }))
+      setIsLoading(false)
     }
   }
 
-  if (loading) {
-    return (
-      <div className="flex justify-center p-4">
-        <Spinner />
-      </div>
-    )
-  }
+  // Handle WebSocket events for real-time updates
+  useEffect(() => {
+    // Handler for invitation events
+    const handleInvitation = (event: CustomEvent) => {
+      const data = event.detail
+      console.log('Invitation event received:', data)
+      
+      // Refresh invitations
+      fetchInvitations()
+      
+      // Show toast notification
+      showSuccess(data.content?.message || "You've been invited to join a group")
+    }
+    
+    // Handler for invitation accepted events
+    const handleInvitationAccepted = (event: CustomEvent) => {
+      const data = event.detail
+      console.log('Invitation accepted event received:', data)
+      
+      // Show toast notification
+      showSuccess(data.content?.message || "Someone accepted your group invitation")
+    }
+    
+    // Add event listeners
+    window.addEventListener('group:invitation', handleInvitation as EventListener)
+    window.addEventListener('group:invitationAccepted', handleInvitationAccepted as EventListener)
+    
+    // Listen for local events too
+    window.addEventListener('refreshInvitations', fetchInvitations)
+    
+    // Clean up event listeners on unmount
+    return () => {
+      window.removeEventListener('group:invitation', handleInvitation as EventListener)
+      window.removeEventListener('group:invitationAccepted', handleInvitationAccepted as EventListener)
+      window.removeEventListener('refreshInvitations', fetchInvitations)
+    }
+  }, [])
 
-  if (error) {
-    return (
-      <div className="text-center p-4 text-danger">
-        <p>{error}</p>
-        <Button 
-          color="primary"
-          variant="light"
-          size="sm"
-          className="mt-2"
-          onPress={fetchInvitations}
-        >
-          Retry
-        </Button>
-      </div>
-    )
-  }
+  // Initial data fetch
+  useEffect(() => {
+    fetchInvitations()
+    fetchMyGroups()
+  }, [groupId])
 
-  if (invitations.length === 0) {
-    return (
-      <div className="text-center p-4">
-        <p className="text-gray-500">No pending invitations</p>
-      </div>
-    )
-  }
+  // Search users when query changes
+  useEffect(() => {
+    const delayDebounce = setTimeout(() => {
+      if (searchQuery) {
+        searchUsers()
+      }
+    }, 500)
+
+    return () => clearTimeout(delayDebounce)
+  }, [searchQuery])
+
+  // Display WebSocket connection status
+  useEffect(() => {
+    console.log('WebSocket connection status:', isConnected ? 'Connected' : 'Disconnected')
+  }, [isConnected])
 
   return (
-    <div className="space-y-4">
-      <h2 className="text-lg font-semibold mb-4">Pending Invitations</h2>
-      {invitations.map((invitation) => (
-        <Card key={invitation.id} className="w-full">
-          <CardBody className="flex flex-row justify-between items-center p-4">
-            <div>
-              <p className="font-medium">{invitation.groupTitle}</p>
-              <p className="text-sm text-gray-500">
-                Invited by {invitation.inviterNickname}
-              </p>
-              <p className="text-xs text-gray-400">
-                {new Date(invitation.createdAt).toLocaleDateString()}
-              </p>
-            </div>
-            <div className="space-x-2">
-              <Button
-                color="success"
-                size="sm"
-                isLoading={responding[invitation.id]}
-                onPress={() => handleInvitation(invitation.id, 'accept')}
-              >
-                Accept
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <h2 className="text-2xl font-bold">Group Invitations</h2>
+        
+        {!groupId && (
+          <Dialog open={isInviteDialogOpen} onOpenChange={setIsInviteDialogOpen}>
+            <DialogTrigger asChild>
+              <Button>
+                <UserPlusIcon className="h-4 w-4 mr-2" />
+                Invite to Group
               </Button>
-              <Button
-                color="danger"
-                size="sm"
-                isLoading={responding[invitation.id]}
-                onPress={() => handleInvitation(invitation.id, 'reject')}
-              >
-                Reject
-              </Button>
-            </div>
-          </CardBody>
-        </Card>
-      ))}
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Invite to Group</DialogTitle>
+                <DialogDescription>
+                  Search for users to invite to your group.
+                </DialogDescription>
+              </DialogHeader>
+              
+              {myGroups.length === 0 ? (
+                <div className="text-center py-4">
+                  <UserGroupIcon className="h-12 w-12 mx-auto text-gray-400" />
+                  <h3 className="mt-2 text-lg font-medium">No groups</h3>
+                  <p className="mt-1 text-sm text-gray-500">
+                    You need to create or join a group before you can invite others.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <label htmlFor="group" className="text-sm font-medium">
+                        Select Group
+                      </label>
+                      <select
+                        id="group"
+                        className="w-full p-2 border rounded-md"
+                        value={selectedGroupId || ''}
+                        onChange={(e) => setSelectedGroupId(parseInt(e.target.value))}
+                      >
+                        {myGroups.map((group) => (
+                          <option key={group.id} value={group.id}>
+                            {group.title}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <label htmlFor="search" className="text-sm font-medium">
+                        Search Users
+                      </label>
+                      <Input
+                        id="search"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Enter username or name"
+                      />
+                    </div>
+                    
+                    <div className="max-h-60 overflow-y-auto space-y-2">
+                      {searchResults.length === 0 ? (
+                        searchQuery ? (
+                          <p className="text-center text-sm text-gray-500 py-4">
+                            {isLoading ? 'Searching...' : 'No users found'}
+                          </p>
+                        ) : null
+                      ) : (
+                        searchResults.map((user: any) => (
+                          <div 
+                            key={user.id} 
+                            className="flex items-center justify-between p-2 border rounded-md"
+                          >
+                            <div className="flex items-center space-x-2">
+                              <Avatar>
+                                <AvatarImage src={user.avatar} />
+                                <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
+                              </Avatar>
+                              <span>{user.name}</span>
+                            </div>
+                            
+                            <Button
+                              size="sm"
+                              disabled={isLoading || user.invited}
+                              onClick={() => sendInvitation(user.id)}
+                            >
+                              {user.invited ? 'Invited' : 'Invite'}
+                            </Button>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                  
+                  <DialogFooter>
+                    <Button variant="outline" onClick={() => setIsInviteDialogOpen(false)}>
+                      Close
+                    </Button>
+                  </DialogFooter>
+                </>
+              )}
+            </DialogContent>
+          </Dialog>
+        )}
+      </div>
+      
+      {invitations.length === 0 ? (
+        <div className="text-center py-10">
+          <UserGroupIcon className="h-12 w-12 mx-auto text-gray-400" />
+          <h3 className="mt-4 text-lg font-medium">No invitations</h3>
+          <p className="mt-1 text-sm text-gray-500">
+            You don't have any pending group invitations.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {invitations.map((invitation) => (
+            <Card key={invitation.id}>
+              <CardHeader>
+                <div className="flex justify-between items-start">
+                  <CardTitle>{invitation.groupTitle}</CardTitle>
+                  <Badge>Invitation</Badge>
+                </div>
+                <CardDescription>
+                  Invited by {invitation.inviterName}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-gray-500">
+                  {new Date(invitation.createdAt).toLocaleDateString()}
+                </p>
+              </CardContent>
+              <CardFooter className="flex justify-between">
+                <Button
+                  variant="outline"
+                  onClick={() => respondToInvitation(invitation.id, 'reject')}
+                  disabled={isLoading}
+                >
+                  Decline
+                </Button>
+                <Button
+                  onClick={() => respondToInvitation(invitation.id, 'accept')}
+                  disabled={isLoading}
+                >
+                  Accept
+                </Button>
+              </CardFooter>
+            </Card>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
