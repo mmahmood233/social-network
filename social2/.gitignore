@@ -1,0 +1,4 @@
+.idea
+social.sqlite3
+web/storage
+**/*.Identifier

@@ -195,6 +195,10 @@ const GroupChatPage = (): ReactElement => {
 
   // User cache to store usernames
   const [userCache, setUserCache] = useState<Record<number, string>>({});
+  // Track failed user requests to prevent repeated failed requests
+  const [failedUserRequests, setFailedUserRequests] = useState<Record<number, boolean>>({});
+  // Track pending requests to prevent duplicate requests
+  const [pendingUserRequests, setPendingUserRequests] = useState<Record<number, boolean>>({});
   
   // Helper function to get username by ID from cache or fetch it
   const getUserNameById = (userId: number): string | null => {
@@ -211,51 +215,74 @@ const GroupChatPage = (): ReactElement => {
       return userCache[userId];
     }
     
-    // If not in cache, fetch it (will be updated asynchronously)
-    fetchUserName(userId);
-    return null;
+    // If we've already tried and failed to fetch this user, don't try again
+    if (failedUserRequests[userId]) {
+      return `User ${userId}`;
+    }
+    
+    // If not in cache and not already being fetched, fetch it (will be updated asynchronously)
+    if (!pendingUserRequests[userId]) {
+      fetchUserName(userId);
+    }
+    return `User ${userId}`; // Return a placeholder while fetching
   };
-  
-
   
   // Function to fetch a username by ID and update the cache
   const fetchUserName = async (userId: number) => {
-    try {
-      // Skip if this is the current user - we already have their info
-      if (typeof window !== 'undefined') {
-        const currentUserId = parseInt(localStorage.getItem('userId') || '0');
-        if (userId === currentUserId) {
-          return;
-        }
+    // Skip if this is the current user - we already have their info
+    if (typeof window !== 'undefined') {
+      const currentUserId = parseInt(localStorage.getItem('userId') || '0');
+      if (userId === currentUserId) {
+        return;
       }
-      
+    }
+    
+    // Skip if already pending or previously failed
+    if (pendingUserRequests[userId] || failedUserRequests[userId]) {
+      return;
+    }
+    
+    // Mark as pending
+    setPendingUserRequests(prev => ({ ...prev, [userId]: true }));
+    
+    try {
       console.log(`Fetching user data for user ${userId}`);
       const response = await axios.get(`${BASE_URL}/api/users/${userId}`, {
-        withCredentials: true
+        withCredentials: true,
+        timeout: 3000 // Add timeout to prevent hanging requests
       });
       
       if (response.data.success && response.data.user) {
         const user = response.data.user;
-        const userName = user.username || user.name;
+        const userName = user.username || user.name || `User ${userId}`;
         
         // Update username cache
-        if (userName) {
-          setUserCache(prev => ({
-            ...prev,
-            [userId]: userName
-          }));
-          console.log(`Cached username for user ${userId}: ${userName}`);
-          
-          // Update all messages from this user with the new name
-          setMessages(prevMessages => 
-            prevMessages.map(msg => 
-              msg.senderId === userId ? { ...msg, senderName: userName } : msg
-            )
-          );
-        }
+        setUserCache(prev => ({
+          ...prev,
+          [userId]: userName
+        }));
+        
+        // Update all messages from this user with the new name
+        setMessages(prevMessages => 
+          prevMessages.map(msg => 
+            msg.senderId === userId ? { ...msg, senderName: userName } : msg
+          )
+        );
+      } else {
+        // Mark as failed if the response was not successful
+        setFailedUserRequests(prev => ({ ...prev, [userId]: true }));
       }
     } catch (error) {
       console.error(`Error fetching user data for user ${userId}:`, error);
+      // Mark as failed
+      setFailedUserRequests(prev => ({ ...prev, [userId]: true }));
+    } finally {
+      // Clear pending status
+      setPendingUserRequests(prev => {
+        const newState = { ...prev };
+        delete newState[userId];
+        return newState;
+      });
     }
   };
 

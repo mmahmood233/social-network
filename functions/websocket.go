@@ -797,12 +797,31 @@ func handleGroupSubscribe(db *sql.DB, client *Client, msg *Message) {
 }
 
 func broadcastGroupCreation(db *sql.DB, client *Client, msg *Message) {
+	var groupData map[string]interface{}
+	
+	if content, ok := msg.Content.(map[string]interface{}); ok {
+		if group, ok := content["group"].(map[string]interface{}); ok {
+			groupData = group
+			
+			// Ensure member count is included
+			if _, ok := groupData["members"]; !ok {
+				groupData["members"] = 1 // Creator is the first member
+			}
+		}
+	}
+	
+	// If no group data was found, log an error and return
+	if groupData == nil {
+		log.Printf("Error in broadcastGroupCreation: No group data found in message")
+		return
+	}
+
 	// Create a new message to broadcast
 	broadcastMsg := &Message{
 		Type: "groupEvent",
 		Content: map[string]interface{}{
 			"eventType": "newGroup",
-			"group":     msg.Content.(map[string]interface{})["group"],
+			"group":     groupData,
 		},
 		SenderID:  client.UserID,
 		CreatedAt: time.Now().Format(time.RFC3339),
@@ -812,8 +831,33 @@ func broadcastGroupCreation(db *sql.DB, client *Client, msg *Message) {
 	clientsMu.Lock()
 	for c := range clients {
 		if c.UserID != client.UserID { // Don't send back to the sender
-			if err := c.Connection.WriteJSON(broadcastMsg); err != nil {
-				log.Printf("Error sending group creation event: %v", err)
+			// For other users, set isMember to false
+			if c.UserID != client.UserID {
+				groupDataCopy := make(map[string]interface{})
+				for k, v := range groupData {
+					groupDataCopy[k] = v
+				}
+				groupDataCopy["isMember"] = false
+				
+				// Create a custom message for each recipient
+				customMsg := &Message{
+					Type: "groupEvent",
+					Content: map[string]interface{}{
+						"eventType": "newGroup",
+						"group":     groupDataCopy,
+					},
+					SenderID:  client.UserID,
+					CreatedAt: time.Now().Format(time.RFC3339),
+				}
+				
+				if err := c.Connection.WriteJSON(customMsg); err != nil {
+					log.Printf("Error sending group creation event: %v", err)
+				}
+			} else {
+				// For the creator, keep the original message
+				if err := c.Connection.WriteJSON(broadcastMsg); err != nil {
+					log.Printf("Error sending group creation event: %v", err)
+				}
 			}
 		}
 	}
@@ -822,16 +866,49 @@ func broadcastGroupCreation(db *sql.DB, client *Client, msg *Message) {
 
 func broadcastGroupUpdate(db *sql.DB, client *Client, msg *Message) {
 	var groupID int
+	var groupData map[string]interface{}
+
 	if content, ok := msg.Content.(map[string]interface{}); ok {
 		if gid, ok := content["groupId"].(float64); ok {
 			groupID = int(gid)
+		}
+		if group, ok := content["group"].(map[string]interface{}); ok {
+			groupData = group
+		}
+	}
+
+	// If groupID is missing, try to get it from groupData
+	if groupID == 0 && groupData != nil {
+		if gid, ok := groupData["id"].(float64); ok {
+			groupID = int(gid)
+		}
+	}
+
+	// If we still don't have a valid groupID, log an error and return
+	if groupID == 0 {
+		log.Printf("Error in broadcastGroupUpdate: No valid groupId found in message")
+		return
+	}
+
+	// Get updated member count if not included
+	if groupData != nil && groupData["members"] == nil {
+		var memberCount int
+		err := db.QueryRow("SELECT COUNT(*) FROM group_memberships WHERE group_id = ? AND status = 'accepted'", groupID).Scan(&memberCount)
+		if err != nil {
+			log.Printf("Error counting members: %v", err)
+		} else {
+			groupData["members"] = memberCount
 		}
 	}
 
 	// Create a new message to broadcast
 	broadcastMsg := &Message{
-		Type:      "groupEvent",
-		Content:   msg.Content,
+		Type: "groupEvent",
+		Content: map[string]interface{}{
+			"eventType": "groupUpdated",
+			"groupId":   groupID,
+			"group":     groupData,
+		},
 		SenderID:  client.UserID,
 		CreatedAt: time.Now().Format(time.RFC3339),
 	}
@@ -844,8 +921,46 @@ func broadcastGroupUpdate(db *sql.DB, client *Client, msg *Message) {
 		c.mu.Unlock()
 
 		if isSubscribed {
-			if err := c.Connection.WriteJSON(broadcastMsg); err != nil {
-				log.Printf("Error sending group update event: %v", err)
+			// Check if user is a member for each recipient
+			var isMember bool
+			err := db.QueryRow(`
+				SELECT EXISTS(
+					SELECT 1 FROM group_memberships 
+					WHERE group_id = ? AND user_id = ? AND status = 'accepted'
+				)
+			`, groupID, c.UserID).Scan(&isMember)
+			if err != nil {
+				log.Printf("Error checking membership: %v", err)
+				isMember = false
+			}
+
+			// Create a custom message with the correct isMember flag for this user
+			if groupData != nil {
+				groupDataCopy := make(map[string]interface{})
+				for k, v := range groupData {
+					groupDataCopy[k] = v
+				}
+				groupDataCopy["isMember"] = isMember
+
+				customMsg := &Message{
+					Type: "groupEvent",
+					Content: map[string]interface{}{
+						"eventType": "groupUpdated",
+						"groupId":   groupID,
+						"group":     groupDataCopy,
+					},
+					SenderID:  client.UserID,
+					CreatedAt: time.Now().Format(time.RFC3339),
+				}
+
+				if err := c.Connection.WriteJSON(customMsg); err != nil {
+					log.Printf("Error sending group update event: %v", err)
+				}
+			} else {
+				// If no group data, just send the original message
+				if err := c.Connection.WriteJSON(broadcastMsg); err != nil {
+					log.Printf("Error sending group update event: %v", err)
+				}
 			}
 		}
 	}
@@ -855,6 +970,7 @@ func broadcastGroupUpdate(db *sql.DB, client *Client, msg *Message) {
 func broadcastMemberEvent(db *sql.DB, client *Client, msg *Message, eventAction string) {
 	var groupID int
 	var userID int
+	var groupTitle string
 
 	if content, ok := msg.Content.(map[string]interface{}); ok {
 		if gid, ok := content["groupId"].(float64); ok {
@@ -862,6 +978,18 @@ func broadcastMemberEvent(db *sql.DB, client *Client, msg *Message, eventAction 
 		}
 		if uid, ok := content["userId"].(float64); ok {
 			userID = int(uid)
+		}
+		if title, ok := content["groupTitle"].(string); ok {
+			groupTitle = title
+		}
+	}
+
+	// Get group title if not provided
+	if groupTitle == "" {
+		err := db.QueryRow("SELECT title FROM groups WHERE id = ?", groupID).Scan(&groupTitle)
+		if err != nil {
+			log.Printf("Error getting group title: %v", err)
+			groupTitle = "Unknown Group"
 		}
 	}
 
@@ -873,14 +1001,25 @@ func broadcastMemberEvent(db *sql.DB, client *Client, msg *Message, eventAction 
 		nickname = "Unknown User"
 	}
 
+	// Get updated member count
+	var memberCount int
+	err = db.QueryRow("SELECT COUNT(*) FROM group_memberships WHERE group_id = ? AND status = 'accepted'", groupID).Scan(&memberCount)
+	if err != nil {
+		log.Printf("Error counting members: %v", err)
+		// Default to 0 if there's an error
+		memberCount = 0
+	}
+
 	// Create a new message to broadcast
 	broadcastMsg := &Message{
 		Type: "groupEvent",
 		Content: map[string]interface{}{
-			"eventType": "member" + eventAction,
-			"groupId":   groupID,
-			"userId":    userID,
-			"nickname":  nickname,
+			"eventType":   "member" + eventAction,
+			"groupId":     groupID,
+			"groupTitle":  groupTitle,
+			"userId":      userID,
+			"nickname":    nickname,
+			"memberCount": memberCount,
 		},
 		SenderID:  client.UserID,
 		CreatedAt: time.Now().Format(time.RFC3339),
@@ -1108,7 +1247,7 @@ func handleNewGroupPost(db *sql.DB, client *Client, msg *Message, content map[st
 				"userReaction": nil,
 			},
 		},
-		SenderID:   client.UserID,
+		SenderID:  client.UserID,
 		SenderName: nickname,
 		CreatedAt:  time.Now().Format(time.RFC3339),
 	}
@@ -1170,7 +1309,7 @@ func handleNewGroupComment(db *sql.DB, client *Client, msg *Message, content map
 				"userReaction": nil,
 			},
 		},
-		SenderID:   client.UserID,
+		SenderID:  client.UserID,
 		SenderName: nickname,
 		CreatedAt:  time.Now().Format(time.RFC3339),
 	}

@@ -1,0 +1,81 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap');
+
+:root {
+  --background: #f2f2f2;
+  --foreground: #333333;
+  --scrollbar-bg: transparent;
+  --scrollbar-thumb: rgba(75, 85, 99, 0.5); /* Gray-600 with opacity */
+  --scrollbar-thumb-hover: rgba(75, 85, 99, 0.7);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #2f2f2f;
+    --foreground: #cccccc;
+    --scrollbar-bg: transparent;
+    --scrollbar-thumb: rgba(107, 114, 128, 0.5); /* Gray-500 with opacity */
+    --scrollbar-thumb-hover: rgba(156, 163, 175, 0.7); /* Gray-400 with opacity for hover */
+  }
+}
+
+body {
+  color: var(--foreground);
+  background: var(--background);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.font-japanese {
+  font-family: 'Noto Sans JP', sans-serif;
+}
+
+/* Custom Scrollbar Styling */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--scrollbar-bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+/* Post highlight animation */
+@keyframes highlightAnimation {
+  0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.5); }
+  70% { box-shadow: 0 0 0 10px rgba(59, 130, 246, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+}
+
+.highlight-post {
+  animation: highlightAnimation 2s ease-in-out;
+  border-color: #3b82f6 !important; /* Blue-500 */
+}
+
+/* Firefox scrollbar styling */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-bg);
+}
+
+/* Hide scrollbar for Chrome, Safari and Opera when not needed */
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Hide scrollbar for IE, Edge and Firefox when not needed */
+.hide-scrollbar {
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
+}
