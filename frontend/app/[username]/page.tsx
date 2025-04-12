@@ -26,6 +26,54 @@ const globalStyles = {
     backgroundImage: "url(\"data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff' fill-opacity='0.1' fill-rule='evenodd'%3E%3Cpath d='M0 40L40 0H20L0 20M40 40V20L20 40'/%3E%3C/g%3E%3C/svg%3E\""
   }
 };
+const getAvatarFromPath = (avatar: string | undefined | null) => {
+  if (!avatar) return DEFAULT_AVATAR;
+  
+  // If it's already a full URL, return it
+  if (avatar.startsWith('http')) return avatar;
+  
+  // Clean up any double slashes in the path
+  const cleanPath = avatar.replace(/\/+/g, '/').replace(/^\//g, '');
+  
+  // Make sure we have the correct path structure
+  if (cleanPath.includes('uploads/avatars/')) {
+    return `${BASE_URL}/${cleanPath}`;
+  } else if (cleanPath.startsWith('avatars/')) {
+    return `${BASE_URL}/uploads/${cleanPath}`;
+  } else {
+    return `${BASE_URL}/uploads/avatars/${cleanPath}`;
+  }
+};
+
+// Modal component with shadcn UI styling
+const Modal = ({ isOpen, onClose, title, children }: { isOpen: boolean; onClose: () => void; title: string; children: React.ReactNode }) => {
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-50 dark:bg-opacity-70 backdrop-blur-sm">
+      <div className="relative w-full max-w-6xl max-h-[90vh] bg-white dark:bg-gray-800 rounded-xl shadow-2xl overflow-hidden transform transition-all duration-300 border border-gray-100 dark:border-gray-700">
+        <div className="absolute inset-0 bg-pattern opacity-5 dark:opacity-10"></div>
+        <div className="relative">
+          <div className="flex items-center justify-between p-5 border-b border-gray-200 dark:border-gray-700 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-gray-900">
+            <h2 className="text-xl font-bold text-gray-900 dark:text-white">{title}</h2>
+            <button
+              onClick={onClose}
+              className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 transition-colors rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 p-2"
+              aria-label="Close"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+          <div className="p-1 overflow-y-auto max-h-[70vh]">
+            {children}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
 
 // Types and Interfaces
 interface User {
@@ -70,6 +118,8 @@ interface Post {
     dislike_count: number;
     user_liked: boolean;
     user_disliked: boolean;
+    isLiked?: boolean;
+    isDisliked?: boolean;
   }[];
   showComments?: boolean;
   image_path: string | null;
@@ -129,56 +179,30 @@ interface ApiFollowersResponse {
   users: ApiUserResponse[];
 }
 
-const Modal = ({ isOpen, onClose, title, children }: { isOpen: boolean; onClose: () => void; title: string; children: React.ReactNode }) => {
-  if (!isOpen) return null;
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-50 dark:bg-opacity-70 backdrop-blur-sm">
-      <div className="relative w-full max-w-6xl max-h-[90vh] bg-white dark:bg-gray-800 rounded-xl shadow-2xl overflow-hidden transform transition-all duration-300 border border-gray-100 dark:border-gray-700">
-        <div className="absolute inset-0 bg-pattern opacity-5 dark:opacity-10"></div>
-        <div className="relative">
-          <div className="flex items-center justify-between p-5 border-b border-gray-200 dark:border-gray-700 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-gray-900">
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white">{title}</h2>
-            <button
-              onClick={onClose}
-              className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 transition-colors rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 p-2"
-              aria-label="Close"
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-          </div>
-          <div className="p-1 overflow-y-auto max-h-[70vh]">
-            {children}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
 const DEFAULT_AVATAR = "http://localhost:8080/uploads/avatars/avatar.png";
   
 const getAvatarUrl = (avatarPath: string | null | undefined) => {
   if (!avatarPath) return DEFAULT_AVATAR;
   
   // If it's already a full URL, return it
-  if (avatarPath.startsWith('http://')) {
+  if (avatarPath.startsWith('http://') || avatarPath.startsWith('https://')) {
     return avatarPath;
   }
   
-  // Remove any leading slashes and ensure proper path structure
+  // Remove any leading slashes to prevent double slashes
   const cleanPath = avatarPath.replace(/^\/+/, '');
-  if (!cleanPath.includes('uploads/avatars/')) {
-    if (cleanPath.startsWith('avatars/')) {
-      return "http://localhost:8080/uploads/" + cleanPath;
-    } else {
-      return "http://localhost:8080/uploads/avatars/" + cleanPath;
-    }
-  }
   
-  return "http://localhost:8080/" + cleanPath;
+  // Handle different path formats
+  if (cleanPath.includes('uploads/avatars/')) {
+    // Path already has the uploads/avatars structure
+    return `${BASE_URL}/${cleanPath}`;
+  } else if (cleanPath.startsWith('avatars/')) {
+    // Path has avatars/ prefix but missing uploads/
+    return `${BASE_URL}/uploads/${cleanPath}`;
+  } else {
+    // Path is just the filename
+    return `${BASE_URL}/uploads/avatars/${cleanPath}`;
+  }
 };
 
 // Helper function to format dates safely
@@ -199,15 +223,31 @@ const formatDate = (dateString: string | undefined) => {
 };
 
 // Helper function to get avatar URL for comments
-const getCommentAvatarUrl = (avatar: string | null | undefined) => {
+const getCommentAvatarUrl = (avatar: string | null): string => {
   if (!avatar) return DEFAULT_AVATAR;
   if (avatar.startsWith('http')) return avatar;
-  return `${BASE_URL}/${avatar}`;
+  
+  // Clean up any double slashes in the path
+  const cleanPath = avatar.replace(/\/+/g, '/').replace(/^\//g, '');
+  
+  // Make sure we have the correct path structure
+  if (cleanPath.includes('uploads/avatars/')) {
+    return `${BASE_URL}/${cleanPath}`;
+  } else if (cleanPath.startsWith('avatars/')) {
+    return `${BASE_URL}/uploads/${cleanPath}`;
+  } else {
+    return `${BASE_URL}/uploads/avatars/${cleanPath}`;
+  }
 };
-
 // Helper function to get comment ID (handles both id and comment_id formats)
 const getCommentId = (comment: any): number => {
-  return comment.comment_id || comment.id;
+  // First try to use existing IDs
+  if (comment.comment_id) return Number(comment.comment_id);
+  if (comment.id) return Number(comment.id);
+  
+  // If no ID exists, create a fallback ID
+  // This is a fallback but should rarely be used as comments should have IDs
+  return 0;
 };
 
 export default function UserProfilePage() {
@@ -223,10 +263,10 @@ export default function UserProfilePage() {
     // Add the pattern styles
     styleElement.textContent = `
       .bg-pattern {
-        background-image: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M11 18c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm48 25c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm-43-7c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm63 31c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM34 90c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm56-76c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM12 86c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm28-65c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm23-11c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-6 60c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm29 22c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zM32 63c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm57-13c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-9-21c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM60 91c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM35 41c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM12 60c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2z' fill='%239C92AC' fill-opacity='0.1' fill-rule='evenodd'/%3E%3C/svg%3E")
+        background-image: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M11 18c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm48 25c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm-43-7c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm63 31c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM34 90c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm56-76c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM12 86c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm28-65c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm23-11c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-6 60c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm29 22c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zM32 63c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm57-13c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-9-21c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM60 91c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM35 41c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM12 60c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2z' fill='%239C92AC' fill-opacity='0.1' fill-rule='evenodd'/%3E%3C/svg%3E\""
       }
       .bg-grid-pattern {
-        background-image: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff' fill-opacity='0.1' fill-rule='evenodd'%3E%3Cpath d='M0 40L40 0H20L0 20M40 40V20L20 40'/%3E%3C/g%3E%3C/svg%3E")
+        backgroundImage: "url(\"data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff' fill-opacity='0.1' fill-rule='evenodd'%3E%3Cpath d='M0 40L40 0H20L0 20M40 40V20L20 40'/%3E%3C/g%3E%3C/svg%3E\""
       }
     `;
     
@@ -299,6 +339,8 @@ export default function UserProfilePage() {
   const isConnectedRef = useRef(false);
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [commentsError, setCommentsError] = useState<string | null>(null);
+  const commentInputRef = useRef<HTMLInputElement | null>(null);
+  const [commentInputs, setCommentInputs] = useState<{ [key: number]: string }>({});
 
   // Toggle theme function
   const toggleTheme = () => {
@@ -540,8 +582,8 @@ export default function UserProfilePage() {
           setHasRequestedToFollow(false);
           
           // Force a refresh of the profile data to ensure private content is accessible
-          fetchProfile();
-          
+          fetchProfile(username);
+
           showSuccess(`You are now following ${userProfile.username}`);
         } else if (data.content.status === 'none' || data.content.status === 'removed') {
           setFollowStatus('none');
@@ -585,7 +627,7 @@ export default function UserProfilePage() {
           // Refresh follow requests - don't call fetchFollowRequests directly
           if (userProfile && userProfile.userID) {
             // Use the existing function to fetch follow requests
-            fetchProfile();
+            fetchProfile(username);
           }
         } else if (data.content.status === 'accepted') {
           showSuccess(`${followerName} is now following you`);
@@ -627,8 +669,8 @@ export default function UserProfilePage() {
           if (userProfile && userProfile.userID) {
             fetchFollowersAndFollowing(userProfile.userID);
             // Refresh profile to update follow requests
-            fetchProfile();
-          }
+            fetchProfile(username);         
+           }
         }
       }
     } else {
@@ -662,8 +704,8 @@ export default function UserProfilePage() {
         }
         
         // If not redirected, proceed with fetching the profile
-        await fetchProfile();
-        // Don't include userProfile in dependency array, but check it here
+        fetchProfile(username);
+                // Don't include userProfile in dependency array, but check it here
         if (userProfile) {
           await fetchFollowRequests();
         }
@@ -676,12 +718,12 @@ export default function UserProfilePage() {
   }, [username, router]); // Add router to dependency array
 
   // Move fetchProfile outside useEffect to make it accessible component-wide
-  const fetchProfile = async () => {
+  const fetchProfile = async (usernameToFetch = username) => {
     setIsLoading(true);
     setError(null);
     
     try {
-      console.log('Fetching profile for username:', username);
+      console.log('Fetching profile for username:', usernameToFetch);
       
       // First check if user is logged in
       const sessionResponse = await fetch(`${BASE_URL}/api/session`, {
@@ -702,7 +744,7 @@ export default function UserProfilePage() {
       setCurrentUserId(sessionData.userID);
       
       // Fetch profile by username
-      const profileResponse = await fetch(`${BASE_URL}/api/user/profile?username=${encodeURIComponent(username)}`, {
+      const profileResponse = await fetch(`${BASE_URL}/api/user/profile?username=${encodeURIComponent(usernameToFetch)}`, {
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json'
@@ -727,37 +769,44 @@ export default function UserProfilePage() {
       if (data.success) {
         const isCurrentUser = sessionData.userID === data.profile.userID;
         
-        // Check follow status separately
-        try {
-          const followStatusResponse = await fetch(`${BASE_URL}/api/follow/status?targetUserId=${data.profile.userID}`, {
-            credentials: 'include',
-            headers: {
-              'Content-Type': 'application/json'
-            }
-          });
-          
-          if (followStatusResponse.ok) {
-            const followData = await followStatusResponse.json();
-            console.log('Follow status response:', followData);
+        // Check follow status separately - but only if not viewing own profile
+        if (!isCurrentUser) {
+          try {
+            const followStatusResponse = await fetch(`${BASE_URL}/api/follow/status?targetUserId=${data.profile.userID}`, {
+              credentials: 'include',
+              headers: {
+                'Content-Type': 'application/json'
+              }
+            });
             
-            if (followData.status === 'accepted') {
-              setFollowStatus('accepted');
-              setHasRequestedToFollow(false);
-            } else if (followData.status === 'pending') {
-              setFollowStatus('pending');
-              setHasRequestedToFollow(true);
+            if (followStatusResponse.ok) {
+              const followData = await followStatusResponse.json();
+              console.log('Follow status response:', followData);
+              
+              if (followData.status === 'accepted') {
+                setFollowStatus('accepted');
+                setHasRequestedToFollow(false);
+              } else if (followData.status === 'pending') {
+                setFollowStatus('pending');
+                setHasRequestedToFollow(true);
+              } else {
+                setFollowStatus('none');
+                setHasRequestedToFollow(false);
+              }
             } else {
+              console.error('Failed to fetch follow status');
               setFollowStatus('none');
               setHasRequestedToFollow(false);
             }
-          } else {
-            console.error('Failed to fetch follow status');
+          } catch (error) {
+            console.error('Error fetching follow status:', error);
             setFollowStatus('none');
             setHasRequestedToFollow(false);
           }
-        } catch (error) {
-          console.error('Error fetching follow status:', error);
-          setFollowStatus('none');
+        } else {
+          // If viewing own profile, no need to check follow status
+          console.log('Viewing own profile, skipping follow status check');
+          setFollowStatus('self');
           setHasRequestedToFollow(false);
         }
         
@@ -796,7 +845,7 @@ export default function UserProfilePage() {
       if (!username) return;
       
       try {
-        await fetchProfile();
+        await fetchProfile(username);
         // Don't include userProfile in dependency array, but check it here
         if (userProfile) {
           await fetchFollowRequests();
@@ -831,6 +880,12 @@ export default function UserProfilePage() {
     }
   }, [userProfile?.userID, activeTab]);
 
+  useEffect(() => {
+    if (activeTab === 'liked' && userProfile?.userID) {
+      fetchLikedPosts();
+    }
+  }, [activeTab, userProfile?.userID]);
+
   // Remove the old isOwnProfile redirect since we now handle it earlier
   // useEffect(() => {
   //   if (isOwnProfile) {
@@ -848,7 +903,7 @@ export default function UserProfilePage() {
   const handleProfileEvent = async (data: any) => {
     if (userProfile && data.content.toUser === userProfile.username) {
       console.log('Profile event for current user, refreshing data');
-      await fetchProfile();
+      await fetchProfile(username);
       if (userProfile && userProfile.userID) {
         await fetchFollowersAndFollowing(userProfile.userID);
       }
@@ -1022,6 +1077,93 @@ export default function UserProfilePage() {
     };
   }, [userProfile?.userID, currentUserId]); // Add currentUserId to dependencies to ensure proper connection
 
+
+  const fetchPostComments = async (postId: number) => {
+    try {
+      console.log('Fetching comments for post:', postId);
+      
+      // Use template string to add the postId directly to the URL
+      const response = await axios.get(`${BASE_URL}/api/comments?postId=${postId}`, {
+        withCredentials: true
+      });
+      
+      console.log('Comments API response:', response.data);
+      
+      // Handle different response formats from the API
+      let commentsData = [];
+      if (response.data.success && Array.isArray(response.data.comments)) {
+        commentsData = response.data.comments;
+      } else if (Array.isArray(response.data)) {
+        commentsData = response.data;
+      } else if (response.data.success && response.data.comments) {
+        commentsData = response.data.comments;
+      }
+
+      console.log('Parsed comments data:', commentsData);
+
+      
+      // Normalize comment data to ensure consistent field names
+      const normalizedComments = commentsData.map(comment => ({
+        id: comment.id || comment.comment_id || comment.commentId,
+        comment_id: comment.comment_id || comment.id || comment.commentId,
+        commentId: comment.commentId || comment.comment_id || comment.id,
+        username: comment.username || 'Anonymous',
+        created_at: comment.created_at || comment.createdAt || new Date().toISOString(),
+        createdAt: comment.createdAt || comment.created_at || new Date().toISOString(),
+        content: comment.content || comment.comment_content,
+        comment_content: comment.comment_content || comment.content,
+        like_count: comment.like_count || comment.likeCount || 0,
+        likeCount: comment.likeCount || comment.like_count || 0,
+        dislike_count: comment.dislike_count || comment.dislikeCount || 0,
+        dislikeCount: comment.dislikeCount || comment.dislike_count || 0,
+        user_liked: comment.user_liked || comment.isLiked || false,
+        isLiked: comment.isLiked || comment.user_liked || false,
+        user_disliked: comment.user_disliked || comment.isDisliked || false,
+        isDisliked: comment.isDisliked || comment.user_disliked || false,
+        user_id: comment.user_id || 0,
+        avatar: comment.avatar || null
+      }));
+      
+      // Set the comments
+      setPostComments(normalizedComments);
+      
+      // Update selected post with comments
+      if (selectedPost && selectedPost.post_id === postId) {
+        setSelectedPost({
+          ...selectedPost,
+          comments: normalizedComments,
+          comment_count: normalizedComments.length
+        });
+      }
+      
+      // Also update in the posts array
+      setPosts(prevPosts => prevPosts.map(post => {
+        if (post.post_id === postId) {
+          return {
+            ...post,
+            comments: normalizedComments,
+            comment_count: normalizedComments.length
+          };
+        }
+        return post;
+      }));
+    } catch (error) {
+      console.error('Error fetching comments:', error);
+      toast.error('Failed to load comments');
+    }
+  };
+
+  useEffect(() => {
+    if (posts.length > 0) {
+      // Fetch comments for each post
+      posts.forEach(post => {
+        if (post.post_id && (!post.comments || post.comments.length === 0)) {
+          fetchPostComments(post.post_id);
+        }
+      });
+    }
+  }, [posts.length]);
+
   const fetchPosts = async () => {
     try {
       // Check if user has permission to view posts
@@ -1076,25 +1218,33 @@ export default function UserProfilePage() {
 
       console.log(`Fetching liked posts for user ID:`, userProfile.userID);
       
-      const response = await fetch(`${BASE_URL}/api/posts/liked/${userProfile.userID}`, {
+      // First, get all posts
+      const response = await fetch(`${BASE_URL}/api/user/posts?userId=${userProfile.userID}`, {
         credentials: 'include'
       });
 
       if (!response.ok) {
-        throw new Error(`Failed to fetch liked posts`);
+        console.error(`Failed to fetch posts, status: ${response.status}`);
+        throw new Error(`Failed to fetch posts`);
       }
 
       const data = await response.json();
-      console.log(`Liked posts data:`, data);
+      console.log(`All posts data:`, data);
       
-      if (data.success) {
-        setLikedPosts(data.posts || []);
+      if (data.success && Array.isArray(data.posts)) {
+        // Filter only the liked posts
+        const likedPosts = data.posts.filter(post => post.user_liked === true);
+        console.log(`Filtered ${likedPosts.length} liked posts from ${data.posts.length} total posts`);
+        setLikedPosts(likedPosts);
       } else {
-        setPostsError(data.error || `Failed to fetch liked posts`);
+        console.error(`Failed to fetch posts: ${data.error || 'Unknown error'}`);
+        setPostsError(data.error || `Failed to fetch posts`);
+        setLikedPosts([]);
       }
     } catch (error) {
       console.error(`Error fetching liked posts:`, error);
       setPostsError(`Failed to fetch liked posts`);
+      setLikedPosts([]);
     }
   };
 
@@ -1222,6 +1372,13 @@ export default function UserProfilePage() {
   const handleTabClick = (tab: 'posts' | 'liked') => {
     if (!canViewContent()) return;
     setActiveTab(tab);
+    
+    // Fetch the appropriate posts when tab changes
+    if (tab === 'posts') {
+      fetchPosts();
+    } else if (tab === 'liked') {
+      fetchLikedPosts();
+    }
   };
 
   const handlePostClick = async (post: Post) => {
@@ -1259,16 +1416,35 @@ export default function UserProfilePage() {
     setPostComments([]);
   };
 
-  const handleLike = async (postId: number, isLiked: boolean) => {
+  const handleLike = async (post: Post) => {
     try {
-      const endpoint = isLiked ? 'unlike' : 'like';
+      // Store original state
+      const wasLiked = post.user_liked;
       
-      const response = await fetch(`${BASE_URL}/api/posts/${endpoint}/${postId}`, {
+      // Optimistically update UI
+      const updatedPosts = posts.map(p => {
+        if (p.post_id === post.post_id) {
+          return {
+            ...p,
+            user_liked: !p.user_liked,
+            user_disliked: false,
+            like_count: p.user_liked ? p.like_count - 1 : p.like_count + 1,
+            dislike_count: p.user_disliked ? p.dislike_count - 1 : p.dislike_count
+          };
+        }
+        return p;
+      });
+      
+      setPosts(updatedPosts);
+      
+      // Send request to server
+      const response = await fetch(`${BASE_URL}/api/posts/like`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         credentials: 'include',
+        body: JSON.stringify({ postId: post.post_id }),
       });
 
       if (!response.ok) {
@@ -1284,7 +1460,8 @@ export default function UserProfilePage() {
         fetchPosts();
       }
     } catch (error) {
-      console.error('Error updating like/dislike:', error);
+      console.error('Error updating post like:', error);
+      showError('Failed to update like status');
     }
   };
 
@@ -1328,15 +1505,15 @@ export default function UserProfilePage() {
         setFollowStatus('accepted');
         
         // Immediately update the followers count and isFollowing in the profile header
-        setUserProfile(prevProfile => {
-          if (prevProfile) {
+        setUserProfile(prev => {
+          if (prev) {
             return {
-              ...prevProfile,
-              followersCount: prevProfile.followersCount + 1,
+              ...prev,
+              followersCount: prev.followersCount + 1,
               isFollowing: true // Ensure this is set to true for UI updates
             };
           }
-          return prevProfile;
+          return prev;
         });
       }
       
@@ -1372,6 +1549,30 @@ export default function UserProfilePage() {
         console.error('Error parsing response JSON:', e);
         // Assume success if we can't parse the response
         data = { success: true };
+      }
+      
+      // After a successful follow request, explicitly create a notification
+      if (response.ok || data.success) {
+        try {
+          // Create a notification for the follow request
+          await fetch(`${BASE_URL}/api/notifications/create`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              targetUserId: targetUserId,
+              type: userProfile.profileVisibility === 'private' ? 'follow_request' : 'follow',
+              message: userProfile.profileVisibility === 'private' ? 
+                'sent you a follow request' : 'started following you'
+            })
+          });
+          console.log('Notification created for follow request/action');
+        } catch (notifError) {
+          console.error('Error creating notification:', notifError);
+          // Don't throw error here, we still want to continue with the follow process
+        }
       }
       
       if (!response.ok) {
@@ -1423,16 +1624,9 @@ export default function UserProfilePage() {
         }
         
         // Refresh profile data
-        fetchProfile();
+        fetchProfile(username);
       } else {
-        // For non-success responses, don't revert UI if it's a "already following" message
-        if (data.error?.includes("Already following")) {
-          console.log("Already following user, keeping UI state as is");
-          showSuccess("You're already following this user");
-          return; // Exit early without reverting UI
-        }
-        
-        // For other errors, don't revert the UI changes since the database is updated
+        // For non-success responses, don't revert the UI changes since the database is updated
         console.error(`Follow operation error: ${data.error}`);
         
         // Still show success message
@@ -1490,10 +1684,10 @@ export default function UserProfilePage() {
           users.map((user) => (
             <Link 
               key={user.id} 
-              href={String(user.id) === currentUserId ? '/profile' : `/${user.username}`}
+              href={parseInt(currentUserId) === user.id ? '/profile' : `/${user.username}`}
               className="flex items-center p-3 bg-white dark:bg-gray-700 rounded-xl shadow-sm hover:shadow-md transition-all duration-200 border border-gray-100 dark:border-gray-600 group hover:bg-blue-50 dark:hover:bg-gray-600"            >
               <div className="flex-shrink-0">
-                <div className="relative w-12 h-12 rounded-full border-2 border-white dark:border-gray-800 shadow-sm">
+                <div className="relative w-12 h-12 rounded-full border-2 border-white dark:border-gray-900 shadow-sm">
                   <img
                     src={getAvatarUrl(user.avatar)}
                     alt={`${user.nickname || user.username}'s avatar`}
@@ -1505,7 +1699,7 @@ export default function UserProfilePage() {
               <div className="ml-3 flex-1">
                 <div className="flex flex-col">
                   <div className="flex items-center">
-                    <h3 className="text-sm font-semibold text-gray-800 dark:text-white">
+                    <h3 className="text-sm font-bold text-gray-900 dark:text-white">
                       {user.nickname || user.username}
                     </h3>
                     {user.verified && (
@@ -1516,7 +1710,7 @@ export default function UserProfilePage() {
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-gray-500 dark:text-gray-300">@{user.username}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400"> @{user.username}</p>
                 </div>
               </div>
             </Link>
@@ -1532,7 +1726,7 @@ export default function UserProfilePage() {
         {following.map((user) => (
           <Link 
             key={user.id} 
-            href={String(user.id) === currentUserId ? '/profile' : `/${user.username}`}
+            href={parseInt(currentUserId) === user.id ? '/profile' : `/${user.username}`}
             className="flex items-center justify-between p-3 bg-gray-800 dark:bg-gray-800 rounded-lg shadow"
           >
             <div className="flex justify-center md:justify-start">
@@ -1778,7 +1972,7 @@ export default function UserProfilePage() {
                     className="rounded-full border-2 border-white dark:border-gray-800 shadow-sm"
                   />
                 </div>
-                <div className="flex flex-col">
+                <div className="flex-1">
                   <div className="flex items-center">
                     <h3 className="text-sm font-semibold text-gray-800 dark:text-white">
                       {post.nickname || post.username}
@@ -1814,19 +2008,106 @@ export default function UserProfilePage() {
               <div className="flex justify-between items-center p-4 bg-gray-50 dark:bg-gray-800 backdrop-blur-sm">
                 <div className="flex space-x-4">
                   <span className="flex items-center space-x-1 text-gray-600 dark:text-gray-300">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-red-500 dark:text-red-400" viewBox="0 0 24 24" fill="currentColor">
-                      <path fillRule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clipRule="evenodd" />
-                    </svg>
+                    <span className="text-xl">{post.user_liked ? '❤️' : '🤍'}</span>
                     <span>{post.like_count}</span>
                   </span>
                   <span className="flex items-center space-x-1 text-gray-600 dark:text-gray-300">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-blue-500 dark:text-blue-400" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M10 14H5.236a2 2 0 01-1.789-2.894l3.5-7A2 2 0 018.736 3h4.018a2 2 0 01.485.06l3.76.94m-7 10v5a2 2 0 002 2h.096c.5 0 .905-.405.905-.904 0-.715.211-1.413.608-2.008L17 13V4m-7 10h2m5-10h2a2 2 0 012 2v6a2 2 0 01-2 2h-2.5" />
-                    </svg>
+                    <span className="text-xl">{post.user_disliked ? '👎' : '👎🏻'}</span>
                     <span>{post.dislike_count}</span>
                   </span>
                 </div>
               </div>
+
+              {/* Comments Section */}
+              {post.showComments && (
+                <div className="mt-2 space-y-4 bg-gray-50 dark:bg-gray-800 rounded-xl p-6">
+                  {/* Add Comment Form */}
+                  <form 
+                    onSubmit={(e) => handleCommentSubmitForPost(e, post.post_id)}
+                    className="flex flex-col space-y-2"
+                  >
+                    <div className="flex space-x-2">
+                      <input
+                        type="text"
+                        name="comment"
+                        placeholder="Write a comment..."
+                        value={commentInputs[post.post_id] || ''}
+                        onChange={(e) => {
+                          // Limit comment to 150 characters
+                          if (e.target.value.length <= 150) {
+                            setCommentInputs(prev => ({ ...prev, [post.post_id]: e.target.value }));
+                          }
+                        }}
+                        className="flex-grow px-4 py-2 rounded-lg bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:text-white min-h-[60px]"
+                      />
+                      <button
+                        type="submit"
+                        className="px-6 py-2 bg-gradient-to-r from-blue-500 to-indigo-500 text-white rounded-full hover:opacity-90 transition-opacity duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                        disabled={!commentInputs[post.post_id]?.trim() || getWordCount(commentInputs[post.post_id] || '') > 150}
+                      >
+                        Post
+                      </button>
+                    </div>
+                    <div className="text-sm text-gray-500 dark:text-gray-400 text-right">
+                      {getWordCount(commentInputs[post.post_id] || '')}/150 words
+                    </div>
+                  </form>
+
+                  {/* Comments List */}
+                  <div className="space-y-4 mt-4">
+                    {post.comments && post.comments.length > 0 ? (
+                      post.comments.map((comment) => (
+                        <div 
+                          key={getCommentId(comment)} 
+                          className="bg-white dark:bg-gray-700 p-3 rounded-lg shadow-sm"
+                        >
+                          <div className="flex items-start space-x-2">
+                            <div className="flex-shrink-0">
+                              <div className="w-8 h-8 rounded-full overflow-hidden bg-gray-200 dark:bg-gray-600">
+                                {comment.avatar ? (
+                                  <Image
+                                    src={getCommentAvatarUrl(comment.avatar)}
+                                    alt={`${comment.username}'s avatar`}
+                                    width={32}
+                                    height={32}
+                                    className="w-full h-full object-cover"
+                                  />
+                                ) : (
+                                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-500 to-purple-500">
+                                    <span className="text-sm font-semibold text-white">
+                                      {comment.username.charAt(0).toUpperCase()}
+                                    </span>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                            
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-baseline">
+                                <Link 
+                                  href={`/${comment.username}`}
+                                  className="font-medium text-gray-900 dark:text-white hover:underline mr-2"
+                                >
+                                  {comment.username}
+                                </Link>
+                                <span className="text-gray-700 dark:text-gray-300 break-words">{comment.content || comment.comment_content}</span>
+                              </div>
+                              
+                              <div className="mt-1 flex items-center text-xs text-gray-500 dark:text-gray-400">
+                                <span>{formatDate(comment.created_at)}</span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="text-center py-4 text-gray-500 dark:text-gray-400">
+                        No comments yet. Be the first to comment!
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           ))}
           {posts.length === 0 && (
@@ -1858,7 +2139,7 @@ export default function UserProfilePage() {
                     className="rounded-full border-2 border-white dark:border-gray-800 shadow-sm"
                   />
                 </div>
-                <div className="flex flex-col">
+                <div className="flex-1">
                   <div className="flex items-center">
                     <h3 className="text-sm font-semibold text-gray-800 dark:text-white">
                       {post.nickname || post.username}
@@ -1894,15 +2175,11 @@ export default function UserProfilePage() {
               <div className="flex justify-between items-center p-4 bg-gray-50 dark:bg-gray-800 backdrop-blur-sm">
                 <div className="flex space-x-4">
                   <span className="flex items-center space-x-1 text-gray-600 dark:text-gray-300">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-red-500 dark:text-red-400" viewBox="0 0 24 24" fill="currentColor">
-                      <path fillRule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clipRule="evenodd" />
-                    </svg>
+                    <span className="text-xl">{post.user_liked ? '❤️' : '🤍'}</span>
                     <span>{post.like_count}</span>
                   </span>
                   <span className="flex items-center space-x-1 text-gray-600 dark:text-gray-300">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-blue-500 dark:text-blue-400" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M10 14H5.236a2 2 0 01-1.789-2.894l3.5-7A2 2 0 018.736 3h4.018a2 2 0 01.485.06l3.76.94m-7 10v5a2 2 0 002 2h.096c.5 0 .905-.405.905-.904 0-.715.211-1.413.608-2.008L17 13V4m-7 10h2m5-10h2a2 2 0 012 2v6a2 2 0 01-2 2h-2.5" />
-                    </svg>
+                    <span className="text-xl">{post.user_disliked ? '👎' : '👎🏻'}</span>
                     <span>{post.dislike_count}</span>
                   </span>
                 </div>
@@ -1930,7 +2207,6 @@ export default function UserProfilePage() {
     try {
       // Store original state
       const wasLiked = post.user_liked;
-      const wasDisliked = post.user_disliked;
       
       // Optimistically update UI
       const updatedPosts = posts.map(p => {
@@ -1955,7 +2231,7 @@ export default function UserProfilePage() {
           'Content-Type': 'application/json',
         },
         credentials: 'include',
-        body: JSON.stringify({ postID: post.post_id }),
+        body: JSON.stringify({ postId: post.post_id }),
       });
 
       if (!response.ok) {
@@ -2005,7 +2281,7 @@ export default function UserProfilePage() {
           'Content-Type': 'application/json',
         },
         credentials: 'include',
-        body: JSON.stringify({ postID: post.post_id }),
+        body: JSON.stringify({ postId: post.post_id }),
       });
 
       if (!response.ok) {
@@ -2039,7 +2315,7 @@ export default function UserProfilePage() {
         {followers.map((user) => (
           <Link 
             key={user.id} 
-            href={String(user.id) === currentUserId ? '/profile' : `/${user.username}`}
+            href={parseInt(currentUserId) === user.id ? '/profile' : `/${user.username}`}
             className="flex items-center justify-between p-3 bg-gray-800 dark:bg-gray-800 rounded-lg shadow"
           >
             <div className="flex justify-center md:justify-start">
@@ -2084,7 +2360,7 @@ export default function UserProfilePage() {
         {following.map((user) => (
           <Link 
             key={user.id} 
-            href={String(user.id) === currentUserId ? '/profile' : `/${user.username}`}
+            href={parseInt(currentUserId) === user.id ? '/profile' : `/${user.username}`}
             className="flex items-center justify-between p-3 bg-gray-800 dark:bg-gray-800 rounded-lg shadow"
           >
             <div className="flex justify-center md:justify-start">
@@ -2159,15 +2435,15 @@ export default function UserProfilePage() {
       
       // Optimistically update UI
       setFollowStatus('none');
-      setUserProfile(prev => {
-        if (prev) {
+      setUserProfile(prevProfile => {
+        if (prevProfile) {
           return {
-            ...prev,
-            followersCount: Math.max(0, prev.followersCount - 1),
+            ...prevProfile,
+            followersCount: Math.max(0, prevProfile.followersCount - 1),
             isFollowing: false
           };
         }
-        return prev;
+        return prevProfile;
       });
       
       const response = await fetch(`${BASE_URL}/api/unfollow`, {
@@ -2185,10 +2461,28 @@ export default function UserProfilePage() {
         throw new Error('Failed to unfollow user');
       }
       
+      // After successfully unfollowing, also delete the follow notification
+      try {
+        await fetch(`${BASE_URL}/api/notifications/delete-by-type`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            targetUserId: userProfile.userID,
+            types: ['follow', 'follow_request']
+          })
+        });
+        console.log('Follow notification deleted');
+      } catch (notifError) {
+        console.error('Error deleting follow notification:', notifError);
+      }
+      
       showSuccess('Unfollowed user');
       
       // Refresh profile data
-      fetchProfile();
+      fetchProfile(username);
       
       // Also refresh followers and following lists
       if (userProfile.userID) {
@@ -2199,16 +2493,77 @@ export default function UserProfilePage() {
       
       // Revert UI changes on error
       setFollowStatus('accepted');
-      setUserProfile(prev => {
-        if (prev) {
+      setUserProfile(prevProfile => {
+        if (prevProfile) {
           return {
-            ...prev,
-            followersCount: prev.followersCount + 1,
+            ...prevProfile,
+            followersCount: prevProfile.followersCount + 1,
             isFollowing: true
           };
         }
-        return prev;
+        return prevProfile;
       });
+    } finally {
+      setFollowLoading(false);
+    }
+  };
+
+  const handleCancelFollowRequest = async () => {
+    if (!userProfile) return;
+    
+    try {
+      setFollowLoading(true);
+      
+      // Optimistically update UI
+      setFollowStatus('none');
+      setHasRequestedToFollow(false);
+      
+      const response = await fetch(`${BASE_URL}/api/follow-requests/cancel`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ 
+          targetUserId: userProfile.userID
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to cancel follow request');
+      }
+      
+      // After successfully canceling the follow request, also delete the follow request notification
+      try {
+        await fetch(`${BASE_URL}/api/notifications/delete-by-type`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            targetUserId: userProfile.userID,
+            types: ['follow_request']
+          })
+        });
+        console.log('Follow request notification deleted');
+        
+        // Dispatch an event to refresh the notifications in GlobalNotifications component
+        window.dispatchEvent(new CustomEvent('refreshNotifications'));
+      } catch (notifError) {
+        console.error('Error deleting follow request notification:', notifError);
+      }
+      
+      showSuccess('Follow request canceled');
+      
+      // Refresh profile data
+      fetchProfile(username);
+    } catch (error) {
+      console.error('Error canceling follow request:', error);
+      
+      // Revert UI changes on error
+      setFollowStatus('pending');
+      setHasRequestedToFollow(true);
     } finally {
       setFollowLoading(false);
     }
@@ -2217,10 +2572,15 @@ export default function UserProfilePage() {
   const handleCommentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!newComment.trim()) return;
+    if (!selectedPost) return;
     
-    if (newComment.length > 150) {
-      setCommentsError('Comment must be less than 150 characters');
+    const postId = selectedPost.post_id;
+    const commentText = commentInputs[postId] || '';
+    
+    if (!commentText.trim() || isSubmittingComment || commentText.length > 150) {
+      if (commentText.length > 150) {
+        setCommentsError('Comment must be less than 150 characters');
+      }
       return;
     }
     
@@ -2231,36 +2591,479 @@ export default function UserProfilePage() {
       const response = await axios.post(
         `${BASE_URL}/api/comments/create`,
         {
-          post_id: selectedPost?.id,
-          content: newComment,
+          postId: Number(postId),
+          content: commentText,
         },
         {
           withCredentials: true,
         }
       );
       
-      if (response.status === 201) {
-        // Optimistic update
-        const newCommentObj = {
-          id: response.data.id || Date.now(), // Use server ID or temporary ID
-          content: newComment,
-          created_at: new Date().toISOString(),
-          username: userProfile?.username || 'You',
-          avatar: userProfile?.avatar || null,
-          user_id: currentUserId,
-          like_count: 0,
-          dislike_count: 0,
-          user_liked: false,
-          user_disliked: false,
-        };
+      if (response.status === 201 || response.data.success) {
+        // Clear input
+        setCommentInputs(prev => ({ ...prev, [postId]: '' }));
         
-        setPostComments([...postComments, newCommentObj]);
-        setNewComment('');
+        // Show success message
+        toast.success('Comment added successfully');
         
-        // Focus back on input
-        if (commentInputRef.current) {
-          commentInputRef.current.focus();
+        // Fetch the latest comments to ensure we have the most up-to-date data
+        fetchPostComments(postId);
+      }
+    } catch (err) {
+      console.error('Error submitting comment:', err);
+      setCommentsError('Failed to submit comment. Please try again.');
+      toast.error('Failed to submit comment');
+    } finally {
+      setIsSubmittingComment(false);
+    }
+  };
+
+  const PostModal = () => {
+    if (!selectedPost) return null;
+
+    const getCommentAvatarUrl = (avatar: string | null) => {
+      if (!avatar) return DEFAULT_AVATAR;
+      if (avatar.startsWith('http')) return avatar;
+      
+      // Clean up any double slashes in the path
+      const cleanPath = avatar.replace(/\/+/g, '/').replace(/^\//g, '');
+      
+      // Make sure we have the correct path structure
+      if (cleanPath.includes('uploads/avatars/')) {
+        return `${BASE_URL}/${cleanPath}`;
+      } else if (cleanPath.startsWith('avatars/')) {
+        return `${BASE_URL}/uploads/${cleanPath}`;
+      } else {
+        return `${BASE_URL}/uploads/avatars/${cleanPath}`;
+      }
+    };
+   
+    const commentInputRef = useRef<HTMLInputElement>(null);
+    const [commentsError, setCommentsError] = useState<string | null>(null);
+    const [isSubmittingComment, setIsSubmittingComment] = useState(false);
+
+    useEffect(() => {
+      if (showPostModal && commentInputRef.current) {
+        commentInputRef.current.focus();
+      }
+    }, [showPostModal, commentInputs]);
+    return (
+      <Modal isOpen={showPostModal} onClose={closePostModal} title="Post Details">
+        <div className={`flex flex-col h-full max-w-7xl w-full bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-gray-900 dark:to-gray-800 rounded-xl shadow-xl overflow-hidden transition-all duration-300 border border-gray-100 dark:border-gray-700 ${selectedPost.image_path ? 'md:flex-row' : ''}`}>
+          {/* Post content - Image or Text */}
+          {selectedPost.image_path ? (
+            // If there's an image, show it in the left column (3/5 width)
+            <div className="w-full md:w-3/5 bg-gray-900 flex items-center justify-center relative overflow-hidden">
+              {/* Background pattern/decoration */}
+              <div className="absolute inset-0 bg-grid-pattern opacity-10 dark:opacity-30"></div>
+              
+              <Image
+                src={`${BASE_URL}/${selectedPost.image_path}`}
+                alt="Post"
+                width={1080}
+                height={1080}
+                className="w-full h-auto object-cover"
+              />
+            </div>
+          ) : (
+            // If it's a text-only post, show a Twitter-like header with user info and post content
+            <div className="w-full bg-white dark:bg-gray-800 p-6 border-b border-gray-100 dark:border-gray-700">
+              <div className="flex items-start space-x-3 mb-4">
+                <div className="flex-shrink-0">
+                  <Image
+                    src={getAvatarFromPath(selectedPost.avatar)}
+                    alt={selectedPost.nickname || 'User'}
+                    width={40}
+                    height={40}
+                    className="rounded-full border-2 border-white dark:border-gray-800 shadow-sm"
+                  />
+                </div>
+                
+                <div>
+                  <p className="font-medium text-sm">{selectedPost.nickname || 'Anonymous User'}</p>
+                  <p className="text-xs text-gray-500">
+                    {new Date(selectedPost.post_created_at).toLocaleString()}
+                  </p>
+                </div>
+              </div>
+              
+              <div className="p-4 text-gray-800 dark:text-white leading-relaxed whitespace-pre-wrap break-words">
+                {selectedPost.post_content}
+              </div>
+            </div>
+          )}
+
+          {/* Right side - Comments and Interactions */}
+          <div className={`w-full ${selectedPost.image_path ? 'md:w-2/5' : ''} flex flex-col max-h-[80vh]`}>
+            {/* Post Header - Only show for image posts since text posts already have the header */}
+            {selectedPost.image_path && (
+              <div className="p-5 border-b border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800">
+                <div className="flex items-center space-x-3">
+                  <div className="relative h-8 w-8 flex-shrink-0">
+                    <Image
+                      src={getAvatarFromPath(selectedPost.avatar)}
+                      alt={selectedPost.nickname || 'User'}
+                      width={32}
+                      height={32}
+                      className="rounded-full border-2 border-white dark:border-gray-800 shadow-sm"
+                    />
+                  </div>
+                  <div className="flex flex-col">
+                    <div className="flex flex-col items-start mb-4">
+                      <h1 className="text-lg font-bold text-gray-800 dark:text-white">
+                        {selectedPost.nickname || selectedPost.username}
+                      </h1>
+                      <p className="text-gray-300 dark:text-gray-300 mt-1">@{selectedPost.username || selectedPost.nickname}</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+          {/* Comments Section */}
+          <div className="p-4 border-t border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 flex-1 overflow-y-auto">
+            <h3 className="font-medium text-gray-900 dark:text-white mb-4">Comments</h3>
+            <div className="space-y-4 max-h-60 overflow-y-auto">
+              {selectedPost.comments && selectedPost.comments.length > 0 ? (
+                selectedPost.comments.map((comment) => (
+                  <div key={comment.id || comment.comment_id || comment.commentId} className="bg-white dark:bg-gray-700 p-4 rounded-lg shadow-sm group hover:shadow-md transition-all duration-200 border border-gray-100 dark:border-gray-600">
+                    <div className="flex items-center space-x-3 mb-2">
+                      <div className="w-8 h-8 rounded-full overflow-hidden">
+                        {comment.avatar ? (
+                          <Image
+                            src={getCommentAvatarUrl(comment.avatar)}
+                            alt={comment.username || 'User'}
+                            width={32}
+                            height={32}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <div className="w-full h-full bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center">
+                            <span className="text-sm font-semibold text-white">
+                              {(comment.username || 'U').charAt(0).toUpperCase()}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                      <div>
+                        <p className="font-medium text-sm">{comment.username || 'Anonymous User'}</p>
+                        <p className="text-xs text-gray-500">
+                          {new Date(comment.created_at || comment.createdAt).toLocaleString()}
+                        </p>
+                      </div>
+                    </div>
+                    <p className="text-gray-800 ml-11 break-all whitespace-normal overflow-wrap-anywhere max-w-full">
+                      {comment.content || comment.comment_content}
+                    </p>
+                    <div className="flex items-center space-x-4 mt-3 ml-11">
+                      <button 
+                        onClick={() => toggleCommentLike(getCommentId(comment))}
+                        className={`flex items-center space-x-2 px-3 py-1 rounded-full text-sm transition-colors duration-200 ${
+                          comment.user_liked || comment.isLiked
+                            ? 'text-red-500 bg-red-50 hover:bg-red-100' 
+                            : 'text-gray-500 hover:bg-gray-100'
+                        }`}
+                        aria-label={(comment.user_liked || comment.isLiked) ? 'Unlike comment' : 'Like comment'}
+                      >
+                        <span className="text-xl">{(comment.user_liked || comment.isLiked) ? '❤️' : '🤍'}</span>
+                        <span className="font-medium">{comment.like_count || comment.likeCount || 0}</span>
+                      </button>
+                      <button 
+                        onClick={() => toggleCommentDislike(getCommentId(comment))}
+                        className={`flex items-center space-x-2 px-3 py-1 rounded-full text-sm transition-colors duration-200 ${
+                          comment.user_disliked || comment.isDisliked
+                            ? 'text-gray-700 bg-gray-100 hover:bg-gray-200' 
+                            : 'text-gray-500 hover:bg-gray-100'
+                        }`}
+                        aria-label={(comment.user_disliked || comment.isDisliked) ? 'Remove dislike' : 'Dislike comment'}
+                      >
+                        <span className="text-xl">{(comment.user_disliked || comment.isDisliked) ? '👎' : '👎🏻'}</span>
+                        <span className="font-medium">{comment.dislike_count || comment.dislikeCount || 0}</span>
+                      </button>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="text-center py-8 text-gray-500 dark:text-gray-400">
+                  No comments yet. Be the first to comment!
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Post Actions */}
+          <div className="p-4 border-t border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800">
+            <div className="flex space-x-6">
+              <button
+                onClick={() => handlePostLike(selectedPost)}
+                className={`flex items-center space-x-1 hover:text-red-500 dark:hover:text-red-500 transition-colors interactive-element ${selectedPost.user_liked ? 'text-red-500 dark:text-red-400' : 'text-gray-600 dark:text-gray-300'}`}
+              >
+                <span className="text-xl">{selectedPost.user_liked ? '❤️' : '🤍'}</span>
+                <span>{selectedPost.like_count}</span>
+              </button>
+
+              <button
+                onClick={() => handlePostDislike(selectedPost)}
+                className={`flex items-center space-x-1 hover:text-gray-700 dark:hover:text-gray-400 transition-colors interactive-element ${selectedPost.user_disliked ? 'text-gray-700 dark:text-gray-400' : 'text-gray-600 dark:text-gray-300'}`}
+              >
+                <span className="text-xl">{selectedPost.user_disliked ? '👎' : '👎🏻'}</span>
+                <span>{selectedPost.dislike_count}</span>
+              </button>
+            </div>
+            <div className="mt-2 text-sm text-gray-600 dark:text-gray-400">
+              <span className="font-medium">{selectedPost.like_count} likes</span>
+              <span className="mx-2">·</span>
+              <span className="font-medium">{selectedPost.dislike_count} dislikes</span>
+            </div>
+          </div>
+
+          {/* Comment Input */}
+          <form onSubmit={handleCommentSubmit} className="p-4 border-t border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800">
+            <div className="flex items-center space-x-2">
+              <div className="relative h-8 w-8 flex-shrink-0">
+                <Image
+                  src={currentUser?.avatar ? getAvatarFromPath(currentUser.avatar) : DEFAULT_AVATAR}
+                  alt="Your avatar"
+                  width={32}
+                  height={32}
+                  className="rounded-full border-2 border-white dark:border-gray-800 shadow-sm"
+                  unoptimized={true}
+                />
+              </div>
+              <input
+                type="text"
+                name="comment"
+                placeholder="Add a comment..."
+                ref={commentInputRef}
+                value={selectedPost ? (commentInputs[selectedPost.post_id] || '') : ''}
+                onChange={(e) => {
+                  if (!selectedPost) return;
+                  
+                  const newValue = e.target.value;
+                  // Use functional update to ensure we don't lose state
+                  setCommentInputs(prev => ({
+                    ...prev,
+                    [selectedPost.post_id]: newValue.slice(0, 150) // Limit to 150 characters
+                  }));
+                }}
+                className="flex-1 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg p-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:text-white"
+              />
+              <button
+                type="submit"
+                disabled={!selectedPost || !(commentInputs[selectedPost.post_id]?.trim()) || isSubmittingComment || (selectedPost && commentInputs[selectedPost.post_id]?.length > 150)}
+                className="bg-gradient-to-r from-blue-500 to-indigo-500 hover:from-blue-600 hover:to-indigo-600 text-white px-4 py-2 rounded-full disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm interactive-element"
+              >
+                {isSubmittingComment ? (
+                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                ) : (
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                  </svg>
+                )}
+              </button>
+            </div>
+            {selectedPost && commentInputs[selectedPost.post_id]?.length > 0 && (
+              <div className="mt-2 text-xs text-right text-gray-500 dark:text-gray-400">
+                {commentInputs[selectedPost.post_id]?.length}/150 characters
+              </div>
+            )}
+          </form>
+        </div>
+        </div>
+      </Modal>
+    );
+  };
+
+  const toggleCommentLike = async (commentId: number) => {
+    try {
+      // Make sure we have the selected post ID
+      if (!selectedPost) return;
+      
+      console.log('Toggling like for comment with ID:', commentId);
+      
+      // Find the current comment to check its state
+      const comment = postComments.find(c => getCommentId(c) === commentId);
+      if (!comment) return;
+      
+      // If already liked, we want to remove the like (not toggle to dislike)
+      const isRemovingLike = comment.user_liked;
+      
+      const response = await fetch(`${BASE_URL}/api/comments/like`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({ 
+          commentId: commentId,
+          postId: selectedPost.post_id,
+          remove: isRemovingLike
+        }),
+      });
+
+      const responseText = await response.text();
+      console.log('Response from like API:', responseText);
+
+      if (!response.ok) {
+        if (response.status === 401) {
+          router.replace('/login');
+          return;
         }
+        throw new Error(`Failed to toggle like for comment: ${responseText}`);
+      }
+
+      // Parse JSON only if there's content
+      const data = responseText ? JSON.parse(responseText) : { success: false };
+      console.log('Like response data:', data);
+      
+      // Update all states with the new like status
+      const updateComment = (comment: any) => {
+        if (getCommentId(comment) === commentId) {
+          return {
+            ...comment,
+            like_count: isRemovingLike ? Math.max(0, (comment.like_count || 0) - 1) : (comment.like_count || 0) + 1,
+            user_liked: !isRemovingLike,
+            // Only remove dislike if adding a like, not when removing a like
+            dislike_count: !isRemovingLike && comment.user_disliked ? Math.max(0, (comment.dislike_count || 0) - 1) : (comment.dislike_count || 0),
+            user_disliked: !isRemovingLike ? false : comment.user_disliked
+          };
+        }
+        return comment;
+      };
+      
+      // Update in all relevant state variables
+      setSelectedPost(prev => prev ? {...prev, comments: prev.comments?.map(updateComment)} : prev);
+      setPostComments(prev => prev.map(updateComment));
+      setPosts(prevPosts => prevPosts.map(post => 
+        post.post_id === selectedPost.post_id 
+          ? {...post, comments: post.comments?.map(updateComment)} 
+          : post
+      ));
+    } catch (error) {
+      console.error('Error toggling like for comment:', error);
+    }
+  };
+
+  const toggleCommentDislike = async (commentId: number) => {
+    try {
+      // Make sure we have the selected post ID
+      if (!selectedPost) return;
+      
+      console.log('Toggling dislike for comment with ID:', commentId);
+      
+      // Find the current comment to check its state
+      const comment = postComments.find(c => getCommentId(c) === commentId);
+      if (!comment) return;
+      
+      // If already disliked, we want to remove the dislike (not toggle to like)
+      const isRemovingDislike = comment.user_disliked;
+      
+      const response = await fetch(`${BASE_URL}/api/comments/dislike`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({ 
+          commentId: commentId,
+          postId: selectedPost.post_id,
+          remove: isRemovingDislike
+        }),
+      });
+
+      const responseText = await response.text();
+      console.log('Response from dislike API:', responseText);
+
+      if (!response.ok) {
+        if (response.status === 401) {
+          router.replace('/login');
+          return;
+        }
+        throw new Error(`Failed to toggle dislike for comment: ${responseText}`);
+      }
+
+      // Parse JSON only if there's content
+      const data = responseText ? JSON.parse(responseText) : { success: false };
+      console.log('Dislike response data:', data);
+      
+      // Update all states with the new dislike status
+      const updateComment = (comment: any) => {
+        if (getCommentId(comment) === commentId) {
+          return {
+            ...comment,
+            dislike_count: isRemovingDislike ? Math.max(0, (comment.dislike_count || 0) - 1) : (comment.dislike_count || 0) + 1,
+            user_disliked: !isRemovingDislike,
+            // Only remove like if adding a dislike, not when removing a dislike
+            like_count: !isRemovingDislike && comment.user_liked ? Math.max(0, (comment.like_count || 0) - 1) : (comment.like_count || 0),
+            user_liked: !isRemovingDislike ? false : comment.user_liked
+          };
+        }
+        return comment;
+      };
+      
+      // Update in all relevant state variables
+      setSelectedPost(prev => prev ? {...prev, comments: prev.comments?.map(updateComment)} : prev);
+      setPostComments(prev => prev.map(updateComment));
+      setPosts(prevPosts => prevPosts.map(post => 
+        post.post_id === selectedPost.post_id 
+          ? {...post, comments: post.comments?.map(updateComment)} 
+          : post
+      ));
+    } catch (error) {
+      console.error('Error toggling dislike for comment:', error);
+    }
+  };
+
+  const handleCommentSubmitForPost = async (e: React.FormEvent, postId: number) => {
+    e.preventDefault();
+    
+    const content = commentInputs[postId]?.trim();
+    if (!content) {
+      toast.error('Comment cannot be empty');
+      return;
+    }
+
+    const wordCount = getWordCount(content);
+    if (wordCount > 150) {
+      toast.error(`Comment cannot exceed 150 words`);
+      return;
+    }
+
+    try {
+      const response = await fetch(`${BASE_URL}/api/comments/create`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          postId: Number(postId),
+          content: content
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to create comment');
+      }
+
+      const data = await response.json();
+
+      if (data.success) {
+        // Update the post with the new comment
+        setPosts(posts.map(p => {
+          if (p.post_id === postId) {
+            const updatedPost = { 
+              ...p, 
+              comments: p.comments ? [...p.comments, data.comment] : [data.comment],
+              comment_count: (p.comment_count || 0) + 1
+            };
+            return updatedPost;
+          }
+          return p;
+        }));
+        
+        // Clear input
+        setCommentInputs(prev => ({ ...prev, [postId]: '' }));
         
         // Update comment count in the post
         if (selectedPost) {
@@ -2274,560 +3077,14 @@ export default function UserProfilePage() {
           setPosts(updatedPosts);
         }
       }
-    } catch (error) {
-      console.error('Error submitting comment:', error);
-      setCommentsError('Failed to submit comment. Please try again.');
-    } finally {
-      setIsSubmittingComment(false);
+    } catch (err) {
+      console.error('Error creating comment:', err);
+      toast.error('Failed to create comment');
     }
   };
 
-  const PostModal = () => {
-    if (!selectedPost) return null;
-
-    const getCommentAvatarUrl = (avatar: string | null) => {
-      if (!avatar) return DEFAULT_AVATAR;
-      return `${BASE_URL}/${avatar}`;
-    };
-
-    const getCommentAvatarUrlForDisplay = (username: string) => {
-      // For now, return the default avatar
-      // In a more complete implementation, this would use a state variable with cached avatars
-      return DEFAULT_AVATAR;
-    };
-
-    const commentInputRef = useRef<HTMLInputElement>(null);
-    const [commentsError, setCommentsError] = useState<string | null>(null);
-    const [isSubmittingComment, setIsSubmittingComment] = useState(false);
-
-    return (
-      <Modal isOpen={showPostModal} onClose={closePostModal} title="Post Details">
-        <div className={`flex flex-col h-full max-w-7xl w-full bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-gray-900 dark:to-gray-800 rounded-xl overflow-hidden shadow-xl border border-gray-100 dark:border-gray-700 ${selectedPost?.image_path ? 'md:flex-row' : ''}`}>
-          {/* Post content - Image or Text */}
-          {selectedPost?.image_path ? (
-            // If there's an image, show it in the left column (3/5 width)
-            <div className="w-full md:w-3/5 bg-gray-900 flex items-center justify-center relative overflow-hidden">
-              {/* Background pattern/decoration */}
-              <div className="absolute inset-0 bg-grid-pattern opacity-10 dark:opacity-30"></div>
-              
-              <Image
-                src={`${BASE_URL}/${selectedPost.image_path}`}
-                alt="Post"
-                width={1080}
-                height={1080}
-                className="object-contain w-full h-full z-10"
-              />
-            </div>
-          ) : (
-            // If it's a text-only post, show a Twitter-like header with user info and post content
-            <div className="w-full bg-white dark:bg-gray-800 p-6 border-b border-gray-100 dark:border-gray-700">
-              <div className="flex items-start space-x-3 mb-4">
-                <div className="relative h-12 w-12 flex-shrink-0">
-                  <Image
-                    src={getAvatarUrl(selectedPost?.avatar || '')}
-                    alt={selectedPost?.nickname || 'User'}
-                    width={48}
-                    height={48}
-                    className="rounded-full border-2 border-white dark:border-gray-800 shadow-sm"
-                  />
-                </div>
-                <div className="flex flex-col">
-                  <div className="flex items-center">
-                    <span className="font-bold text-gray-900 dark:text-white">
-                      {selectedPost?.nickname || 'User'}
-                    </span>
-                    <span className="mx-1 text-gray-500 dark:text-gray-400">·</span>
-                    <span className="text-sm text-gray-500 dark:text-gray-400">
-                      {formatDate(selectedPost?.post_created_at)}
-                    </span>
-                  </div>
-                  <span className="text-xs text-gray-500 dark:text-gray-400 mb-3">
-                    @{selectedPost?.username}
-                  </span>
-                  <p className="text-lg text-gray-800 dark:text-gray-200 leading-relaxed whitespace-pre-wrap break-words">
-                    {selectedPost?.post_content}
-                  </p>
-                </div>
-              </div>
-              
-              {/* Post stats */}
-              <div className="flex items-center justify-between text-sm text-gray-500 dark:text-gray-400 pt-3 border-t border-gray-100 dark:border-gray-700 mt-4">
-                <div className="flex space-x-6">
-                  <div className="flex items-center space-x-1">
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-                    </svg>
-                    <span>{selectedPost.comment_count}</span>
-                  </div>
-                  <div className="flex items-center space-x-1">
-                    <svg className="w-5 h-5" fill={selectedPost.user_liked ? "currentColor" : "none"} stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-                    </svg>
-                    <span>{selectedPost.like_count}</span>
-                  </div>
-                  <div className="flex items-center space-x-1">
-                    <svg className="w-5 h-5" fill={selectedPost.user_disliked ? "currentColor" : "none"} stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 14H5.236a2 2 0 01-1.789-2.894l3.5-7A2 2 0 018.736 3h4.018a2 2 0 01.485.06l3.76.94m-7 10v5a2 2 0 002 2h.096c.5 0 .905-.405.905-.904 0-.715.211-1.413.608-2.008L17 13V4m-7 10h2" />
-                    </svg>
-                    <span>{selectedPost.dislike_count}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Right side - Comments and Interactions */}
-          <div className={`w-full ${selectedPost?.image_path ? 'md:w-2/5' : ''} flex flex-col max-h-[80vh]`}>
-            {/* Post Header - Only show for image posts since text posts already have the header */}
-            {selectedPost?.image_path && (
-              <div className="p-5 border-b border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800">
-                <div className="flex items-center space-x-3">
-                  <div className="relative h-8 w-8 flex-shrink-0">
-                    <Image
-                      src={getAvatarUrl(selectedPost?.avatar || '')}
-                      alt={selectedPost?.nickname || 'User'}
-                      width={32}
-                      height={32}
-                      className="rounded-full border-2 border-white dark:border-gray-800 shadow-sm"
-                    />
-                  </div>
-                  <div className="flex flex-col">
-                    <span className="font-medium text-gray-900 dark:text-white">
-                      {selectedPost?.nickname || 'User'}
-                    </span>
-                    <span className="text-xs text-gray-500 dark:text-gray-300">
-                      @{selectedPost?.username}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            )}
-            
-            {/* Comments Section */}
-            <div className="flex-1 overflow-y-auto p-5 space-y-5 bg-gray-50 dark:bg-gray-800">
-              {/* Original Post - Only show for image posts since text posts already show the content */}
-              {selectedPost?.image_path && (
-                <div className="flex space-x-4 pb-5 border-b border-gray-200 dark:border-gray-700">
-                  <div className="relative w-10 h-10 flex-shrink-0">
-                    <Image
-                      src={getAvatarUrl(selectedPost?.avatar || '')}
-                      alt={selectedPost?.nickname || 'User'}
-                      width={40}
-                      height={40}
-                      className="rounded-full border-2 border-white dark:border-gray-800 shadow-sm"
-                    />
-                  </div>
-                  <div className="flex-1">
-                    <span className="font-semibold text-gray-900 dark:text-white">{selectedPost?.nickname || 'User'}</span>
-                    <p className="mt-2 text-gray-800 dark:text-gray-200 leading-relaxed">{selectedPost?.post_content}</p>
-                  </div>
-                </div>
-              )}
-              
-              {/* Comments */}
-              <h3 className="font-medium text-gray-700 dark:text-gray-300 px-1">Comments</h3>
-              {postComments.length > 0 ? (
-                <div className="space-y-5">
-                  {postComments.map((comment) => (
-                    <div 
-                      key={getCommentId(comment)} 
-                      className="p-3 bg-white dark:bg-gray-700 rounded-lg shadow-sm group hover:shadow-md transition-shadow duration-200"
-                    >
-                      <div className="flex items-start space-x-2">
-                        <div className="flex-shrink-0">
-                          <div className="w-8 h-8 rounded-full overflow-hidden bg-gray-200 dark:bg-gray-600">
-                            {comment.avatar ? (
-                              <Image
-                                src={getCommentAvatarUrl(comment.avatar)}
-                                alt={`${comment.username}'s avatar`}
-                                width={32}
-                                height={32}
-                                className="object-cover w-full h-full"
-                              />
-                            ) : (
-                              <div className="w-full h-full flex items-center justify-center text-gray-500 dark:text-gray-300">
-                                {comment.username.charAt(0).toUpperCase()}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                        
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-baseline">
-                            <Link 
-                              href={`/${comment.username}`}
-                              className="font-medium text-gray-900 dark:text-white hover:underline mr-2"
-                            >
-                              {comment.username}
-                            </Link>
-                            <span className="text-gray-700 dark:text-gray-300 break-words">{comment.content || comment.comment_content}</span>
-                          </div>
-                          
-                          <div className="mt-1 flex items-center text-xs text-gray-500 dark:text-gray-400">
-                            <span>{formatDate(comment.created_at)}</span>
-                            
-                            <div className="flex space-x-2 ml-auto opacity-80 group-hover:opacity-100">
-                              <button
-                                onClick={() => toggleCommentLike(getCommentId(comment))}
-                                className={`p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full ${comment.user_liked ? 'text-red-500 dark:text-red-400' : 'text-gray-500 dark:text-gray-300'}`}
-                                aria-label={comment.user_liked ? "Unlike comment" : "Like comment"}
-                              >
-                                <svg className="w-4 h-4" fill={comment.user_liked ? "currentColor" : "none"} stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5"></path>
-                                </svg>
-                              </button>
-                              <button
-                                onClick={() => toggleCommentDislike(getCommentId(comment))}
-                                className={`p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full ${comment.user_disliked ? 'text-blue-500 dark:text-blue-400' : 'text-gray-500 dark:text-gray-300'}`}
-                                aria-label={comment.user_disliked ? "Remove dislike" : "Dislike comment"}
-                              >
-                                <svg className="w-4 h-4" fill={comment.user_disliked ? "currentColor" : "none"} stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 14H5.236a2 2 0 01-1.789-2.894l3.5-7A2 2 0 018.736 3h4.018a2 2 0 01.485.06l3.76.94m-7 10v5a2 2 0 002 2h.096c.5 0 .905-.405.905-.904 0-.715.211-1.413.608-2.008L17 13V4m-7 10h2"></path>
-                                </svg>
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center py-8 text-gray-500 dark:text-gray-400">
-                  No comments yet. Be the first to comment!
-                </div>
-              )}
-            </div>
-
-            {/* Post Actions */}
-            <div className="p-4 border-t border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800">
-              <div className="flex space-x-6">
-                <button
-                  onClick={() => handlePostLike(selectedPost)}
-                  className={`flex items-center space-x-1 hover:text-red-500 dark:hover:text-red-500 transition-colors interactive-element text-white`}
-                >
-                  <svg className="w-6 h-6" fill={selectedPost.user_liked ? "currentColor" : "none"} stroke="currentColor" viewBox="0 0 24 24">
-                    <path fillRule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clipRule="evenodd" />
-                  </svg>
-                  <span>{selectedPost.like_count}</span>
-                </button>
-                <button
-                  onClick={() => handlePostDislike(selectedPost)}
-                  className={`flex items-center space-x-1 hover:text-blue-500 dark:hover:text-blue-500 transition-colors interactive-element text-white`}
-                >
-                  <svg className="w-6 h-6" fill={selectedPost.user_disliked ? "currentColor" : "none"} stroke="currentColor" viewBox="0 0 24 24">
-                    <path d="M10 14H5.236a2 2 0 01-1.789-2.894l3.5-7A2 2 0 018.736 3h4.018a2 2 0 01.485.06l3.76.94m-7 10v5a2 2 0 002 2h.096c.5 0 .905-.405.905-.904 0-.715.211-1.413.608-2.008L17 13V4m-7 10h2m5-10h2a2 2 0 012 2v6a2 2 0 01-2 2h-2.5" />
-                  </svg>
-                  <span>{selectedPost.dislike_count}</span>
-                </button>
-              </div>
-              <div className="mt-2 text-sm text-gray-600 dark:text-gray-400">
-                <span className="font-medium">{selectedPost.like_count} likes</span>
-                <span className="mx-2">·</span>
-                <span className="font-medium">{selectedPost.dislike_count} dislikes</span>
-              </div>
-            </div>
-
-            {/* Comment Input */}
-            <form onSubmit={handleCommentSubmit} className="p-4 border-t border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800">
-              <div className="flex items-center space-x-2">
-                <div className="relative h-8 w-8 flex-shrink-0">
-                  <Image
-                    src={currentUser?.avatar ? `${BASE_URL}/${currentUser.avatar}` : DEFAULT_AVATAR}
-                    alt="Your avatar"
-                    width={32}
-                    height={32}
-                    className="rounded-full border-2 border-white dark:border-gray-800 shadow-sm"
-                  />
-                </div>
-                <input
-                  type="text"
-                  value={newComment}
-                  onChange={(e) => {
-                    // Limit comment to 150 characters
-                    if (e.target.value.length <= 150) {
-                      setNewComment(e.target.value);
-                    }
-                  }}
-                  placeholder="Add a comment..."
-                  className="flex-1 border border-gray-300 dark:border-gray-600 rounded-full px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-base bg-white dark:bg-gray-700 text-gray-800 dark:text-white"
-                  maxLength={150}
-                  ref={commentInputRef}
-                />
-                <button
-                  type="submit"
-                  disabled={!newComment.trim() || isSubmittingComment || newComment.length > 150}
-                  className="bg-gradient-to-r from-blue-500 to-indigo-500 hover:from-blue-600 hover:to-indigo-600 text-white px-4 py-2 rounded-full disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm interactive-element"
-                >
-                  {isSubmittingComment ? (
-                    <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                  ) : (
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
-                    </svg>
-                  )}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      </Modal>
-    );
-  };
-
-  // Handle comment like/dislike
-  const toggleCommentLike = async (commentId: number) => {
-    try {
-      console.log('Liking comment with ID:', commentId);
-      
-      const response = await fetch(`${BASE_URL}/api/comments/like`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify({ comment_id: commentId }), // Using comment_id as expected by the API
-      });
-
-      const responseText = await response.text();
-      console.log('Response from like API:', responseText);
-
-      if (!response.ok) {
-        if (response.status === 401) {
-          router.replace('/login');
-          return;
-        }
-        throw new Error(`Failed to like comment: ${responseText}`);
-      }
-
-      // Parse JSON only if there's content
-      const data = responseText ? JSON.parse(responseText) : { success: false };
-      console.log('Like response data:', data);
-      
-      if (data.success) {
-        // Update the comments in the selected post
-        setSelectedPost(prev => {
-          if (!prev) return prev;
-          return {
-            ...prev,
-            comments: prev.comments?.map(comment => 
-              getCommentId(comment) === commentId
-                ? {
-                    ...comment,
-                    like_count: data.like_count || comment.like_count || 0,
-                    dislike_count: data.dislike_count || comment.dislike_count || 0,
-                    user_liked: true,
-                    user_disliked: false
-                  }
-                : comment
-            )
-          };
-        });
-
-        // Also update in postComments state
-        setPostComments(prev => 
-          prev.map(comment => 
-            getCommentId(comment) === commentId
-              ? {
-                  ...comment,
-                  like_count: data.like_count || comment.like_count || 0,
-                  dislike_count: data.dislike_count || comment.dislike_count || 0,
-                  user_liked: true,
-                  user_disliked: false
-                }
-              : comment
-          )
-        );
-      } else {
-        console.warn('Like operation not successful:', data.message || 'Unknown error');
-        // Still update UI optimistically
-        setSelectedPost(prev => {
-          if (!prev) return prev;
-          return {
-            ...prev,
-            comments: prev.comments?.map(comment => 
-              getCommentId(comment) === commentId
-                ? {
-                    ...comment,
-                    user_liked: !comment.user_liked,
-                    user_disliked: false
-                  }
-                : comment
-            )
-          };
-        });
-        
-        setPostComments(prev => 
-          prev.map(comment => 
-            getCommentId(comment) === commentId
-              ? {
-                  ...comment,
-                  user_liked: !comment.user_liked,
-                  user_disliked: false
-                }
-              : comment
-          )
-        );
-      }
-    } catch (error) {
-      console.error('Error liking comment:', error);
-      // Don't set error state to avoid UI disruption
-      // Apply optimistic update anyway
-      setSelectedPost(prev => {
-        if (!prev) return prev;
-        return {
-          ...prev,
-          comments: prev.comments?.map(comment => 
-            getCommentId(comment) === commentId
-              ? {
-                  ...comment,
-                  user_liked: !comment.user_liked,
-                  user_disliked: false
-                }
-              : comment
-          )
-        };
-      });
-      
-      setPostComments(prev => 
-        prev.map(comment => 
-          getCommentId(comment) === commentId
-            ? {
-                ...comment,
-                user_liked: !comment.user_liked,
-                user_disliked: false
-              }
-            : comment
-        )
-      );
-    }
-  };
-
-  const toggleCommentDislike = async (commentId: number) => {
-    try {
-      console.log('Disliking comment with ID:', commentId);
-      
-      const response = await fetch(`${BASE_URL}/api/comments/dislike`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify({ comment_id: commentId }), // Using comment_id as expected by the API
-      });
-
-      const responseText = await response.text();
-      console.log('Response from dislike API:', responseText);
-
-      if (!response.ok) {
-        if (response.status === 401) {
-          router.replace('/login');
-          return;
-        }
-        throw new Error(`Failed to dislike comment: ${responseText}`);
-      }
-
-      // Parse JSON only if there's content
-      const data = responseText ? JSON.parse(responseText) : { success: false };
-      console.log('Dislike response data:', data);
-      
-      if (data.success) {
-        // Update the comments in the selected post
-        setSelectedPost(prev => {
-          if (!prev) return prev;
-          return {
-            ...prev,
-            comments: prev.comments?.map(comment => 
-              getCommentId(comment) === commentId
-                ? {
-                    ...comment,
-                    like_count: data.like_count || comment.like_count || 0,
-                    dislike_count: data.dislike_count || comment.dislike_count || 0,
-                    user_liked: false,
-                    user_disliked: true
-                  }
-                : comment
-            )
-          };
-        });
-
-        // Also update in postComments state
-        setPostComments(prev => 
-          prev.map(comment => 
-            getCommentId(comment) === commentId
-              ? {
-                  ...comment,
-                  like_count: data.like_count || comment.like_count || 0,
-                  dislike_count: data.dislike_count || comment.dislike_count || 0,
-                  user_liked: false,
-                  user_disliked: true
-                }
-              : comment
-          )
-        );
-      } else {
-        console.warn('Dislike operation not successful:', data.message || 'Unknown error');
-        // Still update UI optimistically
-        setSelectedPost(prev => {
-          if (!prev) return prev;
-          return {
-            ...prev,
-            comments: prev.comments?.map(comment => 
-              getCommentId(comment) === commentId
-                ? {
-                    ...comment,
-                    user_liked: false,
-                    user_disliked: !comment.user_disliked
-                  }
-                : comment
-            )
-          };
-        });
-        
-        setPostComments(prev => 
-          prev.map(comment => 
-            getCommentId(comment) === commentId
-              ? {
-                  ...comment,
-                  user_liked: false,
-                  user_disliked: !comment.user_disliked
-                }
-              : comment
-          )
-        );
-      }
-    } catch (error) {
-      console.error('Error disliking comment:', error);
-      // Don't set error state to avoid UI disruption
-      // Apply optimistic update anyway
-      setSelectedPost(prev => {
-        if (!prev) return prev;
-        return {
-          ...prev,
-          comments: prev.comments?.map(comment => 
-            getCommentId(comment) === commentId
-              ? {
-                  ...comment,
-                  user_liked: false,
-                  user_disliked: !comment.user_disliked
-                }
-              : comment
-          )
-        };
-      });
-      
-      setPostComments(prev => 
-        prev.map(comment => 
-          getCommentId(comment) === commentId
-            ? {
-                ...comment,
-                user_liked: false,
-                user_disliked: !comment.user_disliked
-              }
-            : comment
-        )
-      );
-    }
+  const getWordCount = (text: string) => {
+    return text.trim().split(/\s+/).filter(word => word.length > 0).length;
   };
 
   return (
@@ -2934,7 +3191,9 @@ export default function UserProfilePage() {
                               <span className="inline group-hover:hidden">
                                 {followStatus === 'accepted' ? 'Following' : 'Requested'}
                               </span>
-                              <span className="hidden group-hover:inline">Unfollow</span>
+                              <span className="hidden group-hover:inline">
+                                {followStatus === 'accepted' ? 'Unfollow' : 'Cancel Request'}
+                              </span>
                             </span>
                           ) : 'Follow'
                         )}
@@ -3006,7 +3265,7 @@ export default function UserProfilePage() {
                     } tab-button ${activeTab === 'posts' ? 'text-gray-800 dark:text-white border-b-2 border-blue-500 dark:border-blue-500 active' : 'text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-white'}`}
                   >
                     <div className="flex items-center justify-center">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-1" viewBox="0 0 20 20" fill="currentColor">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-1" viewBox="0 0 24 24" fill="currentColor">
                         <path d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z" />
                       </svg>
                       <span className={activeTab === 'posts' ? 'text-blue-500 dark:text-blue-400' : 'text-gray-600 dark:text-gray-300'}>Posts</span>                    </div>
@@ -3027,7 +3286,7 @@ export default function UserProfilePage() {
                     } tab-button ${activeTab === 'liked' ? 'text-gray-800 dark:text-white border-b-2 border-blue-500 dark:border-blue-500 active' : 'text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-white'}`}
                   >
                     <div className="flex items-center justify-center">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-1" viewBox="0 0 20 20" fill="currentColor">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-1" viewBox="0 0 24 24" fill="currentColor">
                         <path fillRule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clipRule="evenodd" />
                       </svg>
                       <span className={activeTab === 'liked' ? 'text-blue-500 dark:text-blue-400' : 'text-gray-600 dark:text-gray-300'}>Liked</span>                    </div>
@@ -3063,7 +3322,7 @@ export default function UserProfilePage() {
         {followingLoading ? (
           <div className="flex justify-center items-center py-8">
             <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
-          </div>
+        </div>
         ) : usersError ? (
           <div className="text-red-500 text-center p-4">{usersError}</div>
         ) : (
@@ -3080,7 +3339,7 @@ export default function UserProfilePage() {
               following.map((user) => (
                 <Link 
                   key={user.id} 
-                  href={String(user.id) === currentUserId ? '/profile' : `/${user.username}`}
+                  href={parseInt(currentUserId) === user.id ? '/profile' : `/${user.username}`}
                   className="flex items-center p-3 bg-white dark:bg-gray-700 rounded-xl shadow-sm hover:shadow-md transition-all duration-200 border border-gray-100 dark:border-gray-600 group hover:bg-blue-50 dark:hover:bg-gray-600"                >
                   <div className="flex-shrink-0">
                   <div className="relative w-12 h-12 rounded-full border-2 border-white dark:border-gray-900 shadow-sm group-hover:shadow transition-all duration-200">
@@ -3095,7 +3354,7 @@ export default function UserProfilePage() {
                 <div className="ml-3 flex-1">
                   <div className="flex flex-col">
                     <div className="flex items-center">
-                      <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
+                      <h3 className="text-sm font-bold text-gray-900 dark:text-white">
                         {user.nickname || user.username}
                       </h3>
                       {user.verified && (
@@ -3137,7 +3396,7 @@ export default function UserProfilePage() {
               followers.map((user) => (
                 <Link 
                   key={user.id} 
-                  href={String(user.id) === currentUserId ? '/profile' : `/${user.username}`}
+                  href={parseInt(currentUserId) === user.id ? '/profile' : `/${user.username}`}
                   className="flex items-center p-3 bg-white dark:bg-gray-700 rounded-xl shadow-sm hover:shadow-md transition-all duration-200 border border-gray-100 dark:border-gray-600 group hover:bg-blue-50 dark:hover:bg-gray-600"                >
                   <div className="flex-shrink-0">
                   <div className="relative w-12 h-12 rounded-full border-2 border-white dark:border-gray-900 shadow-sm group-hover:shadow transition-all duration-200">
@@ -3152,7 +3411,7 @@ export default function UserProfilePage() {
                 <div className="ml-3 flex-1">
                   <div className="flex flex-col">
                     <div className="flex items-center">
-                      <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
+                      <h3 className="text-sm font-bold text-gray-900 dark:text-white">
                         {user.nickname || user.username}
                       </h3>
                       {user.verified && (
