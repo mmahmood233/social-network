@@ -1133,8 +1133,10 @@ export default function GroupPage() {
         return response.data;
       },
       (data) => {
-        setPosts(data.posts);
-        setPostCount(data.posts.length);
+        // Ensure posts is always an array, even if the API returns null or undefined
+        const postsArray = Array.isArray(data.posts) ? data.posts : [];
+        setPosts(postsArray);
+        setPostCount(postsArray.length);
       },
       () => {
         // Fallback data - empty posts array
@@ -1206,8 +1208,21 @@ export default function GroupPage() {
   }
 
   const handlePostModalClose = () => {
+    // First set the modal state to closed
     setIsPostModalOpen(false);
-    fetchPosts(); // Fetch posts when modal closes
+    
+    // Use a small timeout to ensure state updates are processed before fetching posts
+    // This helps prevent navigation issues when creating posts for the first time
+    setTimeout(() => {
+      try {
+        // Only fetch posts if we have a selected group
+        if (selectedGroup) {
+          fetchPosts();
+        }
+      } catch (error) {
+        console.error("Error fetching posts after closing modal:", error);
+      }
+    }, 100);
   };
 
   const handlePostReaction = async (postId: number, type: 'like' | 'dislike') => {
@@ -1949,7 +1964,7 @@ export default function GroupPage() {
                 color={requestedGroups.includes(selectedGroup.id) ? "success" : "primary"}
                 variant="flat"
                 size="sm"
-                onPress={(e) => {
+                onPress={() => {
                   if (!requestedGroups.includes(selectedGroup.id)) {
                     handleJoinRequest(selectedGroup.id);
                   }
@@ -2142,11 +2157,13 @@ export default function GroupPage() {
                 <Card 
                   key={group.id} 
                   className="w-full cursor-pointer hover:shadow-lg transition-shadow"
-                  isPressable
-                  onClick={() => handleGroupSelection(group)}
                 >
                   <CardBody>
-                    <div className="flex justify-between items-start mb-4">
+                    {/* Add a div with onClick instead of making the whole card pressable */}
+                    <div 
+                      className="flex justify-between items-start mb-4"
+                      onClick={() => handleGroupSelection(group)}
+                    >
                       <div>
                         <h3 className="text-lg font-semibold">{group.title}</h3>
                         <p className="text-sm text-gray-500">{group.description}</p>
@@ -2158,7 +2175,7 @@ export default function GroupPage() {
                         color={requestedGroups.includes(group.id) ? "success" : "primary"}
                         variant="flat"
                         size="sm"
-                        onPress={(e) => {
+                        onPress={() => {
                           if (!requestedGroups.includes(group.id)) {
                             handleJoinRequest(group.id);
                           }

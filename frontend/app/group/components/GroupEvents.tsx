@@ -268,28 +268,12 @@ export default function GroupEvents({ groupId, refreshTrigger, socket }: GroupEv
         }
     };
 
-    const handleGoingClick = (eventId: number, e: any) => {
-        // Stop the event from bubbling up
-        if (e && e.preventDefault) {
-            e.preventDefault();
-            if (typeof e.stopPropagation === 'function') {
-                e.stopPropagation();
-            }
-        }
+    const handleGoingClick = (eventId: number) => {
         handleResponse(eventId, 'going');
-        return false;
     };
 
-    const handleNotGoingClick = (eventId: number, e: any) => {
-        // Stop the event from bubbling up
-        if (e && e.preventDefault) {
-            e.preventDefault();
-            if (typeof e.stopPropagation === 'function') {
-                e.stopPropagation();
-            }
-        }
+    const handleNotGoingClick = (eventId: number) => {
         handleResponse(eventId, 'not_going');
-        return false;
     };
 
     const handleEventClick = (eventId: number) => {
@@ -341,10 +325,11 @@ export default function GroupEvents({ groupId, refreshTrigger, socket }: GroupEv
                 <Card 
                     key={event.eventId} 
                     className="w-full cursor-pointer hover:shadow-md transition-shadow" 
-                    isPressable
-                    onPress={() => handleEventClick(event.eventId)}
                 >
-                    <CardHeader className="flex justify-between items-center">
+                    <CardHeader 
+                        className="flex justify-between items-center"
+                        onClick={() => handleEventClick(event.eventId)}
+                    >
                         <div>
                             <h3 className="text-lg font-semibold">{event.title}</h3>
                             <p className="text-sm text-gray-500">Created by {event.creatorName}</p>
@@ -379,7 +364,7 @@ export default function GroupEvents({ groupId, refreshTrigger, socket }: GroupEv
                                     color={event.userResponse === 'going' ? 'success' : 'default'}
                                     variant={event.userResponse === 'going' ? 'solid' : 'light'}
                                     startContent={<CheckIcon className="h-4 w-4" />}
-                                    onPress={(e) => handleGoingClick(event.eventId, e)}
+                                    onPress={() => handleGoingClick(event.eventId)}
                                     isLoading={updatingEventId === event.eventId}
                                     isDisabled={updatingEventId !== null}
                                 >
@@ -390,7 +375,7 @@ export default function GroupEvents({ groupId, refreshTrigger, socket }: GroupEv
                                     color={event.userResponse === 'not_going' ? 'danger' : 'default'}
                                     variant={event.userResponse === 'not_going' ? 'solid' : 'light'}
                                     startContent={<XMarkIcon className="h-4 w-4" />}
-                                    onPress={(e) => handleNotGoingClick(event.eventId, e)}
+                                    onPress={() => handleNotGoingClick(event.eventId)}
                                     isLoading={updatingEventId === event.eventId}
                                     isDisabled={updatingEventId !== null}
                                 >
