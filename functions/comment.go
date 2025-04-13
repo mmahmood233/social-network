@@ -1,139 +1,117 @@
 package forum
 
 import (
-    "net/http"
-    "strconv"
-    "strings"
-    // "html"
-    "database/sql"
-    "fmt"
-    "encoding/json"
+	"net/http"
+	"strconv"
+	"strings"
+
+	// "html"
+	"database/sql"
+	"encoding/json"
+	"fmt"
 )
 
 func CreateComment(w http.ResponseWriter, r *http.Request, db *sql.DB) error {
-    w.Header().Set("Content-Type", "application/json")
-    
-    if r.Method != http.MethodPost {
-        json.NewEncoder(w).Encode(map[string]interface{}{
-            "success": false,
-            "error": "Invalid request method",
-        })
-        return fmt.Errorf("Invalid request method")
-    }
+	w.Header().Set("Content-Type", "application/json")
 
-    // Get user from session
-    session, err := GetSession(r, db)
-    if err != nil {
-        json.NewEncoder(w).Encode(map[string]interface{}{
-            "success": false,
-            "error": "Unauthorized",
-        })
-        return fmt.Errorf("Unauthorized: %v", err)
-    }
+	if r.Method != http.MethodPost {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Invalid request method",
+		})
+		return fmt.Errorf("Invalid request method")
+	}
 
-    var data struct {
-        PostID  string `json:"postId"`  
-        Content string `json:"content"`
-    }
+	// Get user from session
+	session, err := GetSession(r, db)
+	if err != nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Unauthorized",
+		})
+		return fmt.Errorf("Unauthorized: %v", err)
+	}
 
-    if err := json.NewDecoder(r.Body).Decode(&data); err != nil {
-        json.NewEncoder(w).Encode(map[string]interface{}{
-            "success": false,
-            "error": "Invalid request format",
-        })
-        return fmt.Errorf("Invalid request format: %v", err)
-    }
+	var data struct {
+		PostID  int    `json:"postId"`
+		Content string `json:"content"`
+	}
 
-    content := strings.TrimSpace(data.Content)
-    if content == "" {
-        json.NewEncoder(w).Encode(map[string]interface{}{
-            "success": false,
-            "error": "Comment content cannot be empty",
-        })
-        return fmt.Errorf("Comment content cannot be empty")
-    }
+	if err := json.NewDecoder(r.Body).Decode(&data); err != nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Invalid request format",
+		})
+		return fmt.Errorf("Invalid request format: %v", err)
+	}
 
-    // Convert postId to int
-    postID, err := strconv.Atoi(data.PostID)
-    if err != nil {
-        json.NewEncoder(w).Encode(map[string]interface{}{
-            "success": false,
-            "error": "Invalid post ID format",
-        })
-        return fmt.Errorf("Invalid post ID format: %v", err)
-    }
+	content := strings.TrimSpace(data.Content)
+	if content == "" {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Comment content cannot be empty",
+		})
+		return fmt.Errorf("Comment content cannot be empty")
+	}
 
-    // Get user info
-    _, err = GetUserByID(db, session.UserID)
-    if err != nil {
-        json.NewEncoder(w).Encode(map[string]interface{}{
-            "success": false,
-            "error": "Failed to get user info",
-        })
-        return fmt.Errorf("Failed to get user info: %v", err)
-    }
+	// Get user info
+	_, err = GetUserByID(db, session.UserID)
+	if err != nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Failed to get user info",
+		})
+		return fmt.Errorf("Failed to get user info: %v", err)
+	}
 
-    // Insert comment
-    result, err := db.Exec(`
+	// Insert comment
+	result, err := db.Exec(`
         INSERT INTO comments (post_id, user_id, content, created_at)
         VALUES (?, ?, ?, CURRENT_TIMESTAMP)
-    `, postID, session.UserID, content)
+    `, data.PostID, session.UserID, content)
+	if err != nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Failed to create comment",
+		})
+		return fmt.Errorf("Failed to create comment: %v", err)
+	}
 
-    if err != nil {
-        json.NewEncoder(w).Encode(map[string]interface{}{
-            "success": false,
-            "error": "Failed to create comment",
-        })
-        return fmt.Errorf("Failed to create comment: %v", err)
-    }
+	commentID, _ := result.LastInsertId()
 
-    commentID, _ := result.LastInsertId()
+	// Get the newly created comment with user info
+	var comment struct {
+		CommentID int    `json:"commentId"`
+		UserID    int    `json:"userId"`
+		Content   string `json:"content"`
+		CreatedAt string `json:"createdAt"`
+		Username  string `json:"username"`
+		Avatar    string `json:"avatar"`
+	}
 
-    // Get the newly created comment with user info
-    var comment struct {
-        CommentID int    `json:"commentId"`
-        UserID    int    `json:"userId"`
-        Content   string `json:"content"`
-        CreatedAt string `json:"createdAt"`
-        Username  string `json:"username"`
-        Avatar    string `json:"avatar"`
-    }
-
-    err = db.QueryRow(`
+	err = db.QueryRow(`
         SELECT c.comment_id, c.user_id, c.content, c.created_at, u.nickname as username, u.avatar
         FROM comments c
         JOIN users u ON c.user_id = u.user_id
         WHERE c.comment_id = ?
     `, commentID).Scan(&comment.CommentID, &comment.UserID, &comment.Content, &comment.CreatedAt, &comment.Username, &comment.Avatar)
+	if err != nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Failed to fetch created comment",
+		})
+		return fmt.Errorf("Failed to fetch created comment: %v", err)
+	}
 
-    if err != nil {
-        json.NewEncoder(w).Encode(map[string]interface{}{
-            "success": false,
-            "error": "Failed to fetch created comment",
-        })
-        return fmt.Errorf("Failed to fetch created comment: %v", err)
-    }
-
-    json.NewEncoder(w).Encode(map[string]interface{}{
-        "success": true,
-        "comment": map[string]interface{}{
-            "commentId":    strconv.Itoa(comment.CommentID),  
-            "content":      comment.Content,
-            "username":     comment.Username,
-            "createdAt":    comment.CreatedAt,
-            "userId":       comment.UserID,
-            "avatar":       comment.Avatar,
-            "likeCount":    0,
-            "dislikeCount": 0,
-            "isLiked":      false,
-            "isDisliked":   false,
-        },
-    })
-    return nil
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+		"comment": comment,
+	})
+	return nil
 }
 
 func GetCommentsByPostID(postID int, db *sql.DB) ([]map[string]interface{}, error) {
-    rows, err := db.Query(`
+	rows, err := db.Query(`
         SELECT 
             c.comment_id, 
             c.user_id, 
@@ -148,93 +126,93 @@ func GetCommentsByPostID(postID int, db *sql.DB) ([]map[string]interface{}, erro
         WHERE c.post_id = ?
         ORDER BY c.created_at DESC
     `, postID)
-    if err != nil {
-        return nil, fmt.Errorf("Failed to get comments: %v", err)
-    }
-    defer rows.Close()
+	if err != nil {
+		return nil, fmt.Errorf("Failed to get comments: %v", err)
+	}
+	defer rows.Close()
 
-    var comments []map[string]interface{}
-    for rows.Next() {
-        var comment struct {
-            CommentID    int    `json:"commentId"`
-            UserID      int    `json:"userId"`
-            Content     string `json:"content"`
-            CreatedAt   string `json:"createdAt"`
-            Username    string `json:"username"`
-            Avatar      string `json:"avatar"`
-            LikeCount   int    `json:"likeCount"`
-            DislikeCount int   `json:"dislikeCount"`
-        }
+	var comments []map[string]interface{}
+	for rows.Next() {
+		var comment struct {
+			CommentID    int    `json:"commentId"`
+			UserID       int    `json:"userId"`
+			Content      string `json:"content"`
+			CreatedAt    string `json:"createdAt"`
+			Username     string `json:"username"`
+			Avatar       string `json:"avatar"`
+			LikeCount    int    `json:"likeCount"`
+			DislikeCount int    `json:"dislikeCount"`
+		}
 
-        err := rows.Scan(
-            &comment.CommentID,
-            &comment.UserID,
-            &comment.Content,
-            &comment.CreatedAt,
-            &comment.Username,
-            &comment.Avatar,
-            &comment.LikeCount,
-            &comment.DislikeCount,
-        )
-        if err != nil {
-            return nil, fmt.Errorf("Failed to scan comment: %v", err)
-        }
+		err := rows.Scan(
+			&comment.CommentID,
+			&comment.UserID,
+			&comment.Content,
+			&comment.CreatedAt,
+			&comment.Username,
+			&comment.Avatar,
+			&comment.LikeCount,
+			&comment.DislikeCount,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("Failed to scan comment: %v", err)
+		}
 
-        comments = append(comments, map[string]interface{}{
-            "commentId":     comment.CommentID,
-            "userId":       comment.UserID,
-            "content":      comment.Content,
-            "createdAt":    comment.CreatedAt,
-            "username":     comment.Username,
-            "avatar":       comment.Avatar,
-            "likeCount":    comment.LikeCount,
-            "dislikeCount": comment.DislikeCount,
-        })
-    }
+		comments = append(comments, map[string]interface{}{
+			"commentId":    comment.CommentID,
+			"userId":       comment.UserID,
+			"content":      comment.Content,
+			"createdAt":    comment.CreatedAt,
+			"username":     comment.Username,
+			"avatar":       comment.Avatar,
+			"likeCount":    comment.LikeCount,
+			"dislikeCount": comment.DislikeCount,
+		})
+	}
 
-    return comments, nil
+	return comments, nil
 }
 
 func GetComments(w http.ResponseWriter, r *http.Request, db *sql.DB) {
-    w.Header().Set("Content-Type", "application/json")
-    
-    if r.Method != http.MethodGet {
-        json.NewEncoder(w).Encode(map[string]interface{}{
-            "success": false,
-            "error": "Invalid request method",
-        })
-        return
-    }
+	w.Header().Set("Content-Type", "application/json")
 
-    postIDStr := r.URL.Query().Get("postId")
-    if postIDStr == "" {
-        json.NewEncoder(w).Encode(map[string]interface{}{
-            "success": false,
-            "error": "Post ID is required",
-        })
-        return
-    }
+	if r.Method != http.MethodGet {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Invalid request method",
+		})
+		return
+	}
 
-    postID, err := strconv.Atoi(postIDStr)
-    if err != nil {
-        json.NewEncoder(w).Encode(map[string]interface{}{
-            "success": false,
-            "error": "Invalid post ID",
-        })
-        return
-    }
+	postIDStr := r.URL.Query().Get("postId")
+	if postIDStr == "" {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Post ID is required",
+		})
+		return
+	}
 
-    comments, err := GetCommentsByPostID(postID, db)
-    if err != nil {
-        json.NewEncoder(w).Encode(map[string]interface{}{
-            "success": false,
-            "error": err.Error(),
-        })
-        return
-    }
+	postID, err := strconv.Atoi(postIDStr)
+	if err != nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Invalid post ID",
+		})
+		return
+	}
 
-    json.NewEncoder(w).Encode(map[string]interface{}{
-        "success": true,
-        "comments": comments,
-    })
+	comments, err := GetCommentsByPostID(postID, db)
+	if err != nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   err.Error(),
+		})
+		return
+	}
+
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success":  true,
+		"comments": comments,
+	})
 }

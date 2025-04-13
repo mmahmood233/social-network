@@ -435,16 +435,17 @@ func AcceptJoinRequest(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	
 	// Send WebSocket notification to all group members about the new member
 	memberJoinedMsg := Message{
-		Type: "notification",
+		Type: "groupEvent",
 		Content: map[string]interface{}{
-			"type": "memberJoined",
+			"eventType": "memberJoined",
 			"userId": userID,
-			"username": username,
+			"nickname": username,
 			"groupId": requestData.GroupID,
 			"groupTitle": groupTitle,
 			"memberCount": memberCount,
-			"message": username + " has joined the group " + groupTitle,
 		},
+		SenderID: session.UserID,
+		CreatedAt: time.Now().Format(time.RFC3339),
 	}
 	
 	// Broadcast to all group members
