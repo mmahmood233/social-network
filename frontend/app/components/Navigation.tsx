@@ -69,9 +69,12 @@ export default function Navigation() {
           <Plus className="h-6 w-6" />
         </button>
         
-        <Link href="/group" className={`p-2 rounded-full ${isActive('/group') ? 'bg-primary text-primary-foreground' : 'hover:bg-accent'}`}>
+        <button 
+          onClick={() => window.location.href = '/group?refresh=true'}
+          className={`p-2 rounded-full ${isActive('/group') ? 'bg-primary text-primary-foreground' : 'hover:bg-accent'}`}
+        >
           <Users className="h-6 w-6" />
-        </Link>
+        </button>
         
         <div className="p-2 rounded-full relative">
           <GlobalNotifications />
