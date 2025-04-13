@@ -2653,7 +2653,7 @@ export default function UserProfilePage() {
           {/* Post content - Image or Text */}
           {selectedPost.image_path ? (
             // If there's an image, show it in the left column (3/5 width)
-            <div className="w-full md:w-3/5 bg-gray-900 flex items-center justify-center relative overflow-hidden">
+            <div className="w-full md:w-3/5 bg-gray-900 flex items-center justify-center relative overflow-hidden" style={{ height: "500px" }}>
               {/* Background pattern/decoration */}
               <div className="absolute inset-0 bg-grid-pattern opacity-10 dark:opacity-30"></div>
               
@@ -2662,7 +2662,8 @@ export default function UserProfilePage() {
                 alt="Post"
                 width={1080}
                 height={1080}
-                className="w-full h-auto object-cover"
+                className="w-full h-auto object-contain"
+                style={{ maxHeight: "100%" }}
               />
             </div>
           ) : (
@@ -3089,7 +3090,7 @@ export default function UserProfilePage() {
 
   return (
     <div className="flex min-h-screen bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-100">
-      <main className="flex-1 p-4 bg-gray-100 dark:bg-gray-900 main-container">
+      <main className="flex-1 p-4 bg-gray-100 dark:bg-gray-900 main-container" style={{maxWidth: "1000px", margin: "0 auto", width: "100%", overflow: "auto"}}>
         {error ? (
           <div className="text-red-500 dark:text-red-400 p-4 bg-red-50 dark:bg-red-900/10 rounded-lg">{error}</div>
         ) : isLoading ? (

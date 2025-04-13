@@ -6,22 +6,20 @@
 body.has-navigation main {
   margin-left: 0;
   padding-bottom: 16px;
-  overflow: hidden;
 }
 
 @media (min-width: 768px) {
   body.has-navigation main {
     margin-left: 4rem; /* md:ml-16 */
     padding-bottom: 0;
-    overflow: hidden;
   }
 }
 
 /* Add global overflow control */
-html, body {
+/* html, body {
   overflow: hidden;
   height: 100%;
-}
+} */
 
 
 @layer base {
