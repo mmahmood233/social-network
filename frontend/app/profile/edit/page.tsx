@@ -161,47 +161,65 @@ export default function EditProfilePage() {
 
   const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const formData = new FormData();
-      formData.append('avatar', file);
+    if (!file || !profile) return;
 
-      try {
-        // First, upload the avatar image
-        const response = await fetch('http://localhost:8080/api/upload-avatar', {
-          method: 'POST',
-          credentials: 'include',
-          body: formData,
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          if (data.success) {
-            // Update the avatar URL in the UI
-            const newAvatarUrl = getAvatarUrl(data.avatarUrl);
-            setAvatarUrl(newAvatarUrl);
-            setSelectedImage(URL.createObjectURL(file));
-            
-            // Update the profile in the database with the new avatar URL
-            const updateResponse = await fetch('http://localhost:8080/api/user/update-profile', {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-              },
-              credentials: 'include',
-              body: JSON.stringify({
-                ...formData,
-                avatar: data.avatarUrl
-              }),
-            });
-            
-            if (!updateResponse.ok) {
-              console.error('Failed to update profile with new avatar');
-            }
-          }
+    try {
+      // Create a temporary URL for preview
+      const previewUrl = URL.createObjectURL(file);
+      setSelectedImage(previewUrl);
+      
+      // Read the file as base64
+      const reader = new FileReader();
+      reader.onloadend = async () => {
+        // Get base64 data
+        const base64Data = reader.result?.toString().split(',')[1];
+        
+        if (!base64Data) {
+          console.error('Failed to read image file');
+          return;
         }
-      } catch (error) {
-        console.error('Error uploading avatar:', error);
-      }
+        
+        // Send the profile update with the base64 image data
+        const updateResponse = await fetch('http://localhost:8080/api/user/update-profile', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          credentials: 'include',
+          body: JSON.stringify({
+            userId: parseInt(profile.userID || '0'),
+            firstName: formData.firstName,
+            lastName: formData.lastName,
+            nickName: formData.username,
+            aboutMe: formData.bio,
+            gender: formData.gender,
+            avatar: base64Data, // Send the base64 image data
+            profileVisibility: formData.profileVisibility,
+            isBase64Avatar: true // Add a flag to indicate this is base64 data
+          }),
+        });
+        
+        if (updateResponse.ok) {
+          const data = await updateResponse.json();
+          if (data.success) {
+            // If the update was successful, update the avatar URL
+            if (data.avatarUrl) {
+              const newAvatarUrl = getAvatarUrl(data.avatarUrl);
+              setAvatarUrl(newAvatarUrl);
+            }
+          } else {
+            console.error('Failed to update profile with new avatar:', data.error || 'Unknown error');
+          }
+        } else {
+          console.error('Profile update request failed with status:', updateResponse.status);
+          const errorText = await updateResponse.text();
+          console.error('Error details:', errorText);
+        }
+      };
+      
+      reader.readAsDataURL(file);
+    } catch (error) {
+      console.error('Error handling image change:', error);
     }
   };
 
