@@ -48,7 +48,7 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
       }
       
       console.log('Fetching current user from server...');
-      const response = await fetch(`${BASE_URL}/api/user/current`, {
+      const response = await fetch(`${BASE_URL}/api/user`, {
         credentials: 'include',
         // Add cache control to prevent browser caching
         headers: {
