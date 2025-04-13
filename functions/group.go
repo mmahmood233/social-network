@@ -1215,6 +1215,17 @@ func GetGroupDetails(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	}
 	groupID := parts[0]
 
+	// Get user session
+	session, err := GetSession(r, db)
+	if err != nil {
+		log.Printf("Session error in GetGroupDetails: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Unauthorized",
+		})
+		return
+	}
+
 	// Get group details
 	var group struct {
 		ID          int       `json:"id"`
@@ -1225,7 +1236,7 @@ func GetGroupDetails(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		CreatedAt   time.Time `json:"createdAt"`
 	}
 
-	err := db.QueryRow(`
+	err = db.QueryRow(`
 		SELECT id, title, description, avatar, creator_id, created_at
 		FROM groups
 		WHERE id = ?`, groupID).Scan(
@@ -1240,6 +1251,7 @@ func GetGroupDetails(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 				"error":   "Group not found",
 			})
 		} else {
+			log.Printf("Database error in GetGroupDetails: %v", err)
 			json.NewEncoder(w).Encode(map[string]interface{}{
 				"success": false,
 				"error":   "Failed to fetch group details",
@@ -1248,9 +1260,44 @@ func GetGroupDetails(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
+	// Get member count
+	memberCount := 0
+	err = db.QueryRow("SELECT COUNT(*) FROM group_memberships WHERE group_id = ? AND status = 'accepted'", groupID).Scan(&memberCount)
+	if err != nil {
+		log.Printf("Error counting members: %v", err)
+	}
+
+	// Check if current user is a member
+	var isMember bool
+	err = db.QueryRow(`
+		SELECT EXISTS(
+			SELECT 1 FROM group_memberships 
+			WHERE group_id = ? AND user_id = ? AND status = 'accepted'
+		)
+	`, groupID, session.UserID).Scan(&isMember)
+	if err != nil {
+		log.Printf("Error checking membership: %v", err)
+		isMember = false
+	}
+
+	// Create response with the same structure as GetGroups
+	groupResponse := map[string]interface{}{
+		"id":          group.ID,
+		"title":       group.Title,
+		"description": group.Description,
+		"creatorId":   group.CreatorID,
+		"members":     memberCount,
+		"isMember":    isMember,
+		"createdAt":   group.CreatedAt.Format(time.RFC3339),
+	}
+	
+	if group.Avatar != "" {
+		groupResponse["avatar"] = group.Avatar
+	}
+
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"success": true,
-		"group":   group,
+		"group":   groupResponse,
 	})
 }
 

@@ -29,50 +29,76 @@ export default function CreatePostModal({ isOpen, onClose, groupId, onPostCreate
     }, [isOpen])
 
     const handleSubmit = async () => {
+        // No need to check for event or call preventDefault since NextUI's Button onPress
+        // doesn't provide a DOM event object
+        
         if (!content.trim()) return
 
         setIsLoading(true)
         try {
             // Check if WebSocket is available and connected
             if (socket && socket.readyState === WebSocket.OPEN) {
-                // Send post via WebSocket for real-time updates
-                socket.send(JSON.stringify({
-                    type: 'groupPostEvent',
-                    content: {
-                        eventType: 'newPost',
-                        groupId: groupId,
-                        content: content.trim()
-                    }
-                }));
-                
-                // Clear content and close modal immediately
-                // The post will be added to the UI when the WebSocket response is received
-                setContent('');
-                onClose();
+                try {
+                    // Send post via WebSocket for real-time updates
+                    socket.send(JSON.stringify({
+                        type: 'groupPostEvent',
+                        content: {
+                            eventType: 'newPost',
+                            groupId: groupId,
+                            content: content.trim()
+                        }
+                    }));
+                    
+                    // Important: Call onPostCreated before closing the modal
+                    // This ensures posts are fetched before any navigation occurs
+                    onPostCreated();
+                    
+                    // Clear content and close modal
+                    setContent('');
+                    onClose();
+                } catch (wsError) {
+                    console.error('WebSocket error:', wsError);
+                    // Fall back to REST API if WebSocket fails
+                    await fallbackToRestApi();
+                }
             } else {
                 // Fallback to REST API if WebSocket is not available
-                const response = await axios.post(`${BASE_URL}/api/groups/posts/create`, {
-                    groupId: groupId,
-                    content: content.trim()
-                }, {
-                    withCredentials: true,
-                    headers: {
-                        'Content-Type': 'application/json'
-                    }
-                })
-
-                if (response.data.success) {
-                    setContent('')
-                    onPostCreated()
-                    onClose()
-                } else {
-                    console.error('Error creating post:', response.data.error)
-                }
+                await fallbackToRestApi();
             }
         } catch (error) {
-            console.error('Error creating post:', error)
+            console.error('Error creating post:', error);
+            alert('Failed to create post. Please try again.');
         } finally {
-            setIsLoading(false)
+            setIsLoading(false);
+        }
+    };
+
+    // Extract the REST API call to a separate function for reuse
+    const fallbackToRestApi = async () => {
+        try {
+            // Fix: Use the correct endpoint from main.go
+            const response = await axios.post(`${BASE_URL}/api/groups/posts/create`, {
+                groupId: groupId,
+                content: content.trim()
+            }, {
+                withCredentials: true,
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            });
+
+            if (response.data.success) {
+                setContent('');
+                // Important: Call onPostCreated before closing the modal
+                onPostCreated();
+                onClose();
+            } else {
+                console.error('Error creating post:', response.data.error);
+                alert('Failed to create post: ' + (response.data.error || 'Unknown error'));
+            }
+        } catch (error) {
+            console.error('REST API error:', error);
+            throw error; // Re-throw to be caught by the outer try-catch
         }
     };
 

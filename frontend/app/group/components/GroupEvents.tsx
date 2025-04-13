@@ -36,9 +36,24 @@ export default function GroupEvents({ groupId, refreshTrigger, socket }: GroupEv
     const [selectedEvent, setSelectedEvent] = useState<number | null>(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [updatingEventId, setUpdatingEventId] = useState<number | null>(null);
+    const [fetchAttempts, setFetchAttempts] = useState<number>(0);
+    const [lastFetchTime, setLastFetchTime] = useState<number>(0);
 
     const fetchEvents = async (retryCount = 0) => {
         if (!groupId) return;
+        
+        // Prevent excessive retries within a short time period
+        const now = Date.now();
+        if (now - lastFetchTime < 2000 && fetchAttempts > 3) {
+            console.log('Too many fetch attempts in a short time, using empty events list');
+            setEvents([]);
+            setLoading(false);
+            return;
+        }
+        
+        // Update fetch tracking
+        setFetchAttempts(prev => prev + 1);
+        setLastFetchTime(now);
         
         try {
             if (retryCount === 0) {
@@ -46,10 +61,22 @@ export default function GroupEvents({ groupId, refreshTrigger, socket }: GroupEv
             }
             
             console.log(`Fetching events for group ${groupId}`);
+            
+            // Use AbortController for better timeout handling
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 8000); // 8 second timeout
+            
             const response = await axios.get(`${BASE_URL}/api/group/events`, {
-                params: { groupId },
-                withCredentials: true
+                params: { 
+                    groupId,
+                    _t: Date.now() // Add cache busting parameter
+                },
+                withCredentials: true,
+                timeout: 8000, // Increased timeout
+                signal: controller.signal
             });
+            
+            clearTimeout(timeoutId);
 
             if (response.data.success) {
                 // Check if we actually got events back
@@ -61,44 +88,40 @@ export default function GroupEvents({ groupId, refreshTrigger, socket }: GroupEv
                     setEvents([]);
                 }
                 setError(''); // Clear any previous errors
+                setFetchAttempts(0); // Reset attempt counter on success
             } else {
                 // If we get an error response but not unauthorized
-                if (retryCount < 3) {
-                    console.log(`Retrying events fetch (${retryCount + 1}/3)...`);
-                    setTimeout(() => fetchEvents(retryCount + 1), 1000);
-                    return;
-                } else {
-                    setError(response.data.error || 'Failed to fetch events');
-                    setEvents([]);
-                }
+                handleFetchError(retryCount, response.data.error || 'Failed to fetch events');
             }
         } catch (err: any) {
             console.error('Error fetching events:', err);
             
             // Check if it's an unauthorized error
             if (err.response && (err.response.status === 401 || err.response.status === 403)) {
-                if (retryCount < 3) {
-                    console.log(`Authentication error, retrying events fetch (${retryCount + 1}/3)...`);
-                    // Wait a bit longer for auth issues
-                    setTimeout(() => fetchEvents(retryCount + 1), 2000);
-                    return;
-                }
-                // After retries, show a more helpful message
-                setError('Session expired. Please refresh the page.');
+                handleFetchError(retryCount, 'Session expired. Please refresh the page.', 2000);
+            } else if (err.name === 'AbortError' || err.code === 'ECONNABORTED') {
+                handleFetchError(retryCount, 'Request timed out. Please try again.', 2000);
             } else {
-                if (retryCount < 3) {
-                    console.log(`Network error, retrying events fetch (${retryCount + 1}/3)...`);
-                    setTimeout(() => fetchEvents(retryCount + 1), 1500);
-                    return;
-                }
-                setError('Failed to fetch events. Please try again.');
+                handleFetchError(retryCount, 'Failed to fetch events. Please try again.');
             }
-            
-            setEvents([]);
         } finally {
-            if (retryCount === 0 || retryCount >= 3) {
+            if (retryCount === 0) {
                 setLoading(false);
             }
+        }
+    };
+    
+    // Helper function to handle errors with exponential backoff
+    const handleFetchError = (retryCount: number, errorMessage: string, baseDelay = 1000) => {
+        if (retryCount < 2) { // Limit to 2 retries (3 total attempts)
+            // Use exponential backoff
+            const retryDelay = Math.min(baseDelay * Math.pow(2, retryCount), 5000);
+            console.log(`Retrying events fetch in ${retryDelay}ms (attempt ${retryCount + 1}/3)...`);
+            setTimeout(() => fetchEvents(retryCount + 1), retryDelay);
+        } else {
+            setError(errorMessage);
+            setEvents([]);
+            setLoading(false);
         }
     };
 
@@ -245,28 +268,12 @@ export default function GroupEvents({ groupId, refreshTrigger, socket }: GroupEv
         }
     };
 
-    const handleGoingClick = (eventId: number, e: any) => {
-        // Stop the event from bubbling up
-        if (e && e.preventDefault) {
-            e.preventDefault();
-            if (typeof e.stopPropagation === 'function') {
-                e.stopPropagation();
-            }
-        }
+    const handleGoingClick = (eventId: number) => {
         handleResponse(eventId, 'going');
-        return false;
     };
 
-    const handleNotGoingClick = (eventId: number, e: any) => {
-        // Stop the event from bubbling up
-        if (e && e.preventDefault) {
-            e.preventDefault();
-            if (typeof e.stopPropagation === 'function') {
-                e.stopPropagation();
-            }
-        }
+    const handleNotGoingClick = (eventId: number) => {
         handleResponse(eventId, 'not_going');
-        return false;
     };
 
     const handleEventClick = (eventId: number) => {
@@ -318,10 +325,11 @@ export default function GroupEvents({ groupId, refreshTrigger, socket }: GroupEv
                 <Card 
                     key={event.eventId} 
                     className="w-full cursor-pointer hover:shadow-md transition-shadow" 
-                    isPressable
-                    onPress={() => handleEventClick(event.eventId)}
                 >
-                    <CardHeader className="flex justify-between items-center">
+                    <CardHeader 
+                        className="flex justify-between items-center"
+                        onClick={() => handleEventClick(event.eventId)}
+                    >
                         <div>
                             <h3 className="text-lg font-semibold">{event.title}</h3>
                             <p className="text-sm text-gray-500">Created by {event.creatorName}</p>
@@ -356,7 +364,7 @@ export default function GroupEvents({ groupId, refreshTrigger, socket }: GroupEv
                                     color={event.userResponse === 'going' ? 'success' : 'default'}
                                     variant={event.userResponse === 'going' ? 'solid' : 'light'}
                                     startContent={<CheckIcon className="h-4 w-4" />}
-                                    onPress={(e) => handleGoingClick(event.eventId, e)}
+                                    onPress={() => handleGoingClick(event.eventId)}
                                     isLoading={updatingEventId === event.eventId}
                                     isDisabled={updatingEventId !== null}
                                 >
@@ -367,7 +375,7 @@ export default function GroupEvents({ groupId, refreshTrigger, socket }: GroupEv
                                     color={event.userResponse === 'not_going' ? 'danger' : 'default'}
                                     variant={event.userResponse === 'not_going' ? 'solid' : 'light'}
                                     startContent={<XMarkIcon className="h-4 w-4" />}
-                                    onPress={(e) => handleNotGoingClick(event.eventId, e)}
+                                    onPress={() => handleNotGoingClick(event.eventId)}
                                     isLoading={updatingEventId === event.eventId}
                                     isDisabled={updatingEventId !== null}
                                 >

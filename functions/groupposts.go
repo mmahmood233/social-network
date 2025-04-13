@@ -106,8 +106,42 @@ func GetGroupPosts(w http.ResponseWriter, r *http.Request, db *sql.DB) {
         return
     }
 
-    // Get user ID from session for reaction status
-    userID := GetUserIDFromSession(r, db)
+    // Get user session
+    session, err := GetSession(r, db)
+    if err != nil {
+        log.Printf("Unauthorized attempt to view group posts: %v", err)
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Unauthorized",
+        })
+        return
+    }
+
+    // Check if user is a member of the group
+    var isMember bool
+    err = db.QueryRow(
+        "SELECT EXISTS(SELECT 1 FROM group_memberships WHERE group_id = ? AND user_id = ? AND status = 'accepted')",
+        groupID, session.UserID,
+    ).Scan(&isMember)
+    if err != nil {
+        log.Printf("Error checking group membership: %v", err)
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Error checking group membership",
+        })
+        return
+    }
+
+    // Only allow members to view posts
+    if !isMember {
+        log.Printf("Non-member attempted to view posts for group %s", groupID)
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "You must be a member of this group to view posts",
+            "posts": []map[string]interface{}{},
+        })
+        return
+    }
 
     // Get posts with user info and reaction counts
     rows, err := db.Query(`
@@ -125,7 +159,7 @@ func GetGroupPosts(w http.ResponseWriter, r *http.Request, db *sql.DB) {
         JOIN users u ON p.user_id = u.user_id
         WHERE p.group_id = ?
         ORDER BY p.created_at DESC`,
-        userID, groupID)
+        session.UserID, groupID)
     if err != nil {
         log.Printf("Error fetching group posts: %v", err)
         json.NewEncoder(w).Encode(map[string]interface{}{
@@ -171,7 +205,7 @@ func GetGroupPosts(w http.ResponseWriter, r *http.Request, db *sql.DB) {
             JOIN users u ON c.user_id = u.user_id
             WHERE c.post_id = ?
             ORDER BY c.created_at ASC`,
-            userID, post.ID)
+            session.UserID, post.ID)
         if err != nil {
             log.Printf("Error fetching comments for post %d: %v", post.ID, err)
             continue

@@ -451,6 +451,32 @@ func GetGroupEvents(w http.ResponseWriter, r *http.Request, db *sql.DB) {
         return
     }
 
+    // Check if user is a member of the group
+    var isMember bool
+    err = db.QueryRow(
+        "SELECT EXISTS(SELECT 1 FROM group_memberships WHERE group_id = ? AND user_id = ? AND status = 'accepted')",
+        groupID, session.UserID,
+    ).Scan(&isMember)
+    if err != nil {
+        log.Printf("Error checking group membership: %v", err)
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "Error checking group membership",
+        })
+        return
+    }
+
+    // Only allow members to view events
+    if !isMember {
+        log.Printf("Non-member attempted to view events for group %s", groupID)
+        json.NewEncoder(w).Encode(map[string]interface{}{
+            "success": false,
+            "error": "You must be a member of this group to view events",
+            "events": []map[string]interface{}{},
+        })
+        return
+    }
+
     rows, err := db.Query(`
         SELECT 
             e.event_id,
