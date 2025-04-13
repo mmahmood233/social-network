@@ -3089,7 +3089,7 @@ export default function UserProfilePage() {
 
   return (
     <div className="flex min-h-screen bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-100">
-      <main className="flex-1 p-4 bg-gray-100 dark:bg-gray-900 main-container">
+      <main className="flex-1 p-4 bg-gray-100 dark:bg-gray-900 main-container" style={{maxWidth: "1000px", margin: "0 auto", width: "100%", overflow: "auto"}}>
         {error ? (
           <div className="text-red-500 dark:text-red-400 p-4 bg-red-50 dark:bg-red-900/10 rounded-lg">{error}</div>
         ) : isLoading ? (

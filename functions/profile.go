@@ -2,9 +2,13 @@ package forum
 
 import (
 	"database/sql"
+	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"log"
 	"net/http"
+	"os"
+	"time"
 )
 
 func UpdateProfileVisibility(w http.ResponseWriter, r *http.Request, db *sql.DB) {
@@ -60,6 +64,8 @@ func UpdateProfile(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		AboutMe           string `json:"aboutMe"`
 		Gender            string `json:"gender"`
 		ProfileVisibility string `json:"profileVisibility"`
+		Avatar            string `json:"avatar"`
+		IsBase64Avatar    bool   `json:"isBase64Avatar"`
 	}
 
 	if err := json.NewDecoder(r.Body).Decode(&data); err != nil {
@@ -98,24 +104,85 @@ func UpdateProfile(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
+	// Handle avatar if it's base64 encoded
+	var avatarPath string
+	if data.IsBase64Avatar && data.Avatar != "" {
+		// Decode the base64 data
+		imageData, err := base64.StdEncoding.DecodeString(data.Avatar)
+		if err != nil {
+			log.Printf("Error decoding base64 avatar: %v", err)
+			http.Error(w, "Invalid avatar data", http.StatusBadRequest)
+			return
+		}
+
+		// Create uploads/avatars directory if it doesn't exist
+		os.MkdirAll("uploads/avatars", 0755)
+
+		// Create a unique filename
+		avatarFilename := fmt.Sprintf("%d_%d.jpg", data.UserID, time.Now().UnixNano())
+		avatarPath = fmt.Sprintf("uploads/avatars/%s", avatarFilename)
+
+		// Save the file
+		err = os.WriteFile(avatarPath, imageData, 0666)
+		if err != nil {
+			log.Printf("Error saving avatar file: %v", err)
+			http.Error(w, "Failed to save avatar", http.StatusInternalServerError)
+			return
+		}
+
+		// Update the avatar path to be stored in the database
+		data.Avatar = avatarFilename
+	}
+
 	// Update the user's profile in the database
-	_, err = db.Exec(`
-        UPDATE users 
-        SET firstname = ?, 
-            lastname = ?, 
-            nickname = ?,
-            about_me = ?,
-            gender = ?,
-            profile_visibility = ?
-        WHERE user_id = ?`,
-		data.FirstName,
-		data.LastName,
-		data.NickName,
-		data.AboutMe,
-		data.Gender,
-		data.ProfileVisibility,
-		data.UserID,
-	)
+	var query string
+	var args []interface{}
+
+	if data.IsBase64Avatar && data.Avatar != "" {
+		// If we have a new avatar, update it
+		query = `
+			UPDATE users 
+			SET firstname = ?, 
+				lastname = ?, 
+				nickname = ?,
+				about_me = ?,
+				gender = ?,
+				profile_visibility = ?,
+				avatar = ?
+			WHERE user_id = ?`
+		args = []interface{}{
+			data.FirstName,
+			data.LastName,
+			data.NickName,
+			data.AboutMe,
+			data.Gender,
+			data.ProfileVisibility,
+			data.Avatar,
+			data.UserID,
+		}
+	} else {
+		// If no new avatar, don't update the avatar field
+		query = `
+			UPDATE users 
+			SET firstname = ?, 
+				lastname = ?, 
+				nickname = ?,
+				about_me = ?,
+				gender = ?,
+				profile_visibility = ?
+			WHERE user_id = ?`
+		args = []interface{}{
+			data.FirstName,
+			data.LastName,
+			data.NickName,
+			data.AboutMe,
+			data.Gender,
+			data.ProfileVisibility,
+			data.UserID,
+		}
+	}
+
+	_, err = db.Exec(query, args...)
 
 	if err != nil {
 		log.Printf("Database error updating profile: %v", err)
@@ -123,10 +190,17 @@ func UpdateProfile(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		return
 	}
 
-	json.NewEncoder(w).Encode(map[string]interface{}{
+	// Return the avatar URL if we updated it
+	response := map[string]interface{}{
 		"success": true,
 		"message": "Profile updated successfully",
-	})
+	}
+
+	if data.IsBase64Avatar && data.Avatar != "" {
+		response["avatarUrl"] = data.Avatar
+	}
+
+	json.NewEncoder(w).Encode(response)
 }
 
 func GetProfileVisibility(w http.ResponseWriter, r *http.Request, db *sql.DB) {
