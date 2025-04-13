@@ -11,7 +11,6 @@ import { BellIcon } from '@heroicons/react/24/solid';
 import { CalendarIcon, UserPlusIcon, ArrowRightOnRectangleIcon, HomeIcon, MagnifyingGlassIcon, ChatBubbleLeftRightIcon, HeartIcon, PlusIcon, UserIcon, SunIcon, MoonIcon } from '@heroicons/react/24/outline';
 import toast from 'react-hot-toast';
 import axios from 'axios';
-import GlobalNotifications from '../components/GlobalNotifications';
 import { showInfo, showSuccess, showError } from '../../utils/toast';
 import * as Separator from '@radix-ui/react-separator';
 import * as Avatar from '@radix-ui/react-avatar';
@@ -1746,11 +1745,6 @@ export default function ProfilePage() {
   return (
     <div className={`${styles.container} ${theme === 'dark' ? 'dark' : ''}`}>
       <main className={styles.main}>
-        {/* Global Notifications - Moved to top right */}
-        <div className="absolute top-4 right-4 z-50">
-          <GlobalNotifications />
-        </div>
-        
         {isLoading ? (
           <div className="flex justify-center items-center h-64 dark:text-gray-200">
             <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 dark:border-blue-400"></div>
