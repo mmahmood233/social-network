@@ -18,10 +18,20 @@ export interface UnreadMessagesState {
 }
 
 /**
+ * Check if code is running in browser environment
+ */
+const isBrowser = (): boolean => {
+  return typeof window !== 'undefined';
+};
+
+/**
  * Get all unread messages from localStorage
  */
 export const getUnreadMessages = (): UnreadMessagesState => {
   try {
+    if (!isBrowser()) {
+      return {};
+    }
     const stored = localStorage.getItem(UNREAD_MESSAGES_KEY);
     return stored ? JSON.parse(stored) : {};
   } catch (e) {
@@ -35,6 +45,9 @@ export const getUnreadMessages = (): UnreadMessagesState => {
  */
 export const saveUnreadMessages = (messages: UnreadMessagesState): void => {
   try {
+    if (!isBrowser()) {
+      return;
+    }
     localStorage.setItem(UNREAD_MESSAGES_KEY, JSON.stringify(messages));
   } catch (e) {
     console.error('Error saving unread messages:', e);

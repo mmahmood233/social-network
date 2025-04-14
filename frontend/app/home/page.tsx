@@ -46,6 +46,7 @@ interface Comment {
   dislikeCount: number;
   isLiked: boolean;
   isDisliked: boolean;
+  avatar?: string;
 }
 
 export default function Home() {
@@ -497,14 +498,34 @@ export default function Home() {
                               <div className="w-full h-full rounded-full bg-white flex items-center justify-center overflow-hidden">
                                 {post.avatar ? (
                                   <img
-                                    src={`${BASE_URL}/${post.avatar}`}
+                                    src={post.avatar.startsWith('http') ? post.avatar : 
+                                        post.avatar.startsWith('/') ? `${BASE_URL}${post.avatar}` : 
+                                        `${BASE_URL}/uploads/avatars/${post.avatar}`}
                                     alt={post.username || 'User'}
                                     className="w-full h-full object-cover"
+                                    onError={(e) => {
+                                      // Log the error for debugging
+                                      console.error(`Failed to load avatar for post:`, post);
+                                      // Fallback to initial if image fails to load
+                                      e.currentTarget.style.display = 'none';
+                                      const parent = e.currentTarget.parentElement;
+                                      if (parent) {
+                                        parent.innerHTML = `
+                                          <div class="w-full h-full bg-gray-200 flex items-center justify-center">
+                                            <span class="text-gray-600 text-xl font-medium">
+                                              ${(post.username || 'U').charAt(0).toUpperCase()}
+                                            </span>
+                                          </div>
+                                        `;
+                                      }
+                                    }}
                                   />
                                 ) : (
-                                  <span className="text-xl font-semibold text-gray-700">
-                                    {(post.username || 'U').charAt(0).toUpperCase()}
-                                  </span>
+                                  <div className="w-full h-full bg-gray-200 flex items-center justify-center">
+                                    <span className="text-gray-600 text-xl font-medium">
+                                      {(post.username || 'U').charAt(0).toUpperCase()}
+                                    </span>
+                                  </div>
                                 )}
                               </div>
                             </div>
@@ -660,18 +681,33 @@ export default function Home() {
                                       const response = await axios.post(
                                         `${BASE_URL}/api/comments/create`,
                                         {
-                                          postId: post.postId,
+                                          postId: parseInt(post.postId),
                                           content: content
                                         },
                                         { withCredentials: true }
                                       );
 
+                                      console.log('Comment creation response:', response.data);
+
                                       if (response.data.success) {
+                                        // Create a properly formatted comment object
+                                        const newComment = {
+                                          commentId: response.data.comment.commentId.toString(),
+                                          content: response.data.comment.content,
+                                          username: response.data.comment.username,
+                                          createdAt: response.data.comment.createdAt,
+                                          likeCount: 0,
+                                          dislikeCount: 0,
+                                          isLiked: false,
+                                          isDisliked: false,
+                                          avatar: response.data.comment.avatar
+                                        };
+                                        
                                         setPosts(posts.map(p => {
                                           if (p.postId === post.postId) {
                                             const updatedPost = { 
                                               ...p, 
-                                              comments: (p.comments || []).concat(response.data.comment),
+                                              comments: [...(p.comments || []), newComment],
                                               commentCount: (p.commentCount || 0) + 1
                                             };
                                             return updatedPost;
@@ -682,6 +718,9 @@ export default function Home() {
                                         // Clear input
                                         input.value = '';
                                         setCommentInputs(prev => ({ ...prev, [post.postId]: '' }));
+                                        
+                                        // Show success message
+                                        toast.success('Comment added successfully');
                                       }
                                     } catch (err) {
                                       console.error('Error creating comment:', err);
@@ -723,11 +762,41 @@ export default function Home() {
                                   {(post.comments || []).map((comment: Comment) => (
                                     <div key={comment.commentId} className="bg-white rounded-lg p-4 shadow-sm">
                                       <div className="flex items-center space-x-3 mb-2">
-                                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-orange-500 to-pink-500 p-[2px]">
-                                          <div className="w-full h-full rounded-full bg-white flex items-center justify-center">
-                                            <span className="text-sm font-semibold">
-                                              {(comment.username || 'U').charAt(0).toUpperCase()}
-                                            </span>
+                                        <div className="relative">
+                                          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-orange-500 to-pink-500 p-[2px]">
+                                            <div className="w-full h-full rounded-full bg-white flex items-center justify-center overflow-hidden">
+                                              {comment.avatar ? (
+                                                <img
+                                                  src={comment.avatar.startsWith('http') ? comment.avatar : 
+                                                      comment.avatar.startsWith('/') ? `${BASE_URL}${comment.avatar}` : 
+                                                      `${BASE_URL}/uploads/avatars/${comment.avatar}`}
+                                                  alt={comment.username || 'User'}
+                                                  className="w-full h-full object-cover"
+                                                  onError={(e) => {
+                                                    // Log the error for debugging
+                                                    console.error(`Failed to load avatar for user:`, comment);
+                                                    // Fallback to initial if image fails to load
+                                                    e.currentTarget.style.display = 'none';
+                                                    const parent = e.currentTarget.parentElement;
+                                                    if (parent) {
+                                                      parent.innerHTML = `
+                                                        <div class="w-full h-full bg-gray-200 flex items-center justify-center">
+                                                          <span class="text-gray-600 text-xl font-medium">
+                                                            ${(comment.username || 'U').charAt(0).toUpperCase()}
+                                                          </span>
+                                                        </div>
+                                                      `;
+                                                    }
+                                                  }}
+                                                />
+                                              ) : (
+                                                <div className="w-full h-full bg-gray-200 flex items-center justify-center">
+                                                  <span className="text-gray-600 text-xl font-medium">
+                                                    {(comment.username || 'U').charAt(0).toUpperCase()}
+                                                  </span>
+                                                </div>
+                                              )}
+                                            </div>
                                           </div>
                                         </div>
                                         <div>
@@ -891,38 +960,40 @@ export default function Home() {
                         >
                           <div className="flex items-center space-x-3">
                             <div className="relative">
-                              <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-gray-200 flex items-center justify-center">
-                                {user.avatar ? (
-                                  <img
-                                    src={user.avatar.startsWith('http') ? user.avatar : 
-                                        user.avatar.startsWith('/') ? `${BASE_URL}${user.avatar}` : 
-                                        `${BASE_URL}/uploads/avatars/${user.avatar}`}
-                                    alt={user.nickname || user.firstName || 'User'}
-                                    className="w-full h-full object-cover"
-                                    onError={(e) => {
-                                      // Log the error for debugging
-                                      console.error(`Failed to load avatar for user:`, user);
-                                      // Fallback to initial if image fails to load
-                                      e.currentTarget.style.display = 'none';
-                                      const parent = e.currentTarget.parentElement;
-                                      if (parent) {
-                                        parent.innerHTML = `
-                                          <div class="w-full h-full bg-gray-200 flex items-center justify-center">
-                                            <span class="text-gray-600 text-xl font-medium">
-                                              ${(user.nickname || user.firstName || user.username || 'U').charAt(0).toUpperCase()}
-                                            </span>
-                                          </div>
-                                        `;
-                                      }
-                                    }}
-                                  />
-                                ) : (
-                                  <div className="w-full h-full bg-gray-200 flex items-center justify-center">
-                                    <span className="text-gray-600 text-xl font-medium">
-                                      {(user.nickname || user.firstName || user.username || 'U').charAt(0).toUpperCase()}
-                                    </span>
-                                  </div>
-                                )}
+                              <div className="w-12 h-12 rounded-full overflow-hidden bg-gradient-to-br from-orange-500 to-pink-500 p-[2px]">
+                                <div className="w-full h-full rounded-full bg-white flex items-center justify-center">
+                                  {user.avatar ? (
+                                    <img
+                                      src={user.avatar.startsWith('http') ? user.avatar : 
+                                          user.avatar.startsWith('/') ? `${BASE_URL}${user.avatar}` : 
+                                          `${BASE_URL}/uploads/avatars/${user.avatar}`}
+                                      alt={user.nickname || user.firstName || 'User'}
+                                      className="w-full h-full object-cover"
+                                      onError={(e) => {
+                                        // Log the error for debugging
+                                        console.error(`Failed to load avatar for user:`, user);
+                                        // Fallback to initial if image fails to load
+                                        e.currentTarget.style.display = 'none';
+                                        const parent = e.currentTarget.parentElement;
+                                        if (parent) {
+                                          parent.innerHTML = `
+                                            <div class="w-full h-full bg-gray-200 flex items-center justify-center">
+                                              <span class="text-gray-600 text-xl font-medium">
+                                                ${(user.nickname || user.firstName || user.username || 'U').charAt(0).toUpperCase()}
+                                              </span>
+                                            </div>
+                                          `;
+                                        }
+                                      }}
+                                    />
+                                  ) : (
+                                    <div className="w-full h-full bg-gray-200 flex items-center justify-center">
+                                      <span className="text-gray-600 text-xl font-medium">
+                                        {(user.nickname || user.firstName || user.username || 'U').charAt(0).toUpperCase()}
+                                      </span>
+                                    </div>
+                                  )}
+                                </div>
                               </div>
                               {/* Online/Offline indicator */}
                               <div 

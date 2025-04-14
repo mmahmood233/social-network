@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import styles from './search.module.css';
-import LogoutButton from '../components/LogoutButton';
 
 interface UserResult {
   userId: string;
@@ -119,26 +118,8 @@ export default function SearchPage() {
   }, [searchQuery]);
 
   return (
-    <div className={styles.container}>
-      <aside className={styles.sidebar}>
-        <div className={styles.sidebarTitle}>Social Network</div>
-        <nav className={styles.nav}>
-          <Link href="/homepage" className={styles.navItem}><span className={styles.icon}>🏠</span> Home</Link>
-          <Link href="/search" className={styles.navItem}><span className={styles.icon}>🔍</span> Search</Link>
-          <Link href="/chat" className={styles.navItem}><span className={styles.icon}>💬</span> Messages</Link>
-          <Link href="/notifications" className={styles.navItem}><span className={styles.icon}>❤️</span> Notifications</Link>
-          <Link href="/create" className={styles.navItem}><span className={styles.icon}>➕</span> Create</Link>
-          <Link href="/profile" className={styles.navItem}><span className={styles.icon}>👤</span> Profile</Link>
-          <LogoutButton 
-            className={`${styles.navItem} font-medium inline-flex items-center justify-center bg-transparent hover:bg-transparent shadow-none border-0`}
-            showTooltip={false}
-          >
-            <span className={styles.icon}>🚪</span> Logout
-          </LogoutButton>
-        </nav>
-      </aside>
-
-      <main className={styles.main}>
+    <div className={"p-4 max-w-4xl mx-auto"}>
+      <main>
         <div className={styles.searchContainer}>
           <h1 className={styles.title}>Search</h1>
           <div className={styles.searchInputWrapper}>
