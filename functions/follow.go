@@ -222,6 +222,28 @@ func HandleFollow(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			followerUsername, lastInsertId, userId, targetUserId)
 		log.Printf("Notification message created: %s", notificationMessage)
 
+		// Send WebSocket notification to target user
+		go SendFollowRequestNotification(db, targetUserId, userId, lastInsertId)
+		
+		// Also broadcast to notification channel
+		wsMessage := map[string]interface{}{
+			"type":        "follow_request",
+			"senderId":    userId,
+			"senderName":  followerUsername,
+			"senderAvatar": followerAvatar,
+			"userId":      targetUserId,
+			"message":     notificationMessage,
+			"requestId":   lastInsertId,
+			"timestamp":   time.Now().Format(time.RFC3339),
+		}
+		
+		// Send to WebSocket hub
+		wsJSON, _ := json.Marshal(wsMessage)
+		log.Printf("Sending WebSocket notification: %s", string(wsJSON))
+		
+		// Send notification through WebSocket hub
+		SendWebSocketNotification(targetUserId, wsJSON)
+
 		// Check if a notification already exists for this follow request
 		var notificationExists bool
 		err = db.QueryRow(`
@@ -1251,6 +1273,28 @@ func HandleFollowRequest(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			followerUsername, lastInsertId, followerID, targetUserId)
 		log.Printf("Notification message created: %s", notificationMessage)
 
+		// Send WebSocket notification to target user
+		go SendFollowRequestNotification(db, targetUserId, followerID, lastInsertId)
+		
+		// Also broadcast to notification channel
+		wsMessage := map[string]interface{}{
+			"type":        "follow_request",
+			"senderId":    followerID,
+			"senderName":  followerUsername,
+			"senderAvatar": followerAvatar,
+			"userId":      targetUserId,
+			"message":     notificationMessage,
+			"requestId":   lastInsertId,
+			"timestamp":   time.Now().Format(time.RFC3339),
+		}
+		
+		// Send to WebSocket hub
+		wsJSON, _ := json.Marshal(wsMessage)
+		log.Printf("Sending WebSocket notification: %s", string(wsJSON))
+		
+		// Send notification through WebSocket hub
+		SendWebSocketNotification(targetUserId, wsJSON)
+
 		// Check if a notification already exists for this follow request
 		var notificationExists bool
 		err = tx.QueryRow(`
@@ -1454,7 +1498,7 @@ func HandleFollowRequestResponse(w http.ResponseWriter, r *http.Request, db *sql
 		// Create notification for accepted follow request
 		err = NotifyFollowAccepted(tx, followerID, followedID)
 		if err != nil {
-			log.Printf("Error creating follow accepted notification: %v", err)
+			log.Printf("Error creating notification: %v", err)
 			// Don't return error for notification failure, but log it
 		} else {
 			log.Printf("Follow accepted notification created successfully")
@@ -1566,4 +1610,173 @@ func respondJSON(w http.ResponseWriter, status int, data interface{}) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	json.NewEncoder(w).Encode(data)
+}
+
+// SendFollowRequestNotification sends a WebSocket notification for a follow request
+func SendFollowRequestNotification(db *sql.DB, targetUserId, followerId int, requestId int64) {
+	// Get follower's username and avatar for the notification message
+	var followerUsername, followerAvatar string
+	err := db.QueryRow("SELECT username, avatar FROM users WHERE user_id = ?", followerId).Scan(&followerUsername, &followerAvatar)
+	if err != nil {
+		log.Printf("Error getting follower username: %v", err)
+		followerUsername = "Someone"
+	}
+
+	// Create notification message
+	notificationMessage := fmt.Sprintf("%s wants to follow you (requestId:%d,followerId:%d,userId:%d)",
+		followerUsername, requestId, followerId, targetUserId)
+
+	// Create WebSocket message
+	wsMessage := map[string]interface{}{
+		"type":        "follow_request",
+		"senderId":    followerId,
+		"senderName":  followerUsername,
+		"senderAvatar": followerAvatar,
+		"userId":      targetUserId,
+		"message":     notificationMessage,
+		"requestId":   requestId,
+		"timestamp":   time.Now().Format(time.RFC3339),
+	}
+
+	// Create a direct database connection to ensure the notification is stored
+	// This is critical to fix the issue where notifications don't appear until server restart
+	dbConn, err := sql.Open("sqlite3", "./forum.db")
+	if err != nil {
+		log.Printf("Error opening direct database connection: %v", err)
+	} else {
+		defer dbConn.Close()
+		
+		// First, check if notification already exists
+		var exists bool
+		err = dbConn.QueryRow(`
+			SELECT EXISTS(
+				SELECT 1 FROM notifications 
+				WHERE user_id = ? AND sender_id = ? AND type = 'follow_request'
+			)
+		`, targetUserId, followerId).Scan(&exists)
+		
+		if err != nil {
+			log.Printf("Error checking for existing notification: %v", err)
+		} else if exists {
+			// Update existing notification
+			_, err = dbConn.Exec(`
+				UPDATE notifications 
+				SET message = ?, created_at = CURRENT_TIMESTAMP, read = FALSE
+				WHERE user_id = ? AND sender_id = ? AND type = 'follow_request'
+			`, notificationMessage, targetUserId, followerId)
+			
+			if err != nil {
+				log.Printf("Error updating existing notification: %v", err)
+			} else {
+				log.Printf("Successfully updated existing follow request notification for user %d", targetUserId)
+			}
+		} else {
+			// Create new notification
+			_, err = dbConn.Exec(`
+				INSERT INTO notifications (user_id, sender_id, type, message, created_at, read)
+				VALUES (?, ?, 'follow_request', ?, CURRENT_TIMESTAMP, FALSE)
+			`, targetUserId, followerId, notificationMessage)
+			
+			if err != nil {
+				log.Printf("Error creating notification: %v", err)
+			} else {
+				log.Printf("Successfully created follow request notification for user %d", targetUserId)
+			}
+		}
+	}
+
+	// Also try with the passed database connection
+	// First, try direct INSERT
+	_, err = db.Exec(`
+		INSERT INTO notifications (user_id, sender_id, type, message, created_at, read)
+		VALUES (?, ?, 'follow_request', ?, CURRENT_TIMESTAMP, FALSE)
+	`, targetUserId, followerId, notificationMessage)
+	
+	if err != nil {
+		// If that fails, check if it exists and update
+		var exists bool
+		err = db.QueryRow(`
+			SELECT EXISTS(
+				SELECT 1 FROM notifications 
+				WHERE user_id = ? AND sender_id = ? AND type = 'follow_request'
+			)
+		`, targetUserId, followerId).Scan(&exists)
+		
+		if err != nil {
+			log.Printf("Error checking for existing notification in passed db: %v", err)
+		} else if exists {
+			// Update existing notification
+			_, err = db.Exec(`
+				UPDATE notifications 
+				SET message = ?, created_at = CURRENT_TIMESTAMP, read = FALSE
+				WHERE user_id = ? AND sender_id = ? AND type = 'follow_request'
+			`, notificationMessage, targetUserId, followerId)
+			
+			if err != nil {
+				log.Printf("Error updating existing notification in passed db: %v", err)
+			} else {
+				log.Printf("Successfully updated existing follow request notification in passed db for user %d", targetUserId)
+			}
+		}
+	} else {
+		log.Printf("Successfully created follow request notification in passed db for user %d", targetUserId)
+	}
+
+	// Marshal to JSON
+	wsJSON, err := json.Marshal(wsMessage)
+	if err != nil {
+		log.Printf("Error marshaling follow request notification: %v", err)
+		return
+	}
+
+	// Send notification through WebSocket hub
+	SendWebSocketNotification(targetUserId, wsJSON)
+	
+	// Also broadcast to notifications channel for all clients
+	BroadcastToNotificationsChannel(wsJSON)
+	
+	// Force a sync of follow requests to notifications to ensure consistency
+	go func() {
+		time.Sleep(500 * time.Millisecond) // Give transaction time to commit
+		SyncFollowRequestsToNotifications(db)
+	}()
+}
+
+// BroadcastToNotificationsChannel sends a message to all clients subscribed to the notifications channel
+func BroadcastToNotificationsChannel(message []byte) {
+	clientsMu.RLock()
+	defer clientsMu.RUnlock()
+	
+	for client := range clients {
+		// Check if client has subscribed to notifications channel
+		client.mu.RLock()
+		isSubscribed := client.Groups[-1] // Using -1 as a special ID for notifications channel
+		client.mu.RUnlock()
+		
+		if isSubscribed {
+			err := client.Connection.WriteMessage(1, message) // 1 = TextMessage
+			if err != nil {
+				log.Printf("Error broadcasting to notifications channel: %v", err)
+			}
+		}
+	}
+}
+
+// SendWebSocketNotification sends a notification to a specific user through the WebSocket hub
+func SendWebSocketNotification(userId int, message []byte) {
+	// Access the global clients map from websocket.go
+	clientsMu.RLock() // Use RLock for better concurrency
+	defer clientsMu.RUnlock()
+	
+	// Find clients for this user and send the message
+	for client := range clients {
+		if client.UserID == userId {
+			err := client.Connection.WriteMessage(1, message) // 1 = TextMessage
+			if err != nil {
+				log.Printf("Error sending notification to user %d: %v", userId, err)
+			} else {
+				log.Printf("Successfully sent notification to user %d", userId)
+			}
+		}
+	}
 }

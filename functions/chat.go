@@ -211,10 +211,43 @@ func GetNotifications(w http.ResponseWriter, r *http.Request, db *sql.DB) {
         userID = fmt.Sprintf("%d", session.UserID)
     }
 
+    log.Printf("Fetching notifications for user %s", userID)
+
+    // Create a direct database connection to ensure we get the latest data
+    // This is critical to fix the issue where notifications don't appear until server restart
+    dbConn, err := sql.Open("sqlite3", "./forum.db")
+    if err != nil {
+        log.Printf("Error opening direct database connection: %v", err)
+        // Continue with the passed db connection as fallback
+    } else {
+        defer dbConn.Close()
+        db = dbConn // Use the direct connection instead
+        log.Printf("Using direct database connection for notifications")
+    }
+
+    // First, check for follow requests directly from the followers table
+    // This ensures we catch any follow requests that might not have notifications yet
+    followRequestRows, err := db.Query(`
+        SELECT f.id, f.follower_id, u.nickname, f.status, f.created_at
+        FROM followers f
+        LEFT JOIN users u ON f.follower_id = u.user_id
+        WHERE f.followed_id = ? AND f.status = 'pending'
+        ORDER BY f.created_at DESC
+    `, userID)
+    
+    if err != nil {
+        log.Printf("Error querying follow requests: %v", err)
+        // Continue to regular notifications
+    } else {
+        defer followRequestRows.Close()
+    }
+
+    // Now query regular notifications
+    // Use a LEFT JOIN instead of an INNER JOIN to include notifications where the sender might not exist
     rows, err := db.Query(`
-        SELECT n.id, n.sender_id, n.type, u.nickname, n.message, n.created_at, n.read
+        SELECT n.id, n.sender_id, n.type, COALESCE(u.nickname, 'Unknown User'), n.message, n.created_at, n.read
         FROM notifications n
-        JOIN users u ON n.sender_id = u.user_id
+        LEFT JOIN users u ON n.sender_id = u.user_id
         WHERE n.user_id = ?
         ORDER BY n.created_at DESC
     `, userID)
@@ -230,6 +263,57 @@ func GetNotifications(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     defer rows.Close()
 
     var notifications []Notification
+    
+    // Process follow requests first
+    if followRequestRows != nil {
+        for followRequestRows.Next() {
+            var id int64
+            var followerId int
+            var nickname string
+            var status string
+            var createdAt time.Time
+            
+            err := followRequestRows.Scan(&id, &followerId, &nickname, &status, &createdAt)
+            if err != nil {
+                log.Printf("Error scanning follow request row: %v", err)
+                continue
+            }
+            
+            // Create a notification object for this follow request
+            if nickname == "" {
+                nickname = "Someone"
+            }
+            
+            message := fmt.Sprintf("%s wants to follow you (requestId:%d,followerId:%d,userId:%s)", 
+                nickname, id, followerId, userID)
+            
+            n := Notification{
+                ID:        int(id), // Convert int64 to int
+                SenderID:  followerId,
+                Type:      "follow_request",
+                Sender:    nickname,
+                Message:   message,
+                CreatedAt: createdAt,
+                Read:      false,
+            }
+            
+            // Check if we already have this notification to avoid duplicates
+            isDuplicate := false
+            for _, existing := range notifications {
+                if existing.Type == "follow_request" && existing.SenderID == followerId {
+                    isDuplicate = true
+                    break
+                }
+            }
+            
+            if !isDuplicate {
+                notifications = append(notifications, n)
+                log.Printf("Added follow request notification from followers table: %d from %s", id, nickname)
+            }
+        }
+    }
+
+    // Process regular notifications
     for rows.Next() {
         var n Notification
         err := rows.Scan(&n.ID, &n.SenderID, &n.Type, &n.Sender, &n.Message, &n.CreatedAt, &n.Read)
@@ -237,11 +321,32 @@ func GetNotifications(w http.ResponseWriter, r *http.Request, db *sql.DB) {
             log.Printf("Error scanning notification row: %v", err)
             continue
         }
+        
+        // Check if this is a follow request and if we already have it
+        if n.Type == "follow_request" {
+            isDuplicate := false
+            for _, existing := range notifications {
+                if existing.Type == "follow_request" && existing.SenderID == n.SenderID {
+                    isDuplicate = true
+                    break
+                }
+            }
+            
+            if isDuplicate {
+                continue
+            }
+        }
+        
         notifications = append(notifications, n)
     }
 
     // Log the notifications for debugging
     log.Printf("Notifications fetched for user %s: %d notifications", userID, len(notifications))
+    
+    // Always return an empty array instead of null if no notifications
+    if notifications == nil {
+        notifications = []Notification{}
+    }
 
     json.NewEncoder(w).Encode(map[string]interface{}{
         "success":       true,
@@ -249,7 +354,6 @@ func GetNotifications(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     })
 }
 
-// DeleteNotification deletes a notification from the database
 func DeleteNotification(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     w.Header().Set("Content-Type", "application/json")
     if r.Method != http.MethodPost {
@@ -290,7 +394,6 @@ func DeleteNotification(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     })
 }
 
-// ClearNotificationsBySender clears all notifications from a specific sender for the current user
 func ClearNotificationsBySender(w http.ResponseWriter, r *http.Request, db *sql.DB) {
     w.Header().Set("Content-Type", "application/json")
     if r.Method != http.MethodPost {

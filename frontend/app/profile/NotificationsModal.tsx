@@ -6,7 +6,7 @@ import styles from './profile.module.css';
 
 interface Notification {
   id: string;
-  type: 'like' | 'dislike' | 'comment' | 'follow_request' | 'follow_accepted' | 'group_invitation';
+  type: 'like' | 'dislike' | 'comment' | 'follow_request' | 'follow_accepted' | 'group_invitation' | 'group_request';
   fromUser: string;
   toUser: string;
   postId?: string;
@@ -18,6 +18,8 @@ interface Notification {
   firstName?: string;
   lastName?: string;
   requestId?: number; // Added for follow requests
+  groupId?: number; // Added for group requests
+  groupName?: string; // Added for group requests
 }
 
 interface NotificationsModalProps {
@@ -193,6 +195,80 @@ const NotificationsModal: FC<NotificationsModalProps> = ({
     }
   };
 
+  const handleAcceptGroupRequest = async (notification: Notification, e: React.MouseEvent) => {
+    e.stopPropagation(); // Prevent triggering the parent click handler
+    
+    try {
+      // Extract groupId and requestId from notification message
+      const { groupId, requestId } = extractGroupInfo(notification.message);
+      
+      if (!requestId || !groupId) {
+        console.error('Could not extract request or group ID from notification');
+        return;
+      }
+      
+      // Use the correct API endpoint for accepting group join requests
+      const response = await fetch('http://localhost:8080/api/groups/requests/accept', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ requestId }),
+        credentials: 'include'
+      });
+      
+      if (response.ok) {
+        // Mark notification as read
+        await handleNotificationClick(notification.id);
+        
+        // Remove this notification from the list
+        setNotifications(prev => prev.filter(n => n.id !== notification.id));
+        
+        // Optionally show a success message
+        console.log(`Accepted join request for group`);
+      } else {
+        console.error('Failed to accept group join request');
+      }
+    } catch (error) {
+      console.error('Error accepting group join request:', error);
+    }
+  };
+
+  const handleDeclineGroupRequest = async (notification: Notification, e: React.MouseEvent) => {
+    e.stopPropagation(); // Prevent triggering the parent click handler
+    
+    try {
+      // Extract groupId and requestId from notification message
+      const { groupId, requestId } = extractGroupInfo(notification.message);
+      
+      if (!requestId || !groupId) {
+        console.error('Could not extract request or group ID from notification');
+        return;
+      }
+      
+      // Use the correct API endpoint for rejecting group join requests
+      const response = await fetch('http://localhost:8080/api/groups/requests/reject', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ requestId }),
+        credentials: 'include'
+      });
+      
+      if (response.ok) {
+        // Mark notification as read
+        await handleNotificationClick(notification.id);
+        
+        // Remove this notification from the list
+        setNotifications(prev => prev.filter(n => n.id !== notification.id));
+        
+        // Optionally show a success message
+        console.log(`Rejected join request for group`);
+      } else {
+        console.error('Failed to reject group join request');
+      }
+    } catch (error) {
+      console.error('Error rejecting group join request:', error);
+    }
+  };
+
   // Helper function to extract requestId from notification message
   const extractRequestIdFromMessage = (message: string): number => {
     // Extract requestId from message format: "username wants to follow you (requestId:123,followerId:456)"
@@ -210,10 +286,33 @@ const NotificationsModal: FC<NotificationsModalProps> = ({
     return 0;
   };
 
+  // Helper function to extract groupId and requestId from notification message
+  const extractGroupInfo = (message: string): { groupId: number, requestId: number } => {
+    // Extract groupId and requestId from message format: "username has requested to join your group 'groupname' (requestId:123,groupId:456)"
+    // or from format: "xx has invited you to join the group 'ddd' (invitationId:2,groupId:2)"
+    const groupIdMatch = message.match(/groupId:(\d+)/);
+    const requestIdMatch = message.match(/requestId:(\d+)/);
+    const invitationIdMatch = message.match(/invitationId:(\d+)/);
+    
+    return {
+      groupId: groupIdMatch && groupIdMatch[1] ? parseInt(groupIdMatch[1]) : 0,
+      requestId: requestIdMatch && requestIdMatch[1] 
+        ? parseInt(requestIdMatch[1]) 
+        : invitationIdMatch && invitationIdMatch[1] 
+          ? parseInt(invitationIdMatch[1]) 
+          : 0
+    };
+  };
+
+  // Helper function to clean notification message by removing the IDs in parentheses
+  const cleanNotificationMessage = (message: string): string => {
+    return message.replace(/\s*\([^)]*\)$/, '');
+  };
+
   // Helper function to get notification message text
   const getNotificationMessage = (notification: Notification): string => {
     // For follow requests and other notifications, just use the message directly
-    return notification.message;
+    return cleanNotificationMessage(notification.message);
   };
 
   if (!isOpen) return null;
@@ -254,6 +353,7 @@ const NotificationsModal: FC<NotificationsModalProps> = ({
                     </span>
                   </div>
                 </div>
+                {/* Check if this is a follow request or group join request notification */}
                 {notification.type === 'follow_request' && (
                   <div className={styles.actionButtons}>
                     <button
@@ -264,6 +364,23 @@ const NotificationsModal: FC<NotificationsModalProps> = ({
                     </button>
                     <button
                       onClick={(e) => handleDeclineFollowRequest(notification, e)}
+                      className={styles.rejectButton}
+                    >
+                      Reject
+                    </button>
+                  </div>
+                )}
+                {/* Add buttons for group join request notifications */}
+                {notification.message.includes('requested to join your group') && (
+                  <div className={styles.actionButtons}>
+                    <button
+                      onClick={(e) => handleAcceptGroupRequest(notification, e)}
+                      className={styles.acceptButton}
+                    >
+                      Accept
+                    </button>
+                    <button
+                      onClick={(e) => handleDeclineGroupRequest(notification, e)}
                       className={styles.rejectButton}
                     >
                       Reject
