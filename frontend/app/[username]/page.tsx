@@ -108,7 +108,9 @@ interface Post {
   user_liked: boolean;
   user_disliked: boolean;
   comment_count: number;
-  comments?: {
+
+}
+  interface comments {
     id: number;
     content: string;
     user_id: number;
@@ -120,10 +122,12 @@ interface Post {
     user_disliked: boolean;
     isLiked?: boolean;
     isDisliked?: boolean;
-  }[];
-  showComments?: boolean;
+      showComments?: boolean;
   image_path: string | null;
-}
+  }
+
+
+
 
 interface ApiResponse {
   success: boolean;
@@ -295,7 +299,7 @@ export default function UserProfilePage() {
   const [followLoading, setFollowLoading] = useState(false);
   const [followRequestLoading, setFollowRequestLoading] = useState<number | null>(null);
   const [postsError, setPostsError] = useState('');
-  const [followStatus, setFollowStatus] = useState<'none' | 'pending' | 'accepted'>('none');
+  const [followStatus, setFollowStatus] = useState<'none' | 'pending' | 'accepted' | 'self'>('none');
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [currentUserNickname, setCurrentUserNickname] = useState<string | null>(null);
   const [showModal, setShowModal] = useState(false);
@@ -304,7 +308,32 @@ export default function UserProfilePage() {
   const [selectedPost, setSelectedPost] = useState<Post | null>(null);
   const [showPostModal, setShowPostModal] = useState(false);
   const [newComment, setNewComment] = useState('');
-  const [postComments, setPostComments] = useState<any[]>([]);
+  interface Comment {
+      id: number;
+      content: string;
+      user_id: number;
+      username: string;
+      created_at: string;
+      like_count: number;
+      dislike_count: number;
+      user_liked: boolean;
+      user_disliked: boolean;
+      isLiked?: boolean;
+      isDisliked?: boolean;
+      avatar?: string; // Added avatar property
+    }
+  
+  interface Post {
+      post_id: number;
+      post_content: string;
+      like_count: number;
+      dislike_count: number;
+      user_liked: boolean;
+      user_disliked: boolean;
+      comments?: Comment[]; // Added comments property
+  }
+  
+  const [postComments, setPostComments] = useState<Comment[]>([]);
   const [followError, setFollowError] = useState<string | null>(null);
   const [pendingFollowRequest, setPendingFollowRequest] = useState(false);
   const [pendingRequest, setPendingRequest] = useState<any>(null);
@@ -537,15 +566,30 @@ export default function UserProfilePage() {
     // Force a re-render of components by toggling a class
     document.body.classList.toggle('theme-updated');
   };
-
-  useEffect(() => {
-    // Set the theme based on local storage or default to light
-    const storedTheme = localStorage.getItem('theme') || 'light';
-    setTheme(storedTheme);
+          const fetchFollowRequests = async () => {
+            try {
+              const response = await fetch(`${BASE_URL}/api/follow-requests`, {
+                credentials: 'include',
+              });
+              if (response.ok) {
+                const data = await response.json();
+                setFollowRequests(data.requests || []);
+              } else {
+                console.error('Failed to fetch follow requests');
+              }
+            } catch (error) {
+              console.error('Error fetching follow requests:', error);
+            }
+          };
+  // useEffect(() => {
+  //   // Set the theme based on local storage or default to light
+  //   const storedTheme = localStorage.getItem('theme') || 'light';
+  //   setTheme(storedTheme);
     
-    // Apply the theme to the document
-    applyTheme(storedTheme);
-  }, []);
+  //   // Apply the theme to the document
+  //   applyTheme(storedTheme);
+  // }
+  //, []);
 
   // WebSocket state
   const handleFollowEvent = async (data: any) => {
@@ -707,6 +751,11 @@ export default function UserProfilePage() {
         fetchProfile(username);
                 // Don't include userProfile in dependency array, but check it here
         if (userProfile) {
+          // Define fetchFollowRequests or remove this line if unnecessary
+          // Example definition:
+
+
+
           await fetchFollowRequests();
         }
       } catch (error) {
@@ -826,7 +875,7 @@ export default function UserProfilePage() {
           profileVisibility: data.profile.profileVisibility || 'public',
           verified: data.profile.verified,
           isFollowing: followStatus === 'accepted',
-          followStatus
+          // followStatus
         });
         setIsOwnProfile(isCurrentUser);
       } else {
@@ -1103,7 +1152,28 @@ export default function UserProfilePage() {
 
       
       // Normalize comment data to ensure consistent field names
-      const normalizedComments = commentsData.map(comment => ({
+      interface NormalizedComment {
+        id: number;
+        comment_id: number;
+        commentId: number;
+        username: string;
+        created_at: string;
+        createdAt: string;
+        content: string;
+        comment_content: string;
+        like_count: number;
+        likeCount: number;
+        dislike_count: number;
+        dislikeCount: number;
+        user_liked: boolean;
+        isLiked: boolean;
+        user_disliked: boolean;
+        isDisliked: boolean;
+        user_id: number;
+        avatar: string | null;
+      }
+
+      const normalizedComments: NormalizedComment[] = commentsData.map((comment: any) => ({
         id: comment.id || comment.comment_id || comment.commentId,
         comment_id: comment.comment_id || comment.id || comment.commentId,
         commentId: comment.commentId || comment.comment_id || comment.id,
@@ -1125,7 +1195,7 @@ export default function UserProfilePage() {
       }));
       
       // Set the comments
-      setPostComments(normalizedComments);
+      // setPostComments(NormalizedComments);
       
       // Update selected post with comments
       if (selectedPost && selectedPost.post_id === postId) {
@@ -1754,13 +1824,13 @@ export default function UserProfilePage() {
     );
   };
 
-  const handleFollowAction = (user: User) => {
-    if (user.isFollowing) {
-      handleUnfollow(user.id);
-    } else {
-      handleFollowUser(user.id);
-    }
-  };
+  // const handleFollowAction = (user: User) => {
+  //   if (user.isFollowing) {
+  //     handleUnfollow(user.id);
+  //   } else {
+  //     handleFollowUser(user.id);
+  //   }
+  // };
 
   const handleFollowRequest = async (request: any) => {
     try {
@@ -1974,7 +2044,7 @@ export default function UserProfilePage() {
                     <h3 className="text-sm font-semibold text-gray-800 dark:text-white">
                       {post.nickname || post.username}
                     </h3>
-                    {post.verified && (
+                    {post.username && (
                       <span className="ml-1 text-blue-500 dark:text-blue-400">
                         <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 inline" viewBox="0 0 20 20" fill="currentColor">
                           <path fillRule="evenodd" d="M6.267 3.455a3.066 3.066 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clipRule="evenodd" />
@@ -2087,7 +2157,7 @@ export default function UserProfilePage() {
                                 >
                                   {comment.username}
                                 </Link>
-                                <span className="text-gray-700 dark:text-gray-300 break-words">{comment.content || comment.comment_content}</span>
+                                <span className="text-gray-700 dark:text-gray-300 break-words">{comment.content}</span>
                               </div>
                               
                               <div className="mt-1 flex items-center text-xs text-gray-500 dark:text-gray-400">
@@ -3087,7 +3157,7 @@ export default function UserProfilePage() {
 
   return (
     <div className="flex min-h-screen bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-100">
-      <main className="flex-1 p-4 bg-gray-100 dark:bg-gray-900 main-container" style={{maxWidth: "1000px", margin: "0 auto", width: "100%", overflow: "auto"}}>
+      <main className="flex-1 p-4 bg-gray-100 dark:bg-gray-900 main-container" style={{maxWidth: "100550px", margin: "0 auto", width: "100%", overflow: "auto"}}>
         {error ? (
           <div className="text-red-500 dark:text-red-400 p-4 bg-red-50 dark:bg-red-900/10 rounded-lg">{error}</div>
         ) : isLoading ? (
@@ -3431,7 +3501,59 @@ export default function UserProfilePage() {
     )}
     {showFollowRequests && (
       <Modal isOpen={showFollowRequests} onClose={() => setShowFollowRequests(false)} title="Follow Requests">
-        {renderFollowRequests()}
+        <div className="space-y-3 p-4">
+          {followRequests.length === 0 ? (
+        <div className="py-8 text-center">
+          <div className="mx-auto w-16 h-16 mb-4 flex items-center justify-center rounded-full bg-gray-100 dark:bg-gray-700">
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-gray-400 dark:text-gray-500" viewBox="0 0 20 20" fill="currentColor">
+          <path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd" />
+            </svg>
+          </div>
+          <p className="text-gray-500 dark:text-gray-400 font-medium">No follow requests</p>
+        </div>
+          ) : (
+        followRequests.map((request) => (
+          <div
+            key={request.id}
+            className="flex items-center p-3 bg-white dark:bg-gray-700 rounded-xl shadow-sm hover:shadow-md transition-all duration-200 border border-gray-100 dark:border-gray-600 group hover:bg-blue-50 dark:hover:bg-gray-600"
+          >
+            <div className="flex-shrink-0">
+          <div className="relative w-12 h-12 rounded-full border-2 border-white dark:border-gray-900 shadow-sm">
+            <img
+              src={getAvatarUrl(request.avatar)}
+              alt={`${request.nickname || request.username}'s avatar`}
+              className="w-full h-full object-cover"
+            />
+          </div>
+            </div>
+            <div className="ml-3 flex-1">
+          <div className="flex flex-col">
+            <div className="flex items-center">
+              <h3 className="text-sm font-bold text-gray-900 dark:text-white">
+            {request.nickname || request.username}
+              </h3>
+            </div>
+            <p className="text-xs text-gray-500 dark:text-gray-400">@{request.username}</p>
+          </div>
+            </div>
+            <div className="flex space-x-2">
+          <button
+            onClick={() => handleFollowRequestResponse(true, request.id)}
+            className="px-4 py-2 bg-green-500 text-white rounded-full hover:bg-green-600 transition-colors"
+          >
+            Accept
+          </button>
+          <button
+            onClick={() => handleFollowRequestResponse(false, request.id)}
+            className="px-4 py-2 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors"
+          >
+            Reject
+          </button>
+            </div>
+          </div>
+        ))
+          )}
+        </div>
       </Modal>
     )}
   </div>
