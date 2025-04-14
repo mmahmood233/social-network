@@ -7,10 +7,12 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
-	forum "forum/functions"
+	"forum/functions"
+	"forum/backend/pkg/db/sqlite"
 
 	_ "github.com/mattn/go-sqlite3"
 )
@@ -25,9 +27,11 @@ func main() {
 	}
 	defer database.Close()
 
-	err = forum.ExecuteSQLFile(database, "./schema.sql")
+	// Run database migrations
+	migrationsDir := filepath.Join("backend", "pkg", "db", "migrations", "sqlite")
+	err = sqlite.RunMigrations(database, migrationsDir)
 	if err != nil {
-		log.Fatalf("Error executing SQL file: %v", err)
+		log.Fatalf("Error running migrations: %v", err)
 	}
 
 	// Check if status column exists in users table, add it if not
