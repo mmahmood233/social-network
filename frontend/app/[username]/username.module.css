@@ -5,6 +5,9 @@
   background-color: var(--color-bg-secondary);
   color: var(--color-text-primary);
   background-image: linear-gradient(to bottom right, rgba(240, 240, 255, 0.05), rgba(240, 240, 255, 0.1));
+  width: 100%;
+  overflow-x: hidden;
+
 }
 
 .followRequestBanner {
@@ -147,6 +150,17 @@
   color: var(--color-text-primary);
   min-height: 100vh;
   transition: all 0.3s ease;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 1rem;
+  overflow-x: hidden;
+}
+
+@media (max-width: 768px) {
+  .main {
+    padding: 0 0.5rem;
+  }
 }
 
 .contentArea {
