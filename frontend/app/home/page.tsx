@@ -660,18 +660,32 @@ export default function Home() {
                                       const response = await axios.post(
                                         `${BASE_URL}/api/comments/create`,
                                         {
-                                          postId: post.postId,
+                                          postId: parseInt(post.postId),
                                           content: content
                                         },
                                         { withCredentials: true }
                                       );
 
+                                      console.log('Comment creation response:', response.data);
+
                                       if (response.data.success) {
+                                        // Create a properly formatted comment object
+                                        const newComment = {
+                                          commentId: response.data.comment.commentId.toString(),
+                                          content: response.data.comment.content,
+                                          username: response.data.comment.username,
+                                          createdAt: response.data.comment.createdAt,
+                                          likeCount: 0,
+                                          dislikeCount: 0,
+                                          isLiked: false,
+                                          isDisliked: false
+                                        };
+                                        
                                         setPosts(posts.map(p => {
                                           if (p.postId === post.postId) {
                                             const updatedPost = { 
                                               ...p, 
-                                              comments: (p.comments || []).concat(response.data.comment),
+                                              comments: [...(p.comments || []), newComment],
                                               commentCount: (p.commentCount || 0) + 1
                                             };
                                             return updatedPost;
@@ -682,6 +696,9 @@ export default function Home() {
                                         // Clear input
                                         input.value = '';
                                         setCommentInputs(prev => ({ ...prev, [post.postId]: '' }));
+                                        
+                                        // Show success message
+                                        toast.success('Comment added successfully');
                                       }
                                     } catch (err) {
                                       console.error('Error creating comment:', err);
