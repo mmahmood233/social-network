@@ -21,6 +21,26 @@ body.has-navigation main {
   height: 100%;
 } */
 
+/* Page container styles for better screen fitting */
+.page-container {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+.page-content {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+@media (max-width: 768px) {
+  .page-content {
+    padding: 0 0.5rem;
+  }
+}
 
 @layer base {
   :root {
