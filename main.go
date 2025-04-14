@@ -11,8 +11,15 @@ import (
 	// "strings"
 	"time"
 
-	"forum/functions"
-	"forum/backend/pkg/db/sqlite"
+	// "forum/functions"
+	"social-network/backend/pkg/db/sqlite"
+	"social-network/backend/pkg/follow"
+	"social-network/backend/pkg/session"
+	"social-network/backend/pkg/user"
+	"social-network/backend/routes"
+
+
+
 
 	_ "github.com/mattn/go-sqlite3"
 )
@@ -42,14 +49,14 @@ func main() {
 	}
 
 	// Initialize scheduled syncing of follow requests to notifications
-	forum.ScheduleSyncFollowRequestsToNotifications(database)
+	follow.ScheduleSyncFollowRequestsToNotifications(database)
 	log.Println("Initialized scheduled syncing of follow requests to notifications")
 
 	// Set up periodic cleanup of expired sessions
 	go func() {
 		for {
 			// Run cleanup immediately on startup
-			err := forum.CleanupExpiredSessions(database)
+			err := session.CleanupExpiredSessions(database)
 			if err != nil {
 				log.Printf("Error cleaning up expired sessions: %v", err)
 			}
@@ -60,9 +67,9 @@ func main() {
 	}()
 
 	// Start the user status monitor to keep online status in sync with active sessions
-	forum.StartUserStatusMonitor(database)
+	user.StartUserStatusMonitor(database)
 	// Run an initial update to set correct statuses
-	forum.UpdateUserStatuses(database)
+	user.UpdateUserStatuses(database)
 
 	logFile, err := os.OpenFile("log.txt", os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
 	if err != nil {
@@ -72,7 +79,7 @@ func main() {
 	log.SetOutput(logFile)
 
 	// Set up all routes
-	forum.SetupRoutes(database)
+	routes.SetupRoutes(database)
 
 	fmt.Println("Server is running on http://localhost:8080")
 	if err := http.ListenAndServe(":8080", nil); err != nil {
