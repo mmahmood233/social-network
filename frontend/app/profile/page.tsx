@@ -168,7 +168,18 @@ const getAvatarFromPath = (avatar: string | undefined | null) => {
 const getCommentAvatarUrl = (avatar: string | null) => {
   if (!avatar) return DEFAULT_AVATAR;
   if (avatar.startsWith('http')) return avatar;
-  return `${BASE_URL}/${avatar}`;
+  
+  // Clean up any double slashes in the path
+  const cleanPath = avatar.replace(/\/+/g, '/').replace(/^\//g, '');
+  
+  // Make sure we have the correct path structure
+  if (cleanPath.includes('uploads/avatars/')) {
+    return `${BASE_URL}/${cleanPath}`;
+  } else if (cleanPath.startsWith('avatars/')) {
+    return `${BASE_URL}/uploads/${cleanPath}`;
+  } else {
+    return `${BASE_URL}/uploads/avatars/${cleanPath}`;
+  }
 };
 
 // Modal component with shadcn UI styling
@@ -177,7 +188,7 @@ const Modal = ({ isOpen, onClose, title, children }: { isOpen: boolean; onClose:
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-50 dark:bg-opacity-70 backdrop-blur-sm">
-      <div className="relative w-full max-w-6xl max-h-[90vh] bg-white dark:bg-gray-800 rounded-xl shadow-2xl overflow-hidden transform transition-all duration-300 border border-gray-100 dark:border-gray-700">
+      <div className="absolute inset-0 w-full h-full bg-white dark:bg-gray-800 rounded-xl shadow-2xl overflow-hidden transform transition-all duration-300 border border-gray-100 dark:border-gray-700">
         <div className="absolute inset-0 bg-pattern opacity-5 dark:opacity-10"></div>
         <div className="relative">
           <div className="flex items-center justify-between p-5 border-b border-gray-200 dark:border-gray-700 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-gray-900">
@@ -635,27 +646,24 @@ export default function ProfilePage() {
 
       console.log(`Fetching liked posts for user ID:`, userProfile.userID);
       
-      // First, get all posts
-      const response = await fetch(`${BASE_URL}/api/user/posts?userId=${userProfile.userID}`, {
+      // Use the dedicated liked posts endpoint
+      const response = await fetch(`${BASE_URL}/api/user/liked-posts?userId=${userProfile.userID}`, {
         credentials: 'include'
       });
 
       if (!response.ok) {
-        console.error(`Failed to fetch posts, status: ${response.status}`);
-        throw new Error(`Failed to fetch posts`);
+        console.error(`Failed to fetch liked posts, status: ${response.status}`);
+        throw new Error(`Failed to fetch liked posts`);
       }
 
       const data = await response.json();
-      console.log(`All posts data:`, data);
+      console.log(`Liked posts data:`, data);
       
       if (data.success && Array.isArray(data.posts)) {
-        // Filter only the liked posts
-        const likedPosts = data.posts.filter(post => post.user_liked === true);
-        console.log(`Filtered ${likedPosts.length} liked posts from ${data.posts.length} total posts`);
-        setLikedPosts(likedPosts);
+        setLikedPosts(data.posts);
       } else {
-        console.error(`Failed to fetch posts: ${data.error || 'Unknown error'}`);
-        setPostsError(data.error || `Failed to fetch posts`);
+        console.error(`Failed to fetch liked posts: ${data.error || 'Unknown error'}`);
+        setPostsError(data.error || `Failed to fetch liked posts`);
         setLikedPosts([]);
       }
     } catch (error) {
@@ -1010,14 +1018,16 @@ export default function ProfilePage() {
             // If it's a text-only post, show a Twitter-like header with user info and post content
             <div className="w-full bg-white dark:bg-gray-800 p-6 border-b border-gray-100 dark:border-gray-700">
               <div className="flex items-start space-x-3 mb-4">
-                <div className="flex-shrink-0">
-                  <Image
-                    src={getAvatarFromPath(selectedPost.avatar)}
-                    alt={selectedPost.nickname || 'User'}
-                    width={40}
-                    height={40}
-                    className="rounded-full border-2 border-white dark:border-gray-800 shadow-sm"
-                  />
+                <div className="flex-shrink-0 w-10 h-10 rounded-full bg-gradient-to-br from-orange-500 to-pink-500 p-[2px]">
+                  <div className="w-full h-full rounded-full bg-white flex items-center justify-center overflow-hidden">
+                    <Image
+                      src={getAvatarFromPath(selectedPost.avatar)}
+                      alt={selectedPost.nickname || 'User'}
+                      width={40}
+                      height={40}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
                 </div>
                 
                 <div>
@@ -1040,14 +1050,16 @@ export default function ProfilePage() {
             {selectedPost.image_path && (
               <div className="p-5 border-b border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800">
                 <div className="flex items-center space-x-3">
-                  <div className="relative h-8 w-8 flex-shrink-0">
-                    <Image
-                      src={getAvatarFromPath(selectedPost.avatar)}
-                      alt={selectedPost.nickname || 'User'}
-                      width={32}
-                      height={32}
-                      className="rounded-full border-2 border-white dark:border-gray-800 shadow-sm"
-                    />
+                  <div className="relative h-8 w-8 flex-shrink-0 rounded-full bg-gradient-to-br from-orange-500 to-pink-500 p-[2px]">
+                    <div className="w-full h-full rounded-full bg-white flex items-center justify-center overflow-hidden">
+                      <Image
+                        src={getAvatarFromPath(selectedPost.avatar)}
+                        alt={selectedPost.nickname || 'User'}
+                        width={32}
+                        height={32}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
                   </div>
                   <div className="flex flex-col">
                     <span className="font-medium text-gray-900 dark:text-white">
@@ -1067,22 +1079,24 @@ export default function ProfilePage() {
                 selectedPost.comments.map((comment) => (
                   <div key={comment.id || comment.comment_id || comment.commentId} className="bg-white dark:bg-gray-700 p-4 rounded-lg shadow-sm group hover:shadow-md transition-all duration-200 border border-gray-100 dark:border-gray-600">
                     <div className="flex items-center space-x-3 mb-2">
-                      <div className="w-8 h-8 rounded-full overflow-hidden">
-                        {comment.avatar ? (
-                          <Image
-                            src={getCommentAvatarUrl(comment.avatar)}
-                            alt={comment.username || 'User'}
-                            width={32}
-                            height={32}
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <div className="w-full h-full bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center">
-                            <span className="text-sm font-semibold text-white">
-                              {(comment.username || 'U').charAt(0).toUpperCase()}
-                            </span>
-                          </div>
-                        )}
+                      <div className="w-8 h-8 rounded-full bg-gradient-to-br from-orange-500 to-pink-500 p-[2px]">
+                        <div className="w-full h-full rounded-full bg-white flex items-center justify-center overflow-hidden">
+                          {comment.avatar ? (
+                            <Image
+                              src={getCommentAvatarUrl(comment.avatar)}
+                              alt={comment.username || 'User'}
+                              width={32}
+                              height={32}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <div className="w-full h-full bg-gray-200 flex items-center justify-center">
+                              <span className="text-gray-600 text-xl font-medium">
+                                {(comment.username || 'U').charAt(0).toUpperCase()}
+                              </span>
+                            </div>
+                          )}
+                        </div>
                       </div>
                       <div>
                         <p className="font-medium text-sm">{comment.username || 'Anonymous User'}</p>
@@ -1159,15 +1173,17 @@ export default function ProfilePage() {
           {/* Comment Input */}
           <form onSubmit={handleCommentSubmit} className="p-4 border-t border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800">
             <div className="flex items-center space-x-2">
-              <div className="relative h-8 w-8 flex-shrink-0">
-                <Image
-                  src={currentUser?.avatar ? getAvatarFromPath(currentUser.avatar) : DEFAULT_AVATAR}
-                  alt="Your avatar"
-                  width={32}
-                  height={32}
-                  className="rounded-full border-2 border-white dark:border-gray-800 shadow-sm"
-                  unoptimized={true}
-                />
+              <div className="relative h-8 w-8 flex-shrink-0 rounded-full bg-gradient-to-br from-orange-500 to-pink-500 p-[2px]">
+                <div className="w-full h-full rounded-full bg-white flex items-center justify-center overflow-hidden">
+                  <Image
+                    src={currentUser?.avatar ? getAvatarFromPath(currentUser.avatar) : DEFAULT_AVATAR}
+                    alt="Your avatar"
+                    width={32}
+                    height={32}
+                    className="w-full h-full object-cover"
+                    unoptimized={true}
+                  />
+                </div>
               </div>
               <input
                 type="text"
