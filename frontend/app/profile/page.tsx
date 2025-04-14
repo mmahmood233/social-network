@@ -1808,7 +1808,7 @@ export default function ProfilePage() {
                   
                   {/* Bio section */}
                   <div className="mb-4 text-gray-700 dark:text-gray-300">
-                    <p>{userProfile?.bio || 'nnnnnnnnnnnnnnnnnnnnngdjfjf'}</p>
+                    <p>{userProfile?.bio}</p>
                   </div>
                   
                   {/* Stats section with interactive hover effects */}

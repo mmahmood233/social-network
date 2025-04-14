@@ -1601,7 +1601,7 @@ export default function ChatPage() {
 
 
   return (
-    <div className="flex h-screen w-screen max-w-full overflow-hidden bg-background text-foreground">
+    <div className="flex h-screen w-screen max-w-full overflow-hidden bg-background text-foreground pb-16">
       {/* Sidebar */}
       <div
         className={`bg-card transition-all duration-300 ${isSidebarOpen ? 'w-80' : 'w-20'} flex flex-col border-r flex-shrink-0`}
@@ -1855,9 +1855,9 @@ export default function ChatPage() {
                 </ScrollArea>
 
                 {/* Message Input */}
-                <div className="p-4 bg-card border-t relative">
+                <div className="p-4 bg-card border-t relative sticky bottom-0 z-10 min-h-[76px] flex-shrink-0">
                   {showEmojiPicker && (
-                    <div className="absolute bottom-16 left-4 z-10">
+                    <div className="absolute bottom-16 left-4 z-20">
                       <Picker data={data} onEmojiSelect={(e: any) => setNewMessage((prev) => prev + e.native)} />
                     </div>
                   )}
@@ -1865,10 +1865,10 @@ export default function ChatPage() {
                   {/* Attachment menu removed */}
                   
                   {canMessage ? (
-                    <form onSubmit={sendMessage} className="flex items-center gap-2">
+                    <form onSubmit={sendMessage} className="flex items-center gap-2 w-full">
                       <button
                         type="button"
-                        className="h-9 w-9 p-0 inline-flex items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground"
+                        className="h-9 w-9 flex-shrink-0 inline-flex items-center justify-center rounded-md hover:bg-accent hover:text-accent-foreground"
                         onClick={() => setShowEmojiPicker(!showEmojiPicker)}
                       >
                         <Smile className="h-5 w-5" />
@@ -1880,7 +1880,7 @@ export default function ChatPage() {
                         value={newMessage}
                         onChange={handleInputChange}
                         placeholder="Type a message..."
-                        className="flex-1"
+                        className="flex-1 min-w-0"
                         maxLength={MESSAGE_CHAR_LIMIT}
                       />
                       
