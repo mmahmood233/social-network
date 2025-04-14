@@ -113,6 +113,10 @@ func main() {
 		forum.GetUserPosts(w, r, database)
 	})))
 
+	http.HandleFunc("/api/user/liked-posts", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.GetLikedPosts(w, r, database)
+	})))
+
 	http.HandleFunc("/api/posts/user/", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		userId := strings.TrimPrefix(r.URL.Path, "/api/posts/user/")
 		q := r.URL.Query()

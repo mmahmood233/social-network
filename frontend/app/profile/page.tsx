@@ -635,27 +635,24 @@ export default function ProfilePage() {
 
       console.log(`Fetching liked posts for user ID:`, userProfile.userID);
       
-      // First, get all posts
-      const response = await fetch(`${BASE_URL}/api/user/posts?userId=${userProfile.userID}`, {
+      // Use the dedicated liked posts endpoint
+      const response = await fetch(`${BASE_URL}/api/user/liked-posts?userId=${userProfile.userID}`, {
         credentials: 'include'
       });
 
       if (!response.ok) {
-        console.error(`Failed to fetch posts, status: ${response.status}`);
-        throw new Error(`Failed to fetch posts`);
+        console.error(`Failed to fetch liked posts, status: ${response.status}`);
+        throw new Error(`Failed to fetch liked posts`);
       }
 
       const data = await response.json();
-      console.log(`All posts data:`, data);
+      console.log(`Liked posts data:`, data);
       
       if (data.success && Array.isArray(data.posts)) {
-        // Filter only the liked posts
-        const likedPosts = data.posts.filter(post => post.user_liked === true);
-        console.log(`Filtered ${likedPosts.length} liked posts from ${data.posts.length} total posts`);
-        setLikedPosts(likedPosts);
+        setLikedPosts(data.posts);
       } else {
-        console.error(`Failed to fetch posts: ${data.error || 'Unknown error'}`);
-        setPostsError(data.error || `Failed to fetch posts`);
+        console.error(`Failed to fetch liked posts: ${data.error || 'Unknown error'}`);
+        setPostsError(data.error || `Failed to fetch liked posts`);
         setLikedPosts([]);
       }
     } catch (error) {
