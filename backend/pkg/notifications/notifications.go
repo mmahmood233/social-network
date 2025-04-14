@@ -3,9 +3,12 @@ package notifications
 import (
 	"fmt"
 	"net/http"
+	"sync"
 	"time"
 
-	websocket "forum/backend/websocket"
+	"social-network/backend/websocket"
+	"social-network/backend/pkg/common"
+
 	gorillawebsocket "github.com/gorilla/websocket"
 )
 
@@ -19,6 +22,7 @@ const (
 	UnfollowNotification  NotificationType = "unfollow"
 	FollowRequestNotification NotificationType = "follow_request"
 )
+
 
 type NotificationData struct {
 	ID        string           `json:"id"`
@@ -85,10 +89,12 @@ func HandleWebSocketConnection(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	client := &websocket.Client{
-		ID:       username,
-		Conn:     conn,
-		Username: username,
+	client := &common.Client{
+		UserID:     0, // Using 0 as placeholder, similar to original ID
+		Connection: conn,
+		SessionID:  username,
+		Groups:     make(map[int]bool),
+		Mu:         sync.RWMutex{},
 	}
 
 	websocket.GlobalHub.Register <- client
@@ -102,3 +108,4 @@ func HandleWebSocketConnection(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 }
+

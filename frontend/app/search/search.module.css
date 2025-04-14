@@ -1,52 +1,9 @@
-.container {
-  width: 100vw;
-  min-height: 100vh;
-  background-color: white;
-  display: flex;
-}
-
-.sidebar {
-  width: 250px;
-  height: 100vh;
-  position: fixed;
-  left: 0;
-  top: 0;
-  border-right: 1px solid #dbdbdb;
-  background: white;
-  padding: 25px 12px;
-  display: flex;
-  flex-direction: column;
-  z-index: 10;
-}
-
-.sidebarTitle {
-  font-size: 24px;
-  font-weight: 600;
-  text-align: center;
-  margin-bottom: 40px;
-  color: #262626;
-}
-
-.nav {
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-  align-items: center;
-  flex: 1;
-}
-
-.navItem {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 12px;
-  padding: 12px 16px;
-  border-radius: 8px;
-  color: #262626;
-  text-decoration: none;
-  font-size: 16px;
-  transition: background-color 0.2s;
-  width: 90%;
+/* Search page styles */
+.searchContainer {
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 1rem;
 }
 
 .navItem:hover {
