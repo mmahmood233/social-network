@@ -263,6 +263,10 @@ func main() {
 		forum.GetFollowRequests(w, r, database)
 	})))
 
+	http.HandleFunc("/api/follow-requests/cancel", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		forum.CancelFollowRequest(w, r, database)
+	})))
+
 	http.HandleFunc("/api/follow-request/", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		// Extract action from URL path
 		action := strings.TrimPrefix(r.URL.Path, "/api/follow-request/")

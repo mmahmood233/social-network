@@ -1780,3 +1780,91 @@ func SendWebSocketNotification(userId int, message []byte) {
 		}
 	}
 }
+
+// CancelFollowRequest handles canceling a follow request sent by the current user
+func CancelFollowRequest(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+	// Enable CORS
+	w.Header().Set("Access-Control-Allow-Origin", "http://localhost:3000")
+	w.Header().Set("Access-Control-Allow-Credentials", "true")
+	w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS")
+	w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+
+	if r.Method == "OPTIONS" {
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+
+	if r.Method != http.MethodPost {
+		sendJSONError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	// Get the current user's ID
+	userId, err := GetUserID(r, db)
+	if err != nil {
+		log.Printf("Error getting user ID: %v", err)
+		sendJSONError(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	// Parse request body
+	var req struct {
+		TargetUserId string `json:"targetUserId"`
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		log.Printf("Error decoding request body: %v", err)
+		sendJSONError(w, "Invalid request data", http.StatusBadRequest)
+		return
+	}
+
+	targetUserId, err := strconv.Atoi(req.TargetUserId)
+	if err != nil {
+		log.Printf("Invalid target user ID: %v", err)
+		sendJSONError(w, "Invalid target user ID", http.StatusBadRequest)
+		return
+	}
+
+	// Delete the follow request where the current user is the follower and the target user is being followed
+	result, err := db.Exec(`
+		DELETE FROM followers 
+		WHERE follower_id = ? AND followed_id = ? AND status = 'pending'
+	`, userId, targetUserId)
+	if err != nil {
+		log.Printf("Error canceling follow request: %v", err)
+		sendJSONError(w, "Failed to cancel follow request", http.StatusInternalServerError)
+		return
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		log.Printf("Error getting rows affected: %v", err)
+		sendJSONError(w, "Failed to cancel follow request", http.StatusInternalServerError)
+		return
+	}
+
+	if rowsAffected == 0 {
+		log.Printf("No pending follow request found from user %d to user %d", userId, targetUserId)
+		sendJSONError(w, "No pending follow request found", http.StatusNotFound)
+		return
+	}
+
+	// Delete any related notifications
+	_, err = db.Exec(`
+		DELETE FROM notifications 
+		WHERE user_id = ? AND sender_id = ? AND type = 'follow_request'
+	`, targetUserId, userId)
+	
+	if err != nil {
+		log.Printf("Error deleting follow request notification: %v", err)
+		// Don't return error to user, as the follow request cancellation was successful
+	} else {
+		log.Printf("Successfully deleted notification for follow request from user %d to user %d", userId, targetUserId)
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+		"message": "Follow request canceled successfully",
+	})
+}
