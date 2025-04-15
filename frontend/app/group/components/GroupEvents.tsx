@@ -246,23 +246,70 @@ export default function GroupEvents({ groupId, refreshTrigger, socket }: GroupEv
     const handleResponse = async (eventId: number, status: string) => {
         try {
             setUpdatingEventId(eventId);
+            
+            // Find the current event
+            const currentEvent = events.find(e => e.eventId === eventId);
+            if (!currentEvent) return;
+            
+            // Determine if we're toggling off the current response
+            const isToggling = currentEvent.userResponse === status;
+            
+            // Calculate the changes to going/not going counts
+            let goingChange = 0;
+            let notGoingChange = 0;
+            
+            // If user already had a response, we need to decrement that count
+            if (currentEvent.userResponse === 'going') {
+                goingChange = -1;
+            } else if (currentEvent.userResponse === 'not_going') {
+                notGoingChange = -1;
+            }
+            
+            // Increment the count for the new response (if not toggling off)
+            if (!isToggling && status === 'going') {
+                goingChange += 1;
+            } else if (!isToggling && status === 'not_going') {
+                notGoingChange += 1;
+            }
+            
+            // For optimistic UI update - if toggling, set to empty string (no response)
+            const newStatus = isToggling ? '' : status;
+            
+            // Optimistically update the UI
+            setEvents(prevEvents => 
+                prevEvents.map(event => {
+                    if (event.eventId === eventId) {
+                        return {
+                            ...event,
+                            userResponse: newStatus,
+                            goingCount: event.goingCount + goingChange,
+                            notGoingCount: event.notGoingCount + notGoingChange
+                        };
+                    }
+                    return event;
+                })
+            );
+            
+            // Send the actual request - the backend already handles toggling off
+            // when the same status is sent again
             const response = await axios.post(`${BASE_URL}/api/group/events/respond`, {
                 eventId,
                 groupId,
-                status
+                status: status // Always send the actual status, backend will handle toggling
             }, {
                 withCredentials: true
             });
 
-            if (response.data.success) {
-                // The UI will be updated via WebSocket in real-time
-                // We don't need to update the local state here
-            } else {
-                setError('Failed to update response');
+            if (!response.data.success) {
+                throw new Error(response.data.error || 'Failed to update response');
             }
+            // The WebSocket will handle any further updates if needed
         } catch (err) {
-            setError('Failed to update response');
             console.error('Error updating response:', err);
+            setError('Failed to update response');
+            
+            // Revert the optimistic update on error
+            fetchEvents();
         } finally {
             setUpdatingEventId(null);
         }
