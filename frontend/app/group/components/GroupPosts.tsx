@@ -150,8 +150,7 @@ export default function GroupPosts({ posts, currentUserId, onPostsChange, groupI
                     case 'newComment':
                         handleNewComment(
                             data.content.postId, 
-                            data.content.comment, 
-                            data.content.optimisticId // Pass the optimisticId if present
+                            data.content.comment
                         );
                         break;
                     case 'reaction':
@@ -172,19 +171,20 @@ export default function GroupPosts({ posts, currentUserId, onPostsChange, groupI
         setLocalPosts(prevPosts => [post, ...prevPosts]);
     };
 
-    const handleNewComment = (postId: number, comment: Comment, optimisticId?: number) => {
+    const handleNewComment = (postId: number, comment: Comment) => {
+        // Check if this comment already exists to prevent duplicates
         setLocalPosts(prevPosts => 
             prevPosts.map(post => {
                 if (post.id === postId) {
                     let updatedComments = post.comments || [];
                     
-                    // If we have an optimisticId, replace the optimistic comment with the real one
-                    if (optimisticId) {
-                        updatedComments = updatedComments.filter(c => c.id !== optimisticId);
-                    }
+                    // Check if the comment already exists
+                    const commentExists = updatedComments.some(c => c.id === comment.id);
                     
-                    // Add the new comment
-                    updatedComments = [...updatedComments, comment];
+                    // Only add if it doesn't exist
+                    if (!commentExists) {
+                        updatedComments = [...updatedComments, comment];
+                    }
                     
                     return { ...post, comments: updatedComments };
                 }
@@ -309,29 +309,6 @@ export default function GroupPosts({ posts, currentUserId, onPostsChange, groupI
         setSubmittingComment(prev => ({ ...prev, [postId]: true }));
 
         try {
-            // Create a temporary optimistic comment
-            const optimisticComment: Comment = {
-                id: -Date.now(), // Temporary negative ID to identify it as optimistic
-                userId: currentUserId,
-                content: content,
-                createdAt: new Date().toISOString(),
-                nickname: 'You', // Will be replaced with actual data from server
-                likes: 0,
-                dislikes: 0,
-                userReaction: null
-            };
-
-            // Optimistically update UI with the new comment
-            setLocalPosts(prevPosts => 
-                prevPosts.map(post => {
-                    if (post.id === postId) {
-                        const updatedComments = post.comments ? [...post.comments, optimisticComment] : [optimisticComment];
-                        return { ...post, comments: updatedComments };
-                    }
-                    return post;
-                })
-            );
-
             // Clear the input field immediately
             setCommentInputs(prev => ({ ...prev, [postId]: '' }));
 
@@ -343,56 +320,25 @@ export default function GroupPosts({ posts, currentUserId, onPostsChange, groupI
                         eventType: 'newComment',
                         groupId: groupId,
                         postId: postId,
-                        content: content,
-                        optimisticId: optimisticComment.id // Send the optimistic ID to match it later
+                        content: content
                     }
                 }));
             } else {
                 // Fallback to REST API if WebSocket is not available
-                const response = await axios.post(`${BASE_URL}/api/groups/comments/create`, {
+                const response = await axios.post(`${BASE_URL}/api/groups/comments`, {
                     postId,
-                    content: content
+                    content
                 }, {
                     withCredentials: true
                 });
 
                 if (response.data.success) {
-                    // Replace the optimistic comment with the real one from the server
-                    setLocalPosts(prevPosts => 
-                        prevPosts.map(post => {
-                            if (post.id === postId && post.comments) {
-                                // Filter out the optimistic comment and add the real one
-                                const filteredComments = post.comments.filter(c => c.id !== optimisticComment.id);
-                                return { 
-                                    ...post, 
-                                    comments: [...filteredComments, response.data.comment] 
-                                };
-                            }
-                            return post;
-                        })
-                    );
-                } else {
-                    throw new Error('Failed to create comment');
+                    // Add the new comment from the server response
+                    handleNewComment(postId, response.data.comment);
                 }
             }
         } catch (error) {
-            console.error('Error submitting comment:', error);
-            
-            // Remove the optimistic comment on error
-            setLocalPosts(prevPosts => 
-                prevPosts.map(post => {
-                    if (post.id === postId && post.comments) {
-                        return { 
-                            ...post, 
-                            comments: post.comments.filter(c => c.id >= 0) // Remove any optimistic comments (negative IDs)
-                        };
-                    }
-                    return post;
-                })
-            );
-            
-            // Restore the comment input
-            setCommentInputs(prev => ({ ...prev, [postId]: content }));
+            console.error('Error creating comment:', error);
         } finally {
             setSubmittingComment(prev => ({ ...prev, [postId]: false }));
         }
