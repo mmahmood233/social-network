@@ -27,9 +27,11 @@ services:
       - "3000:3000"
     environment:
       - NEXT_PUBLIC_API_URL=http://localhost:8080
+      - NODE_ENV=development
     volumes:
       - ./frontend:/app
       - /app/node_modules
+      - frontend-next-cache:/app/.next
     depends_on:
       - backend
     restart: unless-stopped
@@ -42,3 +44,4 @@ networks:
 
 volumes:
   db-data:
+  frontend-next-cache:
