@@ -552,35 +552,6 @@ func SetUserOnline(db *sql.DB, userID int) error {
 	return nil
 }
 
-func SetUserOffline1(db *sql.DB, userID int) {
-	// Check if user has other active sessions
-	currentTime := time.Now().Format("2006-01-02 15:04:05")
-	var count int
-	err := db.QueryRow("SELECT COUNT(*) FROM sessions WHERE user_id = ? AND expires_at > ?", 
-		userID, currentTime).Scan(&count)
-	
-	if err != nil {
-		log.Printf("Error checking for remaining sessions: %v", err)
-		return
-	}
-	
-	if count > 0 {
-		// User still has other active sessions, don't set them offline
-		log.Printf("User %d has %d active sessions, not setting offline", userID, count)
-		return
-	}
-	
-	// Update user status to offline
-	_, err = db.Exec("UPDATE users SET status = 'offline' WHERE user_id = ?", userID)
-	if err != nil {
-		log.Printf("Error setting user offline: %v", err)
-		return
-	}
-	
-	// Broadcast the status change
-	BroadcastUserStatus(db, userID, "offline")
-}
-
 // ValidateSession validates a session and returns the session data
 func ValidateSession(db *sql.DB, sessionID string) (*common.Session, error) {
 	// Get session from database
@@ -588,7 +559,7 @@ func ValidateSession(db *sql.DB, sessionID string) (*common.Session, error) {
 	var expiresAt string
 
 	err := db.QueryRow("SELECT id, user_id, expires_at FROM sessions WHERE id = ?", sessionID).Scan(
-		&session.ID, &session.UserID, &expiresAt)
+		&session.UserID, &session.UserID, &expiresAt)
 
 	if err != nil {
 		if err == sql.ErrNoRows {
@@ -629,4 +600,68 @@ func RemoveSession(db *sql.DB, sessionID string) error {
 	}
 	
 	return nil
+}
+
+// SetUserOffline is a helper function to set a user's status to offline
+func SetUserOffline(db *sql.DB, userID int) {
+	// Check if user has other active sessions
+	currentTime := time.Now().Format("2006-01-02 15:04:05")
+	var count int
+	err := db.QueryRow("SELECT COUNT(*) FROM sessions WHERE user_id = ? AND expires_at > ?", 
+		userID, currentTime).Scan(&count)
+	
+	if err != nil {
+		log.Printf("Error checking for remaining sessions: %v", err)
+		return
+	}
+	
+	if count > 0 {
+		// User still has other active sessions, don't set them offline
+		log.Printf("User %d has %d active sessions, not setting offline", userID, count)
+		return
+	}
+	
+	// Update user status to offline
+	_, err = db.Exec("UPDATE users SET status = 'offline' WHERE user_id = ?", userID)
+	if err != nil {
+		log.Printf("Error setting user offline: %v", err)
+		return
+	}
+	
+	// Broadcast the status change
+	BroadcastUserStatus(db, userID, "offline")
+}
+
+// NotifySessionsTerminated notifies clients with the given session IDs that their session has been terminated
+func NotifySessionsTerminated(sessionIDs []string) {
+	if len(sessionIDs) == 0 {
+		return
+	}
+
+	ClientsMu.Lock()
+	defer ClientsMu.Unlock()
+
+	for client := range Clients {
+		client.Mu.Lock()
+		// Check if this client's connection is associated with one of the terminated sessions
+		for _, sessionID := range sessionIDs {
+			if client.SessionID == sessionID {
+				// Send session terminated message
+				msg := map[string]interface{}{
+					"type": "session_terminated",
+					"content": "Your session has been terminated because you logged in from another device",
+				}
+				messageJSON, _ := json.Marshal(msg)
+				client.Connection.WriteMessage(websocket.TextMessage, messageJSON)
+				
+				// We'll close the connection after a short delay to ensure the message is sent
+				go func(c *common.Client) {
+					time.Sleep(500 * time.Millisecond)
+					c.Connection.Close()
+				}(client)
+				break
+			}
+		}
+		client.Mu.Unlock()
+	}
 }

@@ -99,7 +99,7 @@ func handleProfileMessages(db *sql.DB, client *common.Client) {
 		events.ClientsMu.Unlock()
 
 		// Set user as offline
-		events.SetUserOffline1(db, client.UserID)
+		events.SetUserOffline(db, client.UserID)
 
 		client.Connection.Close()
 	}()

@@ -16,7 +16,7 @@ import (
 	// "forum/backend/pkg/session"
 	// "forum/backend/pkg/common"
 	// "forum/backend/pkg/chat"
-	"social-network/backend/pkg/session"
+	// "social-network/backend/pkg/session"
 	// "social-network/backend/pkg/user"
 	"social-network/backend/pkg/events"
 	"social-network/backend/pkg/common"
@@ -42,8 +42,8 @@ var (
 	processedMsgMu   sync.RWMutex
 )
 
-func ValidateSession(db *sql.DB, sessionToken string) (*session.Session, error) {
-	var session session.Session
+func ValidateSession(db *sql.DB, sessionToken string) (*common.Session, error) {
+	var session common.Session
 	err := db.QueryRow(`
         SELECT session_id, user_id, expires_at 
         FROM sessions 
@@ -126,7 +126,7 @@ func HandleWebSocket(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			delete(events.Clients, client)
 			events.ClientsMu.Unlock()
 			conn.Close()
-			events.SetUserOffline1(db, client.UserID)
+			events.SetUserOffline(db, client.UserID)
 		}()
 
 		for {
@@ -155,7 +155,7 @@ func HandleWebSocket(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 					if msg.Content != nil {
 						if status, ok := msg.Content.(map[string]interface{})["status"].(string); ok {
 							if status == "offline" {
-								events.SetUserOffline1(db, client.UserID)
+								events.SetUserOffline(db, client.UserID)
 							}
 						}
 					}
@@ -1224,40 +1224,6 @@ func handleGroupReaction(db *sql.DB, client *common.Client, msg *common.Message,
 
 	// Broadcast to all members of the group
 	events.BroadcastToGroupMembers(db, groupID, responseMsg)
-}
-
-// NotifySessionsTerminated notifies clients with the given session IDs that their session has been terminated
-func NotifySessionsTerminated(sessionIDs []string) {
-	if len(sessionIDs) == 0 {
-		return
-	}
-
-	events.ClientsMu.Lock()
-	defer events.ClientsMu.Unlock()
-
-	for client := range events.Clients {
-		client.Mu.Lock()
-		// Check if this client's connection is associated with one of the terminated sessions
-		for _, sessionID := range sessionIDs {
-			if client.SessionID == sessionID {
-				// Send session terminated message
-				msg := map[string]interface{}{
-					"type": "session_terminated",
-					"content": "Your session has been terminated because you logged in from another device",
-				}
-				messageJSON, _ := json.Marshal(msg)
-				client.Connection.WriteMessage(websocket.TextMessage, messageJSON)
-				
-				// We'll close the connection after a short delay to ensure the message is sent
-				go func(c *common.Client) {
-					time.Sleep(500 * time.Millisecond)
-					c.Connection.Close()
-				}(client)
-				break
-			}
-		}
-		client.Mu.Unlock()
-	}
 }
 
 func subscribeToUserGroups(db *sql.DB, client *common.Client) {
