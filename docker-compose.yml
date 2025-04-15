@@ -10,10 +10,10 @@ services:
       - "8080:8080"
     volumes:
       - ./uploads:/app/uploads
-      - ./forum.db:/app/forum.db
+      - db-data:/app/data
     environment:
       - PORT=8080
-      - DB_PATH=/app/forum.db
+      - DB_PATH=/app/data/forum.db
     restart: unless-stopped
     networks:
       - social-network
@@ -39,3 +39,6 @@ services:
 networks:
   social-network:
     driver: bridge
+
+volumes:
+  db-data:

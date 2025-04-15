@@ -41,8 +41,10 @@ func main() {
 		if err != nil {
 			log.Fatalf("Error creating database directory: %v", err)
 		}
+		log.Printf("Created database directory: %s", dbDir)
 	}
 	
+	log.Printf("Using database at: %s", dbPath)
 	database, err = sql.Open("sqlite3", dbPath)
 	if err != nil {
 		log.Fatal(err)
