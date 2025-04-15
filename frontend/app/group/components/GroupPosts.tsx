@@ -148,7 +148,11 @@ export default function GroupPosts({ posts, currentUserId, onPostsChange, groupI
                         handleNewPost(data.content.post);
                         break;
                     case 'newComment':
-                        handleNewComment(data.content.postId, data.content.comment);
+                        handleNewComment(
+                            data.content.postId, 
+                            data.content.comment, 
+                            data.content.optimisticId // Pass the optimisticId if present
+                        );
                         break;
                     case 'reaction':
                         handleReaction(data.content);
@@ -168,11 +172,20 @@ export default function GroupPosts({ posts, currentUserId, onPostsChange, groupI
         setLocalPosts(prevPosts => [post, ...prevPosts]);
     };
 
-    const handleNewComment = (postId: number, comment: Comment) => {
+    const handleNewComment = (postId: number, comment: Comment, optimisticId?: number) => {
         setLocalPosts(prevPosts => 
             prevPosts.map(post => {
                 if (post.id === postId) {
-                    const updatedComments = post.comments ? [...post.comments, comment] : [comment];
+                    let updatedComments = post.comments || [];
+                    
+                    // If we have an optimisticId, replace the optimistic comment with the real one
+                    if (optimisticId) {
+                        updatedComments = updatedComments.filter(c => c.id !== optimisticId);
+                    }
+                    
+                    // Add the new comment
+                    updatedComments = [...updatedComments, comment];
+                    
                     return { ...post, comments: updatedComments };
                 }
                 return post;
@@ -296,6 +309,32 @@ export default function GroupPosts({ posts, currentUserId, onPostsChange, groupI
         setSubmittingComment(prev => ({ ...prev, [postId]: true }));
 
         try {
+            // Create a temporary optimistic comment
+            const optimisticComment: Comment = {
+                id: -Date.now(), // Temporary negative ID to identify it as optimistic
+                userId: currentUserId,
+                content: content,
+                createdAt: new Date().toISOString(),
+                nickname: 'You', // Will be replaced with actual data from server
+                likes: 0,
+                dislikes: 0,
+                userReaction: null
+            };
+
+            // Optimistically update UI with the new comment
+            setLocalPosts(prevPosts => 
+                prevPosts.map(post => {
+                    if (post.id === postId) {
+                        const updatedComments = post.comments ? [...post.comments, optimisticComment] : [optimisticComment];
+                        return { ...post, comments: updatedComments };
+                    }
+                    return post;
+                })
+            );
+
+            // Clear the input field immediately
+            setCommentInputs(prev => ({ ...prev, [postId]: '' }));
+
             // Try to create comment via WebSocket first
             if (socket && socket.readyState === WebSocket.OPEN) {
                 socket.send(JSON.stringify({
@@ -304,13 +343,10 @@ export default function GroupPosts({ posts, currentUserId, onPostsChange, groupI
                         eventType: 'newComment',
                         groupId: groupId,
                         postId: postId,
-                        content: content
+                        content: content,
+                        optimisticId: optimisticComment.id // Send the optimistic ID to match it later
                     }
                 }));
-                
-                // Clear the input field immediately
-                // The comment will be added to the UI when the WebSocket response is received
-                setCommentInputs(prev => ({ ...prev, [postId]: '' }));
             } else {
                 // Fallback to REST API if WebSocket is not available
                 const response = await axios.post(`${BASE_URL}/api/groups/comments/create`, {
@@ -321,15 +357,42 @@ export default function GroupPosts({ posts, currentUserId, onPostsChange, groupI
                 });
 
                 if (response.data.success) {
-                    // Clear input
-                    setCommentInputs(prev => ({ ...prev, [postId]: '' }));
-                    
-                    // Fetch updated comments
-                    onPostsChange();
+                    // Replace the optimistic comment with the real one from the server
+                    setLocalPosts(prevPosts => 
+                        prevPosts.map(post => {
+                            if (post.id === postId && post.comments) {
+                                // Filter out the optimistic comment and add the real one
+                                const filteredComments = post.comments.filter(c => c.id !== optimisticComment.id);
+                                return { 
+                                    ...post, 
+                                    comments: [...filteredComments, response.data.comment] 
+                                };
+                            }
+                            return post;
+                        })
+                    );
+                } else {
+                    throw new Error('Failed to create comment');
                 }
             }
         } catch (error) {
             console.error('Error submitting comment:', error);
+            
+            // Remove the optimistic comment on error
+            setLocalPosts(prevPosts => 
+                prevPosts.map(post => {
+                    if (post.id === postId && post.comments) {
+                        return { 
+                            ...post, 
+                            comments: post.comments.filter(c => c.id >= 0) // Remove any optimistic comments (negative IDs)
+                        };
+                    }
+                    return post;
+                })
+            );
+            
+            // Restore the comment input
+            setCommentInputs(prev => ({ ...prev, [postId]: content }));
         } finally {
             setSubmittingComment(prev => ({ ...prev, [postId]: false }));
         }
@@ -339,6 +402,52 @@ export default function GroupPosts({ posts, currentUserId, onPostsChange, groupI
         if (!currentUserId) return;
 
         try {
+            // Find the post
+            const post = localPosts.find(p => p.id === postId);
+            if (!post) return;
+
+            // Determine the new reaction state
+            let newUserReaction: string | null = type;
+            let likesChange = 0;
+            let dislikesChange = 0;
+
+            // If already liked/disliked the same way, remove the reaction
+            if (post.userReaction === type) {
+                newUserReaction = null;
+                if (type === 'like') likesChange = -1;
+                if (type === 'dislike') dislikesChange = -1;
+            } 
+            // If changing reaction from one type to another
+            else if (post.userReaction) {
+                if (post.userReaction === 'like') {
+                    likesChange = -1;
+                    dislikesChange = 1;
+                } else {
+                    likesChange = 1;
+                    dislikesChange = -1;
+                }
+            } 
+            // If adding a new reaction
+            else {
+                if (type === 'like') likesChange = 1;
+                if (type === 'dislike') dislikesChange = 1;
+            }
+
+            // Optimistically update UI
+            setLocalPosts(prevPosts => 
+                prevPosts.map(p => {
+                    if (p.id === postId) {
+                        return { 
+                            ...p, 
+                            userReaction: newUserReaction,
+                            likes: p.likes + likesChange,
+                            dislikes: p.dislikes + dislikesChange
+                        };
+                    }
+                    return p;
+                })
+            );
+
             // Check if WebSocket is available and connected
             if (socket && socket.readyState === WebSocket.OPEN) {
                 // Send reaction via WebSocket for real-time updates
@@ -360,12 +469,11 @@ export default function GroupPosts({ posts, currentUserId, onPostsChange, groupI
                 }, {
                     withCredentials: true
                 });
-                
-                // Refresh posts to get updated reaction counts
-                onPostsChange();
             }
         } catch (error) {
             console.error('Error reacting to post:', error);
+            // Revert the optimistic update on error
+            onPostsChange();
         }
     };
 
@@ -373,6 +481,72 @@ export default function GroupPosts({ posts, currentUserId, onPostsChange, groupI
         if (!currentUserId) return;
 
         try {
+            // Find the comment
+            let foundComment: Comment | null = null;
+            let postId: number | null = null;
+
+            // Find the post containing this comment
+            for (const post of localPosts) {
+                if (post.comments) {
+                    const comment = post.comments.find(c => c.id === commentId);
+                    if (comment) {
+                        foundComment = comment;
+                        postId = post.id;
+                        break;
+                    }
+                }
+            }
+
+            if (!foundComment || !postId) return;
+
+            // Determine the new reaction state
+            let newUserReaction: string | null = type;
+            let likesChange = 0;
+            let dislikesChange = 0;
+
+            // If already liked/disliked the same way, remove the reaction
+            if (foundComment.userReaction === type) {
+                newUserReaction = null;
+                if (type === 'like') likesChange = -1;
+                if (type === 'dislike') dislikesChange = -1;
+            } 
+            // If changing reaction from one type to another
+            else if (foundComment.userReaction) {
+                if (foundComment.userReaction === 'like') {
+                    likesChange = -1;
+                    dislikesChange = 1;
+                } else {
+                    likesChange = 1;
+                    dislikesChange = -1;
+                }
+            } 
+            // If adding a new reaction
+            else {
+                if (type === 'like') likesChange = 1;
+                if (type === 'dislike') dislikesChange = 1;
+            }
+
+            // Optimistically update UI
+            setLocalPosts(prevPosts => 
+                prevPosts.map(post => {
+                    if (post.id === postId && post.comments) {
+                        const updatedComments = post.comments.map(comment => {
+                            if (comment.id === commentId) {
+                                return { 
+                                    ...comment, 
+                                    userReaction: newUserReaction,
+                                    likes: comment.likes + likesChange,
+                                    dislikes: comment.dislikes + dislikesChange
+                                };
+                            }
+                            return comment;
+                        });
+                        return { ...post, comments: updatedComments };
+                    }
+                    return post;
+                })
+            );
+
             // Check if WebSocket is available and connected
             if (socket && socket.readyState === WebSocket.OPEN) {
                 // Send reaction via WebSocket for real-time updates
@@ -394,12 +568,11 @@ export default function GroupPosts({ posts, currentUserId, onPostsChange, groupI
                 }, {
                     withCredentials: true
                 });
-                
-                // Refresh posts to get updated reaction counts
-                onPostsChange();
             }
         } catch (error) {
             console.error('Error reacting to comment:', error);
+            // Revert the optimistic update on error
+            onPostsChange();
         }
     };
 
