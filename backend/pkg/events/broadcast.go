@@ -21,8 +21,8 @@ import (
 )
 // Global variables for client management
 var (
-    clients   = make(map[*common.Client]bool)
-    clientsMu sync.RWMutex
+    Clients   = make(map[*common.Client]bool) // Exported for access from other packages
+    ClientsMu sync.RWMutex
 )
 // Helper function to broadcast new user registration to all connected clients
 func BroadcastNewUser(user *common.User, db *sql.DB) {
@@ -94,10 +94,10 @@ func BroadcastToAll(msg interface{}) {
 		return
 	}
 
-	clientsMu.Lock()
-	defer clientsMu.Unlock()
+	ClientsMu.Lock()
+	defer ClientsMu.Unlock()
 
-	for client := range clients {
+	for client := range Clients {
 		err := client.Connection.WriteMessage(websocket.TextMessage, messageJSON)
 		if err != nil {
 			log.Printf("Error broadcasting message: %v", err)
@@ -137,8 +137,8 @@ func BroadcastGroupCreation(db *sql.DB, client *common.Client, msg *common.Messa
 	}
 
 	// Broadcast to all clients
-	clientsMu.Lock()
-	for c := range clients {
+	ClientsMu.Lock()
+	for c := range Clients {
 		if c.UserID != client.UserID { // Don't send back to the sender
 			// For other users, set isMember to false
 			if c.UserID != client.UserID {
@@ -170,7 +170,7 @@ func BroadcastGroupCreation(db *sql.DB, client *common.Client, msg *common.Messa
 			}
 		}
 	}
-	clientsMu.Unlock()
+	ClientsMu.Unlock()
 }
 
 func BroadcastGroupUpdate(db *sql.DB, client *common.Client, msg *common.Message) {
@@ -223,8 +223,8 @@ func BroadcastGroupUpdate(db *sql.DB, client *common.Client, msg *common.Message
 	}
 
 	// Broadcast to all clients subscribed to this group
-	clientsMu.Lock()
-	for c := range clients {
+	ClientsMu.Lock()
+	for c := range Clients {
 		// Access the Groups map directly since we already have a lock on clientsMu
 		isSubscribed := c.Groups[groupID]
 
@@ -272,7 +272,7 @@ func BroadcastGroupUpdate(db *sql.DB, client *common.Client, msg *common.Message
 			}
 		}
 	}
-	clientsMu.Unlock()
+	ClientsMu.Unlock()
 }
 
 func BroadcastMemberEvent(db *sql.DB, client *common.Client, msg *common.Message, eventAction string) {
@@ -334,8 +334,8 @@ func BroadcastMemberEvent(db *sql.DB, client *common.Client, msg *common.Message
 	}
 
 	// Broadcast to all clients subscribed to this group
-	clientsMu.Lock()
-	for c := range clients {
+	ClientsMu.Lock()
+	for c := range Clients {
 		// Access the Groups map directly since we already have a lock on clientsMu
 		isSubscribed := c.Groups[groupID]
 
@@ -345,7 +345,7 @@ func BroadcastMemberEvent(db *sql.DB, client *common.Client, msg *common.Message
 			}
 		}
 	}
-	clientsMu.Unlock()
+	ClientsMu.Unlock()
 }
 
 func BroadcastToGroupMembers(db *sql.DB, groupID int, msg common.Message) {
@@ -378,8 +378,8 @@ func BroadcastToGroupMembers(db *sql.DB, groupID int, msg common.Message) {
 	}
 
 	// Send to all connected clients who are members of the group
-	clientsMu.Lock()
-	for client := range clients {
+	ClientsMu.Lock()
+	for client := range Clients {
 		for _, memberID := range memberIDs {
 			if client.UserID == memberID {
 				if err := client.Connection.WriteMessage(websocket.TextMessage, msgJSON); err != nil {
@@ -389,7 +389,7 @@ func BroadcastToGroupMembers(db *sql.DB, groupID int, msg common.Message) {
 			}
 		}
 	}
-	clientsMu.Unlock()
+	ClientsMu.Unlock()
 }
 
 func BroadcastNewGroupEvent(db *sql.DB, client *common.Client, msg *common.Message) {
@@ -438,10 +438,10 @@ func BroadcastEventResponse(db *sql.DB, client *common.Client, msg *common.Messa
 
 // BroadcastToNotificationsChannel sends a message to all clients subscribed to the notifications channel
 func BroadcastToNotificationsChannel(message []byte) {
-	clientsMu.RLock()
-	defer clientsMu.RUnlock()
+	ClientsMu.RLock()
+	defer ClientsMu.RUnlock()
 	
-	for client := range clients {
+	for client := range Clients {
 		// Check if client has subscribed to notifications channel
 		// Access the Groups map directly since we already have a lock on clientsMu
 		isSubscribed := client.Groups[-1] // Using -1 as a special ID for notifications channel
@@ -455,26 +455,27 @@ func BroadcastToNotificationsChannel(message []byte) {
 	}
 }
 
+// BroadcastFollowEvent sends a follow event notification to both users involved
 func BroadcastFollowEvent(db *sql.DB, followerID, targetUserID int, status string) {
-	// Get usernames for both users
+	// Get usernames
 	var followerUsername, targetUsername string
 	err := db.QueryRow("SELECT nickname FROM users WHERE user_id = ?", followerID).Scan(&followerUsername)
 	if err != nil {
 		log.Printf("Error getting follower username: %v", err)
 		return
 	}
-
+	
 	err = db.QueryRow("SELECT nickname FROM users WHERE user_id = ?", targetUserID).Scan(&targetUsername)
 	if err != nil {
 		log.Printf("Error getting target username: %v", err)
 		return
 	}
-
+	
 	// Create follow event message
 	msg := common.Message{
-		Type: "follow",
+		Type: "followEvent",
 		Content: map[string]interface{}{
-			"followerUserId":   followerID,
+			"followerId":      followerID,
 			"followerUsername": followerUsername,
 			"targetUserId":     targetUserID,
 			"targetUsername":   targetUsername,
@@ -489,10 +490,10 @@ func BroadcastFollowEvent(db *sql.DB, followerID, targetUserID int, status strin
 	}
 
 	// Broadcast to all connected clients
-	clientsMu.Lock()
-	defer clientsMu.Unlock()
+	ClientsMu.Lock()
+	defer ClientsMu.Unlock()
 
-	for client := range clients {
+	for client := range Clients {
 		// Send to both the follower and the target user
 		if client.UserID == followerID || client.UserID == targetUserID {
 			// Access the Connection directly since we already have a lock on clientsMu
@@ -503,8 +504,8 @@ func BroadcastFollowEvent(db *sql.DB, followerID, targetUserID int, status strin
 
 // BroadcastToUser sends a message to a specific user by their user ID
 func BroadcastToUser(userId int, message interface{}) {
-	clientsMu.RLock()
-	defer clientsMu.RUnlock()
+	ClientsMu.RLock()
+	defer ClientsMu.RUnlock()
 	
 	// Convert the message to JSON if it's not already in byte form
 	var messageJSON []byte
@@ -527,7 +528,7 @@ func BroadcastToUser(userId int, message interface{}) {
 	}
 	
 	// Find clients for this user and send the message
-	for client := range clients {
+	for client := range Clients {
 		if client.UserID == userId {
 			err := client.Connection.WriteMessage(websocket.TextMessage, messageJSON)
 			if err != nil {

@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
-	"sync"
 	"time"
 
 	"github.com/gorilla/websocket"
@@ -20,24 +19,16 @@ import (
 
 )
 
+// Use the shared upgrader and clients map from websocket.go
 var (
-    // Configure the upgrader
-    upgrader = websocket.Upgrader{
-        ReadBufferSize:  1024,
-        WriteBufferSize: 1024,
-        CheckOrigin: func(r *http.Request) bool {
-            // More permissive origin check to improve connection speed
-            return true // Allow all origins in development environment
-        },
-    }
-
-    // Global variables for managing clients
-    clients   = make(map[*common.Client]bool)
-    clientsMu sync.RWMutex  // Changed from sync.Mutex to sync.RWMutex
+    // We'll use the upgrader from websocket.go
+    // upgrader is already defined in websocket.go
     
-    // Add these new variables
-    processedMsgMu   sync.RWMutex
-    processedMessages = make(map[string]bool)
+    // We'll use the clients map from events package
+    // Clients and ClientsMu are defined in events package
+    
+    // We'll use the processedMessages and processedMsgMu from websocket.go
+    // processedMessages and processedMsgMu are already defined in websocket.go
 )
 
 
@@ -78,9 +69,9 @@ func HandleProfileWebSocket(w http.ResponseWriter, r *http.Request, db *sql.DB) 
 
 	client := NewClient(session.UserID, conn, cookie.Value)
 
-	clientsMu.Lock()
-	clients[client] = true
-	clientsMu.Unlock()
+	events.ClientsMu.Lock()
+	events.Clients[client] = true
+	events.ClientsMu.Unlock()
 
 	// Send success message immediately to confirm connection
 	client.Connection.WriteMessage(websocket.TextMessage, []byte(`{"type":"connection","content":"established"}`))
@@ -103,9 +94,9 @@ func HandleProfileWebSocket(w http.ResponseWriter, r *http.Request, db *sql.DB) 
 
 func handleProfileMessages(db *sql.DB, client *common.Client) {
 	defer func() {
-		clientsMu.Lock()
-		delete(clients, client)
-		clientsMu.Unlock()
+		events.ClientsMu.Lock()
+		delete(events.Clients, client)
+		events.ClientsMu.Unlock()
 
 		// Set user as offline
 		events.SetUserOffline1(db, client.UserID)
