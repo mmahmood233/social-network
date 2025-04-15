@@ -11,6 +11,9 @@ RUN npm install --legacy-peer-deps
 # Update eslint-config-next to match Next.js version
 RUN npm install eslint-config-next@15.3.0 --legacy-peer-deps
 
+# Install emoji-mart dependencies explicitly
+RUN npm install emoji-mart @emoji-mart/data @emoji-mart/react --legacy-peer-deps
+
 # Copy the rest of the application
 COPY . .
 
