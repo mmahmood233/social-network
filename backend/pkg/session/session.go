@@ -16,26 +16,22 @@ import (
 	// "forum/backend/pkg/common"
 
 	"golang.org/x/crypto/bcrypt"
-	"github.com/gorilla/websocket"
+	// "github.com/gorilla/websocket"
 	"sync"
 
 	"social-network/backend/pkg/common"
 	"social-network/backend/pkg/events"
 
-)
 
-type Session struct {
-	SessionID string
-	UserID    int
-	ExpiresAt string
-}
+
+)
 
 var (
     clients   = make(map[*common.Client]bool)
     clientsMu sync.RWMutex
 )
 
-var sessionData = make(map[string]*Session)
+var sessionData = make(map[string]*common.Session)
 
 func GetSessionID() string {
 	timestamp := time.Now().UnixNano()
@@ -85,7 +81,7 @@ func CreateSession(w http.ResponseWriter, userID int, db *sql.DB) string {
 	// Store the session IDs to notify after transaction completes
 	if len(existingSessionIDs) > 0 {
 		go func(sessionIDs []string) {
-			NotifySessionsTerminated1(sessionIDs)
+			events.NotifySessionsTerminated(sessionIDs)
 		}(existingSessionIDs)
 	}
 
@@ -101,7 +97,7 @@ func CreateSession(w http.ResponseWriter, userID int, db *sql.DB) string {
 	
 	expiresAt := time.Now().Add(24 * time.Hour)
 	expiresAtStr := expiresAt.Format("2006-01-02 15:04:05")
-	sessionObj := &Session{
+	sessionObj := &common.Session{
 		SessionID: sessionID,
 		UserID:    userID,
 		ExpiresAt: expiresAtStr,
@@ -154,13 +150,13 @@ func CreateSession(w http.ResponseWriter, userID int, db *sql.DB) string {
 	return sessionID
 }
 
-func GetSession(r *http.Request, db *sql.DB) (*Session, error) {
+func GetSession(r *http.Request, db *sql.DB) (*common.Session, error) {
 	cookie, err := r.Cookie("session_id")
 	if err != nil {
 		return nil, fmt.Errorf("no session cookie: %v", err)
 	}
 
-	var session Session
+	var session common.Session
 
 	err = db.QueryRow(`
 		SELECT session_id, user_id, expires_at 
@@ -174,12 +170,8 @@ func GetSession(r *http.Request, db *sql.DB) (*Session, error) {
 		return nil, fmt.Errorf("database error: %v", err)
 	}
 
-	// Update user status to online since they have an active session
-	_, err = db.Exec("UPDATE users SET status = 'online' WHERE user_id = ?", session.UserID)
-	if err != nil {
-		log.Printf("Error updating user status to online: %v", err)
-		// Continue even if there's an error updating status
-	}
+	// We no longer automatically update user status to online here
+	// This allows the dedicated online/offline API endpoints to manage user status
 
 	// Parse the expires_at string to check if session has expired
 	expiresAt, err := time.Parse("2006-01-02 15:04:05", session.ExpiresAt)
@@ -470,7 +462,7 @@ func HandleLogout(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 			log.Printf("Error checking for remaining sessions: %v", err)
 		} else if count == 0 {
 			// Only set user offline if they have no other active sessions
-			SetUserOffline1(db, session.UserID)
+			events.SetUserOffline(db, session.UserID)
 		}
 	}
 
@@ -494,65 +486,4 @@ func HandleLogout(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		"success": true,
 		"message": "Successfully logged out",
 	})
-}
-
-func SetUserOffline1(db *sql.DB, userID int) {
-	// Check if user has other active sessions
-	currentTime := time.Now().Format("2006-01-02 15:04:05")
-	var count int
-	err := db.QueryRow("SELECT COUNT(*) FROM sessions WHERE user_id = ? AND expires_at > ?", 
-		userID, currentTime).Scan(&count)
-	
-	if err != nil {
-		log.Printf("Error checking for remaining sessions: %v", err)
-		return
-	}
-	
-	if count > 0 {
-		// User still has other active sessions, don't set them offline
-		log.Printf("User %d has %d active sessions, not setting offline", userID, count)
-		return
-	}
-	
-	// Update user status to offline
-	_, err = db.Exec("UPDATE users SET status = 'offline' WHERE user_id = ?", userID)
-	if err != nil {
-		log.Printf("Error setting user offline: %v", err)
-		return
-	}
-	
-	// Broadcast the status change
-	events.BroadcastUserStatus(db, userID, "offline")
-}
-
-// NotifySessionsTerminated notifies clients with the given session IDs that their session has been terminated
-func NotifySessionsTerminated1(sessionIDs []string) {
-	if len(sessionIDs) == 0 {
-		return
-	}
-
-	clientsMu.Lock()
-	defer clientsMu.Unlock()
-
-	for client := range clients {
-		// Check if this client's connection is associated with one of the terminated sessions
-		for _, sessionID := range sessionIDs {
-			if client.SessionID == sessionID {
-				// Send session terminated message
-				msg := map[string]interface{}{
-					"type": "session_terminated",
-					"content": "Your session has been terminated because you logged in from another device",
-				}
-				messageJSON, _ := json.Marshal(msg)
-				client.Connection.WriteMessage(websocket.TextMessage, messageJSON)
-				
-				// We'll close the connection after a short delay to ensure the message is sent
-				go func(c *common.Client) {
-					time.Sleep(500 * time.Millisecond)
-					c.Connection.Close()
-				}(client)
-				break
-			}
-		}
-	}
 }

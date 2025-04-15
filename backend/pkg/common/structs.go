@@ -154,6 +154,12 @@ type Notification struct {
 	Read      bool      `json:"read"`
 }
 
+type Session struct {
+	SessionID string
+	UserID    int
+	ExpiresAt string
+}
+
 func EncodeMessage(msg Message) []byte {
 	payload, err := json.Marshal(msg)
 	if err != nil {
@@ -161,10 +167,4 @@ func EncodeMessage(msg Message) []byte {
 		return nil
 	}
 	return payload
-}
-
-type Session struct {
-    ID        string `json:"id"`
-    UserID    int    `json:"userId"`
-    ExpiresAt string `json:"expiresAt"`
 }

@@ -691,14 +691,18 @@ export default function ChatPage() {
         }
 
         if (data.type === 'userList') {
-          // Update online users when receiving the initial list
+          // Update users when receiving the list with their actual status from backend
           setUsers(prevUsers => {
             return prevUsers.map(user => {
-              const onlineUser = data.content.find((u: any) => parseInt(u.userID) === user.userId);
-              return {
-                ...user,
-                status: onlineUser ? 'online' : 'offline'
-              };
+              const foundUser = data.content.find((u: any) => parseInt(u.userID) === user.userId);
+              if (foundUser) {
+                console.log(`User ${user.nickName} (ID: ${user.userId}) status from WebSocket: ${foundUser.status}`);
+                return {
+                  ...user,
+                  status: foundUser.status || 'offline' // Use the actual status from backend
+                };
+              }
+              return user;
             });
           });
           return;
@@ -851,13 +855,13 @@ export default function ChatPage() {
           existingUsersMap.set(user.userId, user);
         });
         
-        // Process the new users list, preserving existing status where available
+        // Process the new users list, always using the latest status from API
         const processedUsers = response.data.users.map((user: User) => {
           const existingUser = existingUsersMap.get(user.userId);
           return {
             ...user,
-            // Keep existing status if available, otherwise use the new status or default to offline
-            status: existingUser ? existingUser.status : (user.status || 'offline'),
+            // Always use the status from API or default to offline
+            status: user.status || 'offline',
             // Keep existing timestamp if available
             lastMessageTimestamp: existingUser ? existingUser.lastMessageTimestamp : null
           };
