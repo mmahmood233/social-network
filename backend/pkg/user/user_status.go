@@ -166,7 +166,7 @@ func HandleSetUserOffline(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	}
 
 	// Update user status to offline
-	SetUserOffline(db, userID)
+	events.SetUserOffline(db, userID)
 
 	// Return success
 	w.WriteHeader(http.StatusOK)
@@ -174,36 +174,6 @@ func HandleSetUserOffline(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		"success": true,
 		"message": "User status set to offline",
 	})
-}
-
-// SetUserOffline is a helper function to set a user's status to offline
-func SetUserOffline(db *sql.DB, userID int) {
-	// Check if user has other active sessions
-	currentTime := time.Now().Format("2006-01-02 15:04:05")
-	var count int
-	err := db.QueryRow("SELECT COUNT(*) FROM sessions WHERE user_id = ? AND expires_at > ?", 
-		userID, currentTime).Scan(&count)
-	
-	if err != nil {
-		log.Printf("Error checking for remaining sessions: %v", err)
-		return
-	}
-	
-	if count > 0 {
-		// User still has other active sessions, don't set them offline
-		log.Printf("User %d has %d active sessions, not setting offline", userID, count)
-		return
-	}
-	
-	// Update user status to offline
-	_, err = db.Exec("UPDATE users SET status = 'offline' WHERE user_id = ?", userID)
-	if err != nil {
-		log.Printf("Error setting user offline: %v", err)
-		return
-	}
-	
-	// Broadcast the status change
-	events.BroadcastUserStatus(db, userID, "offline")
 }
 
 // Add error return value to SetUserOnline

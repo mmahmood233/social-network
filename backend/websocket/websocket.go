@@ -16,7 +16,7 @@ import (
 	// "forum/backend/pkg/session"
 	// "forum/backend/pkg/common"
 	// "forum/backend/pkg/chat"
-	"social-network/backend/pkg/session"
+	// "social-network/backend/pkg/session"
 	// "social-network/backend/pkg/user"
 	"social-network/backend/pkg/events"
 	"social-network/backend/pkg/common"
@@ -27,8 +27,23 @@ import (
 	"github.com/gorilla/websocket"
 )
 
-func ValidateSession(db *sql.DB, sessionToken string) (*session.Session, error) {
-	var session session.Session
+var (
+	// Use the clients map from events package
+	// clients   = make(map[*common.Client]bool) - moved to events package
+	// clientsMu sync.RWMutex - moved to events package
+	upgrader  = websocket.Upgrader{
+		ReadBufferSize:  1024,
+		WriteBufferSize: 1024,
+		CheckOrigin: func(r *http.Request) bool {
+			return true // Allow all origins
+		},
+	}
+	processedMessages = make(map[string]bool)
+	processedMsgMu   sync.RWMutex
+)
+
+func ValidateSession(db *sql.DB, sessionToken string) (*common.Session, error) {
+	var session common.Session
 	err := db.QueryRow(`
         SELECT session_id, user_id, expires_at 
         FROM sessions 
@@ -82,16 +97,12 @@ func HandleWebSocket(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 
 	client := NewClient(session.UserID, conn, cookie.Value)
 
-	clientsMu.Lock()
-	clients[client] = true
-	clientsMu.Unlock()
+	events.ClientsMu.Lock()
+	events.Clients[client] = true
+	events.ClientsMu.Unlock()
 
-	// Update user status in database and notify others
-	err = events.SetUserOnline(db, client.UserID)
-	if err != nil {
-		log.Printf("Error setting user online: %v", err)
-	}
-	events.BroadcastUserStatus(db, client.UserID, "online")
+	// We no longer automatically set user status to online when they connect via WebSocket
+	// This allows the dedicated online/offline API endpoints to manage user status
 
 	// Send initial list of online users
 	sendOnlineUsers(db, client)
@@ -107,11 +118,11 @@ func HandleWebSocket(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	// Start a goroutine to handle client messages
 	go func() {
 		defer func() {
-			clientsMu.Lock()
-			delete(clients, client)
-			clientsMu.Unlock()
+			events.ClientsMu.Lock()
+			delete(events.Clients, client)
+			events.ClientsMu.Unlock()
 			conn.Close()
-			events.SetUserOffline1(db, client.UserID)
+			events.SetUserOffline(db, client.UserID)
 		}()
 
 		for {
@@ -140,7 +151,7 @@ func HandleWebSocket(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 					if msg.Content != nil {
 						if status, ok := msg.Content.(map[string]interface{})["status"].(string); ok {
 							if status == "offline" {
-								events.SetUserOffline1(db, client.UserID)
+								events.SetUserOffline(db, client.UserID)
 							}
 						}
 					}
@@ -194,17 +205,25 @@ func GetUserName(db *sql.DB, userID int) (string, error) {
 
 func sendOnlineUsers(db *sql.DB, client *common.Client) {
 	var userList []map[string]string
-	clientsMu.Lock()
-	for c := range clients {
+	events.ClientsMu.Lock()
+	for c := range events.Clients {
 		if username, err := GetUserName(db, c.UserID); err == nil {
+			// Get the actual status from the database instead of hardcoding it
+			var status string
+			err := db.QueryRow("SELECT status FROM users WHERE user_id = ?", c.UserID).Scan(&status)
+			if err != nil {
+				log.Printf("Error getting user status: %v", err)
+				status = "offline" // Default to offline if there's an error
+			}
+			
 			userList = append(userList, map[string]string{
 				"userID":   fmt.Sprint(c.UserID),
 				"username": username,
-				"status":   "online",
+				"status":   status,
 			})
 		}
 	}
-	clientsMu.Unlock()
+	events.ClientsMu.Unlock()
 
 	msg := common.Message{
 		Type:    "userList",
@@ -568,10 +587,10 @@ func SendMessageToClients(msg *common.Message) {
 		return
 	}
 
-	clientsMu.Lock()
-	defer clientsMu.Unlock()
+	events.ClientsMu.Lock()
+	defer events.ClientsMu.Unlock()
 
-	for c := range clients {
+	for c := range events.Clients {
 		if c.UserID == msg.SenderID || c.UserID == msg.ReceiverID {
 			err := c.Connection.WriteMessage(websocket.TextMessage, messageJSON)
 			if err != nil {
@@ -580,12 +599,11 @@ func SendMessageToClients(msg *common.Message) {
 		}
 	}
 }
-
 func sendGroupMessageToClients(db *sql.DB, msg *common.Message) {
 	// Create a map to track which clients have already received this message
 	// This helps prevent duplicate messages in case a client is in multiple groups
 	processedClients := make(map[*common.Client]bool)
-	
+
 	// Get clientMessageId for duplicate prevention - fast path with type assertion
 	var clientMessageId string
 	if contentMap, ok := msg.Content.(map[string]interface{}); ok {
@@ -593,7 +611,7 @@ func sendGroupMessageToClients(db *sql.DB, msg *common.Message) {
 			clientMessageId = cmid
 		}
 	}
-	
+
 	// Fast duplicate check with minimal locking
 	if clientMessageId != "" {
 		processedKey := clientMessageId + "-" + strconv.Itoa(msg.SenderID) + "-" + strconv.Itoa(msg.GroupID)
@@ -615,9 +633,23 @@ func sendGroupMessageToClients(db *sql.DB, msg *common.Message) {
 			return
 		}
 		processedMessages[processedKey] = true
+		
+		// Clean up old processed messages if the map gets too large
+		if len(processedMessages) > 1000 {
+			// Simple cleanup - just reset the map when it gets too big
+			// In a production system, you'd want a more sophisticated cleanup
+			processedMessages = make(map[string]bool)
+		}
 		processedMsgMu.Unlock()
 	}
-	
+
+	// Marshal message once for all recipients
+	messageJSON, err := json.Marshal(msg)
+	if err != nil {
+		log.Printf("Error marshaling group message: %v", err)
+		return
+	}
+
 	// Cache username lookup to avoid database hits
 	// Only use database if sender name is missing or suspicious
 	if msg.SenderName == "" || msg.SenderName == "Unknown" || strings.HasPrefix(msg.SenderName, "User ") {
@@ -634,18 +666,11 @@ func sendGroupMessageToClients(db *sql.DB, msg *common.Message) {
 		}
 	}
 
-	// Marshal the message once outside the loop for efficiency
-	messageJSON, err := json.Marshal(msg)
-	if err != nil {
-		log.Printf("Error marshaling group message: %v", err)
-		return
-	}
-
 	// Get target clients with minimal locking and pre-allocate the slice
-	clientsMu.RLock()
+	events.ClientsMu.RLock()
 	// Pre-allocate the slice to avoid resizing
-	targetClients := make([]*common.Client, 0, len(clients))
-	for c := range clients {
+	targetClients := make([]*common.Client, 0, len(events.Clients))
+	for c := range events.Clients {
 		// Skip lock entirely for the sender's own client
 		if c.UserID == msg.SenderID {
 			targetClients = append(targetClients, c)
@@ -660,7 +685,7 @@ func sendGroupMessageToClients(db *sql.DB, msg *common.Message) {
 			targetClients = append(targetClients, c)
 		}
 	}
-	clientsMu.RUnlock()
+	events.ClientsMu.RUnlock()
 
 	// Send messages immediately to all clients without any goroutines
 	// Using goroutines can actually cause delays due to scheduling overhead
@@ -669,10 +694,10 @@ func sendGroupMessageToClients(db *sql.DB, msg *common.Message) {
 		if processedClients[c] {
 			continue
 		}
-		
+
 		// Mark as processed
 		processedClients[c] = true
-		
+
 		// Direct, synchronous send for maximum speed
 		c.Connection.WriteMessage(websocket.TextMessage, messageJSON)
 	}
@@ -686,9 +711,9 @@ func handleTypingMessage(db *sql.DB, client *common.Client, msg *common.TypingMe
 		return
 	}
 
-	clientsMu.Lock()
-	defer clientsMu.Unlock()
-	for c := range clients {
+	events.ClientsMu.Lock()
+	defer events.ClientsMu.Unlock()
+	for c := range events.Clients {
 		if c.UserID == msg.ReceiverID {
 			c.Connection.WriteMessage(websocket.TextMessage, messageJSON)
 			break
@@ -715,6 +740,9 @@ func UpdateChatLog(db *sql.DB, userID, otherUserID int) {
 func handleMessage(db *sql.DB, client *common.Client, msg *common.Message) {
 	// Process message immediately without any delay
 	switch msg.Type {
+	case "getUserList":
+		// Send the user list with actual status from database
+		sendOnlineUsers(db, client)
 	case "chat":
 		handleChatMessage(db, client, msg)
 	case "groupChat":
@@ -827,7 +855,7 @@ func SendGroupInvitation(db *sql.DB, client *common.Client, msg *common.Message)
 		senderNickname = "Someone"
 	}
 
-	// Create invitation notification
+	// Create invitation message
 	invitationMsg := &common.Message{
 		Type: "notification",
 		Content: map[string]interface{}{
@@ -844,8 +872,8 @@ func SendGroupInvitation(db *sql.DB, client *common.Client, msg *common.Message)
 	}
 
 	// Send to the specific user if they're online
-	clientsMu.Lock()
-	for c := range clients {
+	events.ClientsMu.Lock()
+	for c := range events.Clients {
 		if c.UserID == inviteeID {
 			if err := c.Connection.WriteJSON(invitationMsg); err != nil {
 				log.Printf("Error sending invitation notification: %v", err)
@@ -853,7 +881,7 @@ func SendGroupInvitation(db *sql.DB, client *common.Client, msg *common.Message)
 			break
 		}
 	}
-	clientsMu.Unlock()
+	events.ClientsMu.Unlock()
 }
 
 func sendGroupJoinRequest(db *sql.DB, client *common.Client, msg *common.Message) {
@@ -885,7 +913,7 @@ func sendGroupJoinRequest(db *sql.DB, client *common.Client, msg *common.Message
 		requesterNickname = "Someone"
 	}
 
-	// Create join request notification
+	// Create join request message
 	requestMsg := &common.Message{
 		Type: "notification",
 		Content: map[string]interface{}{
@@ -902,8 +930,8 @@ func sendGroupJoinRequest(db *sql.DB, client *common.Client, msg *common.Message
 	}
 
 	// Send to the group creator if they're online
-	clientsMu.Lock()
-	for c := range clients {
+	events.ClientsMu.Lock()
+	for c := range events.Clients {
 		if c.UserID == creatorID {
 			if err := c.Connection.WriteJSON(requestMsg); err != nil {
 				log.Printf("Error sending join request notification: %v", err)
@@ -911,7 +939,7 @@ func sendGroupJoinRequest(db *sql.DB, client *common.Client, msg *common.Message
 			break
 		}
 	}
-	clientsMu.Unlock()
+	events.ClientsMu.Unlock()
 }
 
 func handleGroupPostEvent(db *sql.DB, client *common.Client, msg *common.Message) {
@@ -1203,40 +1231,6 @@ func handleGroupReaction(db *sql.DB, client *common.Client, msg *common.Message,
 
 	// Broadcast to all members of the group
 	events.BroadcastToGroupMembers(db, groupID, responseMsg)
-}
-
-// NotifySessionsTerminated notifies clients with the given session IDs that their session has been terminated
-func NotifySessionsTerminated(sessionIDs []string) {
-	if len(sessionIDs) == 0 {
-		return
-	}
-
-	clientsMu.Lock()
-	defer clientsMu.Unlock()
-
-	for client := range clients {
-		client.Mu.Lock()
-		// Check if this client's connection is associated with one of the terminated sessions
-		for _, sessionID := range sessionIDs {
-			if client.SessionID == sessionID {
-				// Send session terminated message
-				msg := map[string]interface{}{
-					"type": "session_terminated",
-					"content": "Your session has been terminated because you logged in from another device",
-				}
-				messageJSON, _ := json.Marshal(msg)
-				client.Connection.WriteMessage(websocket.TextMessage, messageJSON)
-				
-				// We'll close the connection after a short delay to ensure the message is sent
-				go func(c *common.Client) {
-					time.Sleep(500 * time.Millisecond)
-					c.Connection.Close()
-				}(client)
-				break
-			}
-		}
-		client.Mu.Unlock()
-	}
 }
 
 func subscribeToUserGroups(db *sql.DB, client *common.Client) {

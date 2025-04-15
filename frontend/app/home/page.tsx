@@ -12,7 +12,7 @@ const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
 
 interface User {
   userId: number;
-  nickname?: string;
+  nickName?: string;
   firstName?: string;
   email?: string;
   username?: string;
@@ -348,14 +348,16 @@ export default function Home() {
               if (data.type === 'userList') {
                 console.log('Received userList update:', data.content);
                 
-                // Map of online user IDs for quick lookup
-                const onlineUsers = new Map();
+                // Map of users with their actual status from the backend
+                const userStatusMap = new Map();
                 if (Array.isArray(data.content)) {
                   data.content.forEach((user: any) => {
                     const userId = typeof user.userID === 'string' 
                       ? parseInt(user.userID, 10) 
                       : user.userID;
-                    onlineUsers.set(userId, true);
+                    // Store the actual status from the backend
+                    userStatusMap.set(userId, user.status || 'offline');
+                    console.log(`User ${userId} status from WebSocket: ${user.status || 'offline'}`);
                   });
                 }
                 
@@ -364,11 +366,15 @@ export default function Home() {
                   // Create a map of existing users by ID for quick lookup
                   const existingUserMap = new Map(prevUsers.map(user => [user.userId, user]));
                   
-                  // Update status of existing users
-                  const updatedUsers = prevUsers.map(user => ({
-                    ...user,
-                    status: onlineUsers.has(user.userId) ? 'online' as const : 'offline' as const
-                  }));
+                  // Update status of existing users with actual status from backend
+                  const updatedUsers = prevUsers.map(user => {
+                    const status = userStatusMap.get(user.userId);
+                    return {
+                      ...user,
+                      // Use the actual status from backend if available, otherwise keep current status
+                      status: status !== undefined ? status as 'online' | 'offline' : user.status
+                    };
+                  });
                   
                   return updatedUsers;
                 });
@@ -399,7 +405,7 @@ export default function Home() {
                   // Add the new user with online status
                   return [...prevUsers, {
                     userId: data.content.userId,
-                    nickname: data.content.nickname,
+                    nickName: data.content.nickName,
                     firstName: data.content.firstName || '',
                     lastName: data.content.lastName || '',
                     email: data.content.email || '',
@@ -955,7 +961,7 @@ export default function Home() {
                       {users.map((user: User) => (
                         <Link 
                           key={user.userId}
-                          href={`/${user.nickname || user.firstName || `user-${user.userId}`}`}
+                          href={`/${user.nickName || user.firstName || `user-${user.userId}`}`}
                           className="block group"
                         >
                           <div className="flex items-center space-x-3">
@@ -967,7 +973,7 @@ export default function Home() {
                                       src={user.avatar.startsWith('http') ? user.avatar : 
                                           user.avatar.startsWith('/') ? `${BASE_URL}${user.avatar}` : 
                                           `${BASE_URL}/uploads/avatars/${user.avatar}`}
-                                      alt={user.nickname || user.firstName || 'User'}
+                                      alt={user.nickName || user.firstName || 'User'}
                                       className="w-full h-full object-cover"
                                       onError={(e) => {
                                         // Log the error for debugging
@@ -979,7 +985,7 @@ export default function Home() {
                                           parent.innerHTML = `
                                             <div class="w-full h-full bg-gray-200 flex items-center justify-center">
                                               <span class="text-gray-600 text-xl font-medium">
-                                                ${(user.nickname || user.firstName || user.username || 'U').charAt(0).toUpperCase()}
+                                                ${(user.nickName || user.firstName || user.username || 'U').charAt(0).toUpperCase()}
                                               </span>
                                             </div>
                                           `;
@@ -989,7 +995,7 @@ export default function Home() {
                                   ) : (
                                     <div className="w-full h-full bg-gray-200 flex items-center justify-center">
                                       <span className="text-gray-600 text-xl font-medium">
-                                        {(user.nickname || user.firstName || user.username || 'U').charAt(0).toUpperCase()}
+                                        {(user.nickName || user.firstName || user.username || 'U').charAt(0).toUpperCase()}
                                       </span>
                                     </div>
                                   )}
@@ -1003,7 +1009,7 @@ export default function Home() {
                               />
                             </div>
                             <div className="flex-grow">
-                              <h3 className="font-medium text-gray-900">{user.nickname || user.firstName || 'Anonymous User'}</h3>
+                              <h3 className="font-medium text-gray-900">{user.nickName || user.firstName || 'Anonymous User'}</h3>
                               <p className="text-sm text-gray-500 truncate">
                                 {user.email || user.username || 'No contact info'}
                               </p>

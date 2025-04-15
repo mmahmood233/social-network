@@ -60,6 +60,12 @@ func SetupRoutes(database *sql.DB) {
 		session.HandleLogout(w, r, database)
 	})))
 
+
+	http.HandleFunc("/api/user/liked-posts", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
+		post.GetLikedPosts(w, r, database)
+	})))
+
+	
 	http.HandleFunc("/api/posts", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		post.GetPosts(w, r, database)
 	})))
@@ -231,6 +237,7 @@ func SetupRoutes(database *sql.DB) {
 	http.HandleFunc("/api/followers", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		follow.GetUserFollowers(w, r, database)
 	})))
+
 
 	http.HandleFunc("/api/following", logRequest(corsHandler(func(w http.ResponseWriter, r *http.Request) {
 		follow.GetFollowing(w, r, database)
