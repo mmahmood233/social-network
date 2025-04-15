@@ -1890,18 +1890,6 @@ export default function GroupPage() {
                 <h1 className="text-2xl font-bold">{selectedGroup.title}</h1>
               </div>
               <div className="flex gap-2">
-                <LogoutButton 
-                  className="font-medium p-0 inline-flex items-center justify-center bg-transparent hover:bg-transparent shadow-none border-0"
-                  showTooltip={false}
-                  onBeforeLogout={() => {
-                    // Close WebSocket connection if it exists
-                    if (socket && socket.readyState === WebSocket.OPEN) {
-                      socket.close();
-                    }
-                  }}
-                >
-                  Logout
-                </LogoutButton>
                 {currentUserId && selectedGroup && currentUserId === selectedGroup.creatorId ? (
                   <Button
                     color="danger"
@@ -2122,18 +2110,6 @@ export default function GroupPage() {
           <div className="flex justify-between items-center mb-6">
             <h1 className="text-2xl font-bold">Groups</h1>
             <div className="flex items-center gap-4">
-              <LogoutButton 
-                className="font-medium p-0 inline-flex items-center justify-center bg-transparent hover:bg-transparent shadow-none border-0"
-                showTooltip={false}
-                onBeforeLogout={() => {
-                  // Close WebSocket connection if it exists
-                  if (socket && socket.readyState === WebSocket.OPEN) {
-                    socket.close();
-                  }
-                }}
-              >
-                Logout
-              </LogoutButton>
               <Button 
                 color="primary" 
                 onPress={() => setIsOpen(true)}
