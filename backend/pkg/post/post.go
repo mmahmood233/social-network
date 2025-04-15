@@ -824,3 +824,175 @@ func HandleAddComment(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 		},
 	})
 }
+
+
+func GetLikedPosts(w http.ResponseWriter, r *http.Request, db *sql.DB) {
+	w.Header().Set("Content-Type", "application/json")
+
+	if r.Method != http.MethodGet {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Method not allowed",
+		})
+		return
+	}
+
+	// Get user ID from URL path
+	userID := r.URL.Query().Get("userId")
+	if userID == "" {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "User ID is required",
+		})
+		return
+	}
+
+	// Get session to check if the requester is authorized
+	session, err := session.GetSession(r, db)
+	if err != nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Unauthorized",
+		})
+		return
+	}
+
+	// Check if the requester is viewing their own profile
+	isOwnProfile := fmt.Sprintf("%d", session.UserID) == userID
+
+	// Check follow status if not viewing own profile
+	if !isOwnProfile {
+		var status sql.NullString
+		err := db.QueryRow(`
+            SELECT status 
+            FROM followers 
+            WHERE follower_id = ? AND followed_id = ?
+        `, session.UserID, userID).Scan(&status)
+
+		if err != nil && err != sql.ErrNoRows {
+			log.Printf("Error checking follow status: %v", err)
+			json.NewEncoder(w).Encode(map[string]interface{}{
+				"success": false,
+				"error":   "Failed to check follow status",
+			})
+			return
+		}
+	}
+
+	// Query to get all posts that the user has liked
+	query := `
+		SELECT 
+			p.post_id,
+			p.user_id,
+			p.post_content,
+			pi.image_path,
+			p.post_created_at,
+			p.privacy_level,
+			u.nickname,
+			u.avatar,
+			(SELECT COUNT(*) FROM post_likes WHERE post_id = p.post_id) as like_count,
+			(SELECT COUNT(*) FROM post_dislikes WHERE post_id = p.post_id) as dislike_count,
+			(SELECT COUNT(*) FROM comments WHERE post_id = p.post_id) as comment_count,
+			1 as is_liked, -- These are all liked posts
+			CASE WHEN pd.post_id IS NOT NULL THEN 1 ELSE 0 END as is_disliked
+		FROM posts p
+		INNER JOIN post_likes pl ON p.post_id = pl.post_id
+		INNER JOIN users u ON p.user_id = u.user_id
+		LEFT JOIN post_images pi ON p.post_id = pi.post_id
+		LEFT JOIN post_dislikes pd ON p.post_id = pd.post_id AND pd.user_id = ?
+		WHERE pl.user_id = ?
+		AND (
+			p.privacy_level = 'public'
+			OR p.user_id = ?  -- Show all posts if viewing own profile
+			OR (
+				p.privacy_level = 'almost-private'
+				AND EXISTS (
+					SELECT 1 FROM followers 
+					WHERE follower_id = ? 
+					AND followed_id = p.user_id 
+					AND status = 'accepted'
+				)
+			)
+		)
+		ORDER BY p.post_created_at DESC`
+
+	rows, err := db.Query(query, session.UserID, userID, session.UserID, session.UserID)
+	if err != nil {
+		log.Printf("Error executing query: %v", err)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error":   "Error fetching liked posts: " + err.Error(),
+		})
+		return
+	}
+	defer rows.Close()
+
+	var posts []map[string]interface{}
+	for rows.Next() {
+		var post struct {
+			ID           int            `db:"post_id"`
+			UserID       int            `db:"user_id"`
+			Content      string         `db:"post_content"`
+			ImageURL     sql.NullString `db:"image_path"`
+			CreatedAt    time.Time      `db:"post_created_at"`
+			PrivacyLevel string         `db:"privacy_level"`
+			Username     string         `db:"nickname"`
+			AvatarURL    sql.NullString `db:"avatar"`
+			LikeCount    int            `db:"like_count"`
+			DislikeCount int            `db:"dislike_count"`
+			CommentCount int            `db:"comment_count"`
+			IsLiked      bool           `db:"is_liked"`
+			IsDisliked   bool           `db:"is_disliked"`
+		}
+
+		err := rows.Scan(
+			&post.ID,
+			&post.UserID,
+			&post.Content,
+			&post.ImageURL,
+			&post.CreatedAt,
+			&post.PrivacyLevel,
+			&post.Username,
+			&post.AvatarURL,
+			&post.LikeCount,
+			&post.DislikeCount,
+			&post.CommentCount,
+			&post.IsLiked,
+			&post.IsDisliked,
+		)
+		if err != nil {
+			log.Printf("Error scanning post: %v", err)
+			continue
+		}
+
+		postMap := map[string]interface{}{
+			"post_id":         post.ID,
+			"user_id":         post.UserID,
+			"post_content":    post.Content,
+			"image_path":      post.ImageURL.String,
+			"post_created_at": post.CreatedAt.Format(time.RFC3339),
+			"privacy_level":   post.PrivacyLevel,
+			"nickname":        post.Username,
+			"avatar":          post.AvatarURL.String,
+			"like_count":      post.LikeCount,
+			"dislike_count":   post.DislikeCount,
+			"comment_count":   post.CommentCount,
+			"user_liked":      post.IsLiked,
+			"user_disliked":   post.IsDisliked,
+		}
+
+		// Get post categories
+		categories, err := GetCategoriesByPostID(int(post.ID), db)
+		if err != nil {
+			log.Printf("Error getting categories for post %d: %v", post.ID, err)
+		}
+		postMap["categories"] = categories
+
+		posts = append(posts, postMap)
+	}
+
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+		"posts":   posts,
+	})
+}
