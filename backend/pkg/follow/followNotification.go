@@ -208,7 +208,7 @@ func SyncFollowRequestsToNotifications(db *sql.DB) error {
 			SELECT 1 FROM followers f
 			WHERE f.status = 'pending'
 			AND (
-				(f.id = CAST(SUBSTRING_INDEX(SUBSTRING_INDEX(notifications.message, 'requestId:', -1), ',', 1) AS UNSIGNED))
+				(f.id = CAST(substr(notifications.message, instr(notifications.message, 'requestId:') + 9, instr(substr(notifications.message, instr(notifications.message, 'requestId:') + 9), ',') - 1) AS INTEGER))
 				OR (notifications.sender_id = f.follower_id AND notifications.user_id = f.followed_id)
 			)
 		)

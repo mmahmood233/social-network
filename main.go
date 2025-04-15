@@ -28,7 +28,24 @@ var database *sql.DB
 
 func main() {
 	var err error
-	database, err = sql.Open("sqlite3", "./forum.db")
+	// Use environment variable for database path if available, otherwise use local path
+	dbPath := os.Getenv("DB_PATH")
+	if dbPath == "" {
+		dbPath = "./forum.db"
+	}
+	
+	// Ensure the database directory exists
+	dbDir := filepath.Dir(dbPath)
+	if _, err := os.Stat(dbDir); os.IsNotExist(err) {
+		err = os.MkdirAll(dbDir, 0755)
+		if err != nil {
+			log.Fatalf("Error creating database directory: %v", err)
+		}
+		log.Printf("Created database directory: %s", dbDir)
+	}
+	
+	log.Printf("Using database at: %s", dbPath)
+	database, err = sql.Open("sqlite3", dbPath)
 	if err != nil {
 		log.Fatal(err)
 	}
