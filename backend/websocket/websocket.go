@@ -101,12 +101,8 @@ func HandleWebSocket(w http.ResponseWriter, r *http.Request, db *sql.DB) {
 	events.Clients[client] = true
 	events.ClientsMu.Unlock()
 
-	// Update user status in database and notify others
-	err = events.SetUserOnline(db, client.UserID)
-	if err != nil {
-		log.Printf("Error setting user online: %v", err)
-	}
-	events.BroadcastUserStatus(db, client.UserID, "online")
+	// We no longer automatically set user status to online when they connect via WebSocket
+	// This allows the dedicated online/offline API endpoints to manage user status
 
 	// Send initial list of online users
 	sendOnlineUsers(db, client)
@@ -212,10 +208,18 @@ func sendOnlineUsers(db *sql.DB, client *common.Client) {
 	events.ClientsMu.Lock()
 	for c := range events.Clients {
 		if username, err := GetUserName(db, c.UserID); err == nil {
+			// Get the actual status from the database instead of hardcoding it
+			var status string
+			err := db.QueryRow("SELECT status FROM users WHERE user_id = ?", c.UserID).Scan(&status)
+			if err != nil {
+				log.Printf("Error getting user status: %v", err)
+				status = "offline" // Default to offline if there's an error
+			}
+			
 			userList = append(userList, map[string]string{
 				"userID":   fmt.Sprint(c.UserID),
 				"username": username,
-				"status":   "online",
+				"status":   status,
 			})
 		}
 	}
@@ -736,6 +740,9 @@ func UpdateChatLog(db *sql.DB, userID, otherUserID int) {
 func handleMessage(db *sql.DB, client *common.Client, msg *common.Message) {
 	// Process message immediately without any delay
 	switch msg.Type {
+	case "getUserList":
+		// Send the user list with actual status from database
+		sendOnlineUsers(db, client)
 	case "chat":
 		handleChatMessage(db, client, msg)
 	case "groupChat":

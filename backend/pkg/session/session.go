@@ -170,12 +170,8 @@ func GetSession(r *http.Request, db *sql.DB) (*common.Session, error) {
 		return nil, fmt.Errorf("database error: %v", err)
 	}
 
-	// Update user status to online since they have an active session
-	_, err = db.Exec("UPDATE users SET status = 'online' WHERE user_id = ?", session.UserID)
-	if err != nil {
-		log.Printf("Error updating user status to online: %v", err)
-		// Continue even if there's an error updating status
-	}
+	// We no longer automatically update user status to online here
+	// This allows the dedicated online/offline API endpoints to manage user status
 
 	// Parse the expires_at string to check if session has expired
 	expiresAt, err := time.Parse("2006-01-02 15:04:05", session.ExpiresAt)

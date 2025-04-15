@@ -348,14 +348,16 @@ export default function Home() {
               if (data.type === 'userList') {
                 console.log('Received userList update:', data.content);
                 
-                // Map of online user IDs for quick lookup
-                const onlineUsers = new Map();
+                // Map of users with their actual status from the backend
+                const userStatusMap = new Map();
                 if (Array.isArray(data.content)) {
                   data.content.forEach((user: any) => {
                     const userId = typeof user.userID === 'string' 
                       ? parseInt(user.userID, 10) 
                       : user.userID;
-                    onlineUsers.set(userId, true);
+                    // Store the actual status from the backend
+                    userStatusMap.set(userId, user.status || 'offline');
+                    console.log(`User ${userId} status from WebSocket: ${user.status || 'offline'}`);
                   });
                 }
                 
@@ -364,11 +366,15 @@ export default function Home() {
                   // Create a map of existing users by ID for quick lookup
                   const existingUserMap = new Map(prevUsers.map(user => [user.userId, user]));
                   
-                  // Update status of existing users
-                  const updatedUsers = prevUsers.map(user => ({
-                    ...user,
-                    status: onlineUsers.has(user.userId) ? 'online' as const : 'offline' as const
-                  }));
+                  // Update status of existing users with actual status from backend
+                  const updatedUsers = prevUsers.map(user => {
+                    const status = userStatusMap.get(user.userId);
+                    return {
+                      ...user,
+                      // Use the actual status from backend if available, otherwise keep current status
+                      status: status !== undefined ? status as 'online' | 'offline' : user.status
+                    };
+                  });
                   
                   return updatedUsers;
                 });
