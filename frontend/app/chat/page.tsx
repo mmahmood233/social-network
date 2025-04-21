@@ -20,8 +20,7 @@ import { Card } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { ChevronLeft, ChevronRight, Send, Smile, Search, MoreVertical, UserPlus, BellOff, Settings, Moon, Sun, Info } from 'lucide-react';
-import Picker from '@emoji-mart/react';
-import data from '@emoji-mart/data';
+import EmojiPicker from 'emoji-picker-react';
 import { format, isToday, isYesterday } from 'date-fns';
 import { toast } from 'react-hot-toast';
 
@@ -103,8 +102,8 @@ export default function ChatPage() {
   const { setActiveChatUserId } = useActiveChat();
   // Removed typing functionality
 
-  const onEmojiSelect = (emoji: any) => {
-    setNewMessage(prev => prev + emoji.native);
+  const onEmojiSelect = (emojiData: any) => {
+    setNewMessage(prev => prev + emojiData.emoji);
     setShowEmojiPicker(false);
   };
 
@@ -1862,7 +1861,7 @@ export default function ChatPage() {
                 <div className="p-4 bg-card border-t relative sticky bottom-0 z-10 min-h-[76px] flex-shrink-0">
                   {showEmojiPicker && (
                     <div className="absolute bottom-16 left-4 z-20">
-                      <Picker data={data} onEmojiSelect={(e: any) => setNewMessage((prev) => prev + e.native)} />
+                      <EmojiPicker onEmojiClick={(emojiData: any) => setNewMessage((prev) => prev + emojiData.emoji)} />
                     </div>
                   )}
                   

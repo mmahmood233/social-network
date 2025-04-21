@@ -9,8 +9,7 @@ import {
   FaceSmileIcon
 } from "@heroicons/react/24/outline"
 import axios from 'axios'
-import data from '@emoji-mart/data'
-import Picker from '@emoji-mart/react'
+import EmojiPicker from 'emoji-picker-react'
 import { withAuth } from '@/utils/auth'
 import { useWebSocket } from '@/contexts/WebSocketContext'
 import { v4 as uuidv4 } from 'uuid'
@@ -383,14 +382,8 @@ const GroupChatPage = (): ReactElement => {
     // Skip background username fetch for maximum speed
   }
 
-  const onEmojiSelect = (emoji: { native: string }) => {
-    setNewMessage((prev: string) => {
-      // Only add emoji if it won't exceed the character limit
-      if (prev.length + emoji.native.length <= MESSAGE_CHAR_LIMIT) {
-        return prev + emoji.native;
-      }
-      return prev;
-    })
+  const onEmojiSelect = (emojiData: { emoji: string }) => {
+    setNewMessage(prev => prev + emojiData.emoji)
     setShowEmojiPicker(false)
   }
 
@@ -557,9 +550,8 @@ const GroupChatPage = (): ReactElement => {
               {/* Emoji picker */}
               {showEmojiPicker && (
                 <div className="absolute bottom-24 right-6 z-10">
-                  <Picker
-                    data={data}
-                    onEmojiSelect={onEmojiSelect}
+                  <EmojiPicker
+                    onEmojiClick={onEmojiSelect}
                     theme="light"
                   />
                 </div>
