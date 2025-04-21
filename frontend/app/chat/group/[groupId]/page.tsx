@@ -9,7 +9,7 @@ import {
   FaceSmileIcon
 } from "@heroicons/react/24/outline"
 import axios from 'axios'
-import EmojiPicker from 'emoji-picker-react'
+import EmojiPicker, { Theme } from 'emoji-picker-react'
 import { withAuth } from '@/utils/auth'
 import { useWebSocket } from '@/contexts/WebSocketContext'
 import { v4 as uuidv4 } from 'uuid'
@@ -552,7 +552,7 @@ const GroupChatPage = (): ReactElement => {
                 <div className="absolute bottom-24 right-6 z-10">
                   <EmojiPicker
                     onEmojiClick={onEmojiSelect}
-                    theme="light"
+                    theme={Theme.LIGHT}
                   />
                 </div>
               )}
