@@ -2,6 +2,8 @@
 
 A social network with a Go backend, a Next.js frontend and live updates over WebSockets. It was a team project at Reboot01.
 
+![Home feed with posts and online users](docs/screenshots/feed.png)
+
 ## Features
 
 - **Profiles**: public or private, with follow requests for private accounts
