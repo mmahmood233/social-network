@@ -1,85 +1,56 @@
-# Social Network Application with Docker
+# social-network
 
-This project consists of a social network application with a Go backend and Next.js frontend, containerized using Docker.
+A social network with a Go backend, a Next.js frontend and live updates over WebSockets. It was a team project at Reboot01.
 
-## Docker Setup
+## Features
 
-The application is containerized using Docker with two main components:
+- **Profiles**: public or private, with follow requests for private accounts
+- **Posts**: images, comments, likes and dislikes, and a privacy level that decides who can see each post
+- **Groups**: invitations, join requests, group posts, and events that members respond to
+- **Chat**: private and group messages in real time, with unread counts
+- **Notifications**: follow requests, group invitations and events
 
-1. **Backend Container**: Go application that handles server-side logic, database interactions, and WebSocket connections
-2. **Frontend Container**: Next.js application that serves the client-side interface
+## Stack
 
-## Prerequisites
+- **Backend**: Go, SQLite with migrations, WebSockets
+- **Frontend**: Next.js 15, React, TypeScript, Tailwind CSS
+- **Setup**: Docker Compose
 
-- [Docker](https://www.docker.com/products/docker-desktop/) installed on your machine
-- [Docker Compose](https://docs.docker.com/compose/install/) (usually included with Docker Desktop)
+## Run it
 
-## Running the Application
-
-1. Clone the repository
-2. Navigate to the project root directory
-3. Run the following command to build and start the containers:
-
-```bash
-docker-compose up -d
-```
-
-This will:
-- Build the backend and frontend Docker images
-- Start both containers
-- Set up the necessary network between them
-- Mount volumes for persistent data (database and uploads)
-
-4. Access the application:
-   - Frontend: http://localhost:3000
-   - Backend API: http://localhost:8080
-
-## Container Details
-
-### Backend Container
-
-- Based on Golang Alpine image
-- Exposes port 8080
-- Persists SQLite database and uploads through volume mounts
-- Handles API requests, WebSocket connections, and database operations
-
-### Frontend Container
-
-- Based on Node.js Alpine image
-- Exposes port 3000
-- Serves the Next.js application
-- Communicates with the backend via HTTP requests
-
-## Stopping the Application
-
-To stop the containers, run:
+With Docker:
 
 ```bash
-docker-compose down
+git clone https://github.com/mmahmood233/social-network.git
+cd social-network
+docker compose up --build
 ```
 
-## Rebuilding After Changes
-
-If you make changes to the code, rebuild the containers with:
+Without Docker, use two terminals:
 
 ```bash
-docker-compose up -d --build
+# Backend, from the project root (needs a C compiler for SQLite)
+go run .
+
+# Frontend
+cd frontend
+npm install --legacy-peer-deps
+npm run dev
 ```
 
-## Viewing Logs
+The site is at http://localhost:3000 and the API at http://localhost:8080. The database is created and migrated on first start.
 
-To view logs from the containers:
+## How it is organised
 
-```bash
-# All logs
-docker-compose logs
-
-# Backend logs
-docker-compose logs backend
-
-# Frontend logs
-docker-compose logs frontend
-
-# Follow logs in real-time
-docker-compose logs -f
 ```
+main.go              starts the server and runs the migrations
+backend/routes/      API routes
+backend/pkg/         posts, groups, follows, chat, sessions, database
+backend/websocket/   real-time messages
+frontend/app/        pages
+frontend/contexts/   shared state for sockets, chat and unread messages
+```
+
+## Team
+
+mmahmood233, [IALANSARI7](https://github.com/IALANSARI7), [aalsaati](https://github.com/aalsaati), walaa and wamohamed.
