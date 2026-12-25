@@ -1,7 +1,4 @@
-import toast, { Toast, ToastOptions } from 'react-hot-toast';
-
-// Keep track of active toast messages to prevent duplicates
-const activeToasts = new Set<string>();
+import toast, { ToastOptions } from 'react-hot-toast';
 
 // Default toast options
 const defaultOptions: ToastOptions = {
@@ -14,18 +11,10 @@ const defaultOptions: ToastOptions = {
  * @param options Additional toast options
  */
 export const showSuccess = (message: string, options: ToastOptions = {}) => {
-  if (activeToasts.has(message)) return;
-  
-  activeToasts.add(message);
-  
   toast.success(message, {
     ...defaultOptions,
     ...options,
-    id: message,
-    onClose: () => {
-      activeToasts.delete(message);
-      options.onClose && options.onClose();
-    },
+    id: message, // showing the same message again replaces it instead of stacking
   });
 };
 
@@ -35,18 +24,10 @@ export const showSuccess = (message: string, options: ToastOptions = {}) => {
  * @param options Additional toast options
  */
 export const showError = (message: string, options: ToastOptions = {}) => {
-  if (activeToasts.has(message)) return;
-  
-  activeToasts.add(message);
-  
   toast.error(message, {
     ...defaultOptions,
     ...options,
-    id: message,
-    onClose: () => {
-      activeToasts.delete(message);
-      options.onClose && options.onClose();
-    },
+    id: message, // showing the same message again replaces it instead of stacking
   });
 };
 
@@ -56,18 +37,10 @@ export const showError = (message: string, options: ToastOptions = {}) => {
  * @param options Additional toast options
  */
 export const showInfo = (message: string, options: ToastOptions = {}) => {
-  if (activeToasts.has(message)) return;
-  
-  activeToasts.add(message);
-  
   toast(message, {
     ...defaultOptions,
     ...options,
-    id: message,
-    onClose: () => {
-      activeToasts.delete(message);
-      options.onClose && options.onClose();
-    },
+    id: message, // showing the same message again replaces it instead of stacking
   });
 };
 
@@ -76,7 +49,6 @@ export const showInfo = (message: string, options: ToastOptions = {}) => {
  */
 export const dismissAll = () => {
   toast.dismiss();
-  activeToasts.clear();
 };
 
 // Export the toast object for direct access if needed

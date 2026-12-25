@@ -9,7 +9,7 @@ const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'
 interface CreatePostModalProps {
   isOpen: boolean
   onClose: () => void
-  onPostCreated?: () => Promise<void>
+  onPostCreated?: () => void | Promise<void>
   users?: any[]
 }
 

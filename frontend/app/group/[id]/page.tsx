@@ -1,11 +1,11 @@
 'use client'
 
 import { useEffect } from 'react'
-import { useRouter } from 'next/navigation'
+import { useParams, useRouter } from 'next/navigation'
 
-export default function GroupRedirectPage({ params }: { params: { id: string } }) {
+export default function GroupRedirectPage() {
   const router = useRouter()
-  const { id } = params
+  const { id } = useParams<{ id: string }>()
 
   useEffect(() => {
     // Redirect to the events page for this group

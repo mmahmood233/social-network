@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { Suspense } from 'react'
 import { Inter } from 'next/font/google'
 import './globals.css'
 import { Providers } from "./providers";
@@ -21,13 +22,16 @@ export default function RootLayout({
   return (
     <html lang="en" className="light">
       <body className={`${inter.className} min-h-screen bg-background`}>
-        <Providers>
-          <ClientConditionalNav />
-          <main>
-            {children}
-          </main>
-          <Toaster />
-        </Providers>
+        {/* Providers read the query string, which needs a Suspense boundary */}
+        <Suspense>
+          <Providers>
+            <ClientConditionalNav />
+            <main>
+              {children}
+            </main>
+            <Toaster />
+          </Providers>
+        </Suspense>
       </body>
     </html>
   )

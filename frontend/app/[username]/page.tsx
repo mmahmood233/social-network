@@ -120,9 +120,18 @@ interface Post {
     user_disliked: boolean;
     isLiked?: boolean;
     isDisliked?: boolean;
+    // Some endpoints use these names for the same fields
+    comment_id?: number;
+    commentId?: number;
+    comment_content?: string;
+    createdAt?: string;
+    likeCount?: number;
+    dislikeCount?: number;
+    avatar?: string;
   }[];
   showComments?: boolean;
   image_path: string | null;
+  verified?: boolean;
 }
 
 interface ApiResponse {
@@ -149,7 +158,7 @@ interface UserProfile {
   profileVisibility: 'public' | 'private' | 'almost-private';
   verified?: boolean;
   isFollowing?: boolean;
-  followStatus?: 'none' | 'pending' | 'accepted';
+  followStatus?: 'none' | 'pending' | 'accepted' | 'self';
 }
 
 interface FollowRequest {
@@ -295,7 +304,7 @@ export default function UserProfilePage() {
   const [followLoading, setFollowLoading] = useState(false);
   const [followRequestLoading, setFollowRequestLoading] = useState<number | null>(null);
   const [postsError, setPostsError] = useState('');
-  const [followStatus, setFollowStatus] = useState<'none' | 'pending' | 'accepted'>('none');
+  const [followStatus, setFollowStatus] = useState<'none' | 'pending' | 'accepted' | 'self'>('none');
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [currentUserNickname, setCurrentUserNickname] = useState<string | null>(null);
   const [showModal, setShowModal] = useState(false);
@@ -309,8 +318,6 @@ export default function UserProfilePage() {
   const [pendingFollowRequest, setPendingFollowRequest] = useState(false);
   const [pendingRequest, setPendingRequest] = useState<any>(null);
   const [followerNickname, setFollowerNickname] = useState('');
-  const [followRequests, setFollowRequests] = useState<any[]>([]);
-  const [showFollowRequests, setShowFollowRequests] = useState(false);
   const [hasRequestedToFollow, setHasRequestedToFollow] = useState(false);
   const [followRequestError, setFollowRequestError] = useState<string | null>(null);
   const [showFollowersModal, setShowFollowersModal] = useState(false);
@@ -540,7 +547,7 @@ export default function UserProfilePage() {
 
   useEffect(() => {
     // Set the theme based on local storage or default to light
-    const storedTheme = localStorage.getItem('theme') || 'light';
+    const storedTheme = localStorage.getItem('theme') === 'dark' ? 'dark' : 'light';
     setTheme(storedTheme);
     
     // Apply the theme to the document
@@ -705,10 +712,6 @@ export default function UserProfilePage() {
         
         // If not redirected, proceed with fetching the profile
         fetchProfile(username);
-                // Don't include userProfile in dependency array, but check it here
-        if (userProfile) {
-          await fetchFollowRequests();
-        }
       } catch (error) {
         console.error('Error in profile initialization:', error);
       }
@@ -846,10 +849,6 @@ export default function UserProfilePage() {
       
       try {
         await fetchProfile(username);
-        // Don't include userProfile in dependency array, but check it here
-        if (userProfile) {
-          await fetchFollowRequests();
-        }
       } catch (error) {
         console.error('Error in profile initialization:', error);
       }
@@ -1103,7 +1102,7 @@ export default function UserProfilePage() {
 
       
       // Normalize comment data to ensure consistent field names
-      const normalizedComments = commentsData.map(comment => ({
+      const normalizedComments = commentsData.map((comment: any) => ({
         id: comment.id || comment.comment_id || comment.commentId,
         comment_id: comment.comment_id || comment.id || comment.commentId,
         commentId: comment.commentId || comment.comment_id || comment.id,
@@ -1752,160 +1751,6 @@ export default function UserProfilePage() {
         )}
       </div>
     );
-  };
-
-  const handleFollowAction = (user: User) => {
-    if (user.isFollowing) {
-      handleUnfollow(user.id);
-    } else {
-      handleFollowUser(user.id);
-    }
-  };
-
-  const handleFollowRequest = async (request: any) => {
-    try {
-      // Optimistically update UI first
-      // Remove the request from the list immediately
-      setFollowRequests(prevRequests => 
-        prevRequests.filter(req => req.id !== request.id)
-      );
-      
-      // If accepting, also update the follow status and userProfile
-      if (request.status === 'accepted') {
-        setFollowStatus('accepted');
-        
-        // Update the userProfile state to reflect the new follower
-        setUserProfile(prev => {
-          if (prev) {
-            return {
-              ...prev,
-              followersCount: prev.followersCount + 1,
-              isFollowing: true
-            };
-          }
-          return prev;
-        });
-        
-        // Show toast notification for accept
-        showSuccess(`Follow request accepted`);
-      } else {
-        // Show toast notification for reject
-        showSuccess(`Follow request rejected`);
-      }
-      
-      const endpoint = request.status === 'accepted' ? 'accept' : 'reject';
-      const response = await fetch(`${BASE_URL}/api/follow/request/${endpoint}`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ requestId: request.id })
-      });
-
-      if (!response.ok) {
-        console.error(`Error ${request.status === 'accepted' ? 'accepting' : 'rejecting'} follow request:`, await response.text());
-        return;
-      }
-
-      const data = await response.json();
-      if (data.success) {
-        // Update followers list
-        if (userProfile && userProfile.userID) {
-          fetchFollowersAndFollowing(userProfile.userID);
-        }
-        
-        // Send WebSocket notification if accepting
-        if (request.status === 'accepted' && socketRef.current && socketRef.current.readyState === WebSocket.OPEN && request) {
-          socketRef.current.send(JSON.stringify({
-            type: 'follow',
-            content: {
-              fromUser: request.nickname || request.username,
-              toUser: username,
-              status: 'accepted',
-              accountType: userProfile?.profileVisibility || 'private'
-            }
-          }));
-        }
-      } else {
-        console.error(`Failed to ${request.status === 'accepted' ? 'accept' : 'reject'} follow request:`, data.error);
-      }
-    } catch (error) {
-      console.error('Error processing follow request:', error);
-    }
-  };
-
-  const handleFollowRequestResponse = async (accept: boolean, requestId: number) => {
-    try {
-      // Optimistically update UI first
-      // Remove the request from the list immediately
-      setFollowRequests(prevRequests => 
-        prevRequests.filter(req => req.id !== requestId)
-      );
-      
-      // If accepting, also update the follow status and userProfile
-      if (accept) {
-        setFollowStatus('accepted');
-        
-        // Update the userProfile state to reflect the new follower
-        setUserProfile(prev => {
-          if (prev) {
-            return {
-              ...prev,
-              followersCount: prev.followersCount + 1,
-              isFollowing: true
-            };
-          }
-          return prev;
-        });
-        
-        // Show toast notification for accept
-        showSuccess(`Follow request accepted`);
-      } else {
-        // Show toast notification for reject
-        showSuccess(`Follow request rejected`);
-      }
-      
-      const endpoint = accept ? 'accept' : 'reject';
-      const response = await fetch(`${BASE_URL}/api/follow/request/${endpoint}`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ requestId }),
-      });
-  
-      if (!response.ok) {
-        console.error(`Error ${accept ? 'accepting' : 'rejecting'} follow request:`, await response.text());
-        return;
-      }
-  
-      const data = await response.json();
-      if (data.success) {
-        // Update followers list
-        if (userProfile && userProfile.userID) {
-          fetchFollowersAndFollowing(userProfile.userID);
-        }
-        
-        // Send WebSocket notification if accepting
-        if (accept && socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
-          socketRef.current.send(JSON.stringify({
-            type: 'follow',
-            content: {
-              fromUser: followRequests.find(req => req.id === requestId)?.nickname || followRequests.find(req => req.id === requestId)?.username,
-              toUser: username,
-              status: 'accepted',
-              accountType: userProfile?.profileVisibility || 'private'
-            }
-          }));
-        }
-      } else {
-        console.error(`Failed to ${accept ? 'accept' : 'reject'} follow request:`, data.error);
-      }
-    } catch (error) {
-      console.error('Error processing follow request:', error);
-    }
   };
 
   const renderContent = () => {
@@ -2746,7 +2591,7 @@ export default function UserProfilePage() {
                       <div>
                         <p className="font-medium text-sm">{comment.username || 'Anonymous User'}</p>
                         <p className="text-xs text-gray-500">
-                          {new Date(comment.created_at || comment.createdAt).toLocaleString()}
+                          {new Date(comment.created_at || comment.createdAt || Date.now()).toLocaleString()}
                         </p>
                       </div>
                     </div>
@@ -3070,7 +2915,7 @@ export default function UserProfilePage() {
           
           // Also update in the posts array
           const updatedPosts = posts.map(post => 
-            post.id === selectedPost.id ? updatedPost : post
+            post.post_id === selectedPost.post_id ? updatedPost : post
           );
           setPosts(updatedPosts);
         }
@@ -3304,14 +3149,6 @@ export default function UserProfilePage() {
           <div className="text-gray-500 dark:text-gray-400 p-4">User not found</div>
         )}
       </main>
-      {userProfile?.isCurrentUser && followRequests.length > 0 && (
-        <button
-          className="fixed bottom-4 right-4 bg-blue-500 hover:bg-blue-600 text-white rounded-full p-3 shadow-lg transition-all duration-200"
-          onClick={() => setShowFollowRequests(true)}
-        >
-          Follow Requests ({followRequests.length})
-        </button>
-      )}
       {showPostModal && selectedPost && (
         <PostModal />
       )}
@@ -3428,11 +3265,6 @@ export default function UserProfilePage() {
         </div>
       )}
     </Modal>
-    )}
-    {showFollowRequests && (
-      <Modal isOpen={showFollowRequests} onClose={() => setShowFollowRequests(false)} title="Follow Requests">
-        {renderFollowRequests()}
-      </Modal>
     )}
   </div>
 );

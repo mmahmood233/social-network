@@ -211,7 +211,7 @@ export default function ProfilePage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [postsError, setPostsError] = useState('');
-  const [activeTab, setActiveTab] = useState<'posts' | 'liked'>('posts');
+  const [activeTab, setActiveTab] = useState<'posts' | 'liked' | 'followers' | 'following'>('posts');
   const [showModal, setShowModal] = useState(false);
   const [followers, setFollowers] = useState<User[]>([]);
   const [following, setFollowing] = useState<User[]>([]);
@@ -908,7 +908,7 @@ export default function ProfilePage() {
       console.log('Parsed comments data:', commentsData);
       
       // Normalize comment data to ensure consistent field names
-      const normalizedComments = commentsData.map(comment => ({
+      const normalizedComments = commentsData.map((comment: any) => ({
         id: comment.id || comment.comment_id || comment.commentId,
         comment_id: comment.comment_id || comment.id || comment.commentId,
         commentId: comment.commentId || comment.comment_id || comment.id,
