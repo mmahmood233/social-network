@@ -1088,7 +1088,7 @@ export default function ProfilePage() {
                         </p>
                       </div>
                     </div>
-                    <p className="text-gray-800 ml-11 break-all whitespace-normal overflow-wrap-anywhere max-w-full">
+                    <p className="text-gray-800 ml-11 break-words whitespace-normal overflow-wrap-anywhere max-w-full">
                       {comment.content || comment.comment_content}
                     </p>
                     <div className="flex items-center space-x-4 mt-3 ml-11">

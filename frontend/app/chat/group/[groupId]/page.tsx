@@ -475,7 +475,7 @@ const GroupChatPage = (): ReactElement => {
                               {getSenderName()}
                             </div>
                           )}
-                          <p className="whitespace-pre-wrap break-all overflow-hidden overflow-wrap-anywhere hyphens-auto text-wrap min-w-0 max-w-full">{message.content}</p>
+                          <p className="whitespace-pre-wrap break-words overflow-hidden overflow-wrap-anywhere hyphens-auto text-wrap min-w-0 max-w-full">{message.content}</p>
                           <div className={`flex ${isMyMessage ? 'justify-end' : 'justify-start'} items-center gap-1 mt-1 flex-shrink-0`}>
                             <p className="text-xs opacity-70 flex-shrink-0">
                               {new Date(message.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}

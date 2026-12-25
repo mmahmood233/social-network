@@ -550,7 +550,7 @@ export default function Home() {
                             </div>
                           </div>
                           
-                          <p className="text-gray-800 text-lg mb-6 leading-relaxed break-all whitespace-normal overflow-wrap-anywhere max-w-full">{post.content}</p>
+                          <p className="text-gray-800 text-lg mb-6 leading-relaxed break-words whitespace-normal overflow-wrap-anywhere max-w-full">{post.content}</p>
                           
                           {post.imagePath && (
                             <div className="mb-6 rounded-lg overflow-hidden">
@@ -812,7 +812,7 @@ export default function Home() {
                                           </p>
                                         </div>
                                       </div>
-                                      <p className="text-gray-800 ml-11 break-all whitespace-normal overflow-wrap-anywhere max-w-full">{comment.content}</p>
+                                      <p className="text-gray-800 ml-11 break-words whitespace-normal overflow-wrap-anywhere max-w-full">{comment.content}</p>
                                       <div className="flex items-center space-x-4 mt-3 ml-11">
                                         <button 
                                           onClick={async () => {

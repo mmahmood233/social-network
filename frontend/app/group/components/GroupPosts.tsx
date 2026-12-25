@@ -607,7 +607,7 @@ export default function GroupPosts({ posts, currentUserId, onPostsChange, groupI
                     </div>
 
                     {/* Post content */}
-                    <div className="my-3 break-words break-all whitespace-normal overflow-hidden">{post.content}</div>
+                    <div className="my-3 break-words whitespace-normal overflow-hidden">{post.content}</div>
 
                     {/* Action buttons */}
                     <div className="flex items-center gap-4 mt-4">
@@ -690,7 +690,7 @@ export default function GroupPosts({ posts, currentUserId, onPostsChange, groupI
                                         <div className="flex-1">
                                             <div className="bg-gray-100 rounded-2xl p-3 max-w-full">
                                                 <p className="font-semibold text-sm">{comment.nickname || 'Anonymous'}</p>
-                                                <p className="text-sm break-words break-all whitespace-normal overflow-hidden">{comment.content}</p>
+                                                <p className="text-sm break-words whitespace-normal overflow-hidden">{comment.content}</p>
                                             </div>
                                             <div className="flex items-center gap-4 mt-2">
                                                 <ReactionButtons

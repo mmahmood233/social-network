@@ -1841,7 +1841,7 @@ export default function ChatPage() {
                                     : `${isFirstInGroup ? 'rounded-tr-lg' : ''} ${isLastInGroup ? 'rounded-br-lg' : ''} bg-muted`
                                   }`}
                               >
-                                <p className="whitespace-pre-wrap break-all overflow-hidden overflow-wrap-anywhere hyphens-auto text-wrap min-w-0 max-w-full">{message.content}</p>
+                                <p className="whitespace-pre-wrap break-words overflow-hidden overflow-wrap-anywhere hyphens-auto text-wrap min-w-0 max-w-full">{message.content}</p>
                                 <div className="flex justify-end items-center gap-1 mt-1 flex-shrink-0">
                                   <p className="text-xs opacity-70 flex-shrink-0">
                                     {formatMessageTime(message.createdAt)}
